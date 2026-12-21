@@ -2,25 +2,25 @@
 
 Run one installation method from the target project. Review the skill before granting tools.
 
-## Skills CLI
+## Install with npm
 
-Use Node.js 24 and Git. The [Skills CLI](https://github.com/vercel-labs/skills) reads the skill directly from the repository. This route needs access to GitHub and the skills package on npm. It does not depend on a separate Forkwing npm release.
+Run the [Forkwing installer](https://www.npmjs.com/package/forkwing) with Node.js 20+.
 
 ```sh
-npx skills add redcode9/Forkwing --skill forkwing -a codex
+npx forkwing@latest
 ```
 
-Omit `-a codex` to choose agents interactively. To use a checkout instead of fetching the remote, substitute its absolute path for `redcode9/Forkwing`.
+For a reproducible installation, replace `@latest` with `@1.0.0`. To select another host, append `--agent claude-code` or `--agent opencode`.
 
-## Forkwing installer
-
-The included installer uses Node.js 20+ and the standard library. It writes one project directory, leaves global settings alone and refuses to replace an existing installation. Select one destination.
+The installer writes one project directory, leaves global settings alone and refuses to replace an existing installation.
 
 | Option | Project directory |
 |---|---|
 | Default or `--agent codex` | `.agents/skills/forkwing` |
 | `--agent claude-code` | `.claude/skills/forkwing` |
 | `--agent opencode` | `.opencode/skills/forkwing` |
+
+## Offline or Git installation
 
 For a local archive, use the absolute path to the downloaded file.
 
@@ -34,7 +34,15 @@ Install the [v1.0.0 release](https://github.com/redcode9/Forkwing/releases/tag/v
 npx redcode9/Forkwing#v1.0.0 install --agent claude-code
 ```
 
-The short registry command `npx forkwing@1.0.0 install` requires a verified npm publication by the project owner. Check the registry owner first. Until published, use the Skills CLI or local archive.
+## Skills CLI
+
+Use Node.js 24 and Git. The [Skills CLI](https://github.com/vercel-labs/skills) reads the skill directly from the repository.
+
+```sh
+npx skills add redcode9/Forkwing --skill forkwing -a codex
+```
+
+Omit `-a codex` to choose agents interactively. To use a checkout instead of fetching the remote, substitute its absolute path for `redcode9/Forkwing`.
 
 ## Upgrade or remove
 

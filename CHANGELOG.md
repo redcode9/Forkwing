@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Suggest direct local Python imports for focused reads.
+- Block retries when a newly installed file survives a staging cleanup failure.
+- Accept full Git SHA-256 revisions in comparisons and check calibration sensitivity.
+- Verify OpenCode 1.19.6 project skill discovery in an isolated installation.
+
 ## v1.0.0
 
 - Added a project-local npx installer for Codex, Claude Code and OpenCode.

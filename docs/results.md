@@ -38,3 +38,7 @@ skipped them. On the longer files the second exchange shrank by 70.94%.
 Run `python3.11 bench/incremental.py` to reproduce the [snapshot](incremental.json).
 This synthetic check reconstructs requested content. It does not measure model
 quality, dependency discovery, disk I/O savings or token usage.
+
+## Python import suggestions on main
+
+Run `python3.11 bench/imports.py` from the checkout. The command compared suggestions for 10 Forkwing source files with 23 manually listed direct local imports. It found all 23 and returned no extra paths. The expected list is in [the benchmark](../bench/imports.py). This is a regression check on Forkwing itself. Accuracy on unseen repositories and effects on token use remain unknown.

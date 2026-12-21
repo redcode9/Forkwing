@@ -14,7 +14,7 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 | Native Codex workers | Verified in current session | One real builder and independent read-only explorer, see [validation](validation.md) |
 | Desktop, web and other App Server methods | Pending | No verification claimed |
 | Claude Code 2.1.353 | Plugin recognition verified | Local validator listed the skill in a temporary plugin. Session activation and role changes remain simulated. |
-| OpenCode | Pending | Local version probe was killed by signal 9 before discovery. Adapter tests use fixtures. |
+| OpenCode 1.19.6 | Project discovery verified | An isolated macOS arm64 copy from npm found the exact project SKILL.md with `debug skill`. The installed 1.14.48 build exited on signal 9. Session behavior remains unverified. |
 | Other Agent Skills hosts | Documented | Manual installation only, no verified execution |
 | Local model servers | Unsupported as direct clients | Generic mode requires a host |
 

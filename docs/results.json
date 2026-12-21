@@ -22,24 +22,24 @@
   "latency": {
     "measurements": {
       "decide_function": {
-        "median_ms": 1.4483,
+        "median_ms": 1.6745,
         "n": 200,
-        "p95_ms": 2.2543
+        "p95_ms": 2.25
       },
       "decide_process": {
-        "median_ms": 41.9973,
+        "median_ms": 42.3226,
         "n": 20,
-        "p95_ms": 42.9935
+        "p95_ms": 52.0243
       },
       "resolve_function": {
-        "median_ms": 0.1318,
+        "median_ms": 0.1229,
         "n": 200,
-        "p95_ms": 0.2015
+        "p95_ms": 0.2477
       },
       "resolve_process": {
-        "median_ms": 39.6264,
+        "median_ms": 41.0106,
         "n": 20,
-        "p95_ms": 40.6397
+        "p95_ms": 58.3348
       }
     },
     "synthetic_inputs": true,
