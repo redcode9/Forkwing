@@ -28,10 +28,10 @@ For a local archive, use the absolute path to the downloaded file.
 npx --offline --yes --package=/path/to/forkwing-1.0.0.tgz -- forkwing install
 ```
 
-Once the matching Git tag is available, a pinned installation from GitHub can use:
+Install the [v1.0.0 release](https://github.com/redcode9/Forkwing/releases/tag/v1.0.0) directly from its Git tag.
 
 ```sh
-npx --package=github:redcode9/Forkwing#v1.0.0 -- forkwing install --agent claude-code
+npx redcode9/Forkwing#v1.0.0 install --agent claude-code
 ```
 
 The short registry command `npx forkwing@1.0.0 install` requires a verified npm publication by the project owner. Check the registry owner first. Until published, use the Skills CLI or local archive.
