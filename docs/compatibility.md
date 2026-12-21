@@ -1,4 +1,4 @@
-# Compatibility and RC verification
+# Compatibility and verification
 
 Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and installed codex-cli 0.179.0. No paid campaign was started.
 
@@ -30,7 +30,7 @@ For a future authorized check, install in a clean fixture, confirm discovery, is
 
 - [Claude Code skills](https://code.claude.com/docs/en/skills) use .claude/skills. Check [subagent overrides](https://code.claude.com/docs/en/sub-agents) before supplying effective configuration.
 - [OpenCode skills](https://opencode.ai/docs/skills/) use .opencode/skills and support .agents/skills. The [agent guide](https://opencode.ai/docs/agents/) describes inheritance.
-- [GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) documents .agents/skills. [Cline](https://docs.cline.bot/features/skills) uses .cline/skills. Consult the current [Gemini CLI](https://geminicli.com/docs/cli/skills/) and [Cursor](https://cursor.com/docs/context/skills) guides for the installed surface. These hosts have no dedicated RC adapter.
+- [GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) documents .agents/skills. [Cline](https://docs.cline.bot/features/skills) uses .cline/skills. Consult the current [Gemini CLI](https://geminicli.com/docs/cli/skills/) and [Cursor](https://cursor.com/docs/context/skills) guides for the installed surface. These hosts have no dedicated adapter.
 
 The host guides are moving references reviewed on 2026-12-21. The only locally probed Codex build is 0.179.0.
 

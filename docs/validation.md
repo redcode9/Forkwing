@@ -1,4 +1,4 @@
-# Local validation · 1.0.0-rc.1 · 2026-12-21
+# Local validation · v1.0.0 · 2026-12-21
 
 Environment: macOS, Python 3.11.18 in a fresh virtual environment without pip,
 Git 2.54.0 and Node 24.18.0. The portable helper runs without Node.
@@ -64,7 +64,7 @@ No comparative conclusion, token savings, quality gain or model ranking follows.
 The separate three-arm pilot has 72 planned entries. The arm letters differ between
 the legacy runner and five-arm comparison. Never merge those datasets.
 
-## Historical RC measurements before packaging for GitHub
+## Historical measurements before packaging for GitHub
 
 See [the public snapshot](results.md) for a separate, more recent benchmark run.
 

@@ -26,7 +26,7 @@ Run.log is a private temporary JSONL file. Identifiers are hashed and summaries 
 
 The schema interpreter implements only the keywords in the bundled version 1 contracts. Host extensions and scheduling heuristics require trusted normalized input. Tests compare a hand-authored portable decision table against helper actions. They cannot establish that a model follows every instruction.
 
-## Release candidate controls
+## Runtime controls
 
 A delegating caller must explicitly use the normalized root agent ID `root`.
 Child scopes always stay local. Unknown active owners count against available starts.

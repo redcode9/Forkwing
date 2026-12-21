@@ -35,10 +35,6 @@ The first command suggests two workers. The second prints only the API assignmen
 
 ## Remove the skill
 
-Set `project` to the same project used during installation. Move the skill out of the discovery directory to keep a backup.
-
-```sh
-backup=$(mktemp -d) && mv "$project/.agents/skills/forkwing" "$backup/forkwing"
-```
+Follow the [removal steps for your installer](install.md#upgrade-or-remove).
 
 [Architecture](architecture.md) · [Host support](compatibility.md) · [Toolkit](../skills/forkwing/references/toolkit.md)

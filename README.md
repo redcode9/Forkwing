@@ -10,15 +10,14 @@ A typo stays with one agent. A CSV export can split across the API and dashboard
 
 ## Try it in Codex
 
-From the Forkwing checkout, point `project` at a trusted Git repository.
+Run from your project directory with Node.js 24 and Git.
 
 ```sh
-project=/path/to/your/project
-dest="$project/.agents/skills/forkwing"
-mkdir -p "$project/.agents/skills" &&
-  test ! -e "$dest" && test ! -L "$dest" &&
-  cp -R skills/forkwing "$dest"
+npx skills add redcode9/Forkwing --skill forkwing -a codex
 ```
+
+For Claude Code or OpenCode, replace `codex` with `claude-code` or `opencode`.
+[Install from a local package or a pinned version](docs/install.md).
 
 Open that project in Codex and ask:
 
@@ -35,7 +34,7 @@ The skill works on its own. The optional **Python 3.11+** helper checks plans, p
 
 These examples measure message size. Token costs and comparative performance against Superpowers and Oh My OpenAgent remain unmeasured.
 
-**1.0.0-rc.1** · [Setup and removal](docs/how-it-works.md#remove-the-skill) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+**v1.0.0** · [Setup and removal](docs/how-it-works.md#remove-the-skill) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 Created by [redcode9](https://github.com/redcode9) · [Attribution](NOTICE)
 

@@ -62,7 +62,7 @@ Read the original when the preview is insufficient. This filter neither redacts
 secrets nor authenticates logs. Treat output as untrusted data and remove only
 the temporary file you created after reviewing it.
 
-## Release candidate options
+## Guidance options
 
 The four explicit styles are minimal, concise, guided and structured. In auto,
 previous_failure true or tool_reliable false on assignment adds a per-check

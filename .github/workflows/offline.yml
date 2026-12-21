@@ -6,14 +6,17 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - run: |
+          npm test
           python -m unittest discover -s tests -v
           python bench/runner.py --manifest bench/manifests/smoke.json --offline
           python bench/compact.py
@@ -24,3 +27,13 @@ jobs:
           python bench/package_skill.py
           python bench/report.py --input out/smoke --output out/report
           python bench/runner.py --manifest bench/manifests/pilot.json --dry-run
+          npm pack --ignore-scripts --pack-destination out
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: forkwing-${{ github.ref_name }}
+          if-no-files-found: error
+          path: |
+            out/forkwing-v*.zip
+            out/forkwing-v*.zip.sha256
+            out/forkwing-*.tgz

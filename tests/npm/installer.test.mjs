@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const cli = join(root, pkg.bin.forkwing);
+function project(t) {
+  const cwd = mkdtempSync(join(tmpdir(), 'forkwing-test-'));
+  t.after(() => rmSync(cwd, {recursive: true, force: true}));
+  return cwd;
+}
+
+test('versions and help do not write files', t => {
+  const cwd = project(t);
+  assert.match(pkg.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+  for (const arg of ['--version', '--help']) {
+    assert.ok(execFileSync(process.execPath, [cli, arg], {cwd, encoding:'utf8'}).includes('v' + pkg.version));
+  }
+  assert.ok(!existsSync(join(cwd, '.agents')));
+});
+
+test('rejects links and unknown targets', t => {
+  const cwd = project(t);
+  const outside = project(t);
+  symlinkSync(outside, join(cwd, '.agents'), 'junction');
+  for (const args of [[], ['install', '--agent', '../other'], ['--force']]) {
+    assert.equal(spawnSync(process.execPath, [cli, ...args], {cwd}).status, 1);
+  }
+  assert.ok(!existsSync(join(outside, 'skills')));
+});
+
+test('packed npm binary installs all targets offline and protects edits', t => {
+  const cwd = project(t);
+  const env = {...process.env, npm_config_cache: join(cwd,'cache'), npm_config_offline: 'true'};
+  const npm = process.env.npm_execpath;
+  assert.ok(npm, 'Run with npm test');
+  const pack = execFileSync(process.execPath, [npm, 'pack', '--ignore-scripts', '--json',
+    '--pack-destination', cwd], {cwd:root, env, encoding:'utf8'});
+  const [artifact] = JSON.parse(pack);
+  for (const {path} of artifact.files) {
+    assert.match(path, /^(?:NOTICE|LICENSE|README\.md|package\.json|bin\/forkwing\.mjs|skills\/forkwing\/.+\.(?:json|py|md))$/);
+  }
+  const consumer = join(cwd, 'target project');
+  mkdirSync(consumer);
+  const npx = join(npm, '..', 'npx-cli.js');
+  const args = [npx, '--offline', '--yes', '--package=' + join(cwd, artifact.filename), '--', 'forkwing'];
+  const options = {cwd:consumer, env, encoding:'utf8'};
+  for (const [agent, folder] of [['codex','.agents'], ['claude-code','.claude'], ['opencode','.opencode']]) {
+    const install = agent === 'codex' ? args : [...args, 'install', '--agent', agent];
+    execFileSync(process.execPath, install, options);
+    const dest = join(consumer, folder, 'skills', 'forkwing');
+    for (const path of ['SKILL.md', 'scripts/forkwing.py', 'schemas/result.schema.json', 'references/toolkit.md']) {
+      assert.deepEqual(readFileSync(join(dest,path)), readFileSync(join(root,'skills/forkwing',path)));
+    }
+    const skill = join(dest,'SKILL.md');
+    writeFileSync(skill, 'my changes');
+    assert.equal(spawnSync(process.execPath, install, options).status, 1);
+    assert.equal(readFileSync(skill,'utf8'), 'my changes');
+  }
+  assert.ok(!existsSync(join(consumer,'package.json')));
+  assert.ok(!existsSync(join(consumer,'node_modules')));
+});

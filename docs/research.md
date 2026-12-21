@@ -1,4 +1,4 @@
-# Evidence and decisions · 1.0.0-rc.1
+# Evidence and decisions · v1.0.0
 
 Reviewed primary abstracts on 2026-12-21. These findings motivate tests. No published effect size is a Forkwing measurement.
 
