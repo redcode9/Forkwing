@@ -25,3 +25,9 @@ never send it back through a model just to compute hashes.
 The batch UTF-8 response cap defaults to 262144 bytes including JSON and newline.
 Set max_bytes up to 1048576. Split oversized requests rather than dropping files.
 Git changes and diff accept a linked worktree with reciprocal metadata pointers.
+
+## Python context selection
+
+Run `repository.python_imports` with `{"path":"api/export.py"}` from the Python import root. It parses one UTF-8 source file up to 64 KiB without importing it. Review the suggested paths before requesting them with `repository.context_batch`. A truncated inventory means the scan stopped at 500 files.
+
+Suggestions cover direct static imports and package initializers. Conditional imports can add unused files. Dynamic imports, custom search paths, transitive dependencies and non-Python contracts require separate inspection.

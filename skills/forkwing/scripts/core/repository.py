@@ -222,4 +222,41 @@ def next_hashes(args):
     return {"hashes": reusable_hashes(args["files"])}
 
 
-COMMANDS = {'repository.next_hashes': next_hashes, 'repository.scan': scan, 'repository.map': repository_map, 'repository.context': context, 'repository.context_batch': context_batch, 'repository.changes': changes, 'repository.diff': diff}
+def python_imports(args):
+    """Suggest direct local imports without loading or running project modules."""
+    import ast
+
+    name = args['path']
+    if not isinstance(name, str) or not name.endswith('.py'):
+        raise ValueError('expected a Python source path')
+    source = context_batch({'root': _root(args), 'paths': [name]})['files'][0]['content']
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        raise ValueError('cannot parse Python source') from None
+    inventory = scan(dict(args, limit=MAX_FILES))
+    available = set(inventory['files'])
+    found = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules = [alias.name.split('.') for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            parts = name.split('/')[:-1]
+            if node.level > len(parts):
+                continue
+            base = parts[:len(parts) - node.level + 1] if node.level else []
+            if node.module:
+                base += node.module.split('.')
+            modules = [base] + [base + [alias.name] for alias in node.names]
+        else:
+            continue
+        for parts in modules:
+            for i in range(1, len(parts) + 1):
+                prefix = '/'.join(parts[:i])
+                found.add(prefix + '/__init__.py')
+            if parts:
+                found.add('/'.join(parts) + '.py')
+    return {'paths': sorted((found & available) - {name}), 'truncated': inventory['truncated']}
+
+
+COMMANDS = {'repository.python_imports': python_imports, 'repository.next_hashes': next_hashes, 'repository.scan': scan, 'repository.map': repository_map, 'repository.context': context, 'repository.context_batch': context_batch, 'repository.changes': changes, 'repository.diff': diff}
