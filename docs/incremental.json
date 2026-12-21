@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "files": 100,
+  "changed": 1,
+  "unit": "UTF-8 request and response bytes",
+  "trials": [
+    {
+      "lines_per_original": 1,
+      "initial": 16443,
+      "adaptive": 16424,
+      "full": 16424,
+      "incremental": 20077,
+      "reduction_pct": -22.24
+    },
+    {
+      "lines_per_original": 20,
+      "initial": 69643,
+      "adaptive": 20077,
+      "full": 69092,
+      "incremental": 20077,
+      "reduction_pct": 70.94
+    }
+  ]
+}

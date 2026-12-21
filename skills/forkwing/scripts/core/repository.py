@@ -1,5 +1,7 @@
 """Bounded, local-only repository inspection helpers."""
 import os
+import hashlib
+import json
 import subprocess
 import threading
 import ntpath
@@ -80,11 +82,79 @@ def context(args):
     return {'path': p.relative_to(root).as_posix(), 'start': start, 'lines': lines[start-1:start-1+count], 'truncated': len(data) > MAX_BYTES or start - 1 + count < len(lines)}
 
 
+def reusable_hashes(files):
+    """Select prior hashes only when omitting the cached content can save bytes."""
+    selected = {}
+    for item in files:
+        name = item["path"]
+        if item.get("unchanged") is True:
+            # Previously selected and still a hit. Caller retains the original text.
+            selected[name] = item["hash"]
+            continue
+        content = json.dumps(item["content"], ensure_ascii=False).encode()
+        key = json.dumps(name, ensure_ascii=False).encode()
+        # Charge each entry for a full one-entry hashes object (conservative).
+        if len(content) > len(key) + 64 + 18:
+            selected[name] = item["hash"]
+    return selected
+
+
+def context_batch(args):
+    """Return changed full files, keyed by their current content digest."""
+    root = _root(args)
+    paths = args.get('paths')
+    prior = args.get('hashes', {})
+    if not isinstance(paths, list) or len(paths) > MAX_FILES or not isinstance(prior, dict):
+        raise ValueError('paths must be a list of at most 500 entries and hashes an object')
+    limit = args.get("max_bytes", 262144)
+    if type(limit) is not int or not 1 <= limit <= 1048576:
+        raise ValueError("invalid batch byte limit")
+    used = len(b'{"schema_version":1,"files":[]}\n')
+    results = []
+    seen = set()
+    for name in paths:
+        if not isinstance(name, str):
+            raise ValueError('path must be a string')
+        if name in seen:
+            continue
+        seen.add(name)
+        p = _safe(root, name)
+        with p.open('rb') as f:
+            data = f.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise ValueError('file exceeds context size limit: ' + name)
+        content = _text(data)
+        digest = hashlib.sha256(data).hexdigest()
+        item = {'path': name, 'hash': digest, 'unchanged': prior.get(name) == digest}
+        if not item['unchanged']:
+            item['content'] = content
+        used += len(json.dumps(item, ensure_ascii=False, separators=(",", ":")).encode()) + bool(results)
+        if used > limit:
+            raise ValueError("batch exceeds byte limit, split requested paths")
+        results.append(item)
+    if used > limit:
+        raise ValueError("batch exceeds byte limit")
+    return {'files': results}
+
+
 def _git(args, command):
     root = _root(args)
     marker = root / '.git'
-    if not marker.is_dir() or marker.is_symlink():
-        raise ValueError('root must be a Git repository root with local metadata')
+    if marker.is_symlink():
+        raise ValueError("linked metadata is not allowed")
+    if marker.is_file():
+        # Require the bidirectional pointers created by git worktree add.
+        line = marker.read_text().rstrip("\n")
+        if not line.startswith("gitdir: "):
+            raise ValueError("invalid worktree metadata")
+        metadata = (root / line[8:]).resolve(strict=True)
+        if metadata.parent.name != "worktrees" or (metadata / "gitdir").is_symlink():
+            raise ValueError("unexpected worktree metadata")
+        back = (metadata / "gitdir").read_text().rstrip("\n")
+        if (metadata / back).resolve(strict=True) != marker:
+            raise ValueError("worktree backlink mismatch")
+    elif not marker.is_dir():
+        raise ValueError("run at a Git repository root")
     env = {'PATH': os.defpath, 'HOME': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1',
            'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_TERMINAL_PROMPT': '0',
            'GIT_OPTIONAL_LOCKS': '0', 'GIT_LITERAL_PATHSPECS': '1', 'LC_ALL': 'C'}
@@ -147,4 +217,9 @@ def diff(args):
     return {'diff': data[:MAX_BYTES].decode('utf-8', 'replace'), 'truncated': len(data) > MAX_BYTES}
 
 
-COMMANDS = {'repository.scan': scan, 'repository.map': repository_map, 'repository.context': context, 'repository.changes': changes, 'repository.diff': diff}
+def next_hashes(args):
+    """Accept an unmodified previous batch locally, never through an agent prompt."""
+    return {"hashes": reusable_hashes(args["files"])}
+
+
+COMMANDS = {'repository.next_hashes': next_hashes, 'repository.scan': scan, 'repository.map': repository_map, 'repository.context': context, 'repository.context_batch': context_batch, 'repository.changes': changes, 'repository.diff': diff}

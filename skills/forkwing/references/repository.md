@@ -8,4 +8,20 @@ Run commands from the repository root. The CLI accepts only `.` for root.
 - `repository.changes` with `{"root":"."}` lists Git status.
 - `repository.diff` with `{"root":".","path":"src/main.py"}` shows the working-tree diff for one file.
 
-Scans omit hidden directories, common dependency directories, symlinks, and common secret file names. Results have a maximum of 500 paths. Context reads at most 64 KiB and returns at most 200 lines. Diffs are capped at 64 KiB. Git operations require a local .git directory (linked worktrees are unsupported) and disable external diff and text conversion. Diff requires an existing regular file and excludes staged-only changes. These name-based exclusions do not guarantee that ordinary files contain no secrets.
+Scans omit hidden directories, common dependency directories, symlinks, and common secret file names. Results have a maximum of 500 paths. Context reads at most 64 KiB and returns at most 200 lines. Diffs are capped at 64 KiB. Git operations require a repository root or verified linked worktree and disable external diff and text conversion. Diff requires an existing regular file and excludes staged-only changes. These name-based exclusions do not guarantee that ordinary files contain no secrets.
+
+- `repository.context_batch` accepts `{"root":".","paths":["src/main.py"],"hashes":{}}`. It returns each distinct requested path once, in request order, with a SHA-256 `hash` and `unchanged` flag. Changed files include their complete `content`; supply returned hashes on later calls to omit unchanged content. Every requested file is read and hashed again, so metadata alone cannot cause a stale hit. Files over 64 KiB, inaccessible paths, binary content, and batches over 500 paths fail explicitly. The caller must request dependencies explicitly; this command does not discover them or persist a cache.
+
+## Incremental reads
+
+Pass a prior batch response locally to `repository.next_hashes`. Merge its hashes
+with the same requested paths for the next `repository.context_batch` call. Omit
+an empty hashes object. Only reuse hashes for content still available to the
+same consumer. A new worker with no cached files needs a full read. The selector
+skips short files where repeating their text is cheaper than sending a hash.
+It cannot predict which files will change. Keep the prior response local and
+never send it back through a model just to compute hashes.
+
+The batch UTF-8 response cap defaults to 262144 bytes including JSON and newline.
+Set max_bytes up to 1048576. Split oversized requests rather than dropping files.
+Git changes and diff accept a linked worktree with reciprocal metadata pointers.

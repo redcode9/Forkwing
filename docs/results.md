@@ -21,3 +21,20 @@ The synthetic lab validated eight projects: all eight deliberately failing bases
 The [dry run](comparison.md) schedules 8 tasks × 3 repetitions × 5 workflows.
 A schedule is not an experiment. The [native exercise](validation.md) was a separate feasibility check.
 No competitor ranking follows from these data.
+
+## Incremental context
+
+One of 100 files changed between requests. The comparison uses the same updated files
+for each strategy. Counts include compact UTF-8 JSON requests, responses, paths,
+hashes and trailing newlines. The prior response remains available locally.
+
+| Original lines per file | Full read | All hashes | Selective hashes |
+|---|---:|---:|---:|
+| 1 | 16,424 B | 20,077 B | 16,424 B |
+| 20 | 69,092 B | 20,077 B | 20,077 B |
+
+On the short files, sending all hashes increased traffic by 22.24%. The selector
+skipped them. On the longer files the second exchange shrank by 70.94%.
+Run `python3.11 bench/incremental.py` to reproduce the [snapshot](incremental.json).
+This synthetic check reconstructs requested content. It does not measure model
+quality, dependency discovery, disk I/O savings or token usage.
