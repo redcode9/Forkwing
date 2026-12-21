@@ -17,6 +17,8 @@ jobs:
           python -m unittest discover -s tests -v
           python bench/runner.py --manifest bench/manifests/smoke.json --offline
           python bench/compact.py
+          python bench/incremental.py
+          python bench/calibrate.py < tests/fixtures/calibration.json
           python bench/compare.py --dry-run > out/comparison.json
           python bench/repository.py
           python bench/package_skill.py

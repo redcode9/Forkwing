@@ -13,7 +13,8 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 | Parallel workers and recovery | Simulated | Controlled state and text patches |
 | Native Codex workers | Verified in current session | One real builder and independent read-only explorer, see [validation](validation.md) |
 | Desktop, web and other App Server methods | Pending | No verification claimed |
-| Claude Code and OpenCode | Simulated | Normalized inheritance and override tests, live discovery pending |
+| Claude Code 2.1.353 | Plugin recognition verified | Local validator listed the skill in a temporary plugin. Session activation and role changes remain simulated. |
+| OpenCode | Pending | Local version probe was killed by signal 9 before discovery. Adapter tests use fixtures. |
 | Other Agent Skills hosts | Documented | Manual installation only, no verified execution |
 | Local model servers | Unsupported as direct clients | Generic mode requires a host |
 
@@ -32,3 +33,13 @@ For a future authorized check, install in a clean fixture, confirm discovery, is
 - [GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) documents .agents/skills. [Cline](https://docs.cline.bot/features/skills) uses .cline/skills. Consult the current [Gemini CLI](https://geminicli.com/docs/cli/skills/) and [Cursor](https://cursor.com/docs/context/skills) guides for the installed surface. These hosts have no dedicated RC adapter.
 
 The host guides are moving references reviewed on 2026-12-21. The only locally probed Codex build is 0.179.0.
+
+## Optional host probes
+
+Run `python3.11 bench/hosts.py` for a sanitized report in out/hosts.json. It runs
+the installed [Claude CLI](https://code.claude.com/docs/en/cli-reference) plugin
+validator and attempts [OpenCode CLI](https://opencode.ai/docs/cli/) skill discovery
+in temporary directories with isolated home and configuration paths. No model turns
+are requested. Inspect the reported statuses even if the script exits successfully.
+Host cancellation, child identity, cost enforcement and isolation still require
+separate live validation. Recognition never grants permission to delegate.
