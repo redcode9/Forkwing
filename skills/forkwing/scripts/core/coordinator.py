@@ -186,11 +186,12 @@ class Run:
                             digest(path.read_bytes()) == self.baseline[name],
                             "replan changed file")
                     os.replace(staged[name], path)
+                    committed = True
                 else:
                     # link() fails if another writer has created the destination.
                     os.link(staged[name], path)
+                    committed = True
                     staged[name].unlink()
-                committed = True
             for name in patch:
                 self.baseline[name] = digest(patch[name].encode("utf-8"))
         except Exception:

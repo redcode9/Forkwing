@@ -95,3 +95,24 @@ class RecoveryTests(unittest.TestCase):
             for value in (None, {'rename': paths[1]}):
                 with self.assertRaises(ValueError):
                     run.submit(result, 'worker', {paths[0]: value, paths[1]: 'x'})
+
+    def test_interrupted_staging_cleanup_blocks_retry(self):
+        state = json.loads(Path('tests/fixtures/state.json').read_text())
+        result = json.loads(Path('tests/fixtures/result.json').read_text())
+        with tempfile.TemporaryDirectory() as root:
+            run = Run(state, root)
+            self.addCleanup(shutil.rmtree, run.log.parent)
+            run.start('api', 'worker', result['base'])
+            run.submit(result, 'worker', {p: 'new' for p in result['changed']})
+            unlink = Path.unlink
+
+            def interrupt(path, **kwargs):
+                if path.name.startswith('.forkwing-') and not kwargs:
+                    raise OSError('cleanup interrupted')
+                return unlink(path, **kwargs)
+
+            with patch.object(Path, 'unlink', interrupt), self.assertRaises(OSError):
+                run.integrate('api')
+            self.assertEqual(state['states']['api'], 'blocked')
+            self.assertEqual((Path(root) / result['changed'][0]).read_text(), 'new')
+            self.assertFalse(list(Path(root).rglob('.forkwing-*')))
