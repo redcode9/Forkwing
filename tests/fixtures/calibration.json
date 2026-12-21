@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "matched_conditions": true,
+  "observed_identity": false,
+  "host": "generic",
+  "provider": "example",
+  "model": "fixture",
+  "role": "builder",
+  "task_class": "local",
+  "repetitions": 2,
+  "min_gain": 0.1,
+  "tasks": [
+    {"id": "a", "split": "train", "outcomes": {"minimal": [false,false], "concise": [true,false], "guided": [true,true], "structured": [false,true]}},
+    {"id": "b", "split": "holdout", "outcomes": {"minimal": [true,false], "concise": [false,true], "guided": [true,true], "structured": [true,true]}}
+  ]
+}

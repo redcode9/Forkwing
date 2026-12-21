@@ -85,6 +85,7 @@ def compare(manifest, records):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", type=Path, default=DEFAULT)
+    parser.add_argument("--paired", action="store_true", help="include task-clustered offline statistics")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--dry-run", action="store_true")
     group.add_argument("--live", action="store_true")
@@ -97,7 +98,14 @@ def main():
     if args.results:
         try:
             records = [json.loads(line) for line in args.results.read_text().splitlines() if line.strip()]
-            print(json.dumps(compare(manifest, records), sort_keys=True))
+            result = compare(manifest, records)
+            if args.paired:
+                try:
+                    from .paired import analyze
+                except ImportError:
+                    from paired import analyze
+                result["paired"] = analyze(manifest, records, seed=manifest["seed"])
+            print(json.dumps(result, sort_keys=True))
         except (ValueError, KeyError) as exc:
             parser.error(str(exc))
         return

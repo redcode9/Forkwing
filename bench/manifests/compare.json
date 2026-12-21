@@ -3,15 +3,60 @@
   "name": "five-arm-comparison",
   "seed": 1081,
   "repetitions": 3,
-  "tasks": ["minimal", "local", "independent", "contract", "conflict", "multi", "risk", "recovery"],
+  "tasks": [
+    "minimal",
+    "local",
+    "independent",
+    "contract",
+    "conflict",
+    "multi",
+    "risk",
+    "recovery"
+  ],
   "arms": {
-    "A": {"name": "native", "skills": [], "revision": null},
-    "B": {"name": "Superpowers", "skills": ["superpowers"], "revision": null},
-    "C": {"name": "Oh My OpenAgent", "skills": ["oh-my-openagent"], "revision": null},
-    "D": {"name": "Forkwing generic", "skills": ["forkwing-generic"], "revision": null},
-    "E": {"name": "Forkwing adaptive", "skills": ["forkwing-adaptive"], "revision": null}
+    "A": {
+      "name": "native",
+      "skills": [],
+      "revision": null
+    },
+    "B": {
+      "name": "Superpowers",
+      "skills": [
+        "superpowers"
+      ],
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "tag": "v7.1.0",
+      "source": "https://github.com/obra/superpowers/releases/tag/v7.1.0"
+    },
+    "C": {
+      "name": "Oh My OpenAgent",
+      "skills": [
+        "oh-my-openagent"
+      ],
+      "revision": "3b7f0196ad29d69bebef773d7a0b7a401be8ba4e",
+      "tag": "v5.1.172",
+      "source": "https://github.com/code-yeongyu/oh-my-openagent/releases/tag/v5.1.172"
+    },
+    "D": {
+      "name": "Forkwing generic",
+      "skills": [
+        "forkwing-generic"
+      ],
+      "revision": null
+    },
+    "E": {
+      "name": "Forkwing adaptive",
+      "skills": [
+        "forkwing-adaptive"
+      ],
+      "revision": null
+    }
   },
-  "limits": {"seconds": 30, "tokens": null, "cost": null},
+  "limits": {
+    "seconds": 30,
+    "tokens": null,
+    "cost": null
+  },
   "model": null,
   "host": null
 }
