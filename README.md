@@ -38,3 +38,5 @@ These examples measure message size. Token costs and comparative performance aga
 **1.0.0-rc.1** · [Setup and removal](docs/how-it-works.md#remove-the-skill) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 Created by [redcode9](https://github.com/redcode9) · [Attribution](NOTICE)
+
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/redcode9)
