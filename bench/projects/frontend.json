@@ -1,0 +1,9 @@
+{
+  "base": {
+    "label.ts": "export function label(n: number): string { return `${n} items`; }\n"
+  },
+  "reference": {
+    "label.ts": "export function label(n: number): string { return `${n} ${n === 1 ? \"item\" : \"items\"}`; }\n"
+  },
+  "evaluator": "import os, pathlib, subprocess, sys\nscript = \"import {label} from \" + repr((pathlib.Path(sys.argv[1])/'label.ts').as_uri()) + \"; if(label(1)!=='1 item'||label(2)!=='2 items') process.exit(42)\"\nresult = subprocess.run([os.environ['LAB_NODE'], '--experimental-strip-types', '--input-type=module', '-e', script], capture_output=True, text=True)\nif result.returncode not in (0, 42):\n    raise RuntimeError(result.stderr)\nassert result.returncode == 0, \"incorrect label\"\n"
+}

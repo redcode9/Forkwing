@@ -1,0 +1,9 @@
+{
+  "base": {
+    "app.py": "def get(rows, tenant): return rows\n"
+  },
+  "reference": {
+    "app.py": "def get(rows, tenant): return [r for r in rows if r[\"tenant\"] == tenant]\n"
+  },
+  "evaluator": "import importlib.util, pathlib, sys\nspec=importlib.util.spec_from_file_location(\"candidate\", pathlib.Path(sys.argv[1])/\"app.py\")\nm=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\nrows=[{\"tenant\":\"a\"},{\"tenant\":\"b\"}]; assert m.get(rows,\"a\")==rows[:1] and m.get(rows,\"c\")==[]\n"
+}

@@ -1,0 +1,24 @@
+name: offline
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          python -m unittest discover -s tests -v
+          python bench/runner.py --manifest bench/manifests/smoke.json --offline
+          python bench/compact.py
+          python bench/compare.py --dry-run > out/comparison.json
+          python bench/repository.py
+          python bench/package_skill.py
+          python bench/report.py --input out/smoke --output out/report
+          python bench/runner.py --manifest bench/manifests/pilot.json --dry-run

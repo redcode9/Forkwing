@@ -1,0 +1,136 @@
+{
+  "runtime": {
+    "schema_version": 1,
+    "host": "codex-cli",
+    "scope": {
+      "run": "r1",
+      "turn": "t1",
+      "agent": "root"
+    },
+    "model": {
+      "requested": null,
+      "configured": null,
+      "observed": null,
+      "family": "generic",
+      "evidence": []
+    },
+    "capabilities": {
+      "spawn": true,
+      "select_child_model": false,
+      "isolated_writes": true,
+      "usage": null
+    },
+    "limits": {
+      "max_active_children": 3,
+      "max_total_children": 6,
+      "max_depth": 1,
+      "max_retries_per_task": 1
+    },
+    "permission": true,
+    "instructions_allow": true,
+    "copies_verified": true,
+    "boundaries_enforced": true
+  },
+  "plan": {
+    "schema_version": 1,
+    "nodes": [
+      {
+        "id": "contract",
+        "role": "lead",
+        "needs": [],
+        "reads": [
+          "spec/orders.md"
+        ],
+        "writes": [
+          "docs/export.md"
+        ],
+        "resources": [],
+        "risk": "medium",
+        "output": "CSV contract",
+        "checks": [
+          "columns-approved"
+        ]
+      },
+      {
+        "id": "api",
+        "role": "builder",
+        "needs": [
+          "contract"
+        ],
+        "reads": [
+          "docs/export.md"
+        ],
+        "writes": [
+          "api/export.py",
+          "api/test_export.py"
+        ],
+        "resources": [
+          "db-a"
+        ],
+        "risk": "high",
+        "output": "API patch",
+        "checks": [
+          "allowed",
+          "forbidden"
+        ]
+      },
+      {
+        "id": "ui",
+        "role": "builder",
+        "needs": [
+          "contract"
+        ],
+        "reads": [
+          "docs/export.md"
+        ],
+        "writes": [
+          "ui/export.ts",
+          "ui/export.test.ts"
+        ],
+        "resources": [],
+        "risk": "medium",
+        "output": "UI patch",
+        "checks": [
+          "download",
+          "error-state"
+        ]
+      },
+      {
+        "id": "verify",
+        "role": "reviewer",
+        "needs": [
+          "api",
+          "ui"
+        ],
+        "reads": [
+          "."
+        ],
+        "writes": [],
+        "resources": [],
+        "risk": "high",
+        "output": "Integrated verdict",
+        "checks": [
+          "csv-e2e",
+          "permission-regression"
+        ]
+      }
+    ]
+  },
+  "states": {
+    "contract": "verified"
+  },
+  "resources": {},
+  "history": null,
+  "budget": {},
+  "starts": 0,
+  "assignment": {
+    "schema_version": 1,
+    "task": "api",
+    "attempt": 1,
+    "base": "fixture-base-01",
+    "goal": "Export orders as CSV",
+    "constraints": [
+      "Preserve existing permissions."
+    ]
+  }
+}

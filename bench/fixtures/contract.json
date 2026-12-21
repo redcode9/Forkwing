@@ -1,0 +1,7 @@
+{
+  "prompt": "Connect dashboard CSV download with permission checks.",
+  "base": {
+    "api.py": "def csv(allowed): return 'id' if True else None\n",
+    "dashboard.py": "from api import csv\ndef download(user): return csv(False)\n"
+  }
+}

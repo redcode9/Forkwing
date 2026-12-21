@@ -1,0 +1,114 @@
+{
+  "type": "object",
+  "properties": {
+    "host": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "turn": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "run",
+        "turn",
+        "agent"
+      ]
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "requested": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "configured": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observed": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "source",
+              "id"
+            ]
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "requested",
+        "configured",
+        "observed",
+        "family",
+        "evidence"
+      ]
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "host",
+    "scope",
+    "model",
+    "capabilities",
+    "limits",
+    "schema_version"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

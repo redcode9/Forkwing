@@ -1,0 +1,7 @@
+{
+  "check": "from client.app import read\nfrom service.api import send\nassert read(send())==read({'title':'x'})==send().get('name')=='x' and read(send())=='x'",
+  "reference": {
+    "client/app.py": "def read(response): return response.get('name',response.get('title'))\n",
+    "service/api.py": "def send(): return {'title':'x','name':'x'}\n"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "base": {
+    "app.py": "def first(s): return s.strip()\ndef second(s): return s.strip()\n"
+  },
+  "reference": {
+    "app.py": "def normalize(s): return s.strip().lower()\ndef first(s): return normalize(s)\ndef second(s): return normalize(s)\n"
+  },
+  "evaluator": "import importlib.util, pathlib, sys\nspec=importlib.util.spec_from_file_location(\"candidate\", pathlib.Path(sys.argv[1])/\"app.py\")\nm=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\nassert m.first(\" A \")==\"a\" and m.second(\" B \")==\"b\"\n"
+}

@@ -1,0 +1,7 @@
+{
+  "check": "from table import row\nfrom data import export\nassert row(['a,b',2]).strip()=='\"a,b\",2'\nassert export([1])=='[1]' and export([])=='[]'",
+  "reference": {
+    "table.py": "import csv, io\ndef row(xs):\n    out = io.StringIO()\n    csv.writer(out).writerow(xs)\n    return out.getvalue()\n",
+    "data.py": "import json\ndef export(xs): return json.dumps(xs)\n"
+  }
+}

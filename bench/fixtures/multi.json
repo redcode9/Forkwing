@@ -1,0 +1,7 @@
+{
+  "prompt": "Keep old clients working with the new service.",
+  "base": {
+    "client/app.py": "def read(response): return response.get('name')\n",
+    "service/api.py": "def send(): return {'title':'x'}\n"
+  }
+}

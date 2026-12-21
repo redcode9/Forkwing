@@ -1,0 +1,9 @@
+{
+  "base": {
+    "app.py": "import json\ndef app(env, start):\n    start(\"200 OK\", [(\"Content-Type\", \"application/json\")]); return [b\"{}\"]\n"
+  },
+  "reference": {
+    "app.py": "import json\ndef app(env, start):\n    role = env.get(\"HTTP_X_ROLE\")\n    try: value = json.load(env[\"wsgi.input\"])[\"value\"]\n    except (ValueError, KeyError): value = None\n    status = \"403 Forbidden\" if role != \"admin\" else (\"200 OK\" if type(value) is int and value >= 0 else \"400 Bad Request\")\n    start(status, [(\"Content-Type\", \"application/json\")]); return [b\"{}\"]\n"
+  },
+  "evaluator": "import importlib.util, io, pathlib, sys\nspec=importlib.util.spec_from_file_location(\"candidate\", pathlib.Path(sys.argv[1])/\"app.py\"); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\ndef request(role, body):\n    status=[]; b=m.app({\"HTTP_X_ROLE\":role,\"wsgi.input\":io.BytesIO(body)}, lambda s,h: status.append(s)); list(b); return status[0][:3]\nassert request(\"guest\",b'{\"value\":1}')==\"403\"\nassert request(\"admin\",b'{\"value\":-1}')==\"400\"\nassert request(\"admin\",b'{\"value\":1}')==\"200\"\n"
+}

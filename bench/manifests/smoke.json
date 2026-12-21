@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "name": "smoke",
+  "synthetic": true,
+  "tasks": [
+    "minimal",
+    "local",
+    "independent",
+    "contract",
+    "conflict",
+    "multi",
+    "risk",
+    "recovery"
+  ],
+  "seed": 1081,
+  "repetitions": 1,
+  "arms": [
+    "A",
+    "B",
+    "C"
+  ],
+  "scenario": "fixed-end-to-end",
+  "limits": {
+    "seconds": 30,
+    "tokens": null,
+    "cost": null
+  },
+  "model": null,
+  "reasoning": null,
+  "superpowers_sha": null,
+  "forkwing_sha": null,
+  "host": "codex-cli 0.179.0",
+  "thresholds": {
+    "success": -0.02,
+    "tokens": 0.85
+  },
+  "bootstrap": 10000
+}

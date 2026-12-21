@@ -1,0 +1,7 @@
+{
+  "prompt": "Export JSON and one CSV row.",
+  "base": {
+    "table.py": "import csv, io\ndef row(xs):\n    out = io.StringIO()\n    csv.writer(out).writerow(xs)\n    return ''\n",
+    "data.py": "import json\ndef export(xs): return '[]'\n"
+  }
+}

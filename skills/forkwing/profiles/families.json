@@ -1,0 +1,74 @@
+{
+  "openai:gpt-4.1-2025-04-14": {
+    "version": 1,
+    "source": "https://platform.openai.com/docs/models/gpt-4.1",
+    "validated": "2026-12-21",
+    "delivery": "focused excerpts",
+    "result": "schema if enforced, else checklist",
+    "limits": "no inferred capabilities",
+    "tests": [
+      "test_T02"
+    ],
+    "family": "gpt"
+  },
+  "anthropic:claude-sonnet-5-5": {
+    "version": 1,
+    "source": "https://platform.claude.com/docs/en/about-claude/models/overview",
+    "validated": "2026-12-21",
+    "delivery": "focused excerpts",
+    "result": "schema if enforced, else checklist",
+    "limits": "no inferred capabilities",
+    "tests": [
+      "test_T02"
+    ],
+    "family": "claude"
+  },
+  "google:gemini-4-carbon": {
+    "version": 1,
+    "source": "https://ai.google.dev/gemini-api/docs/models",
+    "validated": "2026-12-21",
+    "delivery": "focused excerpts",
+    "result": "schema if enforced, else checklist",
+    "limits": "no inferred capabilities",
+    "tests": [
+      "test_T02"
+    ],
+    "family": "gemini"
+  },
+  "qwen:Qwen/Qwen3-8B": {
+    "version": 1,
+    "source": "https://huggingface.co/Qwen/Qwen3-8B",
+    "validated": "2026-12-21",
+    "delivery": "focused excerpts",
+    "result": "schema if enforced, else checklist",
+    "limits": "no inferred capabilities",
+    "tests": [
+      "test_T02"
+    ],
+    "family": "qwen"
+  },
+  "deepseek:deepseek-flash": {
+    "version": 1,
+    "source": "https://api-docs.deepseek.com/quick_start/pricing",
+    "validated": "2026-12-21",
+    "delivery": "focused excerpts",
+    "result": "schema if enforced, else checklist",
+    "limits": "no inferred capabilities",
+    "tests": [
+      "test_T02"
+    ],
+    "family": "deepseek"
+  },
+  "generic": {
+    "version": 1,
+    "source": "references/hosts/generic.md",
+    "validated": "2026-12-21",
+    "delivery": "focused excerpts",
+    "result": "schema if enforced, else checklist",
+    "limits": "no inferred capabilities",
+    "tests": [
+      "test_T02"
+    ],
+    "family": "generic"
+  }
+}

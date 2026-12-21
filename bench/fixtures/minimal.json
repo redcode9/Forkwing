@@ -1,0 +1,6 @@
+{
+  "prompt": "Fix the greeting typo.",
+  "base": {
+    "cli.py": "def greeting(): return 'Helo'\n"
+  }
+}

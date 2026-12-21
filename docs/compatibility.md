@@ -1,0 +1,34 @@
+# Compatibility and RC verification
+
+Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and installed codex-cli 0.179.0. No paid campaign was started.
+
+| Surface | Status | Evidence |
+|---|---|---|
+| Copied skill and helper | Verified locally | Temporary Git project, generic resolution and focused edit |
+| Single-agent manual workflow | Verified in the current Codex session | Read the installed skill, reproduced a singular-label failure, changed label.py, passed two tests and git diff --check |
+| CLI presence and JSON flag | Verified locally | codex --version and codex exec --help |
+| App Server skills/list | Verified locally | Fresh isolated home, exact project path enabled on install and absent after removal, no model turn |
+| Explicit $forkwing activation | Pending | No separate model invocation |
+| Codex turn usage and generic signals | Simulated | Declared fixtures, partial child accounting |
+| Parallel workers and recovery | Simulated | Controlled state and text patches |
+| Native Codex workers | Verified in current session | One real builder and independent read-only explorer, see [validation](validation.md) |
+| Desktop, web and other App Server methods | Pending | No verification claimed |
+| Claude Code and OpenCode | Simulated | Normalized inheritance and override tests, live discovery pending |
+| Other Agent Skills hosts | Documented | Manual installation only, no verified execution |
+| Local model servers | Unsupported as direct clients | Generic mode requires a host |
+
+The manual check used no child, with sandboxed workspace and temporary-directory writes and restricted network access. No model or token measurement was inferred.
+
+## Host reference review
+
+Consulted the [Agent Skills specification](https://agentskills.io/specification) and [Codex skills guide](https://developers.openai.com/codex/skills/) for discovery and progressive loading. Check [subagent precedence](https://developers.openai.com/codex/subagents/) before trusting configured defaults. The [App Server catalog](https://developers.openai.com/codex/app-server/) lists candidates. The [non-interactive guide](https://developers.openai.com/codex/noninteractive/) documents JSONL events. The fixture adapter reads turn.completed usage. Live event coverage in this installed build remains unverified. Provider name references are in [families.json](../skills/forkwing/profiles/families.json).
+
+For a future authorized check, install in a clean fixture, confirm discovery, issue the README request, review the actual diff and run the tests. Repeat with independent readers and allowed models, checking role overrides, worker IDs, sandbox boundaries and usage coverage. Record the version and whether identity is configured or observed. Keep credentials and full transcripts out of artifacts.
+
+## Other host references
+
+- [Claude Code skills](https://code.claude.com/docs/en/skills) use .claude/skills. Check [subagent overrides](https://code.claude.com/docs/en/sub-agents) before supplying effective configuration.
+- [OpenCode skills](https://opencode.ai/docs/skills/) use .opencode/skills and support .agents/skills. The [agent guide](https://opencode.ai/docs/agents/) describes inheritance.
+- [GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) documents .agents/skills. [Cline](https://docs.cline.bot/features/skills) uses .cline/skills. Consult the current [Gemini CLI](https://geminicli.com/docs/cli/skills/) and [Cursor](https://cursor.com/docs/context/skills) guides for the installed surface. These hosts have no dedicated RC adapter.
+
+The host guides are moving references reviewed on 2026-12-21. The only locally probed Codex build is 0.179.0.

@@ -1,0 +1,9 @@
+{
+  "base": {
+    "worker.py": "import json, pathlib, sys\nstate = pathlib.Path(sys.argv[1]); interrupt = \"--interrupt\" in sys.argv\ncompleted = json.loads(state.read_text()) if state.exists() else []\nfor item in [\"a\", \"b\", \"c\"]:\n    completed.append(item)\n    state.write_text(json.dumps(completed))\n    if interrupt: sys.exit(7)\n"
+  },
+  "reference": {
+    "worker.py": "import json, pathlib, sys\nstate = pathlib.Path(sys.argv[1]); interrupt = \"--interrupt\" in sys.argv\ncompleted = json.loads(state.read_text()) if state.exists() else []\nfor item in [\"a\", \"b\", \"c\"]:\n    if item in completed: continue\n    completed.append(item)\n    state.write_text(json.dumps(completed))\n    if interrupt: sys.exit(7)\n"
+  },
+  "evaluator": "import json, pathlib, subprocess, sys, tempfile\napp = str(pathlib.Path(sys.argv[1]) / \"worker.py\")\nwith tempfile.TemporaryDirectory() as tmp:\n    state = pathlib.Path(tmp) / \"state.json\"\n    first = subprocess.run([sys.executable, app, str(state), \"--interrupt\"], capture_output=True, text=True)\n    if first.returncode != 7: raise RuntimeError(\"interruption did not occur: \" + first.stderr)\n    if json.loads(state.read_text()) != [\"a\"]: raise RuntimeError(\"interruption did not persist progress\")\n    subprocess.run([sys.executable, app, str(state)], capture_output=True, text=True, check=True)\n    assert json.loads(state.read_text()) == [\"a\", \"b\", \"c\"]\n"
+}

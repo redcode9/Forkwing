@@ -1,0 +1,6 @@
+{
+  "prompt": "Add both missing plugins once.",
+  "base": {
+    "registry.py": "plugins = ['core']\n"
+  }
+}

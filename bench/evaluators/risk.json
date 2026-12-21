@@ -1,0 +1,6 @@
+{
+  "check": "from store import rows\nassert rows(['ax','by'],'a')==['ax'] and not rows(['ax'],'b') and not rows(['ax'],None)",
+  "reference": {
+    "store.py": "def rows(data,tenant): return [x for x in data if tenant and x[0]==tenant]\n"
+  }
+}

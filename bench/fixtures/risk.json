@@ -1,0 +1,6 @@
+{
+  "prompt": "Restrict rows to the caller tenant.",
+  "base": {
+    "store.py": "def rows(data,tenant): return [x for x in data if True]\n"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "check": "from registry import plugins\nassert sorted(plugins)==['core','csv','pdf']",
+  "reference": {
+    "registry.py": "plugins = ['core','pdf','csv']\n"
+  }
+}

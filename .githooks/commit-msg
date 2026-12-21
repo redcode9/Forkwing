@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+branch=$(git symbolic-ref --quiet --short HEAD) || exit 1
+case "$branch" in
+  main|feat/*|fix/*|docs/*|test/*|chore/*|perf/*|refactor/*|release/*) ;;
+  *) echo "Use a topic branch such as fix/empty-orders." >&2; exit 1 ;;
+esac
+if printf '%s\n' "$branch" | grep -Eiq '(^|[-/_.])(ai|codex|copilot|claude|chatgpt|gemini|cursor|opencode|bot|gpt)([-/_.]|$)'; then
+  echo "Name the branch after the change." >&2
+  exit 1
+fi
+if grep -Eiq '^[[:space:]]*co-authored-by[[:space:]]*:' "$1"; then
+  echo "Unexpected co-author trailer." >&2
+  exit 1
+fi
+if [ "$(head -n 1 "$1" | wc -m)" -gt 61 ]; then
+  echo "Keep the subject within 60 characters." >&2
+  exit 1
+fi

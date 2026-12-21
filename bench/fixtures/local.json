@@ -1,0 +1,6 @@
+{
+  "prompt": "Roll over midnight in UTC.",
+  "base": {
+    "dates.py": "from datetime import datetime, timedelta\ndef advance(value): return datetime.fromisoformat(value) + timedelta(minutes=0)\n"
+  }
+}

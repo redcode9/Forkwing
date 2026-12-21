@@ -1,0 +1,49 @@
+{
+  "compact": {
+    "full_log_vs_preview": {
+      "after": 4081,
+      "before": 17072,
+      "reduction_pct": 76.1
+    },
+    "full_state_vs_handoff": {
+      "after": 860,
+      "before": 1558,
+      "reduction_pct": 44.8
+    },
+    "synthetic": true,
+    "unit": "UTF-8 bytes"
+  },
+  "lab": {
+    "base_failed": 8,
+    "projects": 8,
+    "reference_passed": 8,
+    "synthetic": true
+  },
+  "latency": {
+    "measurements": {
+      "decide_function": {
+        "median_ms": 1.4483,
+        "n": 200,
+        "p95_ms": 2.2543
+      },
+      "decide_process": {
+        "median_ms": 41.9973,
+        "n": 20,
+        "p95_ms": 42.9935
+      },
+      "resolve_function": {
+        "median_ms": 0.1318,
+        "n": 200,
+        "p95_ms": 0.2015
+      },
+      "resolve_process": {
+        "median_ms": 39.6264,
+        "n": 20,
+        "p95_ms": 40.6397
+      }
+    },
+    "synthetic_inputs": true,
+    "unit": "milliseconds"
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "task": "api",
+  "attempt": 1,
+  "base": "fixture-base-01",
+  "status": "completed",
+  "summary": "Added CSV export with permission checks.",
+  "changed": [
+    "api/export.py",
+    "api/test_export.py"
+  ],
+  "artifact": "patch-api-01",
+  "checks": [
+    {
+      "command": "python -m unittest api.test_export",
+      "exit_code": 0,
+      "evidence": "log-api-01"
+    }
+  ],
+  "risks": [
+    "UI integration pending"
+  ],
+  "usage": null
+}

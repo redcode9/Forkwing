@@ -1,0 +1,6 @@
+{
+  "check": "from job import save\nlog=[]\ntry: save(log,1,True)\nexcept InterruptedError: pass\nelse: raise AssertionError\nsave(log,1,False)\nsave(log,2,False)\nassert log==[1,2]",
+  "reference": {
+    "job.py": "def save(log,key,fail):\n    if key not in log: log.append(key)\n    if fail: raise InterruptedError\n"
+  }
+}

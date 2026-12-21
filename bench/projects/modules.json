@@ -1,0 +1,11 @@
+{
+  "base": {
+    "tax.py": "def tax(n): return n\n",
+    "discount.py": "def discount(n): return n\n"
+  },
+  "reference": {
+    "tax.py": "def tax(n): return n * 1.2\n",
+    "discount.py": "def discount(n): return n * 0.9\n"
+  },
+  "evaluator": "import sys\nsys.path.insert(0,sys.argv[1])\nimport tax, discount\nassert abs(tax.tax(100)-120)<1e-8\nassert discount.discount(100)==90\n"
+}

@@ -1,0 +1,6 @@
+{
+  "prompt": "Resume after one interruption without duplicate writes.",
+  "base": {
+    "job.py": "def save(log,key,fail):\n    log.append(key)\n    if fail: raise InterruptedError\n"
+  }
+}

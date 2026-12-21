@@ -1,0 +1,7 @@
+{
+  "check": "from dashboard import download\nfrom api import csv\nassert download(True)=='id' and download(False) is None and csv(False) is None",
+  "reference": {
+    "api.py": "def csv(allowed): return 'id' if allowed else None\n",
+    "dashboard.py": "from api import csv\ndef download(user): return csv(user)\n"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "base": {
+    "contract.py": "def validate(payload): return isinstance(payload.get(\"name\"), str) and bool(payload[\"name\"].strip())\n",
+    "api.py": "from contract import validate\ndef accept(p): return validate(p)\n",
+    "client.py": "def submit(p): return True\n"
+  },
+  "reference": {
+    "client.py": "from contract import validate\ndef submit(p): return validate(p)\n"
+  },
+  "evaluator": "import pathlib, sys\nsys.path.insert(0,sys.argv[1])\nimport api, client\nfor p, expected in [({\"name\":\"A\"},True),({\"name\":\" \"},False),({},False)]:\n    assert api.accept(p)==expected and client.submit(p)==expected\n"
+}

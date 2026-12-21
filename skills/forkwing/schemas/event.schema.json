@@ -1,0 +1,84 @@
+{
+  "type": "object",
+  "properties": {
+    "run": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "attempt": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "utc": {
+      "type": "string",
+      "minLength": 1
+    },
+    "duration": {
+      "type": "number",
+      "minimum": 0
+    },
+    "event": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "agent": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "observed": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "usage": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "artifact": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "run",
+    "task",
+    "attempt",
+    "sequence",
+    "utc",
+    "duration",
+    "event",
+    "reason",
+    "agent",
+    "observed",
+    "usage",
+    "artifact",
+    "schema_version"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
