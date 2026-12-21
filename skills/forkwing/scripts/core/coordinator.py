@@ -2,6 +2,8 @@
 import copy
 import hashlib
 import json
+import os
+import stat
 import tempfile
 import time
 from datetime import datetime, timezone
@@ -154,14 +156,50 @@ class Run:
             path = safe(name,self.root)
             require(not path.exists() or (path.is_file() and path.stat().st_nlink==1),"linked file")
             require(self.baseline.get(name)==self.initial[k].get(name),"changed since assignment")
-        for name,value in patch.items():
-            path = safe(name,self.root)
-            path.parent.mkdir(parents=True,exist_ok=True)
-            if name in self.baseline:
-                require(digest(path.read_bytes())==self.baseline[name],"replan changed file")
-            with path.open("w" if name in self.baseline else "x",encoding="utf-8") as out:
-                out.write(value)
-            self.baseline[name] = digest(path.read_bytes())
+        # Stage every file before changing any target. A failed commit is left in
+        # place for manual inspection: rolling back could overwrite a user's edit.
+        staged = {}
+        committed = False
+        try:
+            for name, value in patch.items():
+                path = safe(name, self.root)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                fd, temporary = tempfile.mkstemp(prefix=".forkwing-", dir=path.parent)
+                staged[name] = Path(temporary)
+                with os.fdopen(fd, "wb") as out:
+                    out.write(value.encode("utf-8"))
+                if name in self.baseline:
+                    os.chmod(temporary, stat.S_IMODE(path.stat().st_mode))
+            # Recheck the entire set after staging, before the first replacement.
+            for name in patch:
+                path = safe(name, self.root)
+                require((path.is_file() and not path.is_symlink() and
+                         path.stat().st_nlink == 1 and
+                         digest(path.read_bytes()) == self.baseline[name])
+                        if name in self.baseline else not path.exists(),
+                        "replan changed file")
+            for name in patch:
+                path = safe(name, self.root)
+                if name in self.baseline:
+                    require(path.is_file() and not path.is_symlink() and
+                            path.stat().st_nlink == 1 and
+                            digest(path.read_bytes()) == self.baseline[name],
+                            "replan changed file")
+                    os.replace(staged[name], path)
+                else:
+                    # link() fails if another writer has created the destination.
+                    os.link(staged[name], path)
+                    staged[name].unlink()
+                committed = True
+            for name in patch:
+                self.baseline[name] = digest(patch[name].encode("utf-8"))
+        except Exception:
+            if committed:
+                self.move(k, "blocked", "partial integration requires inspection")
+            raise
+        finally:
+            for temporary in staged.values():
+                temporary.unlink(missing_ok=True)
         self.state.setdefault("integrated",[]).append(k)
         return True
 
