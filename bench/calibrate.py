@@ -36,10 +36,18 @@ def calibrate(data):
     # Prefer the default in a tie. Never reselect on the held-out split.
     candidate = max(STYLES, key=lambda s: (score("train", s), s == "concise"))
     gains = {split: score(split, candidate) - score(split, "concise") for split in groups}
-    supported = min(gains.values()) >= margin
+    # Keep the training winner fixed. Measure sensitivity to one holdout task.
+    deltas = [row[candidate] - row["concise"] for row in groups["holdout"].values()]
+    n = len(deltas)
+    sensitivity = None
+    if n > 1:
+        total = sum(deltas)
+        sensitivity = [(total - max(deltas)) / (n - 1), (total - min(deltas)) / (n - 1)]
+    supported = min(gains.values()) >= margin and (sensitivity is None or sensitivity[0] >= margin)
     authentic = (data.get("synthetic") is False and data.get("matched_conditions") is True
                  and data.get("observed_identity") is True)
     return dict(schema_version=1, candidate=candidate, gains=gains, baseline="concise",
+                holdout_leave_one_out=sensitivity,
                 task_counts={s: len(rows) for s, rows in groups.items()},
                 recommendation=dict(scope, held_out=True, style=candidate)
                 if supported and authentic else None)

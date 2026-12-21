@@ -3,8 +3,12 @@ import argparse
 import json
 import math
 import random
-import re
 from pathlib import Path
+
+if __package__:
+    from .revisions import valid_revision
+else:
+    from revisions import valid_revision
 
 DEFAULT = Path(__file__).parent / "manifests" / "compare.json"
 EXPECTED = {"A": [], "B": ["superpowers"], "C": ["oh-my-openagent"],
@@ -31,8 +35,7 @@ def preflight(manifest, loaded, observed_revisions):
     if loaded != EXPECTED:
         raise ValueError("loaded skill inventory mismatch")
     pins = {a: manifest["arms"][a].get("revision") for a in EXPECTED}
-    if (any(not isinstance(pin, str) or not re.fullmatch(r"[0-9a-f]{40}", pin)
-            or pin == "0" * 40 for pin in pins.values())
+    if (not all(map(valid_revision, pins.values()))
             or observed_revisions != pins):
         raise ValueError("missing, invalid or mismatched revision pins")
     limits = manifest["limits"]

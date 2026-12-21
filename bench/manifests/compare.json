@@ -42,14 +42,16 @@
       "skills": [
         "forkwing-generic"
       ],
-      "revision": null
+      "revision": "18ac57d6eb5a5f29da394ce8792a3534c544ccc900a5f609a2be44e55997c4c5",
+      "tag": "v1.0.0"
     },
     "E": {
       "name": "Forkwing adaptive",
       "skills": [
         "forkwing-adaptive"
       ],
-      "revision": null
+      "revision": "18ac57d6eb5a5f29da394ce8792a3534c544ccc900a5f609a2be44e55997c4c5",
+      "tag": "v1.0.0"
     }
   },
   "limits": {

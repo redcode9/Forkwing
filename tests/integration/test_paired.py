@@ -34,3 +34,12 @@ class PairedTests(unittest.TestCase):
         self.rows[0]['success'] = False
         report = analyze(self.manifest, self.rows, samples=30)
         self.assertAlmostEqual(report['comparisons']['A']['tokens']['difference_e_minus_arm'], 4 - 16/3)
+
+    def test_mixed_git_formats(self):
+        for pin, expected in [('e' * 64, True), ('0' * 64, False), ('e' * 63, False),
+                              ('E' * 64, False), ('e' * 41, False)]:
+            self.manifest['arms']['E']['revision'] = pin
+            for row in self.rows:
+                if row['arm'] == 'E':
+                    row['revision'] = pin
+            self.assertEqual(analyze(self.manifest, self.rows, samples=10)['eligible'], expected)

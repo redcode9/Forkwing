@@ -31,3 +31,16 @@ class Calibration(unittest.TestCase):
         del self.data["tasks"][0]["outcomes"]["minimal"]
         with self.assertRaises(ValueError):
             calibrate(self.data)
+
+    def test_single_task_drives_gain(self):
+        self.data.update(synthetic=False, observed_identity=True)
+        self.assertIsNone(calibrate(self.data)["holdout_leave_one_out"])
+        other = json.loads(json.dumps(self.data["tasks"][1]))
+        other["id"] = "c"
+        self.data["tasks"].append(other)
+        self.assertEqual(calibrate(self.data)["holdout_leave_one_out"], [0.5, 0.5])
+        other["outcomes"]["guided"] = [True, False]
+        result = calibrate(self.data)
+        self.assertEqual(result["gains"]["holdout"], 0.25)
+        self.assertEqual(result["holdout_leave_one_out"], [0, 0.5])
+        self.assertIsNone(result["recommendation"])

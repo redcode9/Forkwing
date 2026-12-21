@@ -1,8 +1,12 @@
 """Deterministic, task-clustered summaries of externally supplied records."""
 import math
 import random
-import re
 import statistics
+
+if __package__:
+    from .revisions import valid_revision
+else:
+    from revisions import valid_revision
 
 ARMS = 'ABCDE'
 
@@ -28,7 +32,7 @@ def analyze(manifest, records, samples=10000, seed=1081):
     if set(indexed) != expected:
         reasons.append('incomplete matrix')
     pins = {a: manifest['arms'][a].get('revision') for a in ARMS}
-    if any(not isinstance(p, str) or not re.fullmatch(r'[0-9a-f]{40}', p) or p == '0' * 40 for p in pins.values()):
+    if not all(map(valid_revision, pins.values())):
         reasons.append('unpinned revisions')
     if not manifest.get('host') or not manifest.get('model'):
         reasons.append('missing host or model')
