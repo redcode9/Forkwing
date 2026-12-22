@@ -115,3 +115,17 @@ On 22 December 2026 we ran six clear tasks on Claude Code 2.1.355 with Sonnet 5.
 Forkwing loaded in none of its 12 runs. Its result shows that installing it adds little to clear work. It does not show that it improves the work, because Claude Code alone finished everything as well.
 
 We wrote the tasks ourselves and used one model and one host. Oh My OpenAgent is not part of this check.
+
+### With a person who approves
+
+We repeated the two larger tasks three times per setup. If an agent stopped without changing a file, it received one fixed answer: “Yes, go ahead as you propose. I have no further requirements.” Times leave out how long a person would need to answer. The 18 runs reported $4.14.
+
+| Setup | Finished | Approvals needed | Mean seconds | Mean tokens | Mean price |
+|---|---:|---:|---:|---:|---:|
+| Claude Code alone | 6 of 6 | 0 | 45.8 | 168,654 | $0.162 |
+| with Forkwing | 6 of 6 | 0 | 58.5 | 227,181 | $0.214 |
+| with Superpowers | 6 of 6 | 3, in 2 runs | 65.7 | 392,751 | $0.314 |
+
+**With an approval, Superpowers finished every run.** It used the most tokens and the highest price.
+
+**Forkwing missed its own 15% limit here**, with 28% more time and 35% more tokens than Claude Code alone, although it never loaded. In the earlier runs of the same tasks the token difference was 9%. Its description adds about 100 tokens per request and its files appear when the agent lists the project. That explains only a small part. A larger check of this single question follows.
