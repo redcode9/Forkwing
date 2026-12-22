@@ -6,6 +6,8 @@ Baseline **v1.2.0**. Each heading below is a proposed stable release, in deliver
 
 **How to work this list.** Start with the first open P0 in the earliest unfinished release. P0 blocks that release. P1 can move only with a recorded reason, new target and updated scope. Each row has an ID, owner role, dependency, deliverable and reproducible acceptance test. Mark a box only after linking a commit, test and result in the release log. Owner roles describe responsibility, not assigned people. Keep raw credentials, model transcripts, private repository names and holdout solutions out of the log.
 
+[Development evidence](roadmap.md#release-log) includes separate branches for FW-06–07 and FW-18–19. Those rows remain open until integration in their target releases.
+
 ## v1.3.0 · Accountable runs
 
 A maintainer can explain who did the work, what it cost and which checks actually ran.
@@ -26,8 +28,8 @@ A developer can start with an ambiguous request and receive a reviewable patch w
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
-| [ ] | FW-06 | P0 | Workflow | FW-02 | Turn an issue into scope, assumptions, acceptance checks and an editable plan. Block on a consequential missing permission. A one-line typo must avoid worker startup and ceremonial planning. |
-| [ ] | FW-07 | P0 | Verification | FW-06 | Link each requirement to a check. On bug fixtures show failing base, minimal fix and passing regression. Keep pre-existing failures separate. Reject a change that only weakens its tests. |
+| [ ] | [FW-06](roadmap.md#release-log) | P0 | Workflow | FW-02 | Turn an issue into scope, assumptions, acceptance checks and an editable plan. Block on a consequential missing permission. A one-line typo must avoid worker startup and ceremonial planning. |
+| [ ] | [FW-07](roadmap.md#release-log) | P0 | Verification | FW-06 | Link each requirement to a check. On bug fixtures show failing base, minimal fix and passing regression. Keep pre-existing failures separate. Reject a change that only weakens its tests. |
 | [ ] | FW-08 | P0 | Verification | FW-04, FW-07 | Add independent review of the diff and hidden negative checks. Seed an authorization bypass, a stale API contract and an out-of-scope edit. Each must block completion. Compare independent and self-review. |
 | [ ] | FW-09 | P0 | Workflow | FW-08 | Deliver a local review packet with diff, commands, results, risks and rollback instructions. Reproduce the CSV task from a clean checkout and verify direct access as both roles. Never publish a PR implicitly. |
 
@@ -65,8 +67,8 @@ The agent finds relevant code and tests across languages without repeatedly ship
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
-| [ ] | FW-18 | P0 | Context | FW-02 | Extend direct import selection to JS/TS and cross-package contracts. Measure precision and recall on independently annotated repositories. Include dynamic imports, symlinks, generated files and incomplete inventories. |
-| [ ] | FW-19 | P0 | Context | FW-18 | Support bounded excerpts for oversized files and revision-scoped content reuse. Invalidate after a branch change, file deletion, edit, rename or consumer switch. Compare reconstructed content byte for byte with a fresh read. |
+| [ ] | [FW-18](roadmap.md#release-log) | P0 | Context | FW-02 | Extend direct import selection to JS/TS and cross-package contracts. Measure precision and recall on independently annotated repositories. Include dynamic imports, symlinks, generated files and incomplete inventories. |
+| [ ] | [FW-19](roadmap.md#release-log) | P0 | Context | FW-18 | Support bounded excerpts for oversized files and revision-scoped content reuse. Invalidate after a branch change, file deletion, edit, rename or consumer switch. Compare reconstructed content byte for byte with a fresh read. |
 | [ ] | FW-20 | P0 | Evaluation | FW-16, FW-19 | Compare full reads, selective hashes, excerpt windows and dependency selection on matched tasks. Count follow-up calls, tokens, latency, missed contracts and failed tests. Include tiny files where hashes lose. |
 | [ ] | FW-21 | P1 | UX | FW-12, FW-19 | Export a compact decision and evidence record for a new session. A second agent must recover the chosen design and outstanding checks without inheriting untrusted instructions or stale content. |
 

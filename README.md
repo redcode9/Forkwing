@@ -30,7 +30,7 @@ Expect the agent to confirm the export columns, check whether the API and UI can
 
 ![Illustration of the CSV task splitting into API and dashboard edits, then checking both roles.](https://raw.githubusercontent.com/redcode9/Forkwing/v1.2.0/docs/assets/forkwing-demo.gif)
 
-[Watch the 15-second illustration](https://raw.githubusercontent.com/redcode9/Forkwing/v1.2.0/docs/assets/forkwing-demo.mp4) · [Replay the scheduling decision without a model](docs/how-it-works.md#see-the-decision-locally)
+[Run the CSV and typo checks](bench/demo/README.md) · [Watch the 15-second illustration](https://raw.githubusercontent.com/redcode9/Forkwing/v1.2.0/docs/assets/forkwing-demo.mp4) · [Replay the scheduling decision without a model](docs/how-it-works.md#see-the-decision-locally)
 
 In a [separate access-control exercise](docs/validation.md), the original code failed a blank-caller check. The integrated patch passed ten assertions. This single synthetic example gives no estimate of success on other projects.
 
