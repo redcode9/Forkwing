@@ -56,6 +56,12 @@ The first access check timed out. The retry passed. Counting only the successful
 
 The optional Python helper reports **unknown** when the evidence is incomplete. You supply the ledger. Forkwing does not collect usage automatically.
 
+## What does the next reviewer need?
+
+For the CSV change, a reviewer might need the shared order type and the test for direct downloads. Forkwing can [suggest direct imports](skills/forkwing/references/repository.md#javascript-and-typescript-suggestions) and [carry pending checks into a fresh session](docs/session.md). A changed file invalidates the handoff.
+
+In a [small replay](docs/context-study.md), static selection missed a dynamically loaded plugin. The check failed until a follow-up read supplied it.
+
 ## Which local model is actually loaded?
 
 With two local models installed, we unloaded one and asked Forkwing again. It identified the remaining instance on Ollama, LM Studio and llama.cpp. [Reproduce the server checks](docs/local-probe.md).

@@ -175,3 +175,10 @@ At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timest
 ## Independent import check and context exchange
 
 On 22 December 2026 a second reader received the pinned date-fns and Zod entry files without the expected targets. The reader independently identified three and six direct paths respectively but could not access the tree listings. The [tree replay](../bench/js_imports.py) verified every path against both immutable inventories and reproduced 9 hits, 0 missing and 0 extra. The two selected files and the [synthetic controls](context-study.md) are development cases. Repeating the 30 context exchanges yielded 0 failed final checks and one cold dynamic omission. The [blind session handoff](session.md#blind-handoff-control) recovered the chosen compatibility constraint and both checks.
+
+## Distribution 1.6.0
+
+The [tag build](https://github.com/redcode9/Forkwing/actions/runs/51031840205) and GitHub release assets matched on 22 December 2026. All three installation destinations passed recovery and model recommendation examples using the tag tarball. Public npm verification is pending.
+
+- GitHub tarball SHA-256 `869915149e811f5e8770e4b63165c50da4fb2eb964cda1dd6ed06c684c2775b4`
+- GitHub ZIP SHA-256 `5689a8979a7e9d817762cd39b914909e6ac1cac3f849096adb3b1c3192b075d6`

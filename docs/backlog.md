@@ -6,7 +6,7 @@ Baseline **v1.2.0**. Each heading below is a proposed stable release, in deliver
 
 **How to work this list.** Start with the first open P0 in the earliest unfinished release. P0 blocks that release. P1 can move only with a recorded reason, new target and updated scope. Each row has an ID, owner role, dependency, deliverable and reproducible acceptance test. Mark a box only after linking a commit, test and result in the release log. Owner roles describe responsibility, not assigned people. Keep raw credentials, model transcripts, private repository names and holdout solutions out of the log.
 
-[Development evidence](roadmap.md#release-log) includes separate work for FW-18–19. Those rows remain open until integration in their target releases.
+[Development evidence](roadmap.md#release-log) separates tested changes from verified public releases.
 
 ## v1.3.0 · Accountable runs
 
@@ -69,10 +69,10 @@ The agent finds relevant code and tests across languages without repeatedly ship
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
-| [ ] | [FW-18](roadmap.md#release-log) | P0 | Context | FW-02 | Extend direct import selection to JS/TS and cross-package contracts. Measure precision and recall on independently annotated repositories. Include dynamic imports, symlinks, generated files and incomplete inventories. |
-| [ ] | [FW-19](roadmap.md#release-log) | P0 | Context | FW-18 | Support bounded excerpts for oversized files and revision-scoped content reuse. Invalidate after a branch change, file deletion, edit, rename or consumer switch. Compare reconstructed content byte for byte with a fresh read. |
-| [ ] | FW-20 | P0 | Evaluation | FW-16, FW-19 | Compare full reads, selective hashes, excerpt windows and dependency selection on matched tasks. Count follow-up calls, tokens, latency, missed contracts and failed tests. Include tiny files where hashes lose. |
-| [ ] | FW-21 | P1 | UX | FW-12, FW-19 | Export a compact decision and evidence record for a new session. A second agent must recover the chosen design and outstanding checks without inheriting untrusted instructions or stale content. |
+| [x] | [FW-18](roadmap.md#release-log) | P0 | Context | FW-02 | Extend direct import selection to JS/TS and cross-package contracts. Measure precision and recall on independently annotated repositories. Include dynamic imports, symlinks, generated files and incomplete inventories. |
+| [x] | [FW-19](roadmap.md#release-log) | P0 | Context | FW-18 | Support bounded excerpts for oversized files and revision-scoped content reuse. Invalidate after a branch change, file deletion, edit, rename or consumer switch. Compare reconstructed content byte for byte with a fresh read. |
+| [x] | [FW-20](roadmap.md#release-log) | P0 | Evaluation | FW-16, FW-19 | Compare full reads, selective hashes, excerpt windows and dependency selection on matched tasks. Count follow-up calls, tokens, latency, missed contracts and failed tests. Include tiny files where hashes lose. |
+| [x] | [FW-21](roadmap.md#release-log) | P1 | UX | FW-12, FW-19 | Export a compact decision and evidence record for a new session. A second agent must recover the chosen design and outstanding checks without inheriting untrusted instructions or stale content. |
 
 **Release evidence:** publish corpus provenance, omissions and failure examples. Flask and Click release pairs already seen in development are ineligible for confirmation.
 

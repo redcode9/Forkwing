@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.7.0 · 2026-12-22
+
+- Suggest direct JavaScript and TypeScript dependencies, including reviewed cross-package mappings. Check computed imports and incomplete inventories manually.
+- Read oversized UTF-8 files in bounded windows. Resume with the original snapshot or restart after changes.
+- Pass controlled design choices and outstanding checks to another session using a separate trusted digest. Refuse stale files, hidden index edits and unrecognized fields.
+
+No migration or new runtime dependency is required. Restore the backed-up skill and discard session records and window keys to roll back. Token counting is optional in the development experiment.
+
 ## v1.6.0 · 2026-12-22
 
 - Distinguish loaded and unloaded llama.cpp router entries when the server reports an explicit state. Keep missing or transitional state unknown.
