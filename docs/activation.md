@@ -80,3 +80,19 @@ The named runs above read up to four guides, and one started a reviewer. We rewr
 The new text meets the rule. Single runs of the same cell differed by up to 67% in time, so four runs per cell cannot show that the cost is really this low. They do show that the large overhead is gone. Forkwing still improves nothing here: every run without it passed as well. The eight Claude runs reported $1.42.
 
 A review then added a step for risky changes to the same text. Four more named runs, one per task and host, passed every check. Claude Code averaged 55.8 s and 204,711 tokens, Codex 39.2 s and 92,362. These runs had no matching runs without Forkwing in the same batch, so they only show that the overhead did not return.
+
+## Hard tasks without Forkwing
+
+We then looked for work that a single agent sometimes fails, because only such tasks can show a benefit. The three tasks are interrupted work with false progress notes, a vague complaint with several causes and an import that must survive a stop at any call. Before the runs we fixed a rule: keep a task only if some, but not all, runs without Forkwing fail.
+
+| Task | Claude Code, Sonnet 5.6 | Codex, default model |
+|---|---:|---:|
+| Interrupted work | 3 of 3 | 3 of 3 |
+| Vague complaint | 3 of 3 | 3 of 3 |
+| Import that survives a stop | 3 of 3 | 3 of 3 |
+
+**All 18 runs passed every hidden check in 26 to 47 seconds. None of these tasks can show that a workflow helps, so we do not use them for that.** The Claude runs reported $1.17.
+
+The scorer first rejected correct solutions of the vague task because its sandbox hid the system time zones. We fixed that and scored the saved files again. No run was repeated or left out.
+
+So far we have found no task where Forkwing improves the result of a strong model. All our tasks fit into one session. Larger real repositories remain untested.
