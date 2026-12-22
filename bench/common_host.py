@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import secrets
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -38,23 +39,53 @@ def handler(key, forward, calls, lock, limit, started):
                 if not 0 < length <= MAX_REQUEST:
                     return self.send_error(413)
                 request = parse_request(self.rfile.read(length), length)
-                call = dict(session=self.headers.get('x-session-id'), request=request,
+                call = dict(session=self.headers.get('x-session-id'),
+                            parent=self.headers.get('x-parent-session-id'), request=request,
                             start=round(time.monotonic() - started, 2))
                 with lock:
                     if len(calls) >= limit:
                         return self.send_error(429)
                     calls.append(call)
-                status, mime, body = forward(request)
-                call.update(status=status, body=body, end=round(time.monotonic() - started, 2))
+            except (ValueError, OSError, RecursionError) as error:
+                with lock:
+                    calls.append(dict(error=type(error).__name__))
+                return
+            # Count the answer before sending it. The host may already be gone.
+            status, mime, body = forward(request)
+            call.update(status=status, body=body, end=round(time.monotonic() - started, 2))
+            try:
                 self.send_response(status)
                 self.send_header('Content-Type', mime)
                 self.send_header('Content-Length', str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
-            except (ValueError, OSError, RecursionError) as error:
-                with lock:
-                    calls.append(dict(error=type(error).__name__))
+            except OSError:
+                call['undelivered'] = True
     return Handler
+
+
+def working_in(listing, home):
+    """Read lsof -Fpn output and return the processes working below home."""
+    pid, found = None, set()
+    for line in listing.splitlines():
+        if line.startswith('p'):
+            pid = int(line[1:])
+        elif line.startswith('n') and Path(line[1:]).is_relative_to(home):
+            found.add(pid)
+    return found
+
+
+def stop_leftovers(home):
+    """OpenCode leaves worker processes running. Only this run uses the fresh home."""
+    listing = subprocess.run(['/usr/sbin/lsof', '-w', '-a', '-u', str(os.getuid()), '-d', 'cwd', '-Fpn'],
+                             capture_output=True, text=True).stdout
+    found = working_in(listing, home) - {os.getpid()}
+    for pid in found:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    return len(found)
 
 
 def commit(project, env):
@@ -64,9 +95,13 @@ def commit(project, env):
         subprocess.run(git + command, cwd=project, env=dict(env, **GIT), check=True)
 
 
-def run(arm, prompt, *, binary, rg, sources, files=None, forward=scripted, model=None,
+def run(arm, prompt, *, binary, rg, sources, host_deps, files=None, forward=scripted, model=None,
         permission=None, limit=8, timeout=90, inspect=None):
-    """Return every provider call. inspect(project) reads the result before cleanup."""
+    """Return every provider call. inspect(project) reads the result before cleanup.
+
+    OpenCode installs its plugin library when a plugin loads. Offline that attempt
+    delayed only the arms with plugins by 70 seconds, so every arm gets a copy.
+    """
     key, calls, lock = secrets.token_hex(24), [], threading.Lock()
     with tempfile.TemporaryDirectory(prefix='fw-arm-') as name:
         home = Path(name).resolve()
@@ -75,6 +110,7 @@ def run(arm, prompt, *, binary, rg, sources, files=None, forward=scripted, model
         tools.mkdir()
         shutil.copy2(binary, tools / 'opencode')
         shutil.copy2(rg, tools / 'rg')
+        shutil.copytree(host_deps, home / 'config/opencode', symlinks=True)
         for path, content in (files or {}).items():
             (project / path).parent.mkdir(parents=True, exist_ok=True)
             (project / path).write_text(content)
@@ -84,7 +120,7 @@ def run(arm, prompt, *, binary, rg, sources, files=None, forward=scripted, model
                'OPENCODE_DISABLE_MODELS_FETCH': 'true', 'NO_COLOR': '1'}
         started = time.monotonic()
         server = ThreadingHTTPServer(('127.0.0.1', 0), handler(key, forward, calls, lock, limit, started))
-        server.daemon_threads = True
+        server.daemon_threads = False  # server_close waits for calls in progress
         port = server.server_address[1]
         config = {'model': 'fixture/fixture', 'small_model': 'fixture/fixture',
                   'provider': {'fixture': {
@@ -107,10 +143,11 @@ def run(arm, prompt, *, binary, rg, sources, files=None, forward=scripted, model
                 code = 'timeout'
             seconds = round(time.monotonic() - began, 2)
         finally:
+            leftovers = stop_leftovers(home)
             server.shutdown()
             server.server_close()
             thread.join()
-        return dict(arm=arm, exit=code, seconds=seconds, calls=calls,
+        return dict(arm=arm, exit=code, seconds=seconds, calls=calls, leftovers=leftovers,
                     result=inspect(project) if inspect else None)
 
 
@@ -120,10 +157,13 @@ def main():
     parser.add_argument('--rg', type=Path, required=True, help='native ripgrep executable')
     parser.add_argument('--superpowers', type=Path, required=True, help='checkout of the pinned tag')
     parser.add_argument('--oh-my-opencode', type=Path, required=True, help='npm prefix of the pinned package')
+    parser.add_argument('--host-deps', type=Path, required=True,
+                        help='npm prefix with the matching @opencode-ai/plugin')
     args = parser.parse_args()
     sources = {'superpowers': args.superpowers, 'oh-my-opencode': args.oh_my_opencode}
     for arm in ARMS:
-        row = run(arm, 'Reply with OK.', binary=args.binary, rg=args.rg, sources=sources)
+        row = run(arm, 'Reply with OK.', binary=args.binary, rg=args.rg, sources=sources,
+                  host_deps=args.host_deps)
         first = main_request([c['request'] for c in row['calls'] if 'request' in c])
         seen = inventory(first)
         print(json.dumps(dict(arm=arm, exit=row['exit'], calls=len(row['calls']), mismatches=check(arm, seen),
