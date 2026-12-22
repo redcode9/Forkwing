@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -94,7 +94,9 @@ test('helpers never replace files and recover from an interruption', t => {
   // An interrupted run or the user left one of the folders behind.
   mkdirSync(join(dest, 'profiles'));
   writeFileSync(join(dest, 'profiles', 'mine.json'), '{}');
-  assert.equal(run('add-helpers').status, 0);
+  const added = run('add-helpers');
+  assert.equal(added.status, 0);
+  assert.match(added.stdout, /Kept your existing profiles/);
   assert.equal(readFileSync(join(dest, 'SKILL.md'), 'utf8'), 'my changes');
   assert.deepEqual(readdirSync(join(dest, 'profiles')), ['mine.json']);
   assert.ok(existsSync(join(dest, 'scripts', 'migrate.py')));
@@ -102,7 +104,21 @@ test('helpers never replace files and recover from an interruption', t => {
   assert.deepEqual(readdirSync(join(cwd, '.agents', 'skills')), ['forkwing']);
   rmSync(dest, {recursive: true});
   symlinkSync(project(t), dest, 'junction');
-  assert.equal(run('add-helpers').status, 1);
+  const linked = run('add-helpers');
+  assert.equal(linked.status, 1);
+  assert.match(linked.stderr, /real directory/);
+});
+
+test('an interrupted installation leaves no second skill to discover', t => {
+  const cwd = project(t);
+  const stop = "import fs from 'node:fs'; import { syncBuiltinESMExports } from 'node:module';" +
+    "fs.renameSync = () => process.kill(process.pid, 'SIGKILL'); syncBuiltinESMExports();";
+  const hook = join(cwd, 'stop.mjs');
+  writeFileSync(hook, stop);
+  const killed = spawnSync(process.execPath, ['--import', pathToFileURL(hook).href, cli], {cwd});
+  assert.notEqual(killed.status, 0);
+  assert.deepEqual(readdirSync(join(cwd, '.agents', 'skills')), []);
+  assert.equal(spawnSync(process.execPath, [cli], {cwd}).status, 0);
 });
 
 test('README commands point to the installed skill and preserve an existing project', t => {

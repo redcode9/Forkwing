@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { chmodSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -47,21 +47,27 @@ function folder(agent, create) {
 function addHelpers(agent) {
   const parent = folder(agent, false);
   const dest = join(parent, 'forkwing');
-  if (!lstatSync(dest, { throwIfNoEntry: false })?.isDirectory()) throw new Error('Install Forkwing first.');
+  const entry = lstatSync(dest, { throwIfNoEntry: false });
+  if (!entry) throw new Error('Install Forkwing first.');
+  if (!entry.isDirectory()) throw new Error(`Expected a real directory at ${dest}`);
   const missing = helpers.filter(name => !lstatSync(join(dest, name), { throwIfNoEntry: false }));
-  if (!missing.length) throw new Error(`The helpers are already in ${dest}`);
-  const staging = mkdtempSync(join(parent, '.forkwing-'));
+  const kept = helpers.filter(name => !missing.includes(name)).join(', ');
+  if (!missing.length) throw new Error(`Nothing added. ${dest} already has ${kept}.`);
+  const staging = mkdtempSync(join(parent, '..', '.forkwing-'));
   try {
     for (const name of missing) {
       copy(join(skill, name), join(staging, name), /\.(json|py)$/);
+      chmodSync(join(staging, name), 0o755); // a read-only package store
       renameSync(join(staging, name), join(dest, name));
     }
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
   console.log(`Added ${missing.join(', ')} to ${dest}`);
+  if (kept) console.log(`Kept your existing ${kept}. Check that it is complete.`);
 }
 
+// Staging stays outside skills/, where hosts look for skills.
 function install(agent) {
   const parent = folder(agent, true);
   const dest = join(parent, 'forkwing');
@@ -69,7 +75,7 @@ function install(agent) {
     throw new Error(`Already exists: ${dest}. Back it up outside the skills directory before upgrading.`);
   }
 
-  const staging = mkdtempSync(join(parent, '.forkwing-'));
+  const staging = mkdtempSync(join(parent, '..', '.forkwing-'));
   try {
     copy(join(skill, 'SKILL.md'), join(staging, 'SKILL.md'), /\.md$/);
     copy(join(skill, 'references'), join(staging, 'references'), /\.md$/);

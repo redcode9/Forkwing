@@ -6,7 +6,7 @@ edit your files, run a command or switch a plugin on or off. It needs Python 3.1
 
 ## Try, apply, switch back
 
-These commands need the optional helpers. Add them once from the project root with
+These commands need the optional helpers. The user adds them once from the project root with
 `npx forkwing@latest add-helpers`, plus `--agent claude-code` or `--agent opencode`
 if needed. Then run these from the Forkwing skill directory. `PROJECT` is your project root.
 
