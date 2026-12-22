@@ -144,3 +144,10 @@ On 22 December 2026 the [tag workflow](https://github.com/redcode9/Forkwing/acti
 
 - GitHub and npm tarball SHA-256 `a4c7283a69b69d32a50e2b1603726c67bdc468b4b7a2313159deb4f2c7fa93bd`
 - GitHub ZIP SHA-256 `6caee998e296873f75bed7c93344c64d99a9f04ec095b257232ef0bb7f731802`
+
+## Distribution 1.5.0
+
+At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timestamp, both public channels matched the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51028623690). A fresh-cache npx install of latest replayed the 21-token synthetic ledger. One offline archive install and comparison per host took 0.817 s for Codex, 0.554 s for Claude Code and 0.519 s for OpenCode. These single observations exclude downloads. The tagged package passed the [recovery example](journal.md) in all three installation destinations. The selected file contained the reviewed change and the source retained its original content.
+
+- GitHub and npm tarball SHA-256 `45606f451731ca482ed28f9a2536facec29bf586224fad553cceac86d7ee0891`
+- GitHub ZIP SHA-256 `691d2a542beb278e843280db5a49fe6eddf94ceb3a9190e8336b7fcf6fc108d8`

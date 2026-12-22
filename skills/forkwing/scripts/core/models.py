@@ -49,6 +49,11 @@ def resolve(runtime):
                                "family":profile}}
 
 
+def quality_lower_bound(wins, tasks, comparisons):
+    """Simultaneous one-sided Hoeffding bound for independent task outcomes."""
+    return wins / tasks - math.sqrt(math.log(comparisons / .05) / (2 * tasks))
+
+
 def route(runtime, role):
     mandatory = runtime.get("required_child")
     if runtime["capabilities"].get("select_child_model") is not True:
@@ -79,7 +84,7 @@ def route(runtime, role):
             if (type(n) is not int or type(wins) is not int or not 0 <= wins <= n
                     or n <= 0 or c.get("held_out") is not True):
                 continue
-            quality = wins/n - math.sqrt(math.log(len(candidates)/.05)/(2*n))
+            quality = quality_lower_bound(wins, n, len(candidates))
         if type(quality) in (float, int) and floor <= quality <= 1:
             options.append((cost, c["id"]))
     return min(options)[1] if options else None
