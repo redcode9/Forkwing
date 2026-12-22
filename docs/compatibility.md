@@ -23,7 +23,7 @@ The manual check used no child, with sandboxed workspace and temporary-directory
 
 ## Per-host capability verdicts (FW-22)
 
-Supported means the specific check passed. Limited means the available control covers part of the capability. Blocked means we lack the evidence to rely on that capability in a trial.
+Supported means the specific check passed. Limited means the available control covers part of the capability. Blocked means a check failed or we lack the evidence to rely on that capability in a trial. Both OpenCode entries marked Blocked are observed failures.
 
 | Capability | Codex 0.179.0 | Claude Code 2.1.355 | OpenCode 1.19.6 |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Supported means the specific check passed. Limited means the available control c
 
 The [archive checks](experiments.md#distribution-140) covered all three project destinations. On 22 December 2026 all four installer tests passed on Node 24.18.0. The archive test failed on unsupported Node 18.16.1 because Dirent.parentPath was missing.
 
-The [Codex controls](experiments.md#native-child-follow-up) observed skill content, denied writes, requested profiles, distinct thread IDs, local response bytes and two related processes exiting. The loopback provider ran no model. Live identity and billing are unknown. The [activation checks](#scripted-activation-checks) cover explicit loading on Claude Code and OpenCode. No host currently qualifies for a metered comparison.
+The [Codex controls](experiments.md#native-child-follow-up) observed skill content, denied writes, requested profiles, distinct thread IDs, local response bytes and two related processes exiting. The loopback provider ran no model. Live identity and billing are unknown. The [activation checks](#scripted-activation-checks) cover explicit loading on Claude Code and OpenCode. Use an outer sandbox, a recording provider and process cleanup for any comparison on these hosts.
 
 In [eight local coding runs](local-pair.md), OpenCode sent requests through a loopback proxy to a fresh llama.cpp process with pinned Qwen weights. The proxy recorded model-server token counts, including auxiliary calls. The host could not spawn workers in this configuration. Independent billing reconciliation and descendant coverage remain open. The [negative controls](activation-controls.md) check the skill tool separately from explicit instruction loading.
 
@@ -73,6 +73,25 @@ The [probe](../bench/claude_lifecycle.py) starts Claude Code 2.1.355 against a s
 Give workers separate files even when each has a worktree. For token totals add up `modelUsage` and count interrupted responses separately.
 
 The host's own command sandbox could not start inside the test sandbox, so we have no result for it. The checks do not cover a live model's identity, billing, reported cost, SIGKILL or background workers. The scripted provider reported full usage before breaking off. A live service may not.
+
+## OpenCode worker checks
+
+```sh
+python3.11 -m bench.opencode_lifecycle --binary /path/to/native/opencode --rg /path/to/native/rg
+```
+
+The [probe](../bench/opencode_lifecycle.py) starts OpenCode 1.19.6 against a scripted local provider with two workers. No model runs. On 22 December 2026 four complete runs on macOS arm64 returned identical results.
+
+| Question | Observed |
+|---|---|
+| Can you tell workers from the lead? | Yes. Each worker used its pinned model and named its parent session. The host did not store the model name the provider returned. |
+| Do exported sessions include every token? | Lead and worker sessions matched the provider exactly. The call that generates a title appeared in no session. `run --format json` covers the lead only. |
+| Is a rejected request visible? | No. The host retried a 429 and left no trace in the output or export. |
+| Does `external_directory: deny` stop writes outside the project? | Not reliably. It refused `touch` and the write tool. A shell redirect and a Python script both wrote outside. |
+| Do workers have separate checkouts? | No. Both workers used the lead's directory and one could read the other's new file. |
+| Do workers stop with the host? | No. After SIGINT or SIGTERM the host exited while the worker's process and its child kept running for at least five seconds. |
+
+Before relying on OpenCode for risky work, run it inside an operating system sandbox. After you stop a session, look for processes its workers started. We tested `opencode run`. Stopping from the interactive interface, the abort endpoint, Linux and other versions remain untested.
 
 ## Host reference review
 
