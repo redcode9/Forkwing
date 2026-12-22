@@ -40,3 +40,9 @@ The shuffled estimates increased aggregate completion time. Even exact estimates
 ## Experimental policies
 
 See the [conflict graph and routing ablations](experiments.md) for assumptions, counterexamples and measured overhead. The [repository-level bounds](comparison.md#joint-competitive-analysis) address correlated task outcomes under independent repository sampling.
+
+## Choosing a local model for a task
+
+[RouteLLM](https://arxiv.org/abs/2406.18665) investigates cost-sensitive routing. [Why LLM Routing Is Hard](https://arxiv.org/abs/2612.26120) investigates statistical barriers with repeated evaluations. Our test asks whether requiring a simultaneous lower quality bound reduces subfloor choices relative to the cheapest eligible option, while spending fewer synthetic units than a fixed choice. Reject that hypothesis on this workload if either comparison fails. A loss of accepted tasks still counts against the method.
+
+For a single prespecified task class and K options, use the existing lower bound of wins/n minus sqrt(log(K/0.05)/(2n)). A union bound covers a single fixed family of K one-sided comparisons under independent task outcomes. Repeated attempts on a repository are not independent tasks. The guarantee does not cover adaptive reuse, multiple task classes, distribution shifts or all 1,000 decisions jointly. Abstain from an automatic change if the evidence is missing. See the [synthetic results](local-routing.md).
