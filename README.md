@@ -1,63 +1,67 @@
 # Forkwing
 
-**Hiding the export button is only half the fix. Can a regular user still download the CSV?**
+**Give your coding agent an issue. Get back a diff you can check.**
 
-Forkwing is a project skill for Codex, Claude Code and OpenCode. It helps your agent split changes safely, test the result and tell you which checks it skipped. A one-line typo stays with the lead.
+Forkwing helps Codex, Claude Code and OpenCode decide when to split the work, who can edit each file and what to test before you merge.
 
-## Install
+In your project with Node.js 20+, choose one command.
 
-Run one command in your project with Node.js 20+. Open the file in the last column and check for `name: forkwing`. Existing installations and global settings stay untouched.
+**Codex** · `npx forkwing@latest`
 
-| Agent | Run in the project | Check this file |
-|---|---|---|
-| Codex | `npx forkwing@latest` | `.agents/skills/forkwing/SKILL.md` |
-| Claude Code | `npx forkwing@latest --agent claude-code` | `.claude/skills/forkwing/SKILL.md` |
-| OpenCode | `npx forkwing@latest --agent opencode` | `.opencode/skills/forkwing/SKILL.md` |
+**Claude Code** · `npx forkwing@latest --agent claude-code`
 
-[Upgrade or install offline](docs/install.md) · [Permissions and troubleshooting](docs/install.md#check-the-installation) · [Host support](docs/compatibility.md)
+**OpenCode** · `npx forkwing@latest --agent opencode`
 
-## Try it on an orders dashboard
+![Forkwing proposes two workers for independent files. When both edits touch orders.py, the UI waits until the API change is verified.](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/file-ownership.gif)
 
-> Use Forkwing to add a CSV export for admins only. Test the download and a direct request from a regular user. Show the diff, the commands you ran and anything you couldn't verify.
+*Planner replay · Two independent edits can run together. Two writers for the same file take turns.* [See the inputs](docs/assets/replay.md#file-ownership)
 
-Expect the agent to confirm the export columns, check whether the API and UI can be edited independently, then show evidence for both roles. A passing button test leaves the direct request open.
+## Try it on a real issue
 
-| Request | Expected result |
-|---|---|
-| Admin clicks **Download** | CSV with the agreed columns and rows |
-| Regular user opens the dashboard | No export button |
-| Regular user calls the endpoint directly | Access denied, no order data |
+> Use Forkwing to add an admin-only CSV export to the orders dashboard. Test the download and a direct request from a regular user. Show the diff, the commands you ran and anything you couldn't verify.
 
-![Illustration of the CSV task splitting into API and dashboard edits, then checking both roles.](https://raw.githubusercontent.com/redcode9/Forkwing/v1.2.0/docs/assets/forkwing-demo.gif)
+Both versions in this example hide the button. Both let the admin download the CSV. **One still gives a regular user every order.**
 
-[Run the CSV and typo checks](bench/demo/README.md) · [Watch the 15-second illustration](https://raw.githubusercontent.com/redcode9/Forkwing/v1.2.0/docs/assets/forkwing-demo.mp4) · [Replay the scheduling decision without a model](docs/how-it-works.md#see-the-decision-locally)
+[![Before the fix, GET /orders.csv returns two orders to a regular user. After the fix, the same request returns 403 Forbidden.](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/direct-request.png)](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/direct-request.mp4)
 
-In a [separate access-control exercise](docs/validation.md), the original code failed a blank-caller check. The integrated patch passed ten assertions. This single synthetic example gives no estimate of success on other projects.
+[▶ Watch the permission check · 19 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/direct-request.mp4) · [Inspect the patch and tests](bench/demo/README.md#inspect-a-local-review-packet)
 
-## What happened after a timeout?
+Forkwing collects the diff, checks, risks and rollback instructions in a [private review packet](skills/forkwing/references/verification.md#keep-the-review-local). In five synthetic examples, the packet blocked the exposed endpoint, a stale CSV header and an unrelated edit. The valid export and the one-line typo passed.
 
-With Python 3.11+, replay a [sample run](tests/fixtures/ledger.json) from a Forkwing checkout.
+## Check your installation
+
+Open the project file for your host and look for `name: forkwing`. In a fresh session, ask the agent to list its project skills.
+
+- **Codex** · `.agents/skills/forkwing/SKILL.md`
+- **Claude Code** · `.claude/skills/forkwing/SKILL.md`
+- **OpenCode** · `.opencode/skills/forkwing/SKILL.md`
+
+The installer leaves global settings alone and refuses to overwrite an existing skill. Your host controls permissions, models and workers. A small typo can stay with the lead.
+
+[Upgrade or remove](docs/install.md#upgrade-or-remove) · [Install offline](docs/install.md#offline-or-git-installation) · [Troubleshooting](docs/install.md#check-the-installation) · [Host support](docs/compatibility.md)
+
+## Did the timeout count?
+
+The first access check timed out. The retry passed. Counting only the successful attempt would leave out part of the work.
+
+[![The example ledger counts 15 input and six output tokens across three calls, including the timed-out attempt.](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/timeout.png)](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/timeout.mp4)
+
+[▶ Remove one event and replay · 14 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/timeout.mp4) · [Read the ledger format](docs/ledger.md)
+
+The optional Python helper reports **unknown** when the evidence is incomplete. You supply the ledger. Forkwing does not collect usage automatically.
+
+## Reproduce the walkthroughs
+
+From a Forkwing checkout with Python 3.11+ and Git, run
 
 ```sh
-python3.11 skills/forkwing/scripts/forkwing.py explain < tests/fixtures/ledger.json
+python3.11 -m bench.demo.readme
 ```
 
-Call 2 times out. Call 3 retries and passes the access check. The three synthetic receipts total 21 tokens. Remove an event and the total becomes unknown. The [ledger guide](docs/ledger.md) explains how to supply your own records. Forkwing does not automatically collect host usage.
+The [three illustrations](docs/assets/replay.md) use the planner output, application responses and a synthetic trace. They show how the workflow behaves. No model credentials are needed.
 
-## Model support
-
-- **Local models.** When permitted, Forkwing matches the exact model your agent reports against Ollama, LM Studio or llama.cpp. Smaller reported context windows get shorter initial excerpts. The catalog stays local. [Try discovery](skills/forkwing/references/local-models.md).
-- **Claude Opus 5.6 and Sonnet 5.6.** Forkwing recognizes both official Claude Platform IDs. It keeps existing verification rules until matched trials support a change. [How calibration works](docs/calibration.md).
-
-## How much context travels twice?
-
-On two public release pairs, the helper read and hashed each requested file again. It reused content the caller still held. All 39 included Python files matched the new versions byte for byte. One Click file exceeded 64 KiB.
-
-![Flask fell from 354,767 to 142,420 bytes on the second exchange. Click fell from 260,056 to 53,573 bytes.](https://raw.githubusercontent.com/redcode9/Forkwing/v1.2.0/docs/assets/context-replay.png)
-
-These are request and response bytes. Savings depend on what changed. Hashes [increased traffic on short files](docs/results.md#incremental-context). Model token and cost savings remain unmeasured.
-
-## Forkwing, Superpowers and Oh My OpenAgent
+<details>
+<summary>How does Forkwing compare with Superpowers and Oh My OpenAgent?</summary>
 
 | Workflow | How it organizes a change |
 |---|---|
@@ -65,24 +69,8 @@ These are request and response bytes. Savings depend on what changed. Hashes [in
 | [Superpowers 7.1.0](https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195#the-basic-workflow) | An approved plan can run inline with a final review or through fresh subagents with per-task reviews. |
 | [Oh My OpenAgent 5.1.172](https://github.com/code-yeongyu/oh-my-openagent/tree/3b7f0196ad29d69bebef773d7a0b7a401be8ba4e) | Its `mass ulw` workflow builds an agent graph. The available tools and roles vary by edition. |
 
-**Which one solves more tasks?** No matched live runs have been recorded yet. Our [comparison protocol](docs/comparison.md) measures acceptance, tokens per success, time, cost and conflicts on the same work.
-
-<details>
-<summary>Reproduce the offline checks</summary>
-
-Use Python 3.11, Git and Node.js 24 from a checkout.
-
-```sh
-npm test
-python3.11 -m unittest discover -s tests
-python3.11 bench/compact.py
-python3.11 bench/compare.py --dry-run
-```
-
-The last command prints the schedule. To repeat the public source comparison, run `python3.11 bench/public_context.py` with network access. No model credentials are needed.
+No matched live trials have been recorded. Our [comparison protocol](docs/comparison.md) measures acceptance, tokens per success, time, cost and conflicts on the same work.
 
 </details>
 
-[Reproduce the results](docs/results.md) · [Native worker exercise](docs/validation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md)
-
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Attribution](NOTICE) · Created by [redcode9](https://github.com/redcode9)
+[Local models](skills/forkwing/references/local-models.md) · [Measurements](docs/experiments.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Attribution](NOTICE)
