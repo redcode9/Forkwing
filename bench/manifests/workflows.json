@@ -1,0 +1,185 @@
+{
+ "A": {
+  "system_marker": "You are opencode",
+  "user_marker": "",
+  "tools": [
+   "bash",
+   "edit",
+   "glob",
+   "grep",
+   "read",
+   "skill",
+   "task",
+   "todowrite",
+   "webfetch",
+   "write"
+  ],
+  "skills": [
+   "customize-opencode"
+  ],
+  "commands": [],
+  "review": null
+ },
+ "B": {
+  "system_marker": "You are opencode",
+  "user_marker": "<EXTREMELY_IMPORTANT>\nYou have superpowers.",
+  "tools": [
+   "bash",
+   "edit",
+   "glob",
+   "grep",
+   "read",
+   "skill",
+   "task",
+   "todowrite",
+   "webfetch",
+   "write"
+  ],
+  "skills": [
+   "brainstorming",
+   "customize-opencode",
+   "diagnosing-superpowers",
+   "dispatching-parallel-agents",
+   "executing-plans",
+   "finishing-a-development-branch",
+   "receiving-code-review",
+   "requesting-code-review",
+   "subagent-driven-development",
+   "systematic-debugging",
+   "test-driven-development",
+   "using-git-worktrees",
+   "using-superpowers",
+   "verification-before-completion",
+   "writing-plans",
+   "writing-skills"
+  ],
+  "commands": [],
+  "source": {
+   "name": "superpowers",
+   "package": ".",
+   "entry": ".opencode/plugins/superpowers.js",
+   "digest": "7571e2a1dc43fd7aca2a9e22f0a119bac24453498533c2f513141ecc47128fac"
+  },
+  "review": [
+   "skills",
+   "requesting-code-review"
+  ]
+ },
+ "C": {
+  "system_marker": "You are OmO",
+  "user_marker": "",
+  "tools": [
+   "background_cancel",
+   "background_output",
+   "bash",
+   "edit",
+   "glob",
+   "grep",
+   "look_at",
+   "read",
+   "session_info",
+   "session_list",
+   "session_read",
+   "session_search",
+   "skill",
+   "skill_mcp",
+   "task",
+   "todowrite",
+   "webfetch",
+   "write"
+  ],
+  "skills": [
+   "customize-opencode"
+  ],
+  "commands": [
+   "ast-grep",
+   "browser",
+   "coding-agent-sessions",
+   "customize-opencode",
+   "data-scientist",
+   "debugging",
+   "eval-integrity",
+   "frontend",
+   "git",
+   "github",
+   "goal",
+   "handoff",
+   "hyperplan",
+   "init-deep",
+   "lsp-setup",
+   "playwright",
+   "programming",
+   "refactor",
+   "remove-ai-slops",
+   "review-work",
+   "security-research",
+   "security-review",
+   "stop-continuation",
+   "ultimate-browsing",
+   "ulw-execute",
+   "ulw-plan",
+   "ulw-research",
+   "visual-qa"
+  ],
+  "source": {
+   "name": "oh-my-opencode",
+   "package": "node_modules/oh-my-opencode",
+   "entry": "dist/index.js",
+   "digest": "cf0129574526d68eff23ddae488498cf6edae92c9d74e6b2200177897ce34079"
+  },
+  "review": [
+   "commands",
+   "review-work"
+  ]
+ },
+ "D": {
+  "system_marker": "You are opencode",
+  "user_marker": "",
+  "tools": [
+   "bash",
+   "edit",
+   "glob",
+   "grep",
+   "read",
+   "skill",
+   "task",
+   "todowrite",
+   "webfetch",
+   "write"
+  ],
+  "skills": [
+   "customize-opencode",
+   "forkwing"
+  ],
+  "commands": [],
+  "review": [
+   "skills",
+   "forkwing"
+  ]
+ },
+ "E": {
+  "system_marker": "You are opencode",
+  "user_marker": "",
+  "tools": [
+   "bash",
+   "edit",
+   "glob",
+   "grep",
+   "read",
+   "skill",
+   "task",
+   "todowrite",
+   "webfetch",
+   "write"
+  ],
+  "skills": [
+   "customize-opencode",
+   "forkwing"
+  ],
+  "commands": [],
+  "review": [
+   "skills",
+   "forkwing"
+  ]
+ }
+}
