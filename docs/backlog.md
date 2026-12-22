@@ -6,7 +6,7 @@ Baseline **v1.2.0**. Each heading below is a proposed stable release, in deliver
 
 **How to work this list.** Start with the first open P0 in the earliest unfinished release. P0 blocks that release. P1 can move only with a recorded reason, new target and updated scope. Each row has an ID, owner role, dependency, deliverable and reproducible acceptance test. Mark a box only after linking a commit, test and result in the release log. Owner roles describe responsibility, not assigned people. Keep raw credentials, model transcripts, private repository names and holdout solutions out of the log.
 
-[Development evidence](roadmap.md#release-log) includes separate branches for FW-06–07 and FW-18–19. Those rows remain open until integration in their target releases.
+[Development evidence](roadmap.md#release-log) includes separate work for FW-18–19. Those rows remain open until integration in their target releases.
 
 ## v1.3.0 · Accountable runs
 
@@ -28,10 +28,10 @@ A developer can start with an ambiguous request and receive a reviewable patch w
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
-| [ ] | [FW-06](roadmap.md#release-log) | P0 | Workflow | FW-02 | Turn an issue into scope, assumptions, acceptance checks and an editable plan. Block on a consequential missing permission. A one-line typo must avoid worker startup and ceremonial planning. |
-| [ ] | [FW-07](roadmap.md#release-log) | P0 | Verification | FW-06 | Link each requirement to a check. On bug fixtures show failing base, minimal fix and passing regression. Keep pre-existing failures separate. Reject a change that only weakens its tests. |
-| [ ] | FW-08 | P0 | Verification | FW-04, FW-07 | Add independent review of the diff and hidden negative checks. Seed an authorization bypass, a stale API contract and an out-of-scope edit. Each must block completion. Compare independent and self-review. |
-| [ ] | FW-09 | P0 | Workflow | FW-08 | Deliver a local review packet with diff, commands, results, risks and rollback instructions. Reproduce the CSV task from a clean checkout and verify direct access as both roles. Never publish a PR implicitly. |
+| [x] | [FW-06](roadmap.md#release-log) | P0 | Workflow | FW-02 | Turn an issue into scope, assumptions, acceptance checks and an editable plan. Block on a consequential missing permission. A one-line typo must avoid worker startup and ceremonial planning. |
+| [x] | [FW-07](roadmap.md#release-log) | P0 | Verification | FW-06 | Link each requirement to a check. On bug fixtures show failing base, minimal fix and passing regression. Keep pre-existing failures separate. Reject a change that only weakens its tests. |
+| [x] | [FW-08](roadmap.md#release-log) | P0 | Verification | FW-04, FW-07 | Add independent review of the diff and hidden negative checks. Seed an authorization bypass, a stale API contract and an out-of-scope edit. Each must block completion. Compare independent and self-review. |
+| [x] | [FW-09](roadmap.md#release-log) | P0 | Workflow | FW-08 | Deliver a local review packet with diff, commands, results, risks and rollback instructions. Reproduce the CSV task from a clean checkout and verify direct access as both roles. Never publish a PR implicitly. |
 
 **Release evidence:** record the typo, permission bug and cross-layer feature from request through review. A passing UI check alone cannot close the CSV task.
 

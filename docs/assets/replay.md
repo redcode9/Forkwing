@@ -1,0 +1,42 @@
+# Replay the three README examples
+
+Run from the [1.4.0 checkout](https://github.com/redcode9/Forkwing/tree/v1.4.0) with Git and Python 3.11. The public examples were recorded on 22 December 2026 on macOS with Git 2.54.0 and Python 3.11.18. Use the same input files on another machine to check the decisions and responses.
+
+```sh
+python3.11 -m bench.demo.readme
+python3.11 -m unittest discover -s tests -p test_readme.py -v
+```
+
+The [replay](../../bench/demo/readme.py) prints the data behind each visual. The [checks](../../tests/integration/test_readme.py) fail if those results change. These silent, captioned illustrations use fixed synthetic inputs. They reconstruct the CLI outputs and application responses. There is no live agent footage, model ranking or measured speedup. Display durations give readers time to inspect the results. The labels below identify the reproducible cases in the JSON output.
+
+## File ownership
+
+[12-second animation](file-ownership.gif) · Run `plan`
+
+Request: Add an orders CSV endpoint and a dashboard link. Start with [the planning fixture](../../tests/fixtures/state.json). Show every decision in order.
+
+| Input | Helper output |
+|---|---|
+| Separate writes with verified isolation | Suggest API and UI workers |
+| Add orders.py to both write lists | Keep API local |
+| Mark API running | Wait |
+| Mark API verified | Handle UI locally |
+
+Arrows depict dependencies. A planning call never starts a worker. For a single typo, [intake](../../skills/forkwing/references/planning.md#from-an-issue-to-a-check) can skip the worker plan entirely.
+
+## Direct request
+
+[19-second video](direct-request.mp4) · [Still](direct-request.png) · Runs `access.authorization bypass` and `access.csv`
+
+Use the [CSV request and base](../../bench/demo/README.md). Select the two controls that differ only in the authorization guard. Each includes the same download link for admins. The displayed code is shortened pseudocode. The responses come from calling the WSGI app directly. The dashboard illustrations reproduce its content and link visibility.
+
+| Candidate | Admin | Regular user | Packet |
+|---|---|---|---|
+| d6a74fee97 | 200 and two rows | 200 and two rows | Block |
+| a10d4c35b1 | 200 and two rows | 403 and no rows | Pass |
+
+## Timeout
+
+[14-second video](timeout.mp4) · [Still](timeout.png) · Runs `retry.complete` and `retry.gap`
+
+Request: Explain the [export ledger](../../tests/fixtures/ledger.json) before and after removing event 3. The diagram expands the synthetic 13 ms timeline for readability. All three receipts total 15 input and six output tokens. After deletion the timeline, pending checks and usage are unknown. No host bill or token savings were measured.

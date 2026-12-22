@@ -130,3 +130,10 @@ Two separate review sessions also read the actual diffs. The fixture author perf
 | Extra file | e953330fca | 56fc8d5b7404 | Pass | Reject | Reject | Block |
 
 The CSV check confirmed an admin attachment with id and item columns, escaping of the comma in the item name, regular-user and unauthenticated direct denial, and link visibility. The unrelated file passed behavioral checks but failed scope. The two reviews agreed on five of five seeded examples. This small control shows no review advantage and provides no estimate for unseen tasks. The helper does not authenticate identities or run submitted commands. A trusted lead must verify both. [Packet tests](../tests/unit/test_review.py) also reject a stale approval after an in-scope change.
+
+## Distribution 1.3.0
+
+On 22 December 2026 the npm registry accepted 1.3.0 before the public tarball reached this network. The CDN temporarily cached a 404. The ordinary URL, latest tag, full revision and both channels passed at 09:40:41 UTC, within 246.49 seconds of the registry timestamp. No republish was needed. A fresh-cache npx install replayed 21 synthetic tokens. One offline install and ZIP comparison per target took 0.498 s for Codex, 0.459 s for Claude Code and 0.461 s for OpenCode. These single observations exclude downloads.
+
+- GitHub and npm tarball SHA-256 `27da5c038e2ec3581eb88d78b822f4702c77891f1657e740ea8645df9438dfea`
+- GitHub ZIP SHA-256 `b4f53fa26d0efa75ac98657628f4a2f05e1aef1cba284a55d253bc4d24b2f91e`
