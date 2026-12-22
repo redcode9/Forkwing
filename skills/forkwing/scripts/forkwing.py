@@ -57,7 +57,12 @@ def main():
         elif command.startswith("repository."):
             from core.repository import COMMANDS
             require(request.get("root", ".") == ".", "run at requested root")
-            response = dict(schema_version=1, **COMMANDS[command](request))
+            if command == "repository.js_imports":
+                from core.javascript import imports
+                handler = imports
+            else:
+                handler = COMMANDS[command]
+            response = dict(schema_version=1, **handler(request))
         else:
             response = commands[command](request)
         sys.stdout.buffer.write(encode(response) + b"\n")

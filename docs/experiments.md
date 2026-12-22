@@ -101,3 +101,16 @@ Redacted observations from 22 December 2026 follow. Each call reserved 4,096 byt
 The first attempt used an unsupported shell tool. The test now requires an actual failed exec_command with permission errors. A normal child disappeared before inspection. The separately grouped Python fixture survived its parent's exit. The probe checked its PID, parent PID 1 and random marker before creating a cancellation file. It verified disappearance within five seconds of starting the probe, before the ten-second safety timeout. The response size varies with the Python executable path.
 
 **Release blocked.** This exercises a tool subprocess. It cannot verify native agent identity or host-driven cancellation of an agent tree. The probe disables subagents. A native worker trial requires a permitted model and independent observations of each descendant. The available worker versions did not match the project allowlist. Keep live execution disabled.
+
+## FW-18 · Direct source suggestions
+
+[RepoCoder](https://arxiv.org/abs/2303.12570) motivates testing cross-file retrieval. This experiment evaluates direct paths only. The [TypeScript resolution reference](https://www.typescriptlang.org/docs/handbook/modules/reference.html#file-extension-substitution) motivated checking TypeScript sources for JavaScript import suffixes. The prior Python-only command rejects these inputs. The prediction was exact set equality for each annotated file, with any extra, omission or truncated scan counting as a failure.
+
+Run `python3.11 bench/js_imports.py` with network access. On 22 December 2026 the [replay](../bench/js_imports.py) downloaded pinned Git tree metadata and one entry file per project. It represented the other paths by empty files. It included regular mode 100644 TypeScript files under src at most one directory deep. For date-fns only index.ts was retained at that depth. Reply Neurons independently labelled both entry files before scoring.
+
+| Entry | Inventory | Precision | Recall |
+|---|---:|---:|---:|
+| [date-fns addDays](https://github.com/date-fns/date-fns/blob/313b902b9a72c64501074db9bc2b9897d2db5140/src/addDays/index.ts) | 241 | 3/3 | 3/3 |
+| [Zod external](https://github.com/colinhacks/zod/blob/ca42965df46b2f7e2747db29c40a26bcb32a51d5/src/external.ts) | 82 | 6/6 | 6/6 |
+
+[Two synthetic cases](../tests/unit/test_js_imports.py) cover aliases, links, generated files, computed imports and incomplete inventories. These are development examples selected for specific syntax. Two files cannot estimate population accuracy, task success or cost. Exclude both repositories from confirmation. See [limitations](../skills/forkwing/references/repository.md#javascript-and-typescript-suggestions).
