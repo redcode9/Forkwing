@@ -171,3 +171,7 @@ At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timest
 
 - GitHub and npm tarball SHA-256 `45606f451731ca482ed28f9a2536facec29bf586224fad553cceac86d7ee0891`
 - GitHub ZIP SHA-256 `691d2a542beb278e843280db5a49fe6eddf94ceb3a9190e8336b7fcf6fc108d8`
+
+## Independent import check and context exchange
+
+On 22 December 2026 a second reader received the pinned date-fns and Zod entry files without the expected targets. The reader independently identified three and six direct paths respectively but could not access the tree listings. The [tree replay](../bench/js_imports.py) verified every path against both immutable inventories and reproduced 9 hits, 0 missing and 0 extra. The two selected files and the [synthetic controls](context-study.md) are development cases. Repeating the 30 context exchanges yielded 0 failed final checks and one cold dynamic omission. The [blind session handoff](session.md#blind-handoff-control) recovered the chosen compatibility constraint and both checks.
