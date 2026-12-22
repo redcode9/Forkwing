@@ -219,6 +219,26 @@ class MigrateTests(unittest.TestCase):
             self.assertEqual(tree(self.root), before)
         self.run_cli('apply', digest)
 
+    def test_older_plans_without_checkboxes_have_unknown_status(self):
+        write(self.root, {'docs/plans/2025-11-22-old.md': '# Old\n### Task 1: Ship it\nDo it.\n'
+                                                          '### Task 2: Check it\n- [ ] Step\n'})
+        plan = self.run_cli('plan')
+        self.assertEqual([(t['title'], t['status']) for t in plan['tasks']],
+                         [('Task 1: Ship it', 'unknown'), ('Task 2: Check it', 'pending')])
+
+    def test_record_stays_out_of_git(self):
+        write(self.root, OMO)
+        def git(*args):
+            return subprocess.check_output(['git', '-c', 'user.name=x', '-c', 'user.email=x@example.org',
+                                            '-c', 'core.hooksPath=/dev/null', *args], cwd=self.root, text=True)
+        git('init', '-q')
+        git('add', '-A')
+        git('commit', '-qm', 'Start')
+        self.run_cli('apply', self.run_cli('plan')['digest'])
+        self.assertEqual(git('status', '--porcelain'), '')
+        self.run_cli('undo')
+        self.assertFalse((self.root / '.forkwing').exists())
+
     def test_symlinks(self):
         secret = self.outside / 'secret.md'
         secret.write_text('- [ ] ' + HOSTILE)

@@ -27,4 +27,4 @@ Before accepting work read references/verification.md. Check Python syntax and
 required entry points for changed modules. Run integrated tests. Never declare
 success with missing or failed required checks. Report files, evidence, remaining
 risks, delegation reasons, inherited context and enforced limits. Keep review
-packets private.
+packets private. If the project used another workflow read references/migration.md.

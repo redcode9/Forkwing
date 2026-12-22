@@ -16,8 +16,8 @@ python3 scripts/migrate.py undo PROJECT
 
 Read the plan first, especially `skipped` and `blocked`. `apply` stops if any
 file it read has changed since the plan, if a link leaves the project, or if
-`.forkwing/migration/` exists. It writes only `record.json` in that directory.
-Keep it out of Git.
+`.forkwing/migration/` exists. It writes `record.json` and a `.gitignore` that
+keeps the directory out of Git.
 
 `undo` removes the record if you have not edited it. It keeps your edits and
 any file you added, lists them and exits with status 1. It also reports whether
@@ -31,7 +31,8 @@ A recorded permission grants nothing: the host and the user still decide. Review
 a test command before you run it.
 
 Superpowers may delete a plan's ledger after its final review. Such a finished
-plan can show as pending, so check Git history before repeating a task.
+plan can show as pending. A task without checkboxes shows as unknown. Check Git
+history before repeating either one.
 
 ## Pause the other plugin
 
