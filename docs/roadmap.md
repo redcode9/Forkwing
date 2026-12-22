@@ -1,6 +1,6 @@
 # Forkwing roadmap
 
-**Current release** [v1.6.0](https://github.com/redcode9/Forkwing/releases/tag/v1.6.0). The [next feature release](backlog.md#release-planning) will combine project context, verified host capabilities and reversible migration. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
+**Current release** [v1.8.0](https://github.com/redcode9/Forkwing/releases/tag/v1.8.0). It combines a lighter skill, project context, checked host capabilities and reversible migration. Version 1.7.0 was never published. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
 
 ## What works today
 
@@ -11,11 +11,11 @@
 | Recovery | [Private checkout](journal.md) for a reviewed commit, guarded selection and a recovery diff on conflict | Requires a clean local clone. The [text patch simulator](recovery.md) still requires exclusive access |
 | Models | Exact observed IDs including Claude Opus and Sonnet 5.6, optional [local catalog matching](../skills/forkwing/references/local-models.md), [guidance calibration](calibration.md) | [Three real server controls](local-probe.md). Recommendations need trusted measurements. Host enforces all limits |
 | Context | Python imports, bounded excerpts, incremental reads, test failure summaries | [Public source replays](experiments.md) measured bytes. They do not measure model bills or task success |
-| Evaluation | Controlled offline rehearsals, five-workflow schedule, paired estimates and [joint eligibility checks](comparison.md) | No independently metered head-to-head runs. No competitor ranking |
+| Evaluation | Controlled offline rehearsals, five-workflow schedule, paired estimates and [joint eligibility checks](comparison.md) | [Small comparisons with paid models](real-bugs.md). No competitor ranking |
 
 ## Development checkpoints
 
-After 1.6.0, the 1.x labels below track scope. They do not schedule separate publications.
+After 1.8.0, the 1.x labels below track scope. They do not schedule separate publications.
 
 | Checkpoint | Outcome for users | Backlog |
 |---|---|---|

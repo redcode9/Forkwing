@@ -88,7 +88,7 @@ The agent finds relevant code and tests across languages without repeatedly ship
 
 A maintainer can reproduce a comparison and audit each competitor's real configuration.
 
-[Progress on develop](roadmap.md#release-log) includes [three host verdicts](compatibility.md#per-host-capability-verdicts-fw-22). The [Claude Code](compatibility.md#claude-code-worker-checks) and [OpenCode](compatibility.md#opencode-worker-checks) worker checks add identity, token, write and cancellation results. Two OpenCode capabilities failed their checks. The [declaration checks](activation.md) and [synthetic sensitivity study](power-screen.md) can run offline. The [two-child Codex check](two-workers.md) and [local coding trials](checked-edits.md) add evidence about dispatch, explicit activation and local usage. The common environment, live pilot and final design remain open.
+[Progress on develop](roadmap.md#release-log) includes [three host verdicts](compatibility.md#per-host-capability-verdicts-fw-22). The [Claude Code](compatibility.md#claude-code-worker-checks) and [OpenCode](compatibility.md#opencode-worker-checks) worker checks add identity, token, write and cancellation results. Two OpenCode capabilities failed their checks. The [declaration checks](activation.md) and [synthetic sensitivity study](power-screen.md) can run offline. The [two-child Codex check](two-workers.md) and [local coding trials](checked-edits.md) add evidence about dispatch, explicit activation and local usage. The [local pilot](local-pilot.md) and the [feasibility decision](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) close this checkpoint.
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|

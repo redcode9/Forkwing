@@ -65,7 +65,8 @@ Omit `-a codex` to choose agents interactively. To use a checkout instead of fet
 For an installation made by the Forkwing installer, move the directory outside the skills search path before reinstalling. This preserves local edits.
 
 ```sh
-backup=$(mktemp -d) && mv .agents/skills/forkwing "$backup/forkwing"
+backup="$HOME/forkwing-backup-$(date +%Y%m%d-%H%M%S)"
+mkdir "$backup" && mv .agents/skills/forkwing "$backup/" && echo "Saved in $backup"
 ```
 
 For rollback, move the new installation aside and restore the backup to the original path. Replace the directory with the one from the table if necessary. For Skills CLI installations, use its removal command and review the selected agents.

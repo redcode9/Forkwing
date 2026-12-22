@@ -2,6 +2,8 @@
 import json
 import sys
 
+sys.dont_write_bytecode = True  # caches would make a clean checkout look edited
+
 from core.handoff import handoff, encode
 from core.engine import decide
 from core.models import resolve
@@ -33,7 +35,7 @@ def invalid_number(_):
 def names(commands):
     from core.repository import COMMANDS
     return sorted({*commands, *COMMANDS, "repository.js_imports", "codex-events", "review", "assess", "intake",
-                   "explain", "recommend-local", "local-models", "failures"})
+                   "explain", "recommend-local", "local-models", "failures", "session.export", "session.import"})
 
 
 def main():
@@ -69,6 +71,14 @@ def main():
         elif command == "explain":
             from core.ledger import replay
             response = replay(request)
+        elif command.startswith("session."):
+            from core.session import export_session, head, import_session
+            if command == "session.export":
+                record, digest = export_session(".", request.get("revision") or head("."), request["consumer"],
+                                                request["paths"], request["decisions"], request["checks"])
+                response = dict(schema_version=1, record=record.decode(), digest=digest)
+            else:
+                response = dict(schema_version=1, **import_session(".", request["record"].encode(), request["digest"], request["consumer"]))
         elif command == "recommend-local":
             import time
             from core.recommend import recommend
