@@ -29,13 +29,15 @@ Supported means the specific check passed. Limited means the available control c
 | Project installation | Supported | Supported | Supported |
 | Session activation | Limited | Limited | Limited |
 | Workspace isolation | Limited | Blocked | Blocked |
-| Observed model identity | Limited | Blocked | Blocked |
-| Metering | Limited | Blocked | Blocked |
+| Observed model identity | Limited | Blocked | Limited |
+| Metering | Limited | Blocked | Limited |
 | Descendant cancellation | Limited | Blocked | Blocked |
 
 The [archive checks](experiments.md#distribution-140) covered all three project destinations. On 22 December 2026 all four installer tests passed on Node 24.18.0. The archive test failed on unsupported Node 18.16.1 because Dirent.parentPath was missing.
 
 The [Codex controls](experiments.md#native-child-follow-up) observed skill content, denied writes, requested profiles, distinct thread IDs, local response bytes and two related processes exiting. The loopback provider ran no model. Live identity and billing are unknown. The [activation checks](#scripted-activation-checks) cover explicit loading on Claude Code and OpenCode. No host currently qualifies for a metered comparison.
+
+In [eight local coding runs](local-pair.md), OpenCode sent requests through a loopback proxy to a fresh llama.cpp process with pinned Qwen weights. The proxy recorded model-server token counts, including auxiliary calls. The host could not spawn workers in this configuration. Independent billing reconciliation and descendant coverage remain open. The [negative controls](activation-controls.md) check the skill tool separately from explicit instruction loading.
 
 ## Scripted activation checks
 
