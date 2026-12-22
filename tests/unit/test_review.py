@@ -46,6 +46,71 @@ class Review(unittest.TestCase):
         self.assertEqual(report["changed"], ["orders.py"])
         self.assertEqual(report["checks"][0]["exit"], 0)
 
+    def test_malformed_python_currently_accepted(self):
+        self.file.write_text("def broken(:\n    pass\n")
+        self.request["candidate"] = self.commit()
+        self.request["review"]["digest"] = packet(self.request)["digest"]
+        self.assertTrue(packet(self.request)["passed"])
+
+    def test_opt_in_blocks_malformed_committed_python(self):
+        self.file.write_text("def broken(:\n    pass\n")
+        self.request["candidate"] = self.commit()
+        self.request["python_syntax"] = True
+        draft = packet(self.request)
+        self.assertIn("approval for this diff required", draft["blockers"])
+        self.request["review"]["digest"] = draft["digest"]
+        self.file.write_text("pass\n")  # The worktree cannot hide the committed error.
+        result = packet(self.request)
+        self.assertFalse(result["passed"])
+        self.assertIn("orders.py: invalid Python at line 1", result["python_syntax_errors"])
+
+    def test_opt_in_valid_and_deleted(self):
+        self.file.write_text("def good():\n    return 1\n")
+        self.request["candidate"] = self.commit()
+        self.request["python_syntax"] = True
+        self.request["review"]["digest"] = packet(self.request)["digest"]
+        self.assertTrue(packet(self.request)["passed"])
+        self.file.unlink()
+        self.request["candidate"] = self.commit()
+        self.assertEqual(packet(self.request)["python_syntax_errors"], [])
+
+    def test_opt_in_rejects_symlink_and_encoding(self):
+        self.file.unlink()
+        self.file.symlink_to("target")
+        self.request["candidate"] = self.commit()
+        self.request["python_syntax"] = True
+        self.assertIn("not a regular", packet(self.request)["python_syntax_errors"][0])
+        self.file.unlink()
+        self.file.write_text("# coding: unknown-codec\npass\n")
+        self.request["candidate"] = self.commit()
+        self.assertTrue(packet(self.request)["python_syntax_errors"])
+
+    def test_opt_in_rejects_oversized_blob(self):
+        self.file.write_text("# filler\n" * 8000)
+        self.request["base"] = self.commit()
+        self.file.write_text("# filler\n" * 8000 + "pass\n")
+        self.request["candidate"] = self.commit()
+        self.request["python_syntax"] = True
+        self.assertIn("too large", packet(self.request)["python_syntax_errors"][0])
+
+    def test_required_entrypoint_survives_fragment_and_deletion_checks(self):
+        self.request.update(python_syntax=True, python_keep={"orders.py": ["app"]})
+        for candidate in ("pass", "def app(): return 42", None):
+            if candidate is None:
+                self.file.unlink()
+            else:
+                self.file.write_text(candidate)
+            self.request["candidate"] = self.commit()
+            self.request["review"]["digest"] = packet(self.request)["digest"]
+            self.assertEqual(packet(self.request)["passed"], candidate == "def app(): return 42")
+
+    def test_keep_needs_explicit_validation_and_exact_scope(self):
+        for changes in (dict(python_keep={"orders.py": ["app"]}),
+                        dict(python_syntax=True, python_keep={"other.py": ["app"]}),
+                        dict(python_syntax=True, python_keep={"orders.py": []})):
+            with self.assertRaises(ValueError):
+                packet(dict(self.request, **changes))
+
     def test_fail_closed(self):
         for changes in (dict(reviewer="builder"), dict(digest="stale"), dict(checks=[]),
                         dict(verdict="reject"), dict(checks=[dict(id="direct-request",command=["x"],exit=1)])):
