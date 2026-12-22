@@ -45,7 +45,10 @@ def main():
             sys.stdout.buffer.write(encode(report) + b"\n")
             return int(bool(report["error_events"]))
         request = json.load(sys.stdin, object_pairs_hook=unique, parse_constant=invalid_number)
-        if command == "explain":
+        if command == "intake":
+            from core.issue import intake
+            response = intake(request)
+        elif command == "explain":
             from core.ledger import replay
             response = replay(request)
         elif command == "local-models":
