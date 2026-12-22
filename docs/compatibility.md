@@ -20,6 +20,23 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 
 The manual check used no child, with sandboxed workspace and temporary-directory writes and restricted network access. No model or token measurement was inferred.
 
+## Per-host capability verdicts (FW-22)
+
+Supported means the specific check passed. Limited means the available control covers part of the capability. Blocked means we lack the evidence to rely on that capability in a trial.
+
+| Capability | Codex 0.179.0 | Claude Code 2.1.353 | OpenCode 1.19.6 |
+|---|---|---|---|
+| Project installation | Supported | Supported | Supported |
+| Session activation | Limited | Blocked | Blocked |
+| Workspace isolation | Limited | Blocked | Blocked |
+| Observed model identity | Limited | Blocked | Blocked |
+| Metering | Limited | Blocked | Blocked |
+| Descendant cancellation | Limited | Blocked | Blocked |
+
+The [archive checks](experiments.md#distribution-140) covered all three project destinations. On 22 December 2026 all four installer tests passed on Node 24.18.0. The archive test failed on unsupported Node 18.16.1 because Dirent.parentPath was missing.
+
+The [Codex controls](experiments.md#native-child-follow-up) observed skill content, denied writes, requested profiles, distinct thread IDs, local response bytes and two related processes exiting. The loopback provider ran no model. Live identity and billing are unknown. Claude Code plugin validation and OpenCode discovery leave all five session checks open. No host currently qualifies for a metered comparison.
+
 ## Host reference review
 
 Consulted the [Agent Skills specification](https://agentskills.io/specification) and [Codex skills guide](https://developers.openai.com/codex/skills/) for discovery and progressive loading. Check [subagent precedence](https://developers.openai.com/codex/subagents/) before trusting configured defaults. The [App Server catalog](https://developers.openai.com/codex/app-server/) lists candidates. The [non-interactive guide](https://developers.openai.com/codex/noninteractive/) documents JSONL events. The fixture adapter reads turn.completed usage. Live event coverage in this installed build remains unverified. Provider name references are in [families.json](../skills/forkwing/profiles/families.json).
