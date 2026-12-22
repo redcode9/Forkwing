@@ -63,3 +63,5 @@ The same day we ran two tasks that change five to seven modules each, with a wri
 **All 12 runs passed all ten checks. Forkwing improved nothing and, when named, took longer and used more tokens in every pair.** It never loaded unless named. The installed runs therefore show how much two runs differ by chance. The Claude runs reported $1.27 in total.
 
 These tasks were clear and small enough for one session. A strong model does not need a coordinator there. We have not yet found a task where Forkwing helps a strong model. We wrote both tasks ourselves, with one run per cell. Repeat it with `python3.11 -m bench.hosted_check --suite large --output out/hosted-large`.
+
+We repeated both tasks twice on Claude Code with Haiku 5.5, a much cheaper model. All eight runs passed all ten checks again. Without Forkwing a run took 62.3 s, 379,807 tokens and $0.017 on average. Named, it took 74.5 s, 470,222 tokens and $0.019. A cheaper model alone does not make these tasks hard enough to compare workflows.
