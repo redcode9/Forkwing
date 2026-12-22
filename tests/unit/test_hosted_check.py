@@ -16,6 +16,8 @@ class HostedCheckTests(unittest.TestCase):
         found = command('claude', 'x', LIMITS['large'])
         self.assertEqual(found[found.index('--max-budget-usd') + 1], str(LIMITS['large']['usd']))
         self.assertNotIn('bypassPermissions', found)
+        self.assertNotIn('--plugin-dir', found)
+        self.assertIn('--plugin-dir', command('claude', 'x', LIMITS['large'], plugin='p'))
         self.assertIn('workspace-write', command('codex', 'x', LIMITS['small']))
 
     def test_claude_usage_includes_every_model(self):
@@ -24,6 +26,7 @@ class HostedCheckTests(unittest.TestCase):
                                                                      b=dict(outputTokens=2)))
         found = parse('claude', text(use, end))
         self.assertEqual((found['loaded'], found['tokens'], found['usd'], found['models']), (True, 8, .2, ['a', 'b']))
+        self.assertEqual(found['used'], ['forkwing'])
 
     def test_codex_loads_the_skill_by_reading_it(self):
         def ran(line):

@@ -2,7 +2,7 @@
 
 It uses the logins already on this machine and never reads them. Development tasks
 only: a few runs per cell can find problems but cannot support a claim.
-Modes: without Forkwing, installed but not mentioned, and called by name.
+Modes: without Forkwing, installed but not mentioned, called by name, or Superpowers instead.
 """
 import argparse
 import json
@@ -22,11 +22,13 @@ from bench.workflows import ROOT
 LARGE = ROOT / 'bench/fixtures/large'
 SUITES = dict(small=('slug', 'currency', 'delete', 'retry'), large=('refunds', 'workspaces'),
               hard=('resume', 'vague', 'crash'))
-MODES = ('without', 'installed', 'named')
+SUITES['clear'] = SUITES['small'] + SUITES['large']
+MODES = ('without', 'installed', 'named', 'superpowers')
 CALLS = dict(claude='/forkwing ', codex='$forkwing ')
 FOLDERS = dict(claude='.claude/skills/forkwing', codex='.agents/skills/forkwing')
 LIMITS = dict(small=dict(seconds=300, usd=.5), large=dict(seconds=900, usd=1.5))
 LIMITS['hard'] = LIMITS['large']
+SUPERPOWERS = '522986dabe61efd8bee711a6ffe30df679cf6195'  # v7.1.0
 # The host's own sandbox limits shell writes to the project.
 SETTINGS = dict(sandbox=dict(enabled=True, autoAllowBashIfSandboxed=True, allowUnsandboxedCommands=False))
 
@@ -62,11 +64,12 @@ def failures(files, checks):
     return failed
 
 
-def command(host, prompt, limits, model=None):
+def command(host, prompt, limits, model=None, plugin=None):
     if host == 'claude':
         return ['claude', '-p', prompt, '--output-format', 'stream-json', '--verbose', '--no-session-persistence',
                 '--setting-sources', 'project', '--strict-mcp-config', '--settings', json.dumps(SETTINGS),
                 '--permission-mode', 'acceptEdits', '--allowedTools', 'Skill',
+                *(['--plugin-dir', str(plugin)] if plugin else []),
                 '--max-budget-usd', str(limits['usd']), '--model', model or 'claude-sonnet-5-6']
     return ['codex', 'exec', '--json', '--ephemeral', '--ignore-user-config', '-s', 'workspace-write',
             *(['-m', model] if model else []), prompt]
@@ -84,7 +87,7 @@ def events(text):
 
 def parse(host, text):
     """Keep numbers and names only. Unknown stays None."""
-    found = dict(loaded=False, models=[], tokens=None, usd=None, tools=0, workers=0, skills=None)
+    found = dict(loaded=False, models=[], tokens=None, usd=None, tools=0, workers=0, skills=None, used=[])
     for item in events(text):
         if host == 'claude':
             if item.get('subtype') == 'init':
@@ -93,6 +96,8 @@ def parse(host, text):
                 for part in item['message'].get('content', []):
                     if part.get('type') == 'tool_use':
                         found['tools'] += 1
+                        if part['name'] == 'Skill':
+                            found['used'].append(str(part['input'].get('skill')))
                         found['workers'] += part['name'] in ('Agent', 'Task')
                         found['loaded'] |= (part['name'] == 'Skill' and 'forkwing' in json.dumps(part['input'])
                                             or 'skills/forkwing' in json.dumps(part['input']))
@@ -113,7 +118,7 @@ def parse(host, text):
     return found
 
 
-def trial(task, host, mode, rep, private, model=None):
+def trial(task, host, mode, rep, private, model=None, plugin=None):
     prompt, base, dirty, checks = load(task)
     limits = LIMITS[next(name for name, tasks in SUITES.items() if task in tasks)]
     if mode == 'named':
@@ -123,7 +128,7 @@ def trial(task, host, mode, rep, private, model=None):
         for path, text in base.items():
             (project / path).parent.mkdir(parents=True, exist_ok=True)
             (project / path).write_text(text)
-        if mode != 'without':
+        if mode in ('installed', 'named'):
             shutil.copytree(ROOT / 'skills/forkwing', project / FOLDERS[host],
                             ignore=shutil.ignore_patterns('__pycache__'))
         for args in (['init', '-q'], ['add', '-A'], ['commit', '-q', '-m', 'Start']):
@@ -137,7 +142,7 @@ def trial(task, host, mode, rep, private, model=None):
         # One early run saved a memory file in the user's home folder.
         env['CLAUDE_CODE_DISABLE_AUTO_MEMORY'] = '1'
         started = time.monotonic()
-        with subprocess.Popen(command(host, prompt, limits, model), cwd=project, env=env, text=True,
+        with subprocess.Popen(command(host, prompt, limits, model, plugin if mode == 'superpowers' else None), cwd=project, env=env, text=True,
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               start_new_session=True) as process:
             try:
@@ -170,16 +175,24 @@ def main():
     parser.add_argument('--output', type=Path, required=True, help='private folder; finished runs are kept')
     parser.add_argument('--suite', choices=SUITES, default='small')
     parser.add_argument('--hosts', nargs='+', choices=FOLDERS, default=list(FOLDERS))
-    parser.add_argument('--modes', nargs='+', choices=MODES, default=list(MODES))
+    parser.add_argument('--modes', nargs='+', choices=MODES, default=list(MODES[:3]))
     parser.add_argument('--model', help='model name for the chosen host; use a separate output folder')
     parser.add_argument('--repetitions', type=int, default=1)
     parser.add_argument('--most', type=int, default=12, help='stop after this many new runs')
+    parser.add_argument('--superpowers', type=Path, help='clean checkout of the pinned release, Claude Code only')
     parser.add_argument('--rescore', action='store_true', help='check saved runs again, without a model')
     args = parser.parse_args()
     if args.rescore:
         for row in rescore(args.output):
             print(json.dumps(row))
         return
+    if 'superpowers' in args.modes:
+        if args.hosts != ['claude'] or not args.superpowers:
+            parser.error('Superpowers needs --hosts claude and --superpowers')
+        state = [subprocess.check_output(['git', '-C', str(args.superpowers), *c], text=True).strip()
+                 for c in (['rev-parse', 'HEAD'], ['status', '--porcelain'])]
+        if state != [SUPERPOWERS, '']:
+            parser.error('the checkout differs from the pinned release')
     args.output.mkdir(mode=0o700, parents=True, exist_ok=True)
     log = args.output / 'runs.jsonl'
     done = {(r['task'], r['host'], r['mode'], r['rep']) for r in events(log.read_text())} if log.exists() else set()
@@ -187,10 +200,10 @@ def main():
     random.Random(2212).shuffle(plan)
     with log.open('a') as stream:
         for cell in [c for c in plan if c not in done][:args.most]:
-            row = trial(*cell, args.output, args.model)
+            row = trial(*cell, args.output, args.model, args.superpowers)
             print(json.dumps(row), file=stream, flush=True)
             print(*cell, 'passed' if row['success'] else row['failed'] or row['exit'], row['seconds'], row['tokens'],
-                  row['usd'], 'loaded' if row['loaded'] else '-', row['workers'], flush=True)
+                  row['usd'], row['used'] or ('loaded' if row['loaded'] else '-'), row['workers'], flush=True)
 
 
 if __name__ == '__main__':
