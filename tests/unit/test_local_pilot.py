@@ -26,6 +26,11 @@ def result(calls, exit=0, files=None):
 
 
 class UsageTests(unittest.TestCase):
+    def test_a_timeout_never_exceeds_the_limit(self):
+        limit = MANIFEST['limits']['seconds']
+        raw = dict(calls=[], exit='timeout', seconds=limit + .4, leftovers=0, result=dict(extra=[]))
+        self.assertEqual(record(raw, 'passed')['seconds'], limit)
+
     def test_counts_lead_worker_and_title(self):
         row = record(result([call('s'), call('w', parent='s'), call('s')]), 'passed')
         self.assertEqual((row['tokens'], row['tokens_complete'], row['workers']), (36, True, 1))

@@ -33,3 +33,50 @@ python3.11 -m bench.common_host --binary opencode --rg rg --superpowers sp --oh-
 ```
 
 The [local pilot settings](../bench/manifests/local-pilot.json) fix the host, model, sampling, limits and versions for every arm.
+
+## First check with paid models
+
+On 22 December 2026 we ran four small edits on Codex CLI 0.179.0 with its default model and on Claude Code 2.1.355 with Sonnet 5.6, once with Forkwing installed and once without. That is 16 runs. The eight Claude runs reported $0.53. Codex reported no price.
+
+| Host | Forkwing | Passed | Loaded the skill | Mean seconds | Mean tokens |
+|---|---|---:|---:|---:|---:|
+| Codex | no | 3 of 4 | – | 13.1 | 48,633 |
+| Codex | yes | 4 of 4 | 0 of 4 | 15.9 | 60,218 |
+| Claude Code | no | 3 of 4 | – | 8.6 | 86,717 |
+| Claude Code | yes | 4 of 4 | 0 of 4 | 9.6 | 93,848 |
+
+**No run loaded Forkwing, so the difference in passes is not its effect.** Both failures came from one ambiguous prompt, “Stop retrying after three failed attempts”. The agent took it as an instruction to itself and changed nothing. Those quick failures also lower the averages without Forkwing. The prompt has since been rewritten.
+
+One run per cell can find problems but cannot rank workflows. Personal Codex skills and instructions on the test machine were available in both conditions. Repeat it with `python3.11 -m bench.hosted_check --output out/hosted`. This uses your own login and quota.
+
+## Larger tasks with paid models
+
+The same day we ran two tasks that change five to seven modules each, with a written specification and ten hidden checks. Hosts and models are the same as above. “Named” means that the prompt starts with the command that calls Forkwing.
+
+| Task | Host | Without | Installed | Named |
+|---|---|---:|---:|---:|
+| Refunds | Claude Code | 38.8 s, 193,913 tokens, $0.14 | 52.5 s, 185,030, $0.19 | 71.1 s, 251,336, $0.27 |
+| Workspaces | Claude Code | 56.7 s, 207,246 tokens, $0.21 | 31.6 s, 110,607, $0.12 | 86.1 s, 511,511, $0.35 |
+| Refunds | Codex | 41.9 s, 101,212 tokens | 40.1 s, 104,416 | 47.7 s, 141,711 |
+| Workspaces | Codex | 37.0 s, 83,613 tokens | 37.8 s, 102,377 | 51.0 s, 155,800 |
+
+**All 12 runs passed all ten checks. Forkwing improved nothing and, when named, took longer and used more tokens in every pair.** It never loaded unless named. The installed runs therefore show how much two runs differ by chance. The Claude runs reported $1.27 in total.
+
+These tasks were clear and small enough for one session. A strong model does not need a coordinator there. We have not yet found a task where Forkwing helps a strong model. We wrote both tasks ourselves, with one run per cell. Repeat it with `python3.11 -m bench.hosted_check --suite large --output out/hosted-large`.
+
+We repeated both tasks twice on Claude Code with Haiku 5.5, a much cheaper model. All eight runs passed all ten checks again. Without Forkwing a run took 62.3 s, 379,807 tokens and $0.017 on average. Named, it took 74.5 s, 470,222 tokens and $0.019. A cheaper model alone does not make these tasks hard enough to compare workflows.
+
+### After making clear work skip the guides
+
+The named runs above read up to four guides, and one started a reviewer. We rewrote `SKILL.md` so that clear work needs no guide, plan or extra agent. Before the next runs we fixed a rule: every check passes and the mean extra time and tokens stay within 15% on each host. Each value below is the mean of four runs, two per task.
+
+| Host | Mode | Passed | Mean seconds | Mean tokens |
+|---|---|---:|---:|---:|
+| Claude Code | without | 4 of 4 | 47.2 | 197,177 |
+| Claude Code | named | 4 of 4 | 48.1 (+2%) | 222,943 (+13%) |
+| Codex | without | 4 of 4 | 40.1 | 100,049 |
+| Codex | named | 4 of 4 | 38.2 (−5%) | 86,883 (−13%) |
+
+The new text meets the rule. Single runs of the same cell differed by up to 67% in time, so four runs per cell cannot show that the cost is really this low. They do show that the large overhead is gone. Forkwing still improves nothing here: every run without it passed as well. The eight Claude runs reported $1.42.
+
+A review then added a step for risky changes to the same text. Four more named runs, one per task and host, passed every check. Claude Code averaged 55.8 s and 204,711 tokens, Codex 39.2 s and 92,362. These runs had no matching runs without Forkwing in the same batch, so they only show that the overhead did not return.
