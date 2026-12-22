@@ -39,3 +39,19 @@ Rules, fixed before any run:
 3. The change worked if Forkwing solves no fewer than one ticket less than the agent alone and takes at least 25% less time over both groups.
 4. If Forkwing solves at least two tickets less than the agent alone, we take the change back.
 5. Six runs cannot prove an advantage. We report all of them and change no score.
+
+## Second result: the change did not work yet
+
+| Workflow | Tickets solved | Seconds per group | Seconds in total | Tokens | Cost | Agents started | Tool calls of the lead afterwards |
+|---|---|---|---|---|---|---|---|
+| Agent alone | 19/20 | 179 and 158 | 337 | 11,782,585 | $0.38 | 10 and 10 | 0 and 4 |
+| Forkwing | 19/20 | 495 and 456 | 951 | 19,907,082 | $0.87 | 10 and 10 | 77 and 39 |
+| Superpowers | 19/20 | 473 and 140 | 614 | 20,674,983 | $0.62 | 10 and 10 | 1 and 3 |
+
+All six runs are in the [records](backlog-check-2.jsonl). Forkwing now starts ten agents and solves as many tickets as the others. It still took almost three times as long as the agent alone, so rule 3 is not met.
+
+**Cause.** The ten agents of Forkwing were done after 182 and 134 seconds, about as fast as the others. Then the lead checked the results by itself for five more minutes, one project after the other. In the first group it used 77 tool calls. It looked for a test command that the sandbox accepts, extracted the original files to see which failures were old, and repaired tests in five projects.
+
+The hidden tests do not reward that work, because they replace the test files of the agent. Most agents had reported that the sandbox refused their test command. The other workflows often ended there. We still have to measure in what state each workflow leaves the project.
+
+**Limits.** Two groups per workflow are few. Other work ran on the same computer during the last sessions, which includes both Forkwing runs, and may have slowed them. It does not explain the extra tool calls.
