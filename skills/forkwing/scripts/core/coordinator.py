@@ -25,15 +25,25 @@ def snapshot(root):
 
 def usage(events, agents):
     totals = {}
-    seen = set()
+    seen, last = {}, {}
     for agent, seq, kind, values in events:
-        if (agent,seq) in seen:
+        require(type(seq) is int and seq >= 0 and kind in ("delta", "cumulative")
+                and len(values) == 3 and all(type(x) is int and x >= 0 for x in values)
+                and values[1] <= values[0], "usage")
+        key = (agent, seq)
+        event = (kind, tuple(values))
+        if key in seen:
+            require(seen[key] == event, "conflicting usage replay")
             continue
-        seen.add((agent,seq))
-        previous = totals.get(agent,[0]*3)
-        require(kind in ("delta","cumulative") and len(values)==3 and
-                all(type(x) is int and x>=0 for x in values),"usage")
-        totals[agent] = values if kind=="cumulative" else [x+y for x,y in zip(previous,values)]
+        seen[key] = event
+        require(seq > last.get(agent, -1), "out-of-order usage")
+        last[agent] = seq
+        previous = totals.get(agent, [0]*3)
+        if kind == "cumulative":
+            require(all(x >= y for x, y in zip(values, previous)), "usage counter decreased")
+            totals[agent] = list(values)
+        else:
+            totals[agent] = [x+y for x, y in zip(previous, values)]
     counts = [sum(t[i] for t in totals.values()) for i in range(3)]
     return dict(input=counts[0],cache=counts[1],output=counts[2],
                 total=counts[0]+counts[2],partial=set(agents)!=set(totals))

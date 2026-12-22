@@ -163,3 +163,19 @@ class Cases(unittest.TestCase):
                 case _: self.fail(case)
             actual = ", ".join(" ".join(filter(None,a)) for a in self.actions())
             self.assertEqual(actual,expected.strip())
+
+
+class Accounting(unittest.TestCase):
+    def test_consumption_cannot_disappear(self):
+        first = ('a', 2, 'delta', [7, 2, 3])
+        for bad in [('a', 2, 'delta', [7, 2, 4]), ('a', 3, 'cumulative', [6, 2, 3]),
+                    ('a', 1, 'delta', [1, 0, 0]), ('a', 3, 'delta', [1, 2, 0])]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                usage([first, bad], ['a'])
+        rows = [first, ('b', 1, 'delta', [1, 0, 2]), ('a', 3, 'cumulative', [9, 3, 5]), first]
+        self.assertEqual(usage(rows, ['a', 'b'])['total'], 17)
+
+    def test_failed_attempt_marks_usage_partial(self):
+        events = [{'type': 'turn.failed'}, {'type': 'turn.completed', 'usage':
+                  dict(input_tokens=7, cached_input_tokens=2, output_tokens=3)}]
+        self.assertTrue(codex(load('state')['runtime'], events)['usage']['partial'])

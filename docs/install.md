@@ -10,7 +10,7 @@ Run the [Forkwing installer](https://www.npmjs.com/package/forkwing) with Node.j
 npx forkwing@latest
 ```
 
-For a reproducible installation, replace `@latest` with `@1.0.0`. To select another host, append `--agent claude-code` or `--agent opencode`.
+For a reproducible installation, replace `@latest` with `@1.1.0`. To select another host, append `--agent claude-code` or `--agent opencode`.
 
 The installer writes one project directory, leaves global settings alone and refuses to replace an existing installation.
 
@@ -25,13 +25,13 @@ The installer writes one project directory, leaves global settings alone and ref
 For a local archive, use the absolute path to the downloaded file.
 
 ```sh
-npx --offline --yes --package=/path/to/forkwing-1.0.0.tgz -- forkwing install
+npx --offline --yes --package=/path/to/forkwing-1.1.0.tgz -- forkwing install
 ```
 
-Install the [v1.0.0 release](https://github.com/redcode9/Forkwing/releases/tag/v1.0.0) directly from its Git tag.
+Install the [v1.1.0 release](https://github.com/redcode9/Forkwing/releases/tag/v1.1.0) directly from its Git tag.
 
 ```sh
-npx redcode9/Forkwing#v1.0.0 install --agent claude-code
+npx redcode9/Forkwing#v1.1.0 install --agent claude-code
 ```
 
 ## Skills CLI

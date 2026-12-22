@@ -1,8 +1,9 @@
 import math
+from itertools import combinations
 from pathlib import Path, PureWindowsPath
 from graphlib import TopologicalSorter
 from .contracts import validate, require
-from .policy import limits, strategy
+from .policy import allowed, limits, strategy
 from .models import resolve
 
 
@@ -19,7 +20,7 @@ def safe(name, root=Path(".")):
     return current
 
 
-def graph(plan, root=Path(".")):
+def _ranked(plan, root):
     nodes = validate("plan",plan)["nodes"]
     by_id = {n["id"]:n for n in nodes}
     require(len(nodes)==len(by_id), "duplicate ID")
@@ -31,12 +32,17 @@ def graph(plan, root=Path(".")):
             safe(path,root)
         deps[key] = sorted(n["needs"])
     order = list(TopologicalSorter(deps).static_order())
+    weighted = all("estimated_ms" in n for n in nodes)
     score = dict.fromkeys(order,0)
     for key in reversed(order):
-        score[key] += 1
+        score[key] += by_id[key]["estimated_ms"] if weighted else 1
         for parent in deps[key]:
             score[parent] = max(score[parent],score[key])
-    return {k:by_id[k] for k in sorted(order,key=lambda k:(-score[k],k))}
+    return {k:by_id[k] for k in sorted(order,key=lambda k:(-score[k],k))}, score
+
+
+def graph(plan, root=Path(".")):
+    return _ranked(plan, root)[0]
 
 
 def conflict(a,b,isolated):
@@ -51,6 +57,23 @@ def conflict(a,b,isolated):
                 if left.is_relative_to(right) or right.is_relative_to(left):
                     return True
     return False
+
+
+def compatible_batch(nodes, eligible, scores, slots, isolated):
+    """Maximize combined remaining-path rank, then width, then plan priority."""
+    if len(eligible) > 32 or not 1 <= slots <= 3:
+        raise ValueError("batch search outside bounds")
+    blocked = {(a, b) for a, b in combinations(eligible, 2)
+               if conflict(nodes[a], nodes[b], isolated)}
+    best, value = (), (0, 0)
+    for width in range(1, slots + 1):
+        for batch in combinations(eligible, width):
+            if any(pair in blocked for pair in combinations(batch, 2)):
+                continue
+            candidate = (sum(scores[k] for k in batch), width)
+            if candidate > value:
+                best, value = batch, candidate
+    return list(best)
 
 
 def reserve(budget, assignments=1):
@@ -71,7 +94,7 @@ def reserve(budget, assignments=1):
 
 def decide(state, root=Path(".")):
     runtime = resolve(state["runtime"])
-    nodes = graph(state["plan"], root)
+    nodes, scores = _ranked(state["plan"], root)
     status = dict.fromkeys(nodes,"pending")
     require(isinstance(state["states"],dict),"states must be an object")
     status.update(state["states"])
@@ -124,6 +147,19 @@ def decide(state, root=Path(".")):
     significant = sum(nodes[k].get("substantial",True) is True for k in candidates+active)
     if slots and reserve(state.get("budget",{}),2):
         slots = min(slots,1)
+    if (state["plan"].get("batch_search") and parallel and slots >= 2 and not reason
+            and 2 <= len(ready) <= 32 and all(nodes[k]["role"] == "builder"
+            and nodes[k].get("substantial", True) is True for k in ready)
+            and allowed(runtime)):
+        width = min(slots, len(ready))
+        while width >= 2 and reserve(state.get("budget", {}), width):
+            width -= 1
+        if width >= 2:
+            held = active + [k for k in nodes if status[k] == "submitted"]
+            eligible = [k for k in ready if not any(conflict(nodes[k], nodes[p], isolated)
+                                                   for p in held)]
+            candidates = compatible_batch(nodes, eligible, scores, width, isolated)
+            significant = len(candidates) + sum(nodes[k].get("substantial", True) is True for k in active)
     for k in candidates:
         n = nodes[k]
         review = n["role"]=="reviewer" and n["risk"]=="high"

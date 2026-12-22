@@ -1,6 +1,7 @@
 {
   "type": "object",
   "properties": {
+    "batch_search": {"type": "boolean"},
     "nodes": {
       "type": "array",
       "items": {
@@ -9,6 +10,10 @@
           "id": {
             "type": "string",
             "minLength": 1
+          },
+          "estimated_ms": {
+            "type": "integer",
+            "minimum": 1
           },
           "role": {
             "enum": [

@@ -1,0 +1,60 @@
+# Experiment log · 22 December 2026
+
+[Machine-readable evidence](evidence.json) records revisions, the local skill package digest, seeds and results. The checkout includes unreleased changes. The package digest identifies the tested build. There were **zero live comparative trials**. Reproduce from the repository root with Python 3.11.18, Git 2.54.0 and Node 24.18.0 on PATH. The public source checks need network access. The native isolation probes need macOS.
+
+## Public source replay
+
+Hypothesis: on patch releases with prior content still available, selective hashes reduce second-read bytes while reconstructing every included file exactly. Reject on a stale file or no reduction. Run `python3.11 bench/public_context.py`. It reads pinned Git blobs without executing upstream code. It uses one request per regular Python source file under src, counting compact UTF-8 requests and responses including newlines. The first read populates the cache for files in the new inventory. New files need full reads and deleted files are counted separately.
+
+| Public releases | Included | Changed | Cold bytes | Full second read | All hashes | Selective |
+|---|---:|---:|---:|---:|---:|---:|
+| [Flask 3.1.0 → 3.1.1](https://github.com/pallets/flask/compare/3.1.0...3.1.1) | 24 | 6 | 354,345 | 354,767 | 142,475 | 142,420 |
+| [Click 8.2.0 → 8.2.1](https://github.com/pallets/click/compare/8.2.0...8.2.1) | 15 | 3 | 259,855 | 260,056 | 53,573 | 53,573 |
+
+All 39 reconstructed files matched. Click's src/click/core.py exceeded 64 KiB and was excluded. The selector saved only 55 bytes beyond sending every hash on Flask and zero on Click. Most of the gain came from reuse. Rehashing still costs disk reads. These two Pallets projects now belong to development evidence. No claim follows about unseen coding tasks, model tokens or independent repositories. Compare the [short-file counterexample](results.md#incremental-context) with `python3.11 bench/incremental.py`.
+
+## Scheduling ablations
+
+Run `python3.11 bench/scheduling.py` for the [duration ablation](research.md#duration-weighted-task-priority). On 500 graphs, shuffled estimates increased elapsed simulated time. Run `python3.11 bench/batches.py` for an independent first-wave experiment. The [conflict graph formulation](https://arxiv.org/abs/1711.01620) motivates testing compatible sets. Forkwing enumerates small sets without assuming the graph is claw-free.
+
+Hypothesis: bounded search strictly improves summed first-wave priority in some cases without losing a feasible greedy score. Seed 1081 generated 500 waves of ten builders, priorities 1–10, one to three resource claims sampled from seven resources and three slots. Summed ranks were 4,744 serial, 10,665 greedy and 11,303 with search. Search improved 147 waves and tied 353. Mean selection time increased from 4.11 to 74.84 microseconds on this run. Timing varies. The objective favors the search by construction. Shared successors can be counted twice. Neither completion time nor successful integrations were measured. Reject promotion if end-to-end trials lose the benefit.
+
+## Routing ablation
+
+[RouteLLM](https://arxiv.org/abs/2406.18665) motivates quality and cost trade-offs. The optional Forkwing rule uses a [concentration bound](comparison.md#joint-competitive-analysis), without training a learned router. Run `python3.11 bench/routing.py`. Seed 1081 simulates 1,000 catalogs per scenario with a 90% quality floor. The cheaper candidate has ten independent observations and cost 1. The stronger one has 500 observations, success probability 0.99 and cost 3.
+
+Hypothesis: a lower bound reduces underqualified selections without always forcing the expensive route. At true cheap quality 0.80, point routing picked it 375 times and conservative routing zero times. At quality 0.96, the counts were 944 and zero. The second part failed. Ten samples cannot certify 90% with this rule. Keep it opt-in. The cost units and outcomes are synthetic. Candidate selection, task drift and correlated data can invalidate the bound.
+
+## Compatibility and release gates
+
+Run `python3.11 bench/upstreams.py` with public GitHub and npm access. The probe checked the [Superpowers V1 entry](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/.opencode/INSTALL.md) in a temporary Git checkout and the [Oh My OpenAgent package](https://github.com/code-yeongyu/oh-my-openagent/blob/3b7f0196ad29d69bebef773d7a0b7a401be8ba4e/docs/guide/installation.md) in a temporary npm install with lifecycle scripts disabled. Both versions and entry files matched. This probe used Node 20.19.0. npm warned that @opentui/core 0.9.19 declares newer engine requirements. Verify dependencies with the actual host. The probe does not load plugin code. Use the same OpenCode edition for a fixed-host study. Codex Light and OpenCode Ultimate have different feature sets.
+
+The Forkwing release pin differs from the development skill. Freeze an immutable candidate for D and E before collecting data. The local offline driver denies network and child processes. It cannot run these full workflows. Live activation, independent metering, cancellation, provider caps, authorization and fresh hidden repositories are outstanding. The [joint analysis](comparison.md#joint-competitive-analysis) rejected the existing 120-row rehearsal as inconclusive.
+
+## Reproduction checklist
+
+| Command | Observed outcome | Evidence |
+|---|---|---|
+| `python3.11 -m unittest discover -s tests` | 103 passed, including eight lab projects | Regression |
+| `npm test` | 3 passed | Installer |
+| `python3.11 bench/probe_isolation.py` | 3 passed | Native feasibility |
+| `python3.11 bench/runner.py --manifest bench/manifests/smoke.json --offline` then `python3.11 bench/report.py --input out/smoke --output out/report` | 24 scripted replays | Synthetic |
+| `python3.11 bench/imports.py` | 23/23, no extras | Internal regression |
+| `python3.11 bench/calibrate.py < tests/fixtures/calibration.json` | No recommendation | Synthetic |
+| `python3.11 bench/compare.py --dry-run` | 120 planned | Schedule |
+| `python3.11 bench/package_skill.py` and `npm pack --ignore-scripts --pack-destination out` | Local archives built | Packaging |
+
+The [offline CI workflow](../.github/workflows/offline.yml) also runs compact byte checks, repository inspection and the legacy pilot plan. No paid calls, credentials or uploads are needed.
+
+## Precision stress test
+
+Run `python3.11 bench/precision.py`. This simulation tests the quality gate against one competitor, retaining the simultaneous correction. Seed 1081 generates 200 studies per size. Each independent repository gives Forkwing a win with probability 0.15, a loss with probability 0.05 and a tie otherwise. Repetitions within each repository are identical. The hypothetical true difference is +10 percentage points.
+
+| Equally weighted repositories | Success margin in points | Studies clearing +5 points |
+|---:|---:|---:|
+| 40 | 53.40 | 0/200 |
+| 400 | 16.89 | 0/200 |
+| 4,600 | 4.98 | 99/200 |
+| 10,000 | 3.38 | 200/200 |
+
+This conservative procedure is poorly powered for a small campaign under the stated assumptions. The result concerns one simulated endpoint. It supplies neither a projected Forkwing effect nor a required sample size for the full claim. Use pilot data to compare alternative prespecified methods under null and adverse scenarios before budgeting confirmation.

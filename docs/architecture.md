@@ -38,3 +38,15 @@ Use `adapt` with a runtime and host-specific normalized fields described in the
 [host notes](../skills/forkwing/references/hosts/). The caller supplies authoritative
 scope and effective configuration on every turn. CLI `check-result` checks shape only.
 The coordinator binds identity, revision and attempt before integration.
+
+### Optional duration estimates
+
+Set `estimated_ms` to a positive integer on every plan node to prioritize the longest estimated remaining dependency path. Use estimates from comparable past work. Omit them when unavailable. A partial set keeps the existing depth order. Ties use task IDs. Resource conflicts, isolation and budget checks still apply. See the [synthetic experiment](research.md#duration-weighted-task-priority).
+
+### Conflict search and routing
+
+Set `plan.batch_search` to true to search compatible sets when 2–32 substantial builders are ready, at least two slots are available, delegation is permitted and the overhead rule permits parallel work. The search checks active claims and existing resource, path and isolation rules. It maximizes the sum of remaining-path ranks, then batch size, then plan priority. Three slots and 32 candidates permit at most 5,488 nonempty subsets. Other cases retain greedy ordering. This is a scheduling suggestion. The host must serialize reservations and recheck state before starting work.
+
+Set `runtime.conservative_routing` to true for a fixed, comparable candidate catalog. Supply `held_out: true`, `independent_tasks` and `accepted` per candidate from independently verified matched evaluations. The helper replaces the point quality estimate with wins/n minus sqrt(log(K/0.05)/(2n)) for K comparable candidates in the role. Select the least expensive eligible candidate clearing the quality floor. Missing evidence leaves no automatic choice for that entry. Explicit mandatory models retain precedence. Never count retries as independent tasks.
+
+Usage aggregation accepts exact replay of an agent and sequence pair. It rejects conflicting replays, out-of-order new events, decreasing cumulative counts and cache counts exceeding input. A failed Codex attempt makes the session partial even after a later successful turn. The host must still authenticate the event stream and account for omitted workers.

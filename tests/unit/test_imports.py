@@ -25,3 +25,25 @@ class ImportTests(unittest.TestCase):
             for name in ('pkg/app.py', 'pkg/link.py', '../app.py', 'app.txt'):
                 with self.assertRaises(ValueError):
                     python_imports(dict(args, path=name))
+
+    def test_import_root_keeps_repository_paths(self):
+        with tempfile.TemporaryDirectory() as root:
+            src = Path(root, 'backend/src')
+            pkg = src / 'pkg'
+            pkg.mkdir(parents=True)
+            (pkg / '__init__.py').touch()
+            (pkg / 'model.py').touch()
+            (src / 'helper.py').touch()
+            (Path(root) / 'helper.py').touch()
+            (pkg / 'app.py').write_text(
+                'import helper\nfrom pkg import model\nfrom .. import helper2\n')
+            (src / 'helper2.py').touch()
+            args = dict(root=root, path='backend/src/pkg/app.py', import_root='backend/src')
+            result = python_imports(args)
+            self.assertEqual(result, dict(paths=[
+                'backend/src/helper.py', 'backend/src/pkg/__init__.py',
+                'backend/src/pkg/model.py'], truncated=False))
+            for invalid in ('', None, '../backend', 'back', 'backend/src/pkg/app.py',
+                            'backend/src/', '/backend/src', 'backend/./src'):
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    python_imports(dict(args, import_root=invalid))

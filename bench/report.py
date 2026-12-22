@@ -34,7 +34,7 @@ def metrics(rows):
     return result
 
 
-def paired(rows,seed,iterations=10000):
+def paired(rows,seed,iterations=10000,arms_to_compare=("B","C")):
     groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for r in rows:
         groups[r["category"]][r["task"]][r["arm"]].append(r)
@@ -43,7 +43,7 @@ def paired(rows,seed,iterations=10000):
         values = []
         for arms in tasks.values():
             pair = []
-            for arm in ("B","C"):
+            for arm in arms_to_compare:
                 m = metrics(arms[arm])
                 pair += [m["success"],sum(r["tokens"] for r in arms[arm])/m["n"]
                          if m["tokens_coverage"]==m["n"] else None]
@@ -95,12 +95,8 @@ def aggregate(rows,m):
                      for a in "ABC"} for k in sorted({r["category"] for r in data})},
         arms={a:metrics([r for r in data if r["arm"]==a]) for a in "ABC"},
         paired=paired(data,m["seed"],m["bootstrap"]))
-    p = result["paired"]
-    meets = (not m["synthetic"] and m["scenario"]=="fixed-end-to-end" and
-             not any(r.get("critical",True) for r in data) and p["token_ratio"] and
-             p["success_difference"]["ci95"][0]>m["thresholds"]["success"] and
-             p["token_ratio"]["ci95"][1]<m["thresholds"]["tokens"])
-    result["verdict"] = "synthetic only" if m["synthetic"] else ("meets margins" if meets else "inconclusive")
+    # This legacy replay cannot verify a five-arm confirmation campaign.
+    result["verdict"] = "synthetic only" if m["synthetic"] else "inconclusive"
     return result
 
 

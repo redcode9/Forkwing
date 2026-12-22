@@ -79,3 +79,17 @@ class Models(unittest.TestCase):
         self.assertIsNone(route(self.r,"explorer"))
         with self.assertRaises(ValueError):
             route(dict(self.r,required_child="absent"),"builder")
+
+    def test_conservative_routing(self):
+        r = dict(self.r, provider='example', quality_floor=.9, conservative_routing=True)
+        r['capabilities']['select_child_model'] = True
+        cheap = dict(provider='example', role='builder', available=True, authorized=True,
+                     data_allowed=True, comparable=True, held_out=True, quality=1, cost=1,
+                     id='cheap', independent_tasks=10, accepted=10)
+        strong = dict(cheap, id='strong', cost=2, independent_tasks=500, accepted=490)
+        r['catalog'] = [cheap, strong]
+        self.assertEqual(route(r, 'builder'), 'strong')
+        self.assertEqual(route(dict(r, conservative_routing=False), 'builder'), 'cheap')
+        for change in (dict(authorized=False), dict(held_out=False), dict(accepted=501),
+                       dict(cost=-1), dict(cost=None), dict(accepted=True)):
+            self.assertIsNone(route(dict(r, catalog=[cheap, dict(strong, **change)]), 'builder'))

@@ -7,8 +7,12 @@ from pathlib import Path
 
 if __package__:
     from .revisions import valid_revision
+    from .competitive import assess
+    from .efficiency import check, blockers
 else:
     from revisions import valid_revision
+    from competitive import assess
+    from efficiency import check, blockers
 
 DEFAULT = Path(__file__).parent / "manifests" / "compare.json"
 EXPECTED = {"A": [], "B": ["superpowers"], "C": ["oh-my-openagent"],
@@ -85,10 +89,17 @@ def compare(manifest, records):
             "records": len(seen)}
 
 
+def efficiency(manifest, records):
+    compare(manifest, records)
+    return check(manifest, records)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", type=Path, default=DEFAULT)
     parser.add_argument("--paired", action="store_true", help="include task-clustered offline statistics")
+    parser.add_argument("--efficiency", action="store_true", help="check five-arm confirmation margins")
+    parser.add_argument("--competitive", action="store_true", help="joint repository-level bounds")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--dry-run", action="store_true")
     group.add_argument("--live", action="store_true")
@@ -96,6 +107,8 @@ def main():
     args = parser.parse_args()
     manifest = json.loads(args.manifest.read_text())
     rows = matrix(manifest)
+    if (args.efficiency or args.competitive) and not args.results:
+        parser.error("confirmation checks require --results")
     if args.live:
         parser.error("live execution disabled: no isolated driver or budget enforcement")
     if args.results:
@@ -108,14 +121,18 @@ def main():
                 except ImportError:
                     from paired import analyze
                 result["paired"] = analyze(manifest, records, seed=manifest["seed"])
-            print(json.dumps(result, sort_keys=True))
+            if args.competitive:
+                result["competitive"] = assess(manifest, records)
+            if args.efficiency:
+                result["efficiency"] = check(manifest, records)
+            print(json.dumps(result, sort_keys=True, allow_nan=False))
         except (ValueError, KeyError) as exc:
             parser.error(str(exc))
         return
     print(json.dumps({"matrix": rows, "runs": len(rows), "arms": manifest["arms"],
                       "limits": manifest["limits"], "cost": "unknown",
                       "usage_coverage": "unknown", "host_comparison": "unclassified",
-                      "ready": False}, sort_keys=True))
+                      "confirmation_blockers": blockers(manifest), "ready": False}, sort_keys=True))
 
 
 if __name__ == "__main__":

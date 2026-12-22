@@ -1,4 +1,5 @@
 import json
+import math
 import re
 from .contracts import ROOT, require, validate
 
@@ -61,7 +62,23 @@ def route(runtime, role):
         return mandatory
     if runtime.get("generic") or runtime.get("model", {}).get("conflict"):
         return None
-    options = [(c["cost"], c["id"]) for c in eligible if c.get("role") == role
-               and c.get("comparable") is True and "quality_floor" in runtime
-               and c["quality"] >= runtime["quality_floor"]]
+    floor = runtime.get("quality_floor")
+    if floor is None:
+        return None
+    require(type(floor) in (float, int) and 0 <= floor <= 1, "invalid quality floor")
+    candidates = [c for c in eligible if c.get("role") == role and c.get("comparable") is True]
+    options = []
+    for c in candidates:
+        cost = c.get("cost")
+        if type(cost) not in (int, float) or not math.isfinite(cost) or cost < 0:
+            continue
+        quality = c.get("quality")
+        if runtime.get("conservative_routing") is True:
+            n, wins = c.get("independent_tasks"), c.get("accepted")
+            if (type(n) is not int or type(wins) is not int or not 0 <= wins <= n
+                    or n <= 0 or c.get("held_out") is not True):
+                continue
+            quality = wins/n - math.sqrt(math.log(len(candidates)/.05)/(2*n))
+        if type(quality) in (float, int) and floor <= quality <= 1:
+            options.append((cost, c["id"]))
     return min(options)[1] if options else None

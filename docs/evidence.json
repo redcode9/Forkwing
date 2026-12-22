@@ -1,0 +1,169 @@
+{
+  "upstreams": {
+    "activation_verified": false,
+    "model_turns": 0,
+    "B": {
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "version": "7.1.0",
+      "entry": ".opencode/plugins/superpowers.js"
+    },
+    "C": {
+      "revision": "3b7f0196ad29d69bebef773d7a0b7a401be8ba4e",
+      "version": "5.1.172",
+      "entry": "./index.js"
+    },
+    "forkwing": {
+      "pin": "18ac57d6eb5a5f29da394ce8792a3534c544ccc900a5f609a2be44e55997c4c5",
+      "checkout": "0544c8babac5ce752eb4f3397d2cb107dee276e3b2dddde990cf03bc03d269dd",
+      "skill_matches_pin": false
+    }
+  },
+  "batches": {
+    "synthetic": true,
+    "seed": 1081,
+    "waves": 500,
+    "summed_rank": {
+      "serial": 4744,
+      "greedy": 10665,
+      "search": 11303
+    },
+    "improved": 147,
+    "narrower": 0,
+    "mean_microseconds": {
+      "greedy": 4.11,
+      "search": 74.84
+    }
+  },
+  "public-context": {
+    "flask": {
+      "pins": [
+        "ab8149664182b662453a563161aa89013c806dc9",
+        "7fff56f5172c48b6f3aedf17ee14ef5c2533dfd1"
+      ],
+      "included": 24,
+      "oversized": [],
+      "changed": 6,
+      "deleted": 0,
+      "bytes": {
+        "cold": 354345,
+        "full": 354767,
+        "all_hashes": 142475,
+        "selective": 142420
+      }
+    },
+    "click": {
+      "pins": [
+        "219206a18666624072fdbb803901e5eb7ce575a1",
+        "fd183b2ced1cb5857784fe7fb22f4982f671f098"
+      ],
+      "included": 15,
+      "oversized": [
+        "src/click/core.py"
+      ],
+      "changed": 3,
+      "deleted": 0,
+      "bytes": {
+        "cold": 259855,
+        "full": 260056,
+        "all_hashes": 53573,
+        "selective": 53573
+      }
+    }
+  },
+  "routing": {
+    "synthetic": true,
+    "seed": 1081,
+    "trials_per_scenario": 1000,
+    "counts": {
+      "0.8": {
+        "point": {
+          "cheap": 375,
+          "expensive": 625,
+          "inherited": 0
+        },
+        "lower": {
+          "cheap": 0,
+          "expensive": 1000,
+          "inherited": 0
+        }
+      },
+      "0.96": {
+        "point": {
+          "cheap": 944,
+          "expensive": 56,
+          "inherited": 0
+        },
+        "lower": {
+          "cheap": 0,
+          "expensive": 1000,
+          "inherited": 0
+        }
+      }
+    }
+  },
+  "scheduling": {
+    "synthetic": true,
+    "seed": 1081,
+    "graphs": 500,
+    "slots": 2,
+    "results": {
+      "depth": {
+        "faster": 0,
+        "equal": 500,
+        "slower": 0,
+        "total_ms": 139039
+      },
+      "exact": {
+        "faster": 305,
+        "equal": 114,
+        "slower": 81,
+        "total_ms": 135083
+      },
+      "noisy": {
+        "faster": 279,
+        "equal": 118,
+        "slower": 103,
+        "total_ms": 135951
+      },
+      "shuffled": {
+        "faster": 181,
+        "equal": 103,
+        "slower": 216,
+        "total_ms": 140111
+      }
+    }
+  },
+  "date": "2026-12-22",
+  "python": "3.11.18",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "skill_zip_sha256": "af085cd201d7e186a74a536c536e563a12b53431483a60b73ced992748767183",
+  "live_trials": 0,
+  "precision": {
+    "synthetic": true,
+    "seed": 1081,
+    "trials": 200,
+    "one_comparator_only": true,
+    "results": [
+      {
+        "repositories": 40,
+        "success_margin": 0.5340310138304797,
+        "quality_passes": 0
+      },
+      {
+        "repositories": 400,
+        "success_margin": 0.16887543448731968,
+        "quality_passes": 0
+      },
+      {
+        "repositories": 4600,
+        "success_margin": 0.049798648814637185,
+        "quality_passes": 99
+      },
+      {
+        "repositories": 10000,
+        "success_margin": 0.03377508689746394,
+        "quality_passes": 200
+      }
+    ]
+  }
+}

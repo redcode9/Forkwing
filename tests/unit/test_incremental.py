@@ -58,3 +58,15 @@ class IncrementalTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PublicContextTests(unittest.TestCase):
+    def test_changed_added_deleted_and_oversized(self):
+        from bench.public_context import compare_files
+        old = {'deleted.py': b'old', 'a.py': b'a'*200, 'b.py': b'old'}
+        current = {'a.py': old['a.py'], 'b.py': b'new', 'new.py': b'new', 'large.py': b'x'*65537}
+        result = compare_files(old, current)
+        self.assertEqual(result['included'], 3)
+        self.assertEqual(result['changed'], 2)
+        self.assertEqual(result['deleted'], 1)
+        self.assertEqual(result['oversized'], ['large.py'])

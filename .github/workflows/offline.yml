@@ -22,6 +22,10 @@ jobs:
           python bench/compact.py
           python bench/incremental.py
           python bench/imports.py
+          python bench/scheduling.py
+          python bench/batches.py
+          python bench/routing.py
+          python bench/precision.py
           python bench/calibrate.py < tests/fixtures/calibration.json
           python bench/compare.py --dry-run > out/comparison.json
           python bench/repository.py

@@ -11,6 +11,8 @@ def codex(runtime, events, children=()):
     turns = []
     missing = False
     for index,event in enumerate(events):
+        if event.get("type") in ("error", "turn.failed"):
+            missing = True
         if event.get("type") == "turn.completed":
             if not event.get("usage"):
                 missing = True

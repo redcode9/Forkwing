@@ -1,7 +1,15 @@
 # Changelog
 
-## Unreleased
+## v1.1.0 · 2026-12-22
 
+- Check five competitive objectives with simultaneous bounds across repositories.
+- Add optional conflict-aware batch selection and conservative model routing.
+- Reject inconsistent usage counters and flag failed attempts as partial.
+- Measure incremental context across pinned Flask and Click releases.
+- Optionally prioritize estimated remaining task duration. Compare against depth on 500 synthetic graphs.
+- Rehearse all five workflow slots with a sandboxed offline Python adapter on macOS.
+- Check five-arm efficiency margins separately against both competitors. Keep legacy replay results descriptive.
+- Set `import_root` to resolve Python imports under directories such as `src/` from the repository root.
 - Suggest direct local Python imports for focused reads.
 - Block retries when a newly installed file survives a staging cleanup failure.
 - Accept full Git SHA-256 revisions in comparisons and check calibration sensitivity.

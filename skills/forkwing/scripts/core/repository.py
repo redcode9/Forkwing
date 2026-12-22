@@ -229,19 +229,29 @@ def python_imports(args):
     name = args['path']
     if not isinstance(name, str) or not name.endswith('.py'):
         raise ValueError('expected a Python source path')
-    source = context_batch({'root': _root(args), 'paths': [name]})['files'][0]['content']
+    root = _root(args)
+    source = context_batch({'root': root, 'paths': [name]})['files'][0]['content']
+    # The source read validated every ancestor, including links and traversal.
+    import_root = args.get('import_root', '.')
+    root_prefix = ''
+    if import_root != '.':
+        if (not isinstance(import_root, str) or not name.startswith(import_root + '/')
+                or SKIP.intersection(import_root.split('/'))):
+            raise ValueError('import_root must be a scannable parent of the source file')
+        root_prefix = import_root + '/'
+    local_name = name.removeprefix(root_prefix)
     try:
         tree = ast.parse(source)
     except SyntaxError:
         raise ValueError('cannot parse Python source') from None
-    inventory = scan(dict(args, limit=MAX_FILES))
+    inventory = scan(dict(root=root / import_root, limit=MAX_FILES))
     available = set(inventory['files'])
     found = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             modules = [alias.name.split('.') for alias in node.names]
         elif isinstance(node, ast.ImportFrom):
-            parts = name.split('/')[:-1]
+            parts = local_name.split('/')[:-1]
             if node.level > len(parts):
                 continue
             base = parts[:len(parts) - node.level + 1] if node.level else []
@@ -256,7 +266,8 @@ def python_imports(args):
                 found.add(prefix + '/__init__.py')
             if parts:
                 found.add('/'.join(parts) + '.py')
-    return {'paths': sorted((found & available) - {name}), 'truncated': inventory['truncated']}
+    paths = sorted(root_prefix + path for path in (found & available) - {local_name})
+    return {'paths': paths, 'truncated': inventory['truncated']}
 
 
 COMMANDS = {'repository.python_imports': python_imports, 'repository.next_hashes': next_hashes, 'repository.scan': scan, 'repository.map': repository_map, 'repository.context': context, 'repository.context_batch': context_batch, 'repository.changes': changes, 'repository.diff': diff}

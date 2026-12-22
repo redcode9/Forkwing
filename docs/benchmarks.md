@@ -1,6 +1,6 @@
 # Benchmark protocol
 
-Run the README commands in order. Smoke verifies the harness. Each of eight trusted Python fixtures must fail an assertion on the base and pass its reference. The client and service use separate pinned Git histories. The dashboard fixture models its interface in Python. Every randomized arm replays the same scripted solution in a fresh checkout with simulated skill inventory. Clean evaluation runs separately. Only the replay is timed as candidate work. This cannot measure model performance.
+For the three-arm smoke replay, run `python3.11 bench/runner.py --manifest bench/manifests/smoke.json --offline` followed by `python3.11 bench/report.py --input out/smoke --output out/report`. Smoke verifies the harness. Each of eight trusted Python fixtures must fail an assertion on the base and pass its reference. The client and service use separate pinned Git histories. The dashboard fixture models its interface in Python. Every randomized arm replays the same scripted solution in a fresh checkout with simulated skill inventory. Clean evaluation runs separately. Only the replay is timed as candidate work. This cannot measure model performance.
 
 Python audit hooks reject socket operations in the runner and evaluator. This guard assumes trusted fixtures and Git. It is not a security sandbox. Never use these scripts to evaluate untrusted submissions. Infrastructure errors abort the run. A failed assertion counts as a candidate failure. Review the process exit code before using existing output.
 
@@ -8,7 +8,9 @@ Python audit hooks reject socket operations in the runner and evaluator. This gu
 - out/report contains report.md, runs.csv and aggregate.json. Recompute from the same raw files and seed. Timings change on a new run.
 - out/latency.json records warm function and new-process measurements in milliseconds. One warmup precedes 200 function calls or 20 CLI calls. Reported p95 uses nearest rank. No model is involved.
 
-## Live protocol still pending
+## Legacy three-arm pilot
+
+The three-arm report is descriptive only. Use the [five-arm protocol](comparison.md#efficiency-confirmation) for new comparisons. Arm letters differ between the two plans.
 
 The pilot dry-run prints 72 planned runs. Live execution is disabled. A budget and a verified isolated driver are missing. Before any campaign freeze fresh tasks, functional prompts, answers, limits, model, effort, versions, evaluator, prices, commits, random seed and thresholds. Pin [Superpowers upstream](https://github.com/obra/superpowers) and both workflow documents to a reviewed commit. Preserve its recommended reviews. Never grant contestants access to hidden tests or reference fixes. Use external isolation, clean sessions, matching tools, network and sandbox policies. Confirm actual loaded skills and role overrides. Use deterministic fixture-only approvals and count unresolved questions as blocked.
 

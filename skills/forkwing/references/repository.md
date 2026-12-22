@@ -28,6 +28,8 @@ Git changes and diff accept a linked worktree with reciprocal metadata pointers.
 
 ## Python context selection
 
-Run `repository.python_imports` with `{"path":"api/export.py"}` from the Python import root. It parses one UTF-8 source file up to 64 KiB without importing it. Review the suggested paths before requesting them with `repository.context_batch`. A truncated inventory means the scan stopped at 500 files.
+Run `repository.python_imports` with `{"path":"api/export.py"}` from the repository root. It parses one UTF-8 source file up to 64 KiB without importing it.
+
+For a project with packages under `src/`, use `{"path":"src/api/export.py","import_root":"src"}`. The optional directory defaults to `.` and must contain the source file. The scan covers only that directory and its descendants. A truncated inventory means the scan stopped at 500 files. Suggested paths remain relative to the repository root, so you can review them and pass them directly to `repository.context_batch`.
 
 Suggestions cover direct static imports and package initializers. Conditional imports can add unused files. Dynamic imports, custom search paths, transitive dependencies and non-Python contracts require separate inspection.

@@ -11,8 +11,8 @@ else:
 ARMS = 'ABCDE'
 
 
-def analyze(manifest, records, samples=10000, seed=1081):
-    """Return descriptive estimates; conclusions require independently verified inputs."""
+def matched(manifest, records):
+    """Check declared settings and provenance for each matched block."""
     tasks = manifest['tasks']
     reps = manifest['repetitions']
     expected = {(t, r, a) for t in tasks for r in range(reps) for a in ARMS}
@@ -37,7 +37,8 @@ def analyze(manifest, records, samples=10000, seed=1081):
     if not manifest.get('host') or not manifest.get('model'):
         reasons.append('missing host or model')
     if any(row.get('host') != manifest.get('host') or row.get('model') != manifest.get('model') or
-           row.get('revision') != pins.get(row.get('arm')) or not row.get('provenance')
+           row.get('revision') != pins.get(row.get('arm')) or
+           not isinstance(row.get('provenance'), str) or not row['provenance'].strip()
            for row in records):
         reasons.append('unmatched host, model or provenance')
     # Provenance identifies a shared run configuration within each matched block.
@@ -48,6 +49,17 @@ def analyze(manifest, records, samples=10000, seed=1081):
                 reasons.append('unmatched host, model or provenance')
     if len(indexed) != len(expected) or reasons:
         return {'eligible': False, 'reasons': sorted(set(reasons)), 'comparisons': {}}
+
+    return {'eligible': True, 'reasons': []}
+
+
+def analyze(manifest, records, samples=10000, seed=1081):
+    status = matched(manifest, records)
+    if not status['eligible']:
+        return status
+    tasks = manifest['tasks']
+    reps = manifest['repetitions']
+    indexed = {(x['task'], x['rep'], x['arm']): x for x in records}
 
     def metric(rows, field):
         if field == 'failure_rate':

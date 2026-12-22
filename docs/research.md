@@ -17,3 +17,26 @@ Freeze the selection rule and a practical improvement margin before evaluating u
 Report paired differences with intervals, including failures. Compare estimated quality bands
 with hidden-test outcomes. Record a scoped recommendation only if held-out evidence supports it.
 No such study has been run here. Generic guidance remains available for ablation.
+
+## Duration-weighted task priority
+
+[Topcuoglu, Hariri and Wu](https://disco.ethz.ch/courses/fs14/seminar/paper/Jochen/4.pdf) prioritize tasks using an upward rank in HEFT. Forkwing tests one simplification for identical slots. A task's rank is its estimated duration plus the largest successor rank, or just its duration at a leaf. This omits communication weights and HEFT processor placement. [Kim et al.](https://arxiv.org/abs/2512.08296) motivate measuring coordination overhead separately when moving from simulated jobs to agents.
+
+Run `python3.11 bench/scheduling.py`. Seed 1081 generates 500 graphs with ten tasks each. Each earlier task independently becomes a prerequisite with probability 0.2. True durations are uniform integers from 1 to 100 simulated milliseconds. Two slots run ready tasks to completion. The baseline uses unit weights. Noisy estimates multiply durations by a uniform factor from 0.5 to 1.5, rounded to at least one. Shuffled estimates randomly permute the actual durations within a graph.
+
+| Estimates | Faster graphs | Tied | Slower | Total simulated ms |
+|---|---:|---:|---:|---:|
+| Unit weights | 0 | 500 | 0 | 139,039 |
+| Exact | 305 | 114 | 81 | 135,083 |
+| Noisy | 279 | 118 | 103 | 135,951 |
+| Shuffled | 181 | 103 | 216 | 140,111 |
+
+The shuffled estimates increased aggregate completion time. Even exact estimates lost on 81 graphs. Keep duration estimates optional. This simulation exercises graph priority only. It excludes permission checks, conflicts, estimation time, startup, handoffs, integration, model quality and billing. Reject promotion if held-out end-to-end trials lose the benefit after including those costs.
+
+## Confirmatory study design
+
+[Agarwal et al.](https://arxiv.org/abs/2108.13264) motivate reporting uncertainty across tasks and runs. The current offline checker stratifies by task class. Tasks sharing a repository may be correlated. Before a multi-repository confirmation, validate repository-level resampling and preregister the family of comparisons. Measure high versus low dependency fan-out separately, matching difficulty. Count coordination tokens consistently across hosts and compare shared-file conflicts with a serial baseline so waiting cannot masquerade as better coordination.
+
+## Experimental policies
+
+See the [conflict graph and routing ablations](experiments.md) for assumptions, counterexamples and measured overhead. The [repository-level bounds](comparison.md#joint-competitive-analysis) address correlated task outcomes under independent repository sampling.
