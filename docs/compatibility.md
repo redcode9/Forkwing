@@ -14,7 +14,7 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 | Recovery | Controlled replay | State and text patches |
 | Native Codex workers | Verified in current session | One real builder and independent read-only explorer, see [validation](validation.md) |
 | Desktop, web and other App Server methods | Pending | No verification claimed |
-| Claude Code 2.1.353 | Plugin recognition verified | Local validator listed the skill in a temporary plugin. A scripted session sent the skill text marker. Role changes remain unverified. |
+| Claude Code 2.1.355 | Scripted session, workers and cancellation | A scripted session sent the skill text marker. [Worker identity, token counts, write boundaries and stops](#claude-code-worker-checks) were observed without a model. Plugin recognition was checked on 2.1.353. |
 | OpenCode 1.19.6 | Project discovery verified | An isolated macOS arm64 copy from npm found the exact project SKILL.md with `debug skill`. The installed 1.14.48 build exited on signal 9. A scripted session returned the skill text marker through the skill tool. |
 | Other Agent Skills hosts | Documented | Manual installation only, no verified execution |
 | Local model servers | Read-only catalog discovery | [Local matching](../skills/forkwing/references/local-models.md) tested against fixtures and a loopback stub. Inference requires a host |
@@ -25,14 +25,14 @@ The manual check used no child, with sandboxed workspace and temporary-directory
 
 Supported means the specific check passed. Limited means the available control covers part of the capability. Blocked means we lack the evidence to rely on that capability in a trial.
 
-| Capability | Codex 0.179.0 | Claude Code 2.1.353 | OpenCode 1.19.6 |
+| Capability | Codex 0.179.0 | Claude Code 2.1.355 | OpenCode 1.19.6 |
 |---|---|---|---|
 | Project installation | Supported | Supported | Supported |
 | Session activation | Limited | Limited | Limited |
-| Workspace isolation | Limited | Blocked | Blocked |
-| Observed model identity | Limited | Blocked | Limited |
-| Metering | Limited | Blocked | Limited |
-| Descendant cancellation | Limited | Blocked | Blocked |
+| Workspace isolation | Limited | Limited | Blocked |
+| Observed model identity | Limited | Limited | Limited |
+| Metering | Limited | Limited | Limited |
+| Descendant cancellation | Limited | Limited | Blocked |
 
 The [archive checks](experiments.md#distribution-140) covered all three project destinations. On 22 December 2026 all four installer tests passed on Node 24.18.0. The archive test failed on unsupported Node 18.16.1 because Dirent.parentPath was missing.
 
@@ -52,6 +52,27 @@ python3.11 -m bench.opencode_activation --binary "$(command -v opencode)"
 On 22 December 2026 both hosts exited successfully. The [Claude Code probe](../bench/claude_activation.py) sent `/forkwing` and observed the heading and a distinctive sentence in outgoing messages. The structured metadata marker was absent. The [OpenCode probe](../bench/opencode_activation.py) received three requests, requested the declared skill tool once and saw the matching tool result with a sentence from the skill. An earlier attempt without ripgrep failed to load it.
 
 These are scripted provider responses. They do not show automatic selection, compliance, live inference, model identity or billing. Each host uses a fresh environment and a temporary local key. The [sandbox](../bench/activation_sandbox.py) restricts writes to the temporary directory, denies reads under /Users and allows outbound connections only to the loopback fixture. The preflight checks an allowed and a denied port. It does not establish general read isolation. Process group cleanup cannot establish cancellation of detached descendants.
+
+## Claude Code worker checks
+
+```sh
+python3.11 -m bench.claude_lifecycle "$(command -v claude)"
+```
+
+The [probe](../bench/claude_lifecycle.py) starts Claude Code 2.1.355 against a scripted local provider, asks it to start one worker and compares what the host reports with what the provider saw. No model runs. On 22 December 2026 four complete runs on macOS arm64 returned identical results.
+
+| Question | Observed |
+|---|---|
+| Can you tell the worker from the lead? | Yes. The worker used the requested model and sent its own agent ID. The lead sent none. |
+| Does the token total include the worker? | `modelUsage` does. `usage` in the final result covers the lead only. |
+| Are retries counted? | A rejected request that was retried added nothing. After a response broke off midway, `modelUsage` left out its tokens and `usage` included them. |
+| Do permission rules stop writes outside the project? | Yes in default and accept edits modes. No when Bash and Write are allowed in advance or permissions are bypassed. |
+| Does a worker in its own worktree stay there? | Not fully. Write refused to touch the lead's checkout. Bash wrote into it. |
+| Do workers stop with the host? | After SIGINT and SIGTERM the worker's process and its child exited within five seconds. A process that detached itself kept running. |
+
+Give workers separate files even when each has a worktree. For token totals add up `modelUsage` and count interrupted responses separately.
+
+The host's own command sandbox could not start inside the test sandbox, so we have no result for it. The checks do not cover a live model's identity, billing, reported cost, SIGKILL or background workers. The scripted provider reported full usage before breaking off. A live service may not.
 
 ## Host reference review
 
