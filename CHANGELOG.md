@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.4.0 · 2026-12-22
+
+- Turn an issue summary into an editable plan. Block missing grants and keep one-file low-risk edits local.
+- Require a failing base and passing regression for bug evidence. Separate pre-existing failures and reject changed protected tests.
+- Produce a local review packet with a pinned diff, checks, risks and rollback. Stale approvals, self-approval and out-of-scope edits block completion.
+
+The three new Python commands are optional. Existing installations need no data migration. Back up the skill before upgrading and restore the backup to roll back. The lead verifies identities and evidence. No command publishes a PR.
+
 ## v1.3.0 · 2026-12-22
 
 - Replay a private run with the Python helper's explain command. Inspect retries, timeouts and pending checks without printing file paths or prompts.
