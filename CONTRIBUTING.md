@@ -6,4 +6,4 @@ Use short English subjects such as `Fix empty exports`. Start `feature/csv-expor
 
 Use synthetic fixtures and publish only reviewed aggregate data. Leave credentials, private transcripts and local settings out of commits. Never start a paid run from CI. See [security](SECURITY.md) and [benchmark methods](docs/benchmarks.md).
 
-Use stable tags only, in the form `vX.Y.Z`. Follow the [release checks](docs/install.md#release-policy). Run `npm test` to verify installation from the packed tarball in a temporary project.
+Use stable tags only, in the form `vX.Y.Z`. Number releases in order and never skip one: after 1.6.0 comes 1.7.0 or 1.6.1. Follow the [release checks](docs/install.md#release-policy). Run `npm test` to verify installation from the packed tarball in a temporary project.

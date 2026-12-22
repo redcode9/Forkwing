@@ -17,6 +17,10 @@ def _git(repo, *args):
     return subprocess.check_output(['git', '-C', str(repo), *args], env=env, stderr=subprocess.DEVNULL)
 
 
+def head(repository):
+    return _git(Path(repository).resolve(), 'rev-parse', 'HEAD').decode().strip()
+
+
 def _clean(repo, revision):
     if not isinstance(revision, str) or not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', revision):
         raise ValueError('full revision required')

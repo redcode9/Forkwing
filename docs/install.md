@@ -16,9 +16,25 @@ The installer writes one project directory, leaves global settings alone and ref
 
 | Option | Project directory |
 |---|---|
-| Default or `--agent codex` | `.agents/skills/forkwing` |
+| Default or `--agent codex`, also for Pi | `.agents/skills/forkwing` |
 | `--agent claude-code` | `.claude/skills/forkwing` |
 | `--agent opencode` | `.opencode/skills/forkwing` |
+
+### Optional helpers
+
+The installer adds only `SKILL.md`, the guides and the notices. That is all an agent needs for normal work, and it keeps 31 files out of your project listing. Versions through 1.6.0 installed everything.
+
+Some guides offer optional Python tools, for example to move from another workflow or to recover an interrupted integration. Add them to an existing installation when you want them.
+
+```sh
+npx forkwing@latest add-helpers
+```
+
+This command needs version 1.7.0 or newer. Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
+
+## Move from another workflow
+
+Already using Superpowers or Oh My OpenAgent? The [migration guide](../skills/forkwing/references/migration.md) records your open tasks, permissions and test commands without editing your files. You can preview it and undo it.
 
 ## Offline or Git installation
 
@@ -49,12 +65,15 @@ Omit `-a codex` to choose agents interactively. To use a checkout instead of fet
 For an installation made by the Forkwing installer, move the directory outside the skills search path before reinstalling. This preserves local edits.
 
 ```sh
-backup=$(mktemp -d) && mv .agents/skills/forkwing "$backup/forkwing"
+backup="$HOME/forkwing-backup-$(date +%Y%m%d-%H%M%S)"
+mkdir "$backup" && mv .agents/skills/forkwing "$backup/" && echo "Saved in $backup"
 ```
 
 For rollback, move the new installation aside and restore the backup to the original path. Replace the directory with the one from the table if necessary. For Skills CLI installations, use its removal command and review the selected agents.
 
 ## Release policy
+
+Completed checkpoints accumulate on develop. See the [planned scope](backlog.md#release-planning) for the next feature release. Only an urgent production fix warrants a separate patch.
 
 The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` in package.json, update the changelog and examples, and run `npm test` and `python3.11 -m unittest discover -s tests -v`. The ZIP builder and tag CI reject noncanonical versions and mismatched tags. A passing tag build uploads the ZIP, checksum and npm tarball as workflow artifacts. Publish only the verified tag artifacts after main and tag CI pass. Check both public channels with the [distribution verifier](experiments.md#fw-01--public-release-check).
 

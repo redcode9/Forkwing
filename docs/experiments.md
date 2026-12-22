@@ -1,6 +1,14 @@
 # Experiment log · 22 December 2026
 
-[Machine-readable evidence](evidence.json) records revisions, the local skill package digest, seeds and results. The measurements used the working tree before the v1.1.0 release. The package digest identifies the tested build. There were **zero live comparative trials**. Reproduce from the repository root with Python 3.11.18, Git 2.54.0 and Node 24.18.0 on PATH. The public source checks need network access. The native isolation probes need macOS.
+[Machine-readable evidence](evidence.json) records revisions, the local skill package digest, seeds and results. The measurements used the working tree before the v1.1.0 release. The package digest identifies the tested build. That historical build had no live comparative trials. Reproduce from the repository root with Python 3.11.18, Git 2.54.0 and Node 24.18.0 on PATH. The public source checks need network access. The native isolation probes need macOS.
+
+## FW-22 · Repeat with two local models
+
+The [repeat study](checked-edits.md) compares unchanged native, previous skill, compact instructions and a generated file hint. The [native thread check](two-workers.md) verifies two deliveries and a shared-file case with zero child starts. Both are local controls. We also [rechecked the upstream edition and rehearsal](comparison.md#pilot-readiness-on-22-december-2026).
+
+## FW-22 · Local agent experiments
+
+[Activation controls](activation-controls.md) distinguished the real skill, inert body and absent skill in nine scripted sessions and nine stricter repeats. In [eight coding sessions](local-pair.md) with local inference, both original pairs failed. The export with Forkwing broke the module. Adding a filename helped the skill arm on one typo at higher token count and latency. These public examples do not qualify for the five-arm pilot.
 
 ## Public source replay
 
@@ -178,7 +186,7 @@ On 22 December 2026 a second reader received the pinned date-fns and Zod entry f
 
 ## Distribution 1.6.0
 
-The [tag build](https://github.com/redcode9/Forkwing/actions/runs/51031840205) and GitHub release assets matched on 22 December 2026. All three installation destinations passed recovery and model recommendation examples using the tag tarball. Public npm verification is pending.
+At 10:23:48 UTC on 22 December 2026, within 17.20 seconds of the public registry timestamp, GitHub and npm matched the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51031840205). A fresh-cache npx install of latest replayed the 21-token synthetic ledger. One offline archive install and comparison per host took 0.860 s for Codex, 0.567 s for Claude Code and 0.525 s for OpenCode. These single observations exclude downloads. All three installation destinations passed recovery and model recommendation examples using the tag tarball.
 
-- GitHub tarball SHA-256 `869915149e811f5e8770e4b63165c50da4fb2eb964cda1dd6ed06c684c2775b4`
+- GitHub and npm tarball SHA-256 `869915149e811f5e8770e4b63165c50da4fb2eb964cda1dd6ed06c684c2775b4`
 - GitHub ZIP SHA-256 `5689a8979a7e9d817762cd39b914909e6ac1cac3f849096adb3b1c3192b075d6`

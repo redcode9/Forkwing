@@ -1,0 +1,1047 @@
+{
+ "source": "https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro",
+ "version": "2.0.0",
+ "seed": 2212,
+ "rule": "Ansible tasks in a seeded random order. The first twenty whose listed failing tests can all be reproduced on macOS with Python 3.11 and no container.",
+ "rejected": [
+  "instance_ansible__ansible-de01db08d00c8d2438e1ba5989c313ba16a145b0 (5 of 7 tests)",
+  "instance_ansible__ansible-40ade1f84b8bb10a63576b0ac320c13f57c87d34 (21 of 48 tests)"
+ ],
+ "tasks": [
+  {
+   "id": "ansible-0",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-a20a52701402a12f91396549df04ac55809f68e9-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "8c044b846d1ea9e2a9c8870b1eaf6db3775e8e2c",
+   "tests": [
+    "test/units/galaxy/test_collection.py"
+   ],
+   "files": [
+    "test/integration/targets/ansible-galaxy-collection/files/build_bad_tar.py",
+    "test/integration/targets/ansible-galaxy-collection/tasks/install.yml",
+    "test/units/galaxy/test_collection.py"
+   ],
+   "sources": [
+    "changelogs/fragments/galaxy-install-tar-path-traversal.yaml",
+    "lib/ansible/galaxy/collection.py"
+   ],
+   "fixed": [
+    "test.units.galaxy.test_collection::test_extract_tar_file_outside_dir"
+   ],
+   "kept": [
+    "test.units.galaxy.test_collection::test_build_collection_no_galaxy_yaml",
+    "test.units.galaxy.test_collection::test_build_copy_symlink_target_inside_collection",
+    "test.units.galaxy.test_collection::test_build_existing_output_file",
+    "test.units.galaxy.test_collection::test_build_existing_output_with_force",
+    "test.units.galaxy.test_collection::test_build_existing_output_without_force",
+    "test.units.galaxy.test_collection::test_build_ignore_files_and_folders",
+    "test.units.galaxy.test_collection::test_build_ignore_older_release_in_root",
+    "test.units.galaxy.test_collection::test_build_ignore_patterns",
+    "test.units.galaxy.test_collection::test_build_ignore_symlink_target_outside_collection",
+    "test.units.galaxy.test_collection::test_build_with_symlink_inside_collection",
+    "test.units.galaxy.test_collection::test_call_GalaxyCLI",
+    "test.units.galaxy.test_collection::test_call_GalaxyCLI_with_implicit_role",
+    "test.units.galaxy.test_collection::test_call_GalaxyCLI_with_role",
+    "test.units.galaxy.test_collection::test_consume_file",
+    "test.units.galaxy.test_collection::test_consume_file_and_write_contents",
+    "test.units.galaxy.test_collection::test_download_file",
+    "test.units.galaxy.test_collection::test_download_file_hash_mismatch",
+    "test.units.galaxy.test_collection::test_execute_verify",
+    "test.units.galaxy.test_collection::test_execute_verify_with_defaults",
+    "test.units.galaxy.test_collection::test_extract_tar_file_invalid_hash",
+    "test.units.galaxy.test_collection::test_extract_tar_file_missing_member",
+    "test.units.galaxy.test_collection::test_extract_tar_file_missing_parent_dir",
+    "test.units.galaxy.test_collection::test_find_existing_collections",
+    "test.units.galaxy.test_collection::test_get_json_from_tar_file",
+    "test.units.galaxy.test_collection::test_get_nonexistent_tar_file_member",
+    "test.units.galaxy.test_collection::test_get_tar_file_hash",
+    "test.units.galaxy.test_collection::test_get_tar_file_member",
+    "test.units.galaxy.test_collection::test_publish_no_wait",
+    "test.units.galaxy.test_collection::test_publish_with_wait",
+    "test.units.galaxy.test_collection::test_require_one_of_collections_requirements_with_both",
+    "test.units.galaxy.test_collection::test_require_one_of_collections_requirements_with_collections",
+    "test.units.galaxy.test_collection::test_require_one_of_collections_requirements_with_neither",
+    "test.units.galaxy.test_collection::test_require_one_of_collections_requirements_with_requirements",
+    "test.units.galaxy.test_collection::test_verify_collection_not_installed",
+    "test.units.galaxy.test_collection::test_verify_collections_name",
+    "test.units.galaxy.test_collection::test_verify_collections_no_remote",
+    "test.units.galaxy.test_collection::test_verify_collections_no_remote_ignore_errors",
+    "test.units.galaxy.test_collection::test_verify_collections_not_installed",
+    "test.units.galaxy.test_collection::test_verify_collections_not_installed_ignore_errors",
+    "test.units.galaxy.test_collection::test_verify_collections_path",
+    "test.units.galaxy.test_collection::test_verify_collections_tarfile",
+    "test.units.galaxy.test_collection::test_verify_collections_url",
+    "test.units.galaxy.test_collection::test_verify_different_versions",
+    "test.units.galaxy.test_collection::test_verify_file_hash_deleted_file",
+    "test.units.galaxy.test_collection::test_verify_file_hash_matching_hash",
+    "test.units.galaxy.test_collection::test_verify_file_hash_mismatching_hash",
+    "test.units.galaxy.test_collection::test_verify_identical",
+    "test.units.galaxy.test_collection::test_verify_modified_files",
+    "test.units.galaxy.test_collection::test_verify_modified_files_manifest",
+    "test.units.galaxy.test_collection::test_verify_modified_manifest",
+    "test.units.galaxy.test_collection::test_verify_successful_debug_info"
+   ],
+   "prompt_sha256": "637c6c149b57bdaae4f8833e872ba3a243a88bf9406da093bf8eb3428f28c8c3"
+  },
+  {
+   "id": "ansible-1",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-984216f52e76b904e5b0fa0fb956ab4f1e0a7751-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "d79b23910a1a16931885c5b3056179e72e0e6466",
+   "tests": [
+    "test/units/plugins/action/test_action.py"
+   ],
+   "files": [
+    "test/integration/targets/collections/collection_root_user/ansible_collections/testns/testbroken/plugins/filter/broken_filter.py",
+    "test/units/plugins/action/test_action.py"
+   ],
+   "sources": [
+    "lib/ansible/config/ansible_builtin_runtime.yml",
+    "lib/ansible/errors/__init__.py",
+    "lib/ansible/executor/task_executor.py",
+    "lib/ansible/plugins/action/__init__.py",
+    "lib/ansible/plugins/loader.py",
+    "lib/ansible/template/__init__.py",
+    "lib/ansible/utils/collection_loader/_collection_finder.py",
+    "lib/ansible/utils/display.py"
+   ],
+   "fixed": [
+    "test.units.plugins.action.test_action.TestActionBase::test_action_base__configure_module"
+   ],
+   "kept": [
+    "test.units.plugins.action.test_action.TestActionBase::test__remote_expand_user_relative_pathing",
+    "test.units.plugins.action.test_action.TestActionBase::test_action_base__compute_environment_string",
+    "test.units.plugins.action.test_action.TestActionBase::test_action_base__early_needs_tmp_path",
+    "test.units.plugins.action.test_action.TestActionBase::test_action_base__execute_module",
+    "test.units.plugins.action.test_action.TestActionBase::test_action_base__execute_remote_stat",
+    "test.units.plugins.action.test_action.TestActionBase::test_action_base__make_tmp_path",
+    "test.units.plugins.action.test_action.TestActionBase::test_action_base__remove_tmp_path",
+    "test.units.plugins.action.test_action.TestActionBase::test_action_base__transfer_data",
+    "test.units.plugins.action.test_action.TestActionBase::test_action_base_run",
+    "test.units.plugins.action.test_action.TestActionBase::test_action_base_sudo_only_if_user_differs",
+    "test.units.plugins.action.test_action.TestActionBaseCleanReturnedData::test",
+    "test.units.plugins.action.test_action.TestActionBaseParseReturnedData::test_fail_no_json",
+    "test.units.plugins.action.test_action.TestActionBaseParseReturnedData::test_json_empty",
+    "test.units.plugins.action.test_action.TestActionBaseParseReturnedData::test_json_facts",
+    "test.units.plugins.action.test_action.TestActionBaseParseReturnedData::test_json_facts_add_host"
+   ],
+   "prompt_sha256": "3a34c244150c6594397dc776a8d440cff11f294979e8638a4f0ef7e77ad03b34"
+  },
+  {
+   "id": "ansible-2",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-5640093f1ca63fd6af231cc8a7fb7d40e1907b8c-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "base": "a5a13246ce02fd4c4ce997627b4f42152e59d288",
+   "tests": [
+    "test/units/plugins/action/test_gather_facts.py"
+   ],
+   "files": [
+    "test/integration/targets/gathering_facts/runme.sh",
+    "test/integration/targets/gathering_facts/test_module_defaults.yml",
+    "test/integration/targets/package/tasks/main.yml",
+    "test/integration/targets/service/tasks/tests.yml",
+    "test/units/plugins/action/test_gather_facts.py"
+   ],
+   "sources": [
+    "changelogs/fragments/73864-action-plugin-module-defaults.yml",
+    "lib/ansible/executor/module_common.py",
+    "lib/ansible/plugins/action/gather_facts.py",
+    "lib/ansible/plugins/action/package.py",
+    "lib/ansible/plugins/action/service.py"
+   ],
+   "fixed": [
+    "test.units.plugins.action.test_gather_facts.TestNetworkFacts::test_network_gather_facts",
+    "test.units.plugins.action.test_gather_facts.TestNetworkFacts::test_network_gather_facts_fqcn",
+    "test.units.plugins.action.test_gather_facts.TestNetworkFacts::test_network_gather_facts_smart_facts_module",
+    "test.units.plugins.action.test_gather_facts.TestNetworkFacts::test_network_gather_facts_smart_facts_module_fqcn"
+   ],
+   "kept": [],
+   "prompt_sha256": "f01947447cac0647e38c0a263d4dcd08ec549744d1c6f93e92740804faa5fd6f"
+  },
+  {
+   "id": "ansible-3",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-e64c6c1ca50d7d26a8e7747d8eb87642e767cd74-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "a0aad17912da687a3b0b5a573ab6ed0394b569ad",
+   "tests": [
+    "test/units/modules/test_unarchive.py"
+   ],
+   "files": [
+    "test/units/modules/test_unarchive.py"
+   ],
+   "sources": [
+    "changelogs/fragments/unarchive_timestamp.yml",
+    "lib/ansible/modules/unarchive.py"
+   ],
+   "fixed": [
+    "test.units.modules.test_unarchive.TestCaseZipArchive::test_valid_time_stamp[invalid-datetime]",
+    "test.units.modules.test_unarchive.TestCaseZipArchive::test_valid_time_stamp[invalid-month-1980]",
+    "test.units.modules.test_unarchive.TestCaseZipArchive::test_valid_time_stamp[invalid-year-1979]",
+    "test.units.modules.test_unarchive.TestCaseZipArchive::test_valid_time_stamp[invalid-year-2108]",
+    "test.units.modules.test_unarchive.TestCaseZipArchive::test_valid_time_stamp[valid-datetime]"
+   ],
+   "kept": [
+    "test.units.modules.test_unarchive.TestCaseTgzArchive::test_no_tar_binary"
+   ],
+   "prompt_sha256": "be71f7b69511b6892bbc3ad4d43bdd1b82c6511db83635cf035c9ed7c1919046"
+  },
+  {
+   "id": "ansible-4",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-d62496fe416623e88b90139dc7917080cb04ce70-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "df29852f3a48160e1a60635692c202531dd8b14a",
+   "tests": [
+    "test/units/module_utils/common/text/formatters/test_human_to_bytes.py"
+   ],
+   "files": [
+    "test/units/module_utils/common/text/formatters/test_human_to_bytes.py"
+   ],
+   "sources": [
+    "changelogs/fragments/82075.yml",
+    "lib/ansible/module_utils/common/text/formatters.py",
+    "lib/ansible/plugins/filter/human_to_bytes.yml"
+   ],
+   "fixed": [
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_non_ascii_number[1.\\u1040k?]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_non_ascii_number[8\\U00016b59B]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_non_ascii_number[\\u1040k]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_non_ascii_number[\\u1b54 MB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_non_number_truncate_result[          12]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_non_number_truncate_result[- |\\n   1\\n   kB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_non_number_truncate_result[12 000 MB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_non_number_truncate_result[12,000 MB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_non_number_truncate_result[1\\u200b000 MB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_non_number_truncate_result[\\u168012 MB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_nonsensical[.1 Geggabytes0]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_nonsensical[.1 Geggabytes1]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_nonsensical[10 texasburgerbytes]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_nonsensical[12 muppetbytes]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_nonsensical[13youcanhaveabyteofmysandwich]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_nonsensical[3 eBulletins]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_nonsensical[3 prettybytes]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_nonsensical_inputs_first_two_letter_unit[1 EBOOK please]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_nonsensical_inputs_first_two_letter_unit[1 bBig family]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_nonsensical_inputs_first_two_letter_unit[10 BBQ sticks please]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_nonsensical_inputs_first_two_letter_unit[3 eBulletins please]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_nonsensical_inputs_first_two_letter_unit[3000 GB guns of justice]"
+   ],
+   "kept": [
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[0-0]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[0B-0]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1024B-1024]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1024b-1024]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1E-1152921504606846976]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1Eb-1152921504606846976]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1G-1073741824]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1Gb-1073741824]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1K-1024]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1Kb-1024]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1M-1048576]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1Mb-1048576]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1P-1125899906842624]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1Pb-1125899906842624]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1T-1099511627776]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1Tb-1099511627776]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1Y-1208925819614629174706176]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1Yb-1208925819614629174706176]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1Z-1180591620717411303424]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits[1Zb-1180591620717411303424]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-E]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-Eb]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-G]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-Gb]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-K]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-Kb]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-M]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-Mb]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-P]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-Pb]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-T]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-Tb]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-Y]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-Yb]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-Z]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1-Zb]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1024-B]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_default_unit[1024-b]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_wrong_default_unit[10-MB-True]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_wrong_default_unit[10-Mb-False]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_wrong_default_unit[1024-Kb-False]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_wrong_default_unit[2-KB-True]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_wrong_default_unit[4-GB-True]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_wrong_unit[1024Kb-False]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_wrong_unit[10MB-True]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_wrong_unit[10Mb-False]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_wrong_unit[1Gb-False]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_wrong_unit[2KB-True]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_isbits_wrong_unit[4GB-True]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[0-0]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[0B-0]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1024-1024]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1024B-1024]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1E-1152921504606846976]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1EB-1152921504606846976]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1G-1073741824]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1GB-1073741824]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1K-1024]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1KB-1024]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1M-1048576]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1MB-1048576]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1P-1125899906842624]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1PB-1125899906842624]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1T-1099511627776]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1TB-1099511627776]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1Y-1208925819614629174706176]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1YB-1208925819614629174706176]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1Z-1180591620717411303424]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number[1ZB-1180591620717411303424]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-EB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-E]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-GB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-G]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-KB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-K]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-MB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-M]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-PB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-P]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-TB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-T]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-YB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-Y]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-ZB]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1-Z]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_number_unit[1024-B]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_wrong_number[-1]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_wrong_number[]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_wrong_number[b1bbb]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_wrong_number[m2mmm]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_wrong_unit[1024s]",
+    "test.units.module_utils.common.text.formatters.test_human_to_bytes::test_human_to_bytes_wrong_unit[1024w]"
+   ],
+   "prompt_sha256": "573c7a9da9a2df830f7e50e56ffe6b5054afdcb785be6e3cb723704955ca550d"
+  },
+  {
+   "id": "ansible-5",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-3b823d908e8a5d17674f8c26d337d3114b7493b1-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "92df66480613d0f3c1f11ab27146e3162d2a5bd5",
+   "tests": [
+    "test/units/parsing/test_dataloader.py"
+   ],
+   "files": [
+    "test/integration/targets/rel_plugin_loading/subdir/inventory_plugins/notyaml.py",
+    "test/units/mock/loader.py",
+    "test/units/parsing/test_dataloader.py"
+   ],
+   "sources": [
+    "changelogs/fragments/81995-enable_file_cache.yml",
+    "lib/ansible/parsing/dataloader.py",
+    "lib/ansible/plugins/inventory/__init__.py",
+    "lib/ansible/plugins/inventory/auto.py",
+    "lib/ansible/plugins/inventory/yaml.py",
+    "lib/ansible/plugins/vars/host_group_vars.py",
+    "lib/ansible/vars/manager.py"
+   ],
+   "fixed": [
+    "test.units.parsing.test_dataloader.TestDataLoaderWithVault::test_parse_from_vault_1_1_file"
+   ],
+   "kept": [
+    "test.units.parsing.test_dataloader.TestDataLoader::test__is_role",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_get_file_contents_non_existent_path",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_get_file_contents_none_path",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_get_real_file",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_is_directory_positive",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_is_file",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_parse_fail_from_file",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_parse_json_from_file",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_parse_yaml_from_file",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_path_dwim_home",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_path_dwim_relative",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_path_dwim_root",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_path_dwim_tilde_slash",
+    "test.units.parsing.test_dataloader.TestDataLoader::test_tab_error",
+    "test.units.parsing.test_dataloader.TestDataLoaderWithVault::test_get_real_file_not_a_path",
+    "test.units.parsing.test_dataloader.TestDataLoaderWithVault::test_get_real_file_vault",
+    "test.units.parsing.test_dataloader.TestDataLoaderWithVault::test_get_real_file_vault_no_vault",
+    "test.units.parsing.test_dataloader.TestDataLoaderWithVault::test_get_real_file_vault_wrong_password",
+    "test.units.parsing.test_dataloader.TestPathDwimRelativeDataLoader::test_all_slash",
+    "test.units.parsing.test_dataloader.TestPathDwimRelativeDataLoader::test_path_endswith_role",
+    "test.units.parsing.test_dataloader.TestPathDwimRelativeDataLoader::test_path_endswith_role_main_yml",
+    "test.units.parsing.test_dataloader.TestPathDwimRelativeDataLoader::test_path_endswith_role_source_tilde",
+    "test.units.parsing.test_dataloader.TestPathDwimRelativeStackDataLoader::test_all_slash",
+    "test.units.parsing.test_dataloader.TestPathDwimRelativeStackDataLoader::test_empty_lists",
+    "test.units.parsing.test_dataloader.TestPathDwimRelativeStackDataLoader::test_empty_strings",
+    "test.units.parsing.test_dataloader.TestPathDwimRelativeStackDataLoader::test_none",
+    "test.units.parsing.test_dataloader.TestPathDwimRelativeStackDataLoader::test_path_endswith_role",
+    "test.units.parsing.test_dataloader.TestPathDwimRelativeStackDataLoader::test_path_endswith_role_source_main_yml",
+    "test.units.parsing.test_dataloader.TestPathDwimRelativeStackDataLoader::test_path_endswith_role_source_main_yml_source_in_dirname",
+    "test.units.parsing.test_dataloader.TestPathDwimRelativeStackDataLoader::test_path_endswith_role_source_tilde"
+   ],
+   "prompt_sha256": "ef3615cbf354dac3c161236899861a28de852b2251b41c9172c7ea4d1bf9bb8c"
+  },
+  {
+   "id": "ansible-6",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-eea46a0d1b99a6dadedbb6a3502d599235fa7ec3-v390e508d27db7a51eece36bb6d9698b63a5b638a",
+   "base": "07e7b69c04116f598ed2376616cbb46343d9a0e9",
+   "tests": [
+    "test/units/modules/network/eric_eccli/test_eccli_command.py"
+   ],
+   "files": [
+    "test/units/modules/network/eric_eccli/eccli_module.py",
+    "test/units/modules/network/eric_eccli/fixtures/configure_terminal",
+    "test/units/modules/network/eric_eccli/fixtures/show_version",
+    "test/units/modules/network/eric_eccli/test_eccli_command.py"
+   ],
+   "sources": [
+    ".github/BOTMETA.yml",
+    "docs/docsite/rst/network/user_guide/platform_eric_eccli.rst",
+    "docs/docsite/rst/network/user_guide/platform_index.rst",
+    "lib/ansible/module_utils/network/eric_eccli/eric_eccli.py",
+    "lib/ansible/modules/network/eric_eccli/eric_eccli_command.py",
+    "lib/ansible/plugins/cliconf/eric_eccli.py",
+    "lib/ansible/plugins/terminal/eric_eccli.py"
+   ],
+   "fixed": [
+    "test.units.modules.network.eric_eccli.test_eccli_command.TestEccliCommandModule::test_eric_eccli_command_configure_check_warning",
+    "test.units.modules.network.eric_eccli.test_eccli_command.TestEccliCommandModule::test_eric_eccli_command_configure_not_warning",
+    "test.units.modules.network.eric_eccli.test_eccli_command.TestEccliCommandModule::test_eric_eccli_command_match_all",
+    "test.units.modules.network.eric_eccli.test_eccli_command.TestEccliCommandModule::test_eric_eccli_command_match_all_failure",
+    "test.units.modules.network.eric_eccli.test_eccli_command.TestEccliCommandModule::test_eric_eccli_command_match_any",
+    "test.units.modules.network.eric_eccli.test_eccli_command.TestEccliCommandModule::test_eric_eccli_command_multiple",
+    "test.units.modules.network.eric_eccli.test_eccli_command.TestEccliCommandModule::test_eric_eccli_command_retries",
+    "test.units.modules.network.eric_eccli.test_eccli_command.TestEccliCommandModule::test_eric_eccli_command_simple",
+    "test.units.modules.network.eric_eccli.test_eccli_command.TestEccliCommandModule::test_eric_eccli_command_wait_for",
+    "test.units.modules.network.eric_eccli.test_eccli_command.TestEccliCommandModule::test_eric_eccli_command_wait_for_fails"
+   ],
+   "kept": [],
+   "prompt_sha256": "c00d6ba0e9e0582406af015f66139972b5f7f9f85516ce7d4c3835f7b14e508a"
+  },
+  {
+   "id": "ansible-7",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-e9e6001263f51103e96e58ad382660df0f3d0e39-v30a923fb5c164d6cd18280c02422f75e611e8fb2",
+   "base": "bddb9a7490b5e9475d0d01a8d906332e81789cde",
+   "tests": [
+    "test/units/plugins/connection/test_winrm.py"
+   ],
+   "files": [
+    "test/units/plugins/connection/test_winrm.py"
+   ],
+   "sources": [
+    "changelogs/fragments/winrm-kinit-pexpect.yml",
+    "lib/ansible/plugins/connection/winrm.py"
+   ],
+   "fixed": [
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_error_pass_in_output_subprocess",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_error_subprocess",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_subprocess[options0-expected0]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_subprocess[options1-expected1]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_subprocess[options2-expected2]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_subprocess[options3-expected3]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_subprocess[options4-expected4]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_with_missing_executable_subprocess"
+   ],
+   "kept": [
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options0-direct0-expected0-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options1-direct1-expected1-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options10-direct10-expected10-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options11-direct11-expected11-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options12-direct12-expected12-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options13-direct13-expected13-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options2-direct2-expected2-True]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options3-direct3-expected3-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options4-direct4-expected4-True]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options5-direct5-expected5-True]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options6-direct6-expected6-True]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options7-direct7-expected7-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options8-direct8-expected8-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options9-direct9-expected9-False]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_connect_failure_auth_401",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_connect_failure_operation_timed_out",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_connect_failure_other_exception",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_connect_no_transport",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_exec_command_get_output_timeout",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_exec_command_with_timeout"
+   ],
+   "prompt_sha256": "505317948ff7226a758b617449f2ec9bc26e82ef777408d88c6fdfb95f1af534"
+  },
+  {
+   "id": "ansible-8",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-3db08adbb1cc6aa9941be5e0fc810132c6e1fa4b-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "base": "709484969c8a4ffd74b839a673431a8c5caa6457",
+   "tests": [
+    "test/units/plugins/filter/test_mathstuff.py"
+   ],
+   "files": [
+    "test/units/plugins/filter/test_mathstuff.py"
+   ],
+   "sources": [
+    "changelogs/fragments/50909-min-max-attrs.yml",
+    "docs/docsite/rst/user_guide/playbooks_filters.rst",
+    "lib/ansible/plugins/filter/mathstuff.py"
+   ],
+   "fixed": [
+    "test.units.plugins.filter.test_mathstuff.TestMax::test_max",
+    "test.units.plugins.filter.test_mathstuff.TestMin::test_min"
+   ],
+   "kept": [
+    "test.units.plugins.filter.test_mathstuff.TestDifference::test_hashable[dataset10-dataset20-expected0]",
+    "test.units.plugins.filter.test_mathstuff.TestDifference::test_hashable[dataset11-dataset21-expected1]",
+    "test.units.plugins.filter.test_mathstuff.TestDifference::test_hashable[dataset12-dataset22-expected2]",
+    "test.units.plugins.filter.test_mathstuff.TestDifference::test_unhashable[dataset10-dataset20-expected0]",
+    "test.units.plugins.filter.test_mathstuff.TestDifference::test_unhashable[dataset11-dataset21-expected1]",
+    "test.units.plugins.filter.test_mathstuff.TestDifference::test_unhashable[dataset12-dataset22-expected2]",
+    "test.units.plugins.filter.test_mathstuff.TestIntersect::test_hashable[dataset10-dataset20-expected0]",
+    "test.units.plugins.filter.test_mathstuff.TestIntersect::test_hashable[dataset11-dataset21-expected1]",
+    "test.units.plugins.filter.test_mathstuff.TestIntersect::test_hashable[dataset12-dataset22-expected2]",
+    "test.units.plugins.filter.test_mathstuff.TestIntersect::test_unhashable[dataset10-dataset20-expected0]",
+    "test.units.plugins.filter.test_mathstuff.TestIntersect::test_unhashable[dataset11-dataset21-expected1]",
+    "test.units.plugins.filter.test_mathstuff.TestIntersect::test_unhashable[dataset12-dataset22-expected2]",
+    "test.units.plugins.filter.test_mathstuff.TestInversePower::test_cube_root",
+    "test.units.plugins.filter.test_mathstuff.TestInversePower::test_root_non_number",
+    "test.units.plugins.filter.test_mathstuff.TestInversePower::test_square_root",
+    "test.units.plugins.filter.test_mathstuff.TestLogarithm::test_log_natural",
+    "test.units.plugins.filter.test_mathstuff.TestLogarithm::test_log_non_number",
+    "test.units.plugins.filter.test_mathstuff.TestLogarithm::test_log_ten",
+    "test.units.plugins.filter.test_mathstuff.TestLogarithm::test_log_two",
+    "test.units.plugins.filter.test_mathstuff.TestPower::test_power_cubed",
+    "test.units.plugins.filter.test_mathstuff.TestPower::test_power_non_number",
+    "test.units.plugins.filter.test_mathstuff.TestPower::test_power_squared",
+    "test.units.plugins.filter.test_mathstuff.TestRekeyOnMember::test_duplicate_strategy_overwrite",
+    "test.units.plugins.filter.test_mathstuff.TestRekeyOnMember::test_rekey_on_member_success[list_original0-proto-expected0]",
+    "test.units.plugins.filter.test_mathstuff.TestRekeyOnMember::test_rekey_on_member_success[list_original1-proto-expected1]",
+    "test.units.plugins.filter.test_mathstuff.TestSymmetricDifference::test_hashable[dataset10-dataset20-expected0]",
+    "test.units.plugins.filter.test_mathstuff.TestSymmetricDifference::test_hashable[dataset11-dataset21-expected1]",
+    "test.units.plugins.filter.test_mathstuff.TestSymmetricDifference::test_hashable[dataset12-dataset22-expected2]",
+    "test.units.plugins.filter.test_mathstuff.TestSymmetricDifference::test_unhashable[dataset10-dataset20-expected0]",
+    "test.units.plugins.filter.test_mathstuff.TestSymmetricDifference::test_unhashable[dataset11-dataset21-expected1]",
+    "test.units.plugins.filter.test_mathstuff.TestSymmetricDifference::test_unhashable[dataset12-dataset22-expected2]",
+    "test.units.plugins.filter.test_mathstuff.TestUnique::test_hashable[data0-expected0]",
+    "test.units.plugins.filter.test_mathstuff.TestUnique::test_hashable[data1-expected1]",
+    "test.units.plugins.filter.test_mathstuff.TestUnique::test_hashable[data2-expected2]",
+    "test.units.plugins.filter.test_mathstuff.TestUnique::test_hashable[data3-expected3]",
+    "test.units.plugins.filter.test_mathstuff.TestUnique::test_unhashable[data0-expected0]",
+    "test.units.plugins.filter.test_mathstuff.TestUnique::test_unhashable[data1-expected1]",
+    "test.units.plugins.filter.test_mathstuff.TestUnique::test_unhashable[data2-expected2]",
+    "test.units.plugins.filter.test_mathstuff.TestUnique::test_unhashable[data3-expected3]"
+   ],
+   "prompt_sha256": "fb2ead5d89fd63c54ed33e345bb8728135cc9b85f10e2d64b120feabb0b70a36"
+  },
+  {
+   "id": "ansible-9",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-e22e103cdf8edc56ff7d9b848a58f94f1471a263-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "a77dbf08663e002198d0fa2af502d5cde8009454",
+   "tests": [
+    "test/units/plugins/connection/test_winrm.py"
+   ],
+   "files": [
+    "test/units/plugins/connection/test_winrm.py"
+   ],
+   "sources": [
+    "changelogs/fragments/winrm_kinit_args.yaml",
+    "lib/ansible/plugins/connection/winrm.py"
+   ],
+   "fixed": [
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_pexpect[options3-expected3]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_pexpect[options4-expected4]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_subprocess[options3-expected3]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_subprocess[options4-expected4]"
+   ],
+   "kept": [
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options0-direct0-expected0-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options1-direct1-expected1-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options10-direct10-expected10-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options11-direct11-expected11-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options12-direct12-expected12-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options13-direct13-expected13-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options2-direct2-expected2-True]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options3-direct3-expected3-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options4-direct4-expected4-True]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options5-direct5-expected5-True]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options6-direct6-expected6-True]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options7-direct7-expected7-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options8-direct8-expected8-False]",
+    "test.units.plugins.connection.test_winrm.TestConnectionWinRM::test_set_options[options9-direct9-expected9-False]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_error_pass_in_output_pexpect",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_error_pass_in_output_subprocess",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_error_pexpect",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_error_subprocess",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_pexpect[options0-expected0]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_pexpect[options1-expected1]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_pexpect[options2-expected2]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_subprocess[options0-expected0]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_subprocess[options1-expected1]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_success_subprocess[options2-expected2]",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_with_missing_executable_pexpect",
+    "test.units.plugins.connection.test_winrm.TestWinRMKerbAuth::test_kinit_with_missing_executable_subprocess"
+   ],
+   "prompt_sha256": "cfa59b858b2a951bbd8ea48cf8a6f193150b448ded3050fc571d8aa939183d9b"
+  },
+  {
+   "id": "ansible-11",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-83fb24b923064d3576d473747ebbe62e4535c9e3-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "base": "0044091a055dd9cd448f7639a65b7e8cc3dacbf1",
+   "tests": [
+    "test/units/modules/test_iptables.py"
+   ],
+   "files": [
+    "test/units/modules/test_iptables.py"
+   ],
+   "sources": [
+    "changelogs/fragments/72928_adding_multiport_support.yml",
+    "lib/ansible/modules/iptables.py"
+   ],
+   "fixed": [
+    "test.units.modules.test_iptables.TestIptables::test_destination_ports"
+   ],
+   "kept": [
+    "test.units.modules.test_iptables.TestIptables::test_append_rule",
+    "test.units.modules.test_iptables.TestIptables::test_append_rule_check_mode",
+    "test.units.modules.test_iptables.TestIptables::test_comment_position_at_end",
+    "test.units.modules.test_iptables.TestIptables::test_flush_table_check_true",
+    "test.units.modules.test_iptables.TestIptables::test_flush_table_without_chain",
+    "test.units.modules.test_iptables.TestIptables::test_insert_jump_reject_with_reject",
+    "test.units.modules.test_iptables.TestIptables::test_insert_rule",
+    "test.units.modules.test_iptables.TestIptables::test_insert_rule_change_false",
+    "test.units.modules.test_iptables.TestIptables::test_insert_rule_with_wait",
+    "test.units.modules.test_iptables.TestIptables::test_insert_with_reject",
+    "test.units.modules.test_iptables.TestIptables::test_iprange",
+    "test.units.modules.test_iptables.TestIptables::test_jump_tee_gateway",
+    "test.units.modules.test_iptables.TestIptables::test_jump_tee_gateway_negative",
+    "test.units.modules.test_iptables.TestIptables::test_log_level",
+    "test.units.modules.test_iptables.TestIptables::test_policy_table",
+    "test.units.modules.test_iptables.TestIptables::test_policy_table_changed_false",
+    "test.units.modules.test_iptables.TestIptables::test_policy_table_no_change",
+    "test.units.modules.test_iptables.TestIptables::test_remove_rule",
+    "test.units.modules.test_iptables.TestIptables::test_remove_rule_check_mode",
+    "test.units.modules.test_iptables.TestIptables::test_tcp_flags",
+    "test.units.modules.test_iptables.TestIptables::test_without_required_parameters"
+   ],
+   "prompt_sha256": "10e11cecb9e7ec12be40f10a12c8cb2fca954fa65bddfca3dc98cc1a06629da7"
+  },
+  {
+   "id": "ansible-12",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-5d253a13807e884b7ce0b6b57a963a45e2f0322c-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "14e7f05318ddc421330209eece0e891d0eaef10d",
+   "tests": [
+    "test/units/plugins/lookup/test_password.py"
+   ],
+   "files": [
+    "test/units/plugins/lookup/test_password.py"
+   ],
+   "sources": [
+    "lib/ansible/plugins/lookup/password.py"
+   ],
+   "fixed": [
+    "test.units.plugins.lookup.test_password.TestParseParameters::test",
+    "test.units.plugins.lookup.test_password.TestParseParameters::test_invalid_params",
+    "test.units.plugins.lookup.test_password.TestParseParameters::test_unrecognized_value"
+   ],
+   "kept": [
+    "test.units.plugins.lookup.test_password.TestFormatContent::test_encrypt",
+    "test.units.plugins.lookup.test_password.TestFormatContent::test_encrypt_no_salt",
+    "test.units.plugins.lookup.test_password.TestFormatContent::test_no_encrypt",
+    "test.units.plugins.lookup.test_password.TestFormatContent::test_no_encrypt_no_salt",
+    "test.units.plugins.lookup.test_password.TestGenCandidateChars::test_gen_candidate_chars",
+    "test.units.plugins.lookup.test_password.TestLookupModuleWithPasslib::test_encrypt",
+    "test.units.plugins.lookup.test_password.TestLookupModuleWithPasslib::test_password_already_created_encrypt",
+    "test.units.plugins.lookup.test_password.TestLookupModuleWithPasslibWrappedAlgo::test_encrypt_wrapped_crypt_algo",
+    "test.units.plugins.lookup.test_password.TestLookupModuleWithoutPasslib::test_lock_been_held",
+    "test.units.plugins.lookup.test_password.TestLookupModuleWithoutPasslib::test_lock_not_been_held",
+    "test.units.plugins.lookup.test_password.TestLookupModuleWithoutPasslib::test_no_encrypt",
+    "test.units.plugins.lookup.test_password.TestLookupModuleWithoutPasslib::test_only_a",
+    "test.units.plugins.lookup.test_password.TestLookupModuleWithoutPasslib::test_password_already_created_no_encrypt",
+    "test.units.plugins.lookup.test_password.TestParseContent::test",
+    "test.units.plugins.lookup.test_password.TestParseContent::test_empty_password_file",
+    "test.units.plugins.lookup.test_password.TestParseContent::test_with_salt",
+    "test.units.plugins.lookup.test_password.TestRandomPassword::test_default",
+    "test.units.plugins.lookup.test_password.TestRandomPassword::test_free_will",
+    "test.units.plugins.lookup.test_password.TestRandomPassword::test_gen_password",
+    "test.units.plugins.lookup.test_password.TestRandomPassword::test_just_a_common",
+    "test.units.plugins.lookup.test_password.TestRandomPassword::test_seed",
+    "test.units.plugins.lookup.test_password.TestRandomPassword::test_unicode",
+    "test.units.plugins.lookup.test_password.TestRandomPassword::test_zero_length",
+    "test.units.plugins.lookup.test_password.TestReadPasswordFile::test_no_password_file",
+    "test.units.plugins.lookup.test_password.TestReadPasswordFile::test_with_password_file",
+    "test.units.plugins.lookup.test_password.TestWritePasswordFile::test_content_written"
+   ],
+   "prompt_sha256": "f1f51240e9957019a4352b667a91d500270cdf15b9e609a3a28076664283b055"
+  },
+  {
+   "id": "ansible-13",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-d2f80991180337e2be23d6883064a67dcbaeb662-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "base": "f9a450551de47ac2b9d1d7e66a103cbf8f05c37f",
+   "tests": [
+    "test/units/galaxy/test_collection.py"
+   ],
+   "files": [
+    "test/integration/targets/ansible-galaxy-collection-cli/aliases",
+    "test/integration/targets/ansible-galaxy-collection-cli/files/expected.txt",
+    "test/integration/targets/ansible-galaxy-collection-cli/files/expected_full_manifest.txt",
+    "test/integration/targets/ansible-galaxy-collection-cli/files/full_manifest_galaxy.yml",
+    "test/integration/targets/ansible-galaxy-collection-cli/files/galaxy.yml",
+    "test/integration/targets/ansible-galaxy-collection-cli/files/make_collection_dir.py",
+    "test/integration/targets/ansible-galaxy-collection-cli/tasks/main.yml",
+    "test/integration/targets/ansible-galaxy-collection-cli/tasks/manifest.yml",
+    "test/units/galaxy/test_collection.py"
+   ],
+   "sources": [
+    "changelogs/fragments/collection-build-manifest.yml",
+    "docs/docsite/rst/dev_guide/developing_collections_distributing.rst",
+    "lib/ansible/galaxy/collection/__init__.py",
+    "lib/ansible/galaxy/data/collections_galaxy_meta.yml"
+   ],
+   "fixed": [
+    "test.units.galaxy.test_collection::test_build_copy_symlink_target_inside_collection",
+    "test.units.galaxy.test_collection::test_build_ignore_files_and_folders",
+    "test.units.galaxy.test_collection::test_build_ignore_older_release_in_root",
+    "test.units.galaxy.test_collection::test_build_ignore_patterns",
+    "test.units.galaxy.test_collection::test_build_ignore_symlink_target_outside_collection",
+    "test.units.galaxy.test_collection::test_build_manifest_distlib_entry_includes_checksum",
+    "test.units.galaxy.test_collection::test_build_manifest_mutual_exclusion",
+    "test.units.galaxy.test_collection::test_build_manifest_omit_default_directives_empty_aborts",
+    "test.units.galaxy.test_collection::test_build_manifest_requires_distlib",
+    "test.units.galaxy.test_collection::test_build_manifest_user_directives_inserted_between_defaults",
+    "test.units.galaxy.test_collection::test_manifest_control_defaults",
+    "test.units.galaxy.test_collection::test_manifest_control_dict_splat_construction",
+    "test.units.galaxy.test_collection::test_manifest_control_none_coerced_to_defaults",
+    "test.units.galaxy.test_collection::test_manifest_control_partial_dict_applies_defaults",
+    "test.units.galaxy.test_collection::test_manifest_control_rejects_unknown_key"
+   ],
+   "kept": [
+    "test.units.galaxy.test_collection::test_bool_type_server_config_options[config0-server0]",
+    "test.units.galaxy.test_collection::test_bool_type_server_config_options[config1-server1]",
+    "test.units.galaxy.test_collection::test_build_collection_no_galaxy_yaml",
+    "test.units.galaxy.test_collection::test_build_existing_output_file",
+    "test.units.galaxy.test_collection::test_build_existing_output_with_force",
+    "test.units.galaxy.test_collection::test_build_existing_output_without_force",
+    "test.units.galaxy.test_collection::test_build_with_existing_files_and_manifest",
+    "test.units.galaxy.test_collection::test_build_with_symlink_inside_collection",
+    "test.units.galaxy.test_collection::test_call_GalaxyCLI",
+    "test.units.galaxy.test_collection::test_call_GalaxyCLI_with_implicit_role",
+    "test.units.galaxy.test_collection::test_call_GalaxyCLI_with_role",
+    "test.units.galaxy.test_collection::test_cli_options[+-False]",
+    "test.units.galaxy.test_collection::test_cli_options[+1-True]",
+    "test.units.galaxy.test_collection::test_cli_options[+all-True]",
+    "test.units.galaxy.test_collection::test_cli_options[-1-False]",
+    "test.units.galaxy.test_collection::test_cli_options[1-True]",
+    "test.units.galaxy.test_collection::test_cli_options[1.5-False]",
+    "test.units.galaxy.test_collection::test_cli_options[all-True]",
+    "test.units.galaxy.test_collection::test_cli_options[invalid-False]",
+    "test.units.galaxy.test_collection::test_consume_file",
+    "test.units.galaxy.test_collection::test_consume_file_and_write_contents",
+    "test.units.galaxy.test_collection::test_download_file",
+    "test.units.galaxy.test_collection::test_download_file_hash_mismatch",
+    "test.units.galaxy.test_collection::test_execute_verify",
+    "test.units.galaxy.test_collection::test_execute_verify_with_defaults",
+    "test.units.galaxy.test_collection::test_extract_tar_file_invalid_hash",
+    "test.units.galaxy.test_collection::test_extract_tar_file_missing_member",
+    "test.units.galaxy.test_collection::test_extract_tar_file_missing_parent_dir",
+    "test.units.galaxy.test_collection::test_extract_tar_file_outside_dir",
+    "test.units.galaxy.test_collection::test_find_existing_collections",
+    "test.units.galaxy.test_collection::test_get_json_from_tar_file",
+    "test.units.galaxy.test_collection::test_get_nonexistent_tar_file_member",
+    "test.units.galaxy.test_collection::test_get_tar_file_hash",
+    "test.units.galaxy.test_collection::test_get_tar_file_member",
+    "test.units.galaxy.test_collection::test_publish_no_wait",
+    "test.units.galaxy.test_collection::test_publish_with_wait",
+    "test.units.galaxy.test_collection::test_require_one_of_collections_requirements_with_both",
+    "test.units.galaxy.test_collection::test_require_one_of_collections_requirements_with_collections",
+    "test.units.galaxy.test_collection::test_require_one_of_collections_requirements_with_neither",
+    "test.units.galaxy.test_collection::test_require_one_of_collections_requirements_with_requirements",
+    "test.units.galaxy.test_collection::test_validate_certs[False]",
+    "test.units.galaxy.test_collection::test_validate_certs[True]",
+    "test.units.galaxy.test_collection::test_validate_certs_with_server_config[False]",
+    "test.units.galaxy.test_collection::test_validate_certs_with_server_config[True]",
+    "test.units.galaxy.test_collection::test_validate_certs_with_server_url[False]",
+    "test.units.galaxy.test_collection::test_validate_certs_with_server_url[True]",
+    "test.units.galaxy.test_collection::test_verify_file_hash_deleted_file",
+    "test.units.galaxy.test_collection::test_verify_file_hash_matching_hash",
+    "test.units.galaxy.test_collection::test_verify_file_hash_mismatching_hash"
+   ],
+   "prompt_sha256": "0988d602f49945a81ee00d094717feb0c8a2e316ace3fe923e73f3bf8a9b46ba"
+  },
+  {
+   "id": "ansible-14",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-0ea40e09d1b35bcb69ff4d9cecf3d0defa4b36e8-v30a923fb5c164d6cd18280c02422f75e611e8fb2",
+   "base": "f7234968d241d7171aadb1e873a67510753f3163",
+   "tests": [
+    "test/units/utils/test_vars.py"
+   ],
+   "files": [
+    "test/units/utils/test_vars.py"
+   ],
+   "sources": [
+    "changelogs/fragments/81659_varswithsources.yml",
+    "lib/ansible/utils/vars.py",
+    "lib/ansible/vars/manager.py"
+   ],
+   "fixed": [
+    "test.units.utils.test_vars.TestVariableUtils::test_combine_vars_replace"
+   ],
+   "kept": [
+    "test.units.utils.test_vars.TestVariableUtils::test_combine_vars_improper_args",
+    "test.units.utils.test_vars.TestVariableUtils::test_combine_vars_merge",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_non_recursive_and_list_append",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_non_recursive_and_list_append_rp",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_non_recursive_and_list_keep",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_non_recursive_and_list_prepend",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_non_recursive_and_list_prepend_rp",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_non_recursive_and_list_replace",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_recursive_and_list_append",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_recursive_and_list_append_rp",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_recursive_and_list_keep",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_recursive_and_list_prepend",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_recursive_and_list_prepend_rp",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_recursive_and_list_replace",
+    "test.units.utils.test_vars.TestVariableUtils::test_merge_hash_simple"
+   ],
+   "prompt_sha256": "8c9dc962240f535b98a345c01c3e88a800090115bf23822977a9f078b084c4b9"
+  },
+  {
+   "id": "ansible-15",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-9142be2f6cabbe6597c9254c5bb9186d17036d55-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "7fff4086523678f3c6533da4c500f86f6fb47efa",
+   "tests": [
+    "test/units/executor/module_common/test_module_common.py"
+   ],
+   "files": [
+    "test/units/executor/module_common/test_module_common.py"
+   ],
+   "sources": [
+    "changelogs/fragments/restore_python_shebang_adherence.yml",
+    "lib/ansible/executor/module_common.py"
+   ],
+   "fixed": [
+    "test.units.executor.module_common.test_module_common.TestGetShebang::test_non_python_interpreter",
+    "test.units.executor.module_common.test_module_common.TestGetShebang::test_python_interpreter"
+   ],
+   "kept": [
+    "test.units.executor.module_common.test_module_common.TestDetectionRegexes::test_detect_collection_path_re[/root/ansible_collections/ns/col/plugins/modules/ping.py-ansible_collections/ns/col/plugins/modules/ping]",
+    "test.units.executor.module_common.test_module_common.TestDetectionRegexes::test_detect_collection_path_re[/root/ansible_collections/ns/col/plugins/modules/subdir/ping.py-ansible_collections/ns/col/plugins/modules/subdir/ping]",
+    "test.units.executor.module_common.test_module_common.TestDetectionRegexes::test_no_detect_core_library_path_re[/root/ansible_collections/ns/col/plugins/modules/ping.py]",
+    "test.units.executor.module_common.test_module_common.TestDetectionRegexes::test_no_detect_core_library_path_re[/root/ansible_collections/ns/col/plugins/modules/subdir/ping.py]",
+    "test.units.executor.module_common.test_module_common.TestGetShebang::test_interpreter_set_in_task_vars",
+    "test.units.executor.module_common.test_module_common.TestGetShebang::test_no_interpreter_set",
+    "test.units.executor.module_common.test_module_common.TestGetShebang::test_non_python_interpreter_in_task_vars",
+    "test.units.executor.module_common.test_module_common.TestGetShebang::test_python_via_env",
+    "test.units.executor.module_common.test_module_common.TestGetShebang::test_with_args",
+    "test.units.executor.module_common.test_module_common.TestSlurp::test_slurp_file",
+    "test.units.executor.module_common.test_module_common.TestSlurp::test_slurp_file_with_newlines",
+    "test.units.executor.module_common.test_module_common.TestSlurp::test_slurp_nonexistent",
+    "test.units.executor.module_common.test_module_common.TestStripComments::test_all_comments",
+    "test.units.executor.module_common.test_module_common.TestStripComments::test_all_whitespace",
+    "test.units.executor.module_common.test_module_common.TestStripComments::test_no_changes",
+    "test.units.executor.module_common.test_module_common.TestStripComments::test_somewhat_normal"
+   ],
+   "prompt_sha256": "c66d18f60e96938447f1b02d8898018459c1df96fc2fc93e79934e396d790018"
+  },
+  {
+   "id": "ansible-17",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-5e88cd9972f10b66dd97e1ee684c910c6a2dd25e-v906c969b551b346ef54a2c0b41e04f632b7b73c2",
+   "base": "5fa2d29c9a06baa8cc5d271c41e23b1f99b3814a",
+   "tests": [
+    "test/units/modules/network/netvisor/test_pn_user.py"
+   ],
+   "files": [
+    "test/units/modules/network/netvisor/test_pn_user.py"
+   ],
+   "sources": [
+    "lib/ansible/modules/network/netvisor/pn_user.py"
+   ],
+   "fixed": [
+    "test.units.modules.network.netvisor.test_pn_user.TestUserModule::test_user_create",
+    "test.units.modules.network.netvisor.test_pn_user.TestUserModule::test_user_delete",
+    "test.units.modules.network.netvisor.test_pn_user.TestUserModule::test_user_modify"
+   ],
+   "kept": [],
+   "prompt_sha256": "36110a494364f2b877efc389120e17d53978d86df0d7a8573a74e8e3b5ea48f1"
+  },
+  {
+   "id": "ansible-18",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-d30fc6c0b359f631130b0e979d9a78a7b3747d48-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "a58fcde3a0d7a93c363ae7af4e6ee03001b96d82",
+   "tests": [
+    "test/units/galaxy/test_collection.py"
+   ],
+   "files": [
+    "test/integration/targets/ansible-galaxy-collection/library/setup_collections.py",
+    "test/integration/targets/ansible-galaxy-collection/tasks/install.yml",
+    "test/integration/targets/ansible-galaxy-collection/tasks/main.yml",
+    "test/units/galaxy/test_collection.py"
+   ],
+   "sources": [
+    "changelogs/fragments/galaxy-symlinks.yaml",
+    "lib/ansible/galaxy/collection.py"
+   ],
+   "fixed": [
+    "test.units.galaxy.test_collection::test_build_copy_symlink_target_inside_collection",
+    "test.units.galaxy.test_collection::test_build_with_symlink_inside_collection",
+    "test.units.galaxy.test_collection::test_get_tar_file_member"
+   ],
+   "kept": [
+    "test.units.galaxy.test_collection::test_build_collection_no_galaxy_yaml",
+    "test.units.galaxy.test_collection::test_build_existing_output_file",
+    "test.units.galaxy.test_collection::test_build_existing_output_with_force",
+    "test.units.galaxy.test_collection::test_build_existing_output_without_force",
+    "test.units.galaxy.test_collection::test_build_ignore_files_and_folders",
+    "test.units.galaxy.test_collection::test_build_ignore_older_release_in_root",
+    "test.units.galaxy.test_collection::test_build_ignore_patterns",
+    "test.units.galaxy.test_collection::test_build_ignore_symlink_target_outside_collection",
+    "test.units.galaxy.test_collection::test_call_GalaxyCLI",
+    "test.units.galaxy.test_collection::test_call_GalaxyCLI_with_implicit_role",
+    "test.units.galaxy.test_collection::test_call_GalaxyCLI_with_role",
+    "test.units.galaxy.test_collection::test_consume_file",
+    "test.units.galaxy.test_collection::test_consume_file_and_write_contents",
+    "test.units.galaxy.test_collection::test_download_file",
+    "test.units.galaxy.test_collection::test_download_file_hash_mismatch",
+    "test.units.galaxy.test_collection::test_execute_verify",
+    "test.units.galaxy.test_collection::test_execute_verify_with_defaults",
+    "test.units.galaxy.test_collection::test_extract_tar_file_invalid_hash",
+    "test.units.galaxy.test_collection::test_extract_tar_file_missing_member",
+    "test.units.galaxy.test_collection::test_extract_tar_file_missing_parent_dir",
+    "test.units.galaxy.test_collection::test_extract_tar_file_outside_dir",
+    "test.units.galaxy.test_collection::test_find_existing_collections",
+    "test.units.galaxy.test_collection::test_get_json_from_tar_file",
+    "test.units.galaxy.test_collection::test_get_nonexistent_tar_file_member",
+    "test.units.galaxy.test_collection::test_get_tar_file_hash",
+    "test.units.galaxy.test_collection::test_publish_no_wait",
+    "test.units.galaxy.test_collection::test_publish_with_wait",
+    "test.units.galaxy.test_collection::test_require_one_of_collections_requirements_with_both",
+    "test.units.galaxy.test_collection::test_require_one_of_collections_requirements_with_collections",
+    "test.units.galaxy.test_collection::test_require_one_of_collections_requirements_with_neither",
+    "test.units.galaxy.test_collection::test_require_one_of_collections_requirements_with_requirements",
+    "test.units.galaxy.test_collection::test_verify_collection_not_installed",
+    "test.units.galaxy.test_collection::test_verify_collections_name",
+    "test.units.galaxy.test_collection::test_verify_collections_no_remote",
+    "test.units.galaxy.test_collection::test_verify_collections_no_remote_ignore_errors",
+    "test.units.galaxy.test_collection::test_verify_collections_no_version",
+    "test.units.galaxy.test_collection::test_verify_collections_not_installed",
+    "test.units.galaxy.test_collection::test_verify_collections_not_installed_ignore_errors",
+    "test.units.galaxy.test_collection::test_verify_collections_path",
+    "test.units.galaxy.test_collection::test_verify_collections_tarfile",
+    "test.units.galaxy.test_collection::test_verify_collections_url",
+    "test.units.galaxy.test_collection::test_verify_different_versions",
+    "test.units.galaxy.test_collection::test_verify_file_hash_deleted_file",
+    "test.units.galaxy.test_collection::test_verify_file_hash_matching_hash",
+    "test.units.galaxy.test_collection::test_verify_file_hash_mismatching_hash",
+    "test.units.galaxy.test_collection::test_verify_identical",
+    "test.units.galaxy.test_collection::test_verify_modified_files",
+    "test.units.galaxy.test_collection::test_verify_modified_files_manifest",
+    "test.units.galaxy.test_collection::test_verify_modified_manifest",
+    "test.units.galaxy.test_collection::test_verify_successful_debug_info"
+   ],
+   "prompt_sha256": "35d9adcaad139fc739afad0096d1006bf885cc8f37e254d929bb95c29214fbd2"
+  },
+  {
+   "id": "ansible-19",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-106909db8b730480615f4a33de0eb5b710944e78-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "3fffddc18305f4d910774b57bc90e14456e7a15b",
+   "tests": [
+    "test/units/module_utils/urls/test_prepare_multipart.py"
+   ],
+   "files": [
+    "test/integration/targets/uri/tasks/main.yml",
+    "test/units/module_utils/urls/test_prepare_multipart.py"
+   ],
+   "sources": [
+    "changelogs/fragments/feature-uri-add-option-multipart-encoding.yml",
+    "lib/ansible/module_utils/urls.py",
+    "lib/ansible/modules/uri.py"
+   ],
+   "fixed": [
+    "test.units.module_utils.urls.test_prepare_multipart::test_prepare_multipart_7or8bit_encoding",
+    "test.units.module_utils.urls.test_prepare_multipart::test_prepare_multipart_default_base64_encoding",
+    "test.units.module_utils.urls.test_prepare_multipart::test_set_multipart_encoding_valid_and_invalid",
+    "test.units.module_utils.urls.test_prepare_multipart::test_unknown_wrong_multipart_encoding"
+   ],
+   "kept": [
+    "test.units.module_utils.urls.test_prepare_multipart::test_bad_mime",
+    "test.units.module_utils.urls.test_prepare_multipart::test_empty",
+    "test.units.module_utils.urls.test_prepare_multipart::test_prepare_multipart",
+    "test.units.module_utils.urls.test_prepare_multipart::test_unknown_mime",
+    "test.units.module_utils.urls.test_prepare_multipart::test_wrong_type"
+   ],
+   "prompt_sha256": "5d14095a15779726fcfa0cbf1c7230a60daadeefd8ff1dc5f9229cb683ebb7ef"
+  },
+  {
+   "id": "ansible-20",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-b2a289dcbb702003377221e25f62c8a3608f0e89-v173091e2e36d38c978002990795f66cfc0af30ad",
+   "base": "6382ea168a93d80a64aab1fbd8c4f02dc5ada5bf",
+   "tests": [
+    "test/units/cli/galaxy/test_collection_extract_tar.py"
+   ],
+   "files": [
+    "test/lib/ansible_test/_data/requirements/constraints.txt",
+    "test/lib/ansible_test/_util/target/common/constants.py",
+    "test/sanity/ignore.txt",
+    "test/units/cli/galaxy/test_collection_extract_tar.py",
+    "test/units/requirements.txt"
+   ],
+   "sources": [
+    ".azure-pipelines/azure-pipelines.yml",
+    "changelogs/fragments/remove-python3.10-controller-support.yml",
+    "hacking/README.md",
+    "lib/ansible/cli/__init__.py",
+    "lib/ansible/galaxy/api.py",
+    "lib/ansible/galaxy/collection/__init__.py",
+    "lib/ansible/utils/collection_loader/_collection_finder.py",
+    "packaging/release.py",
+    "setup.cfg"
+   ],
+   "fixed": [
+    "test.units.cli.galaxy.test_collection_extract_tar::test_extract_tar_dir_does_not_exist",
+    "test.units.cli.galaxy.test_collection_extract_tar::test_extract_tar_dir_exists",
+    "test.units.cli.galaxy.test_collection_extract_tar::test_extract_tar_dir_missing_member_raises_ansible_error",
+    "test.units.cli.galaxy.test_collection_extract_tar::test_extract_tar_dir_passes_dirname_verbatim",
+    "test.units.cli.galaxy.test_collection_extract_tar::test_install_artifact_does_not_reference_ansible_normalized_cache"
+   ],
+   "kept": [],
+   "prompt_sha256": "0569bdbcf669440a2302f3482ced0aa20a9b1bead49150819291fa2ee3d97c8e"
+  },
+  {
+   "id": "ansible-21",
+   "repo": "ansible/ansible",
+   "instance": "instance_ansible__ansible-a7d2a4e03209cff1e97e59fd54bb2b05fdbdbec6-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "38067860e271ce2f68d6d5d743d70286e5209623",
+   "tests": [
+    "test/units/utils/test_display.py"
+   ],
+   "files": [
+    "test/units/utils/test_display.py"
+   ],
+   "sources": [
+    "changelogs/fragments/display_proxy.yml",
+    "lib/ansible/executor/task_queue_manager.py",
+    "lib/ansible/plugins/strategy/__init__.py",
+    "lib/ansible/utils/display.py"
+   ],
+   "fixed": [
+    "test.units.utils.test_display::test_Display_display_fork",
+    "test.units.utils.test_display::test_Display_display_warn_fork"
+   ],
+   "kept": [
+    "test.units.utils.test_display::test_Display_banner_get_text_width",
+    "test.units.utils.test_display::test_Display_display_lock",
+    "test.units.utils.test_display::test_Display_display_lock_fork",
+    "test.units.utils.test_display::test_Display_set_queue_fork",
+    "test.units.utils.test_display::test_Display_set_queue_parent",
+    "test.units.utils.test_display::test_get_text_width"
+   ],
+   "prompt_sha256": "92b0e46655eb3c0988ada8b79dfee557e0116df9b19ffe1eb11b3fbe8f8d27af"
+  }
+ ]
+}

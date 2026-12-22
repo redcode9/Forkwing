@@ -6,7 +6,8 @@ import sqlite3
 import subprocess
 import sys
 
-from recovery import journal
+sys.dont_write_bytecode = True  # keep the project checkout clean
+from recovery import journal  # noqa: E402
 
 
 def main():

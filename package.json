@@ -11,7 +11,7 @@
   },
   "bugs": "https://github.com/redcode9/Forkwing/issues",
   "funding": "https://buymeacoffee.com/redcode9",
-  "keywords": ["agent-skills", "codex", "claude-code", "opencode", "orchestration"],
+  "keywords": ["agent-skills", "codex", "claude-code", "opencode", "pi", "orchestration"],
   "engines": { "node": ">=20" },
   "bin": { "forkwing": "bin/forkwing.mjs" },
   "files": [

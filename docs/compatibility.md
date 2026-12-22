@@ -10,15 +10,103 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 | App Server skills/list | Verified locally | Fresh isolated home, exact project path enabled on install and absent after removal, no model turn |
 | Explicit $forkwing activation | Codex CLI 0.179.0 with controlled responses | [Skill content, child thread identity, write denials and cancellation](experiments.md#native-child-follow-up) verified on macOS. No inference or live billing. |
 | Codex turn usage and generic signals | Simulated | Declared fixtures, partial child accounting |
-| Parallel workers and recovery | Simulated | Controlled state and text patches |
+| Two-worker dispatch | Scripted provider, native Codex threads | [Two separate child identities for API and UI, zero for shared writes](two-workers.md). No model inference, work or throughput claim. |
+| Recovery | Controlled replay | State and text patches |
 | Native Codex workers | Verified in current session | One real builder and independent read-only explorer, see [validation](validation.md) |
 | Desktop, web and other App Server methods | Pending | No verification claimed |
-| Claude Code 2.1.353 | Plugin recognition verified | Local validator listed the skill in a temporary plugin. Session activation and role changes remain simulated. |
-| OpenCode 1.19.6 | Project discovery verified | An isolated macOS arm64 copy from npm found the exact project SKILL.md with `debug skill`. The installed 1.14.48 build exited on signal 9. Session behavior remains unverified. |
+| Claude Code 2.1.355 | Scripted session, workers and cancellation | A scripted session sent the skill text marker. [Worker identity, token counts, write boundaries and stops](#claude-code-worker-checks) were observed without a model. Plugin recognition was checked on 2.1.353. |
+| OpenCode 1.19.6 | Project discovery verified | An isolated macOS arm64 copy from npm found the exact project SKILL.md with `debug skill`. The installed 1.14.48 build exited on signal 9. A scripted session returned the skill text marker through the skill tool. |
+| Pi 1.11.0 | Discovery and loading verified with a scripted model | [Four cases](#pi-activation-check). No built-in agents |
+| Hermes | Documented, not run | Its [documentation](https://github.com/NousResearch/hermes-agent/blob/v1.0.8/apps/docs/content/en/user-guide/features/skills.md) says it reads `.agents/skills` in a trusted project |
 | Other Agent Skills hosts | Documented | Manual installation only, no verified execution |
 | Local model servers | Read-only catalog discovery | [Local matching](../skills/forkwing/references/local-models.md) tested against fixtures and a loopback stub. Inference requires a host |
 
 The manual check used no child, with sandboxed workspace and temporary-directory writes and restricted network access. No model or token measurement was inferred.
+
+## Per-host capability verdicts (FW-22)
+
+Supported means the specific check passed. Limited means the available control covers part of the capability. Blocked means a check failed or we lack the evidence to rely on that capability in a trial. Both OpenCode entries marked Blocked are observed failures.
+
+| Capability | Codex 0.179.0 | Claude Code 2.1.355 | OpenCode 1.19.6 |
+|---|---|---|---|
+| Project installation | Supported | Supported | Supported |
+| Session activation | Limited | Limited | Limited |
+| Workspace isolation | Limited | Limited | Blocked |
+| Observed model identity | Limited | Limited | Limited |
+| Metering | Limited | Limited | Limited |
+| Descendant cancellation | Limited | Limited | Blocked |
+
+The [archive checks](experiments.md#distribution-140) covered all three project destinations. On 22 December 2026 all four installer tests passed on Node 24.18.0. The archive test failed on unsupported Node 18.16.1 because Dirent.parentPath was missing.
+
+The [Codex controls](experiments.md#native-child-follow-up) observed skill content, denied writes, requested profiles, distinct thread IDs, local response bytes and two related processes exiting. The loopback provider ran no model. Live identity and billing are unknown. The [activation checks](#scripted-activation-checks) cover explicit loading on Claude Code and OpenCode. Use an outer sandbox, a recording provider and process cleanup for any comparison on these hosts.
+
+In [eight local coding runs](local-pair.md), OpenCode sent requests through a loopback proxy to a fresh llama.cpp process with pinned Qwen weights. The proxy recorded model-server token counts, including auxiliary calls. The host could not spawn workers in this configuration. Independent billing reconciliation and descendant coverage remain open. The [negative controls](activation-controls.md) check the skill tool separately from explicit instruction loading.
+
+## Scripted activation checks
+
+On macOS arm64 with Python 3.11, use trusted native binaries. OpenCode also needs ripgrep on PATH. The probes copy the binaries and project skill into temporary directories.
+
+```sh
+python3.11 -m bench.claude_activation "$(command -v claude)"
+python3.11 -m bench.opencode_activation --binary "$(command -v opencode)"
+```
+
+On 22 December 2026 both hosts exited successfully. The [Claude Code probe](../bench/claude_activation.py) sent `/forkwing` and observed the heading and a distinctive sentence in outgoing messages. The structured metadata marker was absent. The [OpenCode probe](../bench/opencode_activation.py) received three requests, requested the declared skill tool once and saw the matching tool result with a sentence from the skill. An earlier attempt without ripgrep failed to load it.
+
+These are scripted provider responses. They do not show automatic selection, compliance, live inference, model identity or billing. Each host uses a fresh environment and a temporary local key. The [sandbox](../bench/activation_sandbox.py) restricts writes to the temporary directory, denies reads under /Users and allows outbound connections only to the loopback fixture. The preflight checks an allowed and a denied port. It does not establish general read isolation. Process group cleanup cannot establish cancellation of detached descendants.
+
+## Pi activation check
+
+We installed Forkwing with `npx forkwing` and no option, and ran Pi 1.11.0 against a loopback server that plays the model. The sandbox allowed no other network and no reads under `/Users`.
+
+| Case | Description sent to the model | Full skill loaded |
+|---|---|---|
+| `/skill:forkwing` in a trusted project | Yes | Yes, at the start |
+| The model reads `SKILL.md` | Yes | Yes, after the read |
+| Project not trusted | No | No |
+| Forkwing not installed | No | No |
+
+This shows discovery and loading. It does not show that a real model follows the skill. Pi leaves out agents by design, so delegation needs an extension that we have not checked. Repeat it with [`bench/pi_activation.py`](../bench/pi_activation.py).
+
+## Claude Code worker checks
+
+```sh
+python3.11 -m bench.claude_lifecycle "$(command -v claude)"
+```
+
+The [probe](../bench/claude_lifecycle.py) starts Claude Code 2.1.355 against a scripted local provider, asks it to start one worker and compares what the host reports with what the provider saw. No model runs. On 22 December 2026 four complete runs on macOS arm64 returned identical results.
+
+| Question | Observed |
+|---|---|
+| Can you tell the worker from the lead? | Yes. The worker used the requested model and sent its own agent ID. The lead sent none. |
+| Does the token total include the worker? | `modelUsage` does. `usage` in the final result covers the lead only. |
+| Are retries counted? | A rejected request that was retried added nothing. After a response broke off midway, `modelUsage` left out its tokens and `usage` included them. |
+| Do permission rules stop writes outside the project? | Yes in default and accept edits modes. No when Bash and Write are allowed in advance or permissions are bypassed. |
+| Does a worker in its own worktree stay there? | Not fully. Write refused to touch the lead's checkout. Bash wrote into it. |
+| Do workers stop with the host? | After SIGINT and SIGTERM the worker's process and its child exited within five seconds. A process that detached itself kept running. |
+
+Give workers separate files even when each has a worktree. For token totals add up `modelUsage` and count interrupted responses separately.
+
+The host's own command sandbox could not start inside the test sandbox, so we have no result for it. The checks do not cover a live model's identity, billing, reported cost, SIGKILL or background workers. The scripted provider reported full usage before breaking off. A live service may not.
+
+## OpenCode worker checks
+
+```sh
+python3.11 -m bench.opencode_lifecycle --binary /path/to/native/opencode --rg /path/to/native/rg
+```
+
+The [probe](../bench/opencode_lifecycle.py) starts OpenCode 1.19.6 against a scripted local provider with two workers. No model runs. On 22 December 2026 four complete runs on macOS arm64 returned identical results.
+
+| Question | Observed |
+|---|---|
+| Can you tell workers from the lead? | Yes. Each worker used its pinned model and named its parent session. The host did not store the model name the provider returned. |
+| Do exported sessions include every token? | Lead and worker sessions matched the provider exactly. The call that generates a title appeared in no session. `run --format json` covers the lead only. |
+| Is a rejected request visible? | No. The host retried a 429 and left no trace in the output or export. |
+| Does `external_directory: deny` stop writes outside the project? | Not reliably. It refused `touch` and the write tool. A shell redirect and a Python script both wrote outside. |
+| Do workers have separate checkouts? | No. Both workers used the lead's directory and one could read the other's new file. |
+| Do workers stop with the host? | No. After SIGINT or SIGTERM the host exited while the worker's process and its child kept running for at least five seconds. |
+
+Before relying on OpenCode for risky work, run it inside an operating system sandbox. After you stop a session, look for processes its workers started. We tested `opencode run`. Stopping from the interactive interface, the abort endpoint, Linux and other versions remain untested.
 
 ## Host reference review
 
@@ -46,7 +134,7 @@ separate live validation. Recognition never grants permission to delegate.
 
 ## Catalog checks for 1.6.0
 
-A probe on macOS arm64 on 22 December 2026 returned unavailable for all three fixed loopback addresses. No server was listening on these ports. An empty inventory and an unreachable service have different meanings. The [follow-up probes](local-probe.md) used isolated local server instances. Inference and billing remain untested.
+A probe on macOS arm64 on 22 December 2026 returned unavailable for all three fixed loopback addresses. No server was listening on these ports. An empty inventory and an unreachable service have different meanings. The [follow-up probes](local-probe.md) used isolated local server instances. The catalog calls did not measure live coding or billing.
 
 | Runtime | Documented GET | Local control | Real server |
 |---|---|---|---|

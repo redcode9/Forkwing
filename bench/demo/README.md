@@ -1,6 +1,6 @@
 # Replay the orders dashboard checks
 
-These public exercises are for demonstrations only. Exclude them from the pilot and confirmation. No comparison recording exists yet.
+These public exercises are for demonstrations only. Exclude them from the pilot and confirmation. The [restricted local replay](../../docs/local-pair.md) reconstructs measured tool requests. The full native-capability recording below remains open.
 
 Start both tasks independently from [orders.py](base/orders.py). Its SHA-256 is `c2a07cd468b53772aec2226cf4ca04eda2febfbb64e3fcd3eb2a8438f6d42cfa`. Only this file goes into the starting commit. Clone that same commit into both projects. Keep [check.py](check.py) outside them. Its SHA-256 is `afb383234d3ccebc304c60429224b2f7f78a6bbb482f951ebf0a3ec2d9574c84`.
 
