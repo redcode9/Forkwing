@@ -167,7 +167,7 @@ class Index:
                 continue
             try:
                 if pattern:
-                    found = [n for n, line in enumerate(re.split(r'\r?\n', text), 1) if re.match(pattern, line)]
+                    found = [n for n, line in enumerate(re.split(r'\r\n|\r|\n', text), 1) if re.match(pattern, line)]
                     entry = lines(found) if found else None
                 elif name == 'package.json':
                     entry = dict(run='npm test') if 'test' in json.loads(text).get('scripts', {}) else None
@@ -188,7 +188,7 @@ class Index:
         if text is None:
             return
         opened, ticked, tasks, runs = [], 0, [], []
-        for number, line in enumerate(re.split(r'\r?\n', text), 1):
+        for number, line in enumerate(re.split(r'\r\n|\r|\n', text), 1):
             box = BOX.match(line)
             if EMPTY_BOX.search(line) or box and box[1] not in ('x', 'X'):
                 opened.append(number)
@@ -287,7 +287,11 @@ def undo(root):
     now, old = scan(root)['sources'], record['sources']
     # Move it aside first. An interruption then leaves only partial-*.
     partial = Path(tempfile.mkdtemp(prefix='partial-', dir=parent))
-    os.rename(folder, partial)
+    try:
+        os.rename(folder, partial)
+    except OSError:
+        partial.rmdir()
+        raise
     shutil.rmtree(partial)
     if record['created_parent'] and not any(parent.iterdir()):
         parent.rmdir()

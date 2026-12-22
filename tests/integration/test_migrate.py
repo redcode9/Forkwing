@@ -153,6 +153,22 @@ class MigrateTests(unittest.TestCase):
     def test_line_numbers_match_an_editor(self):
         write(self.root, {'docs/plans/a.md': 'a\x0cb\u2028c\r\n- [ ] a\r\n'})
         self.assertEqual(self.run_cli('plan')['plans'][0]['open_boxes']['lines'], [2])
+        write(self.root, {'docs/plans/a.md': '- [x] a\r- [ ] b\r- [-] c', 'Makefile': 'all:\rtest:\r'})
+        plan = self.run_cli('plan')
+        self.assertEqual(plan['plans'][0]['open_boxes']['lines'], [2, 3])
+        self.assertEqual(plan['test_commands'][0]['lines'], [2])
+
+    @unittest.skipUnless(os.getuid(), 'root ignores directory modes')
+    def test_failed_undo_leaves_nothing_new(self):
+        self.apply()
+        self.home.chmod(0o555)
+        self.addCleanup(lambda: self.home.exists() and self.home.chmod(0o700))
+        before = tree(self.root)
+        code = ('import os, runpy, sys\ndef fail(*a): raise PermissionError\nos.rename = fail\n'
+                'sys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name="__main__")')
+        result = subprocess.run([sys.executable, '-B', '-c', code, SCRIPT, 'undo', self.root], capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(tree(self.root), before)
 
     def test_every_file_in_a_plan_folder_is_a_plan(self):
         write(self.root, {'.omo/plans/A.MD': '- [ ] a\n', 'docs/plans/a.markdown': '- [ ] a\n',
