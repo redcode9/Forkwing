@@ -1,6 +1,10 @@
 # Experiment log · 22 December 2026
 
-[Machine-readable evidence](evidence.json) records revisions, the local skill package digest, seeds and results. The measurements used the working tree before the v1.1.0 release. The package digest identifies the tested build. There were **zero live comparative trials**. Reproduce from the repository root with Python 3.11.18, Git 2.54.0 and Node 24.18.0 on PATH. The public source checks need network access. The native isolation probes need macOS.
+[Machine-readable evidence](evidence.json) records revisions, the local skill package digest, seeds and results. The measurements used the working tree before the v1.1.0 release. The package digest identifies the tested build. That historical build had no live comparative trials. Reproduce from the repository root with Python 3.11.18, Git 2.54.0 and Node 24.18.0 on PATH. The public source checks need network access. The native isolation probes need macOS.
+
+## FW-22 · Local agent experiments
+
+[Activation controls](activation-controls.md) distinguished the real skill, inert body and absent skill in nine scripted sessions and nine stricter repeats. In [eight coding sessions](local-pair.md) with local inference, both original pairs failed. The export with Forkwing broke the module. Adding a filename helped the skill arm on one typo at higher token count and latency. These public examples do not qualify for the five-arm pilot.
 
 ## Public source replay
 
