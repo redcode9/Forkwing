@@ -10,11 +10,10 @@ path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
 @media (prefers-reduced-motion:no-preference){.a{animation-duration:12s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}}
 @keyframes k0{0%,4.17%{opacity:0}7.50%,100%{opacity:1}}
 @keyframes k1{0%,9.17%{opacity:0}12.50%,100%{opacity:1}}
-@keyframes k2{0%,18.33%{opacity:0}21.67%,100%{opacity:1}}
-@keyframes k3{0%,28.33%{opacity:0}31.67%,100%{opacity:1}}
-@keyframes k4{0%,35.00%{opacity:0}38.33%,100%{opacity:1}}
-@keyframes k5{0%,55.00%{opacity:0}58.33%,100%{opacity:1}}
-@keyframes k6{0%,60.83%{opacity:0}64.17%,100%{opacity:1}}</style>
+@keyframes k2{0%,30.00%{opacity:1}32.50%,100%{opacity:0}}
+@keyframes k3{0%,31.67%{opacity:0}35.00%,100%{opacity:1}}
+@keyframes k4{0%,31.67%{opacity:0}35.00%,100%{opacity:1}}
+@keyframes k5{0%,56.67%{opacity:0}60.00%,100%{opacity:1}}</style>
 <rect x=".5" y=".5" width="639" height="471" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
 <text x="32" y="48" class="h">“Add a CSV export, admins only”</text>
 <path d="M20 72H620" stroke="#f4f3ee" stroke-opacity=".12"/>
@@ -22,10 +21,12 @@ path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
 <g class="a" style="animation-name:k0"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 98)"/><text x="608" y="112" class="m s" text-anchor="end">200, 2 orders</text></g>
 <text x="64" y="152" class="">Regular user sees no link</text>
 <g class="a" style="animation-name:k1"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 138)"/><text x="608" y="152" class="m s" text-anchor="end">hidden</text></g>
-<g class="a" style="animation-name:k2"><rect x="20" y="176" width="600" height="56" rx="8" fill="#1c1a34"/><path d="M267 508 327 328Q340 291 380 285L586 255 562 293Q549 312 525 315L395 332Q362 337 354 365Q362 359 376 357L530 337 512 363Q500 380 479 382L390 393Q344 400 334 428Q342 422 354 420L475 405 457 432Q447 446 430 448L371 455Q341 459 329 483L314 508Q309 516 299 516H273Q265 516 267 508Z" fill="#ccff4f" transform="translate(13.3 177) scale(.07)"/><text x="64" y="211" class="">Also test what must be refused</text><text x="608" y="211" class="m u" text-anchor="end">SKILL.md</text></g>
-<g class="a" style="animation-name:k3"><rect x="20" y="248" width="600" height="116" rx="8" fill="#35172a"/><text x="64" y="280" class="">Regular user opens the URL</text></g>
+<rect x="20" y="176" width="600" height="56" rx="8" fill="#1c1a34"/><path d="M579 255.9L375 284.7L367 286.7L357 290.9L349 295.9L341.7 302L331.8 314L323.9 330L285.3 449L266.7 504L266.5 509L267.8 512L271 514.4L275 515.2L299 515.1L306 513.1L310.4 509L324.8 481L330.8 472L340 463.5L349 458.6L362 454.7L427 447.2L437 444.3L446 439.5L451.9 435L458.3 428L473.6 406L473 405L424 410.6L347 420.7L340 422.8L334 426.6L333.6 426L335.6 421L339.8 414L345.9 407L351 402.8L360 397.7L370 394.9L478 381.3L491 378.2L502 372.3L509.1 366L513.4 361L522.3 348L529.1 338L529.1 337L460 345.6L371 357.7L364 359.6L354 364.5L357.8 355L363.7 347L370 341.6L375 338.5L381 335.7L388 333.7L527 314.1L532 313.1L542 309.4L548 306.3L553.8 302L559.2 297L563.2 292L585.6 256L585 255.2Z" fill="#ccff4f" transform="translate(13.3 177) scale(.07)"/><text x="64" y="211" class="">Also test what must be refused</text><text x="608" y="211" class="m u" text-anchor="end">SKILL.md</text>
+<g class="a" style="animation-name:k2" opacity="0"><rect x="20" y="248" width="600" height="116" rx="8" fill="#1c1a34"/><text x="608" y="280" class="m u" text-anchor="end">not tested</text><text x="64" y="314" class="s">The link is hidden</text><text x="64" y="346" class="s">The address is not</text></g>
+<g class="a" style="animation-name:k3"><rect x="20" y="248" width="600" height="116" rx="8" fill="#35172a"/></g>
+<text x="64" y="280" class="">Regular user opens the URL</text>
 <g class="a" style="animation-name:k4"><path class="i r" d="M1 1 13 13M13 1 1 13" transform="translate(32 266)"/><text x="608" y="280" class="m r" text-anchor="end">200, 2 orders</text><text x="64" y="314" class="m r">101,Notebook</text><text x="64" y="346" class="m r">102,&quot;Pen, blue&quot;</text></g>
-<g class="a" style="animation-name:k5"><text x="64" y="400" class="">Same request after the fix</text></g>
-<g class="a" style="animation-name:k6"><path class="i l" d="M0 7 5 12 15 1" transform="translate(32 386)"/><text x="608" y="400" class="m l" text-anchor="end">403 Forbidden</text></g>
+<text x="64" y="400" class="">Same request after the fix</text>
+<g class="a" style="animation-name:k5"><path class="i l" d="M0 7 5 12 15 1" transform="translate(32 386)"/><text x="608" y="400" class="m l" text-anchor="end">403 Forbidden</text></g>
 <text x="32" y="448" class="u">Scripted replay of bench/demo, not agent footage</text>
 </svg>

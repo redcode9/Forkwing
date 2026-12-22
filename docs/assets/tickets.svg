@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 472" width="640" height="472" role="img" aria-labelledby="t d">
+<title id="t">Six tickets, one repository</title>
+<desc id="d">Illustration of a scripted replay. Four agents take one separate ticket each. The lead keeps two tickets that share orders.py. The lead then runs the tests and one fails, because a regular user can download the export. After the fix, 9 of 9 tests pass and one diff remains.</desc>
+<style>
+text{font:400 21px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f4f3ee}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.h{font-size:24px;font-weight:500}
+path.i{fill:none;stroke:#b9b7cb;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
+@media (prefers-reduced-motion:no-preference){.a{animation-duration:17s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}}
+@keyframes k0{0%,4.71%{opacity:1}6.47%,100%{opacity:0}}
+@keyframes k1{0%,4.71%{opacity:0}7.06%,25.88%{opacity:1}27.65%,100%{opacity:0}}
+@keyframes k2{0%,25.88%{opacity:0}28.24%,35.29%{opacity:1}37.06%,100%{opacity:0}}
+@keyframes k3{0%,35.88%{opacity:0}38.24%,100%{opacity:1}}
+@keyframes k4{0%,5.59%{opacity:1}7.35%,100%{opacity:0}}
+@keyframes k5{0%,5.59%{opacity:0}7.94%,25.88%{opacity:1}27.65%,100%{opacity:0}}
+@keyframes k6{0%,25.88%{opacity:0}28.24%,47.06%{opacity:1}48.82%,100%{opacity:0}}
+@keyframes k7{0%,47.06%{opacity:0}49.41%,68.24%{opacity:1}70.00%,100%{opacity:0}}
+@keyframes k8{0%,69.41%{opacity:0}71.76%,100%{opacity:1}}
+@keyframes k9{0%,6.47%{opacity:1}8.24%,100%{opacity:0}}
+@keyframes k10{0%,6.47%{opacity:0}8.82%,25.88%{opacity:1}27.65%,100%{opacity:0}}
+@keyframes k11{0%,25.88%{opacity:0}28.24%,37.06%{opacity:1}38.82%,100%{opacity:0}}
+@keyframes k12{0%,37.65%{opacity:0}40.00%,100%{opacity:1}}
+@keyframes k13{0%,7.35%{opacity:1}9.12%,100%{opacity:0}}
+@keyframes k14{0%,7.35%{opacity:0}9.71%,25.88%{opacity:1}27.65%,100%{opacity:0}}
+@keyframes k15{0%,25.88%{opacity:0}28.24%,37.94%{opacity:1}39.71%,100%{opacity:0}}
+@keyframes k16{0%,38.53%{opacity:0}40.88%,100%{opacity:1}}
+@keyframes k17{0%,8.24%{opacity:1}10.00%,100%{opacity:0}}
+@keyframes k18{0%,8.24%{opacity:0}10.59%,25.88%{opacity:1}27.65%,100%{opacity:0}}
+@keyframes k19{0%,25.88%{opacity:0}28.24%,38.82%{opacity:1}40.59%,100%{opacity:0}}
+@keyframes k20{0%,39.41%{opacity:0}41.76%,100%{opacity:1}}
+@keyframes k21{0%,9.12%{opacity:1}10.88%,100%{opacity:0}}
+@keyframes k22{0%,9.12%{opacity:0}11.47%,25.88%{opacity:1}27.65%,100%{opacity:0}}
+@keyframes k23{0%,25.88%{opacity:0}28.24%,39.71%{opacity:1}41.47%,100%{opacity:0}}
+@keyframes k24{0%,40.29%{opacity:0}42.65%,100%{opacity:1}}
+@keyframes k25{0%,24.71%{opacity:1}26.47%,100%{opacity:0}}
+@keyframes k26{0%,25.88%{opacity:0}28.24%,45.88%{opacity:1}47.65%,100%{opacity:0}}
+@keyframes k27{0%,47.06%{opacity:0}49.41%,67.06%{opacity:1}68.82%,100%{opacity:0}}
+@keyframes k28{0%,68.24%{opacity:0}70.59%,100%{opacity:1}}</style>
+<rect x=".5" y=".5" width="639" height="471" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
+<text x="32" y="48" class="h">Six tickets, one repository</text>
+<path d="M20 72H620" stroke="#f4f3ee" stroke-opacity=".12"/>
+<rect x="20" y="244" width="600" height="88" rx="8" fill="#1c1a34"/>
+<text x="64" y="112" class="">Search ignores case</text><text x="332" y="112" class="m s">search.py</text><text x="608" y="112" class="" text-anchor="end">Agent 1</text>
+<g class="a" style="animation-name:k0" opacity="0"><circle cx="40" cy="105" r="5" fill="none" stroke="#9c9ab3" stroke-width="2"/></g>
+<g class="a" style="animation-name:k1" opacity="0"><circle cx="40" cy="105" r="5" fill="#ccff4f"/></g>
+<g class="a" style="animation-name:k2" opacity="0"><circle cx="40" cy="105" r="5" fill="#9c9ab3"/></g>
+<g class="a" style="animation-name:k3"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 98)"/></g>
+<text x="64" y="152" class="">CSV export, admins only</text><text x="332" y="152" class="m s">export.py</text><text x="608" y="152" class="" text-anchor="end">Agent 2</text>
+<g class="a" style="animation-name:k4" opacity="0"><circle cx="40" cy="145" r="5" fill="none" stroke="#9c9ab3" stroke-width="2"/></g>
+<g class="a" style="animation-name:k5" opacity="0"><circle cx="40" cy="145" r="5" fill="#ccff4f"/></g>
+<g class="a" style="animation-name:k6" opacity="0"><circle cx="40" cy="145" r="5" fill="#9c9ab3"/></g>
+<g class="a" style="animation-name:k7" opacity="0"><path class="i r" d="M1 1 13 13M13 1 1 13" transform="translate(32 138)"/></g>
+<g class="a" style="animation-name:k8"><path class="i l" d="M0 7 5 12 15 1" transform="translate(32 138)"/></g>
+<text x="64" y="192" class="">Round VAT to the cent</text><text x="332" y="192" class="m s">tax.py</text><text x="608" y="192" class="" text-anchor="end">Agent 3</text>
+<g class="a" style="animation-name:k9" opacity="0"><circle cx="40" cy="185" r="5" fill="none" stroke="#9c9ab3" stroke-width="2"/></g>
+<g class="a" style="animation-name:k10" opacity="0"><circle cx="40" cy="185" r="5" fill="#ccff4f"/></g>
+<g class="a" style="animation-name:k11" opacity="0"><circle cx="40" cy="185" r="5" fill="#9c9ab3"/></g>
+<g class="a" style="animation-name:k12"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 178)"/></g>
+<text x="64" y="232" class="">Refuse an empty email</text><text x="332" y="232" class="m s">signup.py</text><text x="608" y="232" class="" text-anchor="end">Agent 4</text>
+<g class="a" style="animation-name:k13" opacity="0"><circle cx="40" cy="225" r="5" fill="none" stroke="#9c9ab3" stroke-width="2"/></g>
+<g class="a" style="animation-name:k14" opacity="0"><circle cx="40" cy="225" r="5" fill="#ccff4f"/></g>
+<g class="a" style="animation-name:k15" opacity="0"><circle cx="40" cy="225" r="5" fill="#9c9ab3"/></g>
+<g class="a" style="animation-name:k16"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 218)"/></g>
+<text x="64" y="280" class="">Fix the page heading</text><text x="332" y="280" class="m s">orders.py</text><text x="608" y="280" class="" text-anchor="end">Lead</text>
+<g class="a" style="animation-name:k17" opacity="0"><circle cx="40" cy="273" r="5" fill="none" stroke="#9c9ab3" stroke-width="2"/></g>
+<g class="a" style="animation-name:k18" opacity="0"><circle cx="40" cy="273" r="5" fill="#ccff4f"/></g>
+<g class="a" style="animation-name:k19" opacity="0"><circle cx="40" cy="273" r="5" fill="#9c9ab3"/></g>
+<g class="a" style="animation-name:k20"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 266)"/></g>
+<text x="64" y="320" class="">Show the total with VAT</text><text x="332" y="320" class="m s">orders.py</text><text x="608" y="320" class="" text-anchor="end">Lead</text>
+<g class="a" style="animation-name:k21" opacity="0"><circle cx="40" cy="313" r="5" fill="none" stroke="#9c9ab3" stroke-width="2"/></g>
+<g class="a" style="animation-name:k22" opacity="0"><circle cx="40" cy="313" r="5" fill="#ccff4f"/></g>
+<g class="a" style="animation-name:k23" opacity="0"><circle cx="40" cy="313" r="5" fill="#9c9ab3"/></g>
+<g class="a" style="animation-name:k24"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 306)"/></g>
+<g class="a" style="animation-name:k25" opacity="0"><rect x="20" y="344" width="600" height="80" rx="8" fill="#1c1a34"/><text x="32" y="376" class="">One agent for each separate ticket</text><text x="32" y="408" class="s">Tickets that share a file stay with the lead</text></g>
+<g class="a" style="animation-name:k26" opacity="0"><rect x="20" y="344" width="600" height="80" rx="8" fill="#1c1a34"/><path d="M579 255.9L375 284.7L367 286.7L357 290.9L349 295.9L341.7 302L331.8 314L323.9 330L285.3 449L266.7 504L266.5 509L267.8 512L271 514.4L275 515.2L299 515.1L306 513.1L310.4 509L324.8 481L330.8 472L340 463.5L349 458.6L362 454.7L427 447.2L437 444.3L446 439.5L451.9 435L458.3 428L473.6 406L473 405L424 410.6L347 420.7L340 422.8L334 426.6L333.6 426L335.6 421L339.8 414L345.9 407L351 402.8L360 397.7L370 394.9L478 381.3L491 378.2L502 372.3L509.1 366L513.4 361L522.3 348L529.1 338L529.1 337L460 345.6L371 357.7L364 359.6L354 364.5L357.8 355L363.7 347L370 341.6L375 338.5L381 335.7L388 333.7L527 314.1L532 313.1L542 309.4L548 306.3L553.8 302L559.2 297L563.2 292L585.6 256L585 255.2Z" fill="#ccff4f" transform="translate(13.3 342) scale(.07)"/><text x="64" y="376" class="">Reports from agents are claims</text><text x="608" y="376" class="m u" text-anchor="end">SKILL.md</text><text x="64" y="408" class="s">The lead reads each diff and runs the tests</text></g>
+<g class="a" style="animation-name:k27" opacity="0"><rect x="20" y="344" width="600" height="80" rx="8" fill="#35172a"/><text x="32" y="376" class="r">1 of 9 tests failed</text><text x="32" y="408" class="">A regular user can download the export</text></g>
+<g class="a" style="animation-name:k28"><rect x="20" y="344" width="600" height="80" rx="8" fill="#1c1a34"/><text x="32" y="376" class="">The lead fixed the open export</text><text x="32" y="408" class="l">9 of 9 tests pass</text><text x="608" y="408" class="m s" text-anchor="end">1 diff, 5 files</text></g>
+<text x="32" y="452" class="u">Illustration of a scripted replay</text>
+</svg>

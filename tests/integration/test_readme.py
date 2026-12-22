@@ -6,7 +6,8 @@ import unittest
 from xml.etree import ElementTree
 
 from bench.demo.readme import ROOT, access, decisions, retry
-from bench.demo.visuals import ASSETS, QUOTE, VISUALS
+from bench.demo.tickets import TICKETS, replay, share
+from bench.demo.visuals import ASSETS, QUOTES, VISUALS
 
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 
@@ -34,6 +35,19 @@ class Walkthrough(unittest.TestCase):
         self.assertEqual(runs["gap"]["missing"], 1)
         self.assertIsNone(runs["gap"]["usage"])
 
+    def test_tickets(self):
+        run = replay()
+        self.assertEqual(run["reported"], dict(total=9, failed=["export_refused"]))
+        self.assertEqual(run["fixed"], dict(total=9, failed=[]))
+        self.assertEqual(run["files"], ["export.py", "orders.py", "search.py", "signup.py", "tax.py"])
+        agents = [ticket["file"] for ticket in TICKETS if run["owners"][ticket["id"]] != "Lead"]
+        self.assertEqual(len(agents), len(set(agents)))
+        self.assertEqual({ticket["file"] for ticket in TICKETS if run["owners"][ticket["id"]] == "Lead"}, {"orders.py"})
+
+    def test_at_most_ten_agents(self):
+        owners = share([dict(id=n, file=f"{n}.py") for n in range(12)])
+        self.assertEqual(sum(owner != "Lead" for owner in owners.values()), 10)
+
 
 class Page(unittest.TestCase):
     def test_animations_match_the_replay(self):
@@ -44,14 +58,15 @@ class Page(unittest.TestCase):
 
     def test_animation_quotes_the_skill(self):
         skill = (ROOT / "skills/forkwing/SKILL.md").read_text(encoding="utf-8")
-        self.assertIn(QUOTE, " ".join(skill.split()))
+        for quote in QUOTES:
+            self.assertIn(quote, " ".join(skill.split()))
 
     def test_images_are_small_and_described(self):
         images = re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', README)
         self.assertEqual(len(images), README.count("<img "))
-        self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, set(VISUALS))
+        self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS, "logo.svg"})
         for source, alt in images:
-            self.assertGreater(len(alt), 80)
+            self.assertGreater(len(alt), 80 if not source.endswith("logo.svg") else 0)
             self.assertLess((ASSETS / source.rsplit("/", 1)[1]).stat().st_size, 20_000)
 
     def test_printed_output_is_real(self):

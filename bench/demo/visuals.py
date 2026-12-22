@@ -1,24 +1,25 @@
 """Draw the README animations from the results of the replay.
 
 Run `python3.11 -m bench.demo.visuals` to rewrite both files in docs/assets.
-Every status, order row and file name comes from bench.demo.readme or its fixture.
+Every owner, file, test count and response comes from bench.demo.tickets or bench.demo.readme.
 """
 import csv
 import io
-import json
+import re
 from html import escape
 
-from bench.demo.readme import ROOT, access, decisions
+from bench.demo.readme import ROOT, access
+from bench.demo.tickets import TICKETS, replay
 
 ASSETS = ROOT / "docs/assets"
-QUOTE = "also test what must be refused"
+REFUSED = "also test what must be refused"
+CLAIMS = "Reports from agents are claims"
+QUOTES = (REFUSED, CLAIMS)
 
 INK, RAISED, LEAK = "#0d0b22", "#1c1a34", "#35172a"
 TEXT, SECOND, MUTED = "#f4f3ee", "#b9b7cb", "#9c9ab3"
 LIME, RED = "#ccff4f", "#ff9a94"
-MARK = ("M267 508 327 328Q340 291 380 285L586 255 562 293Q549 312 525 315L395 332Q362 337 354 365"
-        "Q362 359 376 357L530 337 512 363Q500 380 479 382L390 393Q344 400 334 428Q342 422 354 420"
-        "L475 405 457 432Q447 446 430 448L371 455Q341 459 329 483L314 508Q309 516 299 516H273Q265 516 267 508Z")
+MARK = re.search(r'id="mark".* d="([^"]+)"', (ASSETS / "logo.svg").read_text(encoding="utf-8"))[1]
 CHECK, CROSS = "M0 7 5 12 15 1", "M1 1 13 13M13 1 1 13"
 
 # An image without animation, or with reduced motion, shows the complete final state.
@@ -44,7 +45,7 @@ class Card:
             return
         name = f"k{len(self.frames)}"
         at = lambda second: f"{100 * second / self.seconds:.2f}%"
-        steps = f"0%,{at(start)}{{opacity:0}}{at(start + .4)}"
+        steps = f"0%,{at(start)}{{opacity:0}}{at(start + .4)}" if start else "0%"
         if end is None:
             steps += ",100%{opacity:1}"
         else:
@@ -77,6 +78,53 @@ def panel(y, height, fill):
     return f'<rect x="20" y="{y}" width="600" height="{height}" rx="8" fill="{fill}"/>'
 
 
+def mark(middle):
+    return f'<path d="{MARK}" fill="{LIME}" transform="translate(13.3 {middle - 27}) scale(.07)"/>'
+
+
+def dot(y, fill, radius=5):
+    return f'<circle cx="40" cy="{y - 7}" r="{radius}" fill="{fill}"/>'
+
+
+def shared():
+    """Six tickets, their owners, the failing test and the single diff that remains."""
+    run = replay()
+    owners, first, last = run["owners"], run["reported"], run["fixed"]
+    if first["failed"] != ["export_refused"] or last["failed"]:
+        raise SystemExit("The replay changed. Draw it again.")
+    passed = f"{last['total']} of {last['total']} tests pass"
+    card = Card("Six tickets, one repository",
+                "Illustration of a scripted replay. Four agents take one separate ticket each. The lead keeps two "
+                "tickets that share orders.py. The lead then runs the tests and one fails, because a regular user "
+                f"can download the export. After the fix, {passed} and one diff remains.", 472, 17)
+    card.add(text(32, 48, "Six tickets, one repository", "h"))
+    card.add(f'<path d="M20 72H620" stroke="{TEXT}" stroke-opacity=".12"/>')
+    order = sorted(TICKETS, key=lambda ticket: owners[ticket["id"]] == "Lead")
+    card.add(panel(244, 88, RAISED))
+    for i, ticket in enumerate(order):
+        y, name = 112 + 40 * i + 8 * (owners[ticket["id"]] == "Lead"), ticket["id"]
+        card.add(text(64, y, ticket["title"]) + text(332, y, ticket["file"], "m s")
+                 + text(608, y, owners[name], "", True))
+        card.add(f'<circle cx="40" cy="{y - 7}" r="5" fill="none" stroke="{MUTED}" stroke-width="2"/>', 0, .8 + .15 * i)
+        card.add(dot(y, LIME), .8 + .15 * i, 4.4)
+        card.add(dot(y, MUTED), 4.4, 8 if name == "export" else 6 + .15 * i)
+        if name == "export":
+            card.add(icon(y, CROSS, "r"), 8, 11.6)
+            card.add(icon(y, CHECK, "l"), 11.8)
+        else:
+            card.add(icon(y, CHECK), 6.1 + .15 * i)
+    card.add(panel(344, 80, RAISED) + text(32, 376, "One agent for each separate ticket")
+             + text(32, 408, "Tickets that share a file stay with the lead", "s"), 0, 4.2)
+    card.add(panel(344, 80, RAISED) + mark(369) + text(64, 376, CLAIMS) + text(608, 376, "SKILL.md", "m u", True)
+             + text(64, 408, "The lead reads each diff and runs the tests", "s"), 4.4, 7.8)
+    card.add(panel(344, 80, LEAK) + text(32, 376, f"{len(first['failed'])} of {first['total']} tests failed", "r")
+             + text(32, 408, "A regular user can download the export"), 8, 11.4)
+    card.add(panel(344, 80, RAISED) + text(32, 376, "The lead fixed the open export")
+             + text(32, 408, passed, "l") + text(608, 408, f"1 diff, {len(run['files'])} files", "m s", True), 11.6)
+    card.add(text(32, 452, "Illustration of a scripted replay", "u"))
+    return card
+
+
 def refused():
     """One request, two revisions of the same app."""
     runs = access()
@@ -98,45 +146,21 @@ def refused():
     card.add(icon(112, CHECK) + text(608, 112, outcome(leaking["admin"]), "m s", True), .5)
     card.add(text(64, 152, "Regular user sees no link"))
     card.add(icon(152, CHECK) + text(608, 152, "visible" if leaking["visible"] else "hidden", "m s", True), 1.1)
-    card.add(panel(176, 56, RAISED) + f'<path d="{MARK}" fill="{LIME}" transform="translate(13.3 177) scale(.07)"/>'
-             + text(64, 211, QUOTE[0].upper() + QUOTE[1:]) + text(608, 211, "SKILL.md", "m u", True), 2.2)
-    card.add(panel(248, 116, LEAK) + text(64, 280, "Regular user opens the URL"), 3.4)
+    card.add(panel(176, 56, RAISED) + mark(204)
+             + text(64, 211, REFUSED[0].upper() + REFUSED[1:]) + text(608, 211, "SKILL.md", "m u", True))
+    card.add(panel(248, 116, RAISED) + text(608, 280, "not tested", "m u", True)
+             + text(64, 314, "The link is hidden", "s") + text(64, 346, "The address is not", "s"), 0, 3.6)
+    card.add(panel(248, 116, LEAK), 3.8)
+    card.add(text(64, 280, "Regular user opens the URL"))
     card.add(icon(280, CROSS, "r") + text(608, 280, outcome(leaking["regular"]), "m r", True)
-             + "".join(text(64, 314 + 32 * i, line, "m r") for i, line in enumerate(leaked)), 4.2)
-    card.add(text(64, 400, "Same request after the fix"), 6.6)
-    card.add(icon(400, CHECK, "l") + text(608, 400, outcome(fixed["regular"]), "m l", True), 7.3)
+             + "".join(text(64, 314 + 32 * i, line, "m r") for i, line in enumerate(leaked)), 3.8)
+    card.add(text(64, 400, "Same request after the fix"))
+    card.add(icon(400, CHECK, "l") + text(608, 400, outcome(fixed["regular"]), "m l", True), 6.8)
     card.add(text(32, 448, "Scripted replay of bench/demo, not agent footage", "u"))
     return card
 
 
-def ownership():
-    """The two plans the helper returns for the same request."""
-    plans = decisions()
-    nodes = {node["id"]: node for node in json.loads((ROOT / "tests/fixtures/state.json").read_text())["plan"]["nodes"]}
-    if plans != dict(separate=[["spawn", "api"], ["spawn", "ui"]], shared=[["local", "api"]],
-                     running=[["wait", None]], verified=[["local", "ui"]]):
-        raise SystemExit("The plan changed. Draw it again.")
-    card = Card("One file, one writer",
-                "Scripted replay of the planner. Separate files go to two subagents. When both changes need "
-                "orders.py, the lead makes the API change, verifies it and only then starts the UI change.", 400, 11)
-    card.add(text(32, 48, "Separate files, two subagents", "h"))
-    for y, node, who in ((92, "api", "Subagent 1"), (132, "ui", "Subagent 2")):
-        card.add(text(32, y, nodes[node]["writes"][0], "m") + text(300, y, who, "s"))
-        card.add(text(608, y, "Editing", "l", True), .8)
-    card.add('<path d="M20 168H620" stroke="%s" stroke-opacity=".12"/>' % TEXT)
-    card.add(text(32, 216, "Both need orders.py, one at a time", "h"))
-    card.add(panel(236, 96, RAISED))
-    for y, change in ((272, "API change"), (312, "UI change")):
-        card.add(text(32, y, "orders.py", "m") + text(300, y, "Lead, " + change, "s"))
-    card.add(text(608, 272, "Editing", "l", True), 2.2, 5.6)
-    card.add(text(608, 312, "Waiting", "u", True), 2.2, 6.4)
-    card.add(text(608, 272, "Verified", "", True), 6)
-    card.add(text(608, 312, "Editing", "l", True), 6.8)
-    card.add(text(32, 376, "Scripted replay of the plan, no agent ran", "u"))
-    return card
-
-
-VISUALS = {"refused.svg": refused, "ownership.svg": ownership}
+VISUALS = {"tickets.svg": shared, "refused.svg": refused}
 
 if __name__ == "__main__":
     for name, draw in VISUALS.items():
