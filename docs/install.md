@@ -10,7 +10,7 @@ Run the [Forkwing installer](https://www.npmjs.com/package/forkwing) with Node.j
 npx forkwing@latest
 ```
 
-For a reproducible installation, replace `@latest` with `@1.2.0`. To select another host, append `--agent claude-code` or `--agent opencode`.
+For a reproducible installation, replace `@latest` with `@1.3.0`. To select another host, append `--agent claude-code` or `--agent opencode`.
 
 The installer writes one project directory, leaves global settings alone and refuses to replace an existing installation.
 
@@ -25,13 +25,13 @@ The installer writes one project directory, leaves global settings alone and ref
 For a local archive, use the absolute path to the downloaded file.
 
 ```sh
-npx --offline --yes --package=/path/to/forkwing-1.2.0.tgz -- forkwing install
+npx --offline --yes --package=/path/to/forkwing-1.3.0.tgz -- forkwing install
 ```
 
-Install the [v1.2.0 release](https://github.com/redcode9/Forkwing/releases/tag/v1.2.0) directly from its Git tag.
+Install the [v1.3.0 release](https://github.com/redcode9/Forkwing/releases/tag/v1.3.0) directly from its Git tag.
 
 ```sh
-npx redcode9/Forkwing#v1.2.0 install --agent claude-code
+npx redcode9/Forkwing#v1.3.0 install --agent claude-code
 ```
 
 ## Skills CLI
@@ -52,11 +52,11 @@ For an installation made by the Forkwing installer, move the directory outside t
 backup=$(mktemp -d) && mv .agents/skills/forkwing "$backup/forkwing"
 ```
 
-Replace the directory with the one from the table if necessary. For Skills CLI installations, use its removal command and review the selected agents.
+For rollback, move the new installation aside and restore the backup to the original path. Replace the directory with the one from the table if necessary. For Skills CLI installations, use its removal command and review the selected agents.
 
 ## Release policy
 
-The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` in package.json, update the changelog and examples, and run `npm test` and `python3.11 -m unittest discover -s tests -v`. The ZIP builder and tag CI reject noncanonical versions and mismatched tags. A passing tag build uploads the ZIP, checksum and npm tarball as workflow artifacts. npm publication is a separate maintainer action.
+The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` in package.json, update the changelog and examples, and run `npm test` and `python3.11 -m unittest discover -s tests -v`. The ZIP builder and tag CI reject noncanonical versions and mismatched tags. A passing tag build uploads the ZIP, checksum and npm tarball as workflow artifacts. Publish only the verified tag artifacts after main and tag CI pass. Check both public channels with the [distribution verifier](experiments.md#fw-01--public-release-check).
 
 ```sh
 python3.11 bench/package_skill.py

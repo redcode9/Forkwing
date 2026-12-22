@@ -34,6 +34,16 @@ Expect the agent to confirm the export columns, check whether the API and UI can
 
 In a [separate access-control exercise](docs/validation.md), the original code failed a blank-caller check. The integrated patch passed ten assertions. This single synthetic example gives no estimate of success on other projects.
 
+## What happened after a timeout?
+
+With Python 3.11+, replay a [sample run](tests/fixtures/ledger.json) from a Forkwing checkout.
+
+```sh
+python3.11 skills/forkwing/scripts/forkwing.py explain < tests/fixtures/ledger.json
+```
+
+Call 2 times out. Call 3 retries and passes the access check. The three synthetic receipts total 21 tokens. Remove an event and the total becomes unknown. The [ledger guide](docs/ledger.md) explains how to supply your own records. Forkwing does not automatically collect host usage.
+
 ## Model support
 
 - **Local models.** When permitted, Forkwing matches the exact model your agent reports against Ollama, LM Studio or llama.cpp. Smaller reported context windows get shorter initial excerpts. The catalog stays local. [Try discovery](skills/forkwing/references/local-models.md).
