@@ -16,7 +16,7 @@ The installer writes one project directory, leaves global settings alone and ref
 
 | Option | Project directory |
 |---|---|
-| Default or `--agent codex` | `.agents/skills/forkwing` |
+| Default or `--agent codex`, also for Pi | `.agents/skills/forkwing` |
 | `--agent claude-code` | `.claude/skills/forkwing` |
 | `--agent opencode` | `.opencode/skills/forkwing` |
 

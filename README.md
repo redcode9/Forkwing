@@ -11,7 +11,7 @@
 
 **One prompt for the whole change. One diff to review.**
 
-Forkwing is a skill for Codex, Claude Code and OpenCode. It helps your lead agent decide when to spawn subagents, which files each can edit and how to test their work together. You get the patch, the checks that ran and the risks that remain.
+Forkwing is a skill for Codex, Claude Code, OpenCode and Pi. It helps your lead agent decide when to spawn subagents, which files each can edit and how to test their work together. You get the patch, the checks that ran and the risks that remain.
 
 A small, clear change needs no ceremony. The skill tells the agent to make it, test it and stop.
 
@@ -22,6 +22,8 @@ Run one command in your project with Node.js 20+.
 **Claude Code** · `npx forkwing@latest --agent claude-code`
 
 **OpenCode** · `npx forkwing@latest --agent opencode`
+
+**Pi** · `npx forkwing@latest`, then trust the project. Pi has no built-in agents, so Forkwing works in one session there.
 
 ## One issue, two subagents
 
@@ -62,6 +64,7 @@ Open the project file for your host and look for `name: forkwing`. In a fresh se
 - **Codex** · `.agents/skills/forkwing/SKILL.md`
 - **Claude Code** · `.claude/skills/forkwing/SKILL.md`
 - **OpenCode** · `.opencode/skills/forkwing/SKILL.md`
+- **Pi** · `.agents/skills/forkwing/SKILL.md`, the same folder as Codex
 
 The installer adds 14 files, leaves global settings alone and refuses to overwrite an existing skill. The Python tools mentioned below are optional. Add them with `npx forkwing@latest add-helpers`. Your host controls permissions, models and workers. A small typo can stay with the lead.
 

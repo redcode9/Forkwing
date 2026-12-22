@@ -12,6 +12,7 @@ Version 1.7.0 was prepared but never published. Its changes are included here.
 - With the helpers, read large files in windows tied to one revision, and find direct Python, JavaScript and TypeScript dependencies.
 - Ask the review command to reject Python that does not parse and missing entry points.
 - Get the command list from the Python helper with --help. It used to wait for input.
+- Use Forkwing in [Pi](docs/compatibility.md#pi-activation-check) with the default installation. Pi has no built-in agents.
 - See [what we checked on each host](docs/compatibility.md). OpenCode can leave worker processes running after you stop it.
 
 We [measured the skill with paid models](docs/real-bugs.md). On 20 well-specified tasks, Claude Code alone, with Forkwing and with Superpowers solved all of them. Forkwing never loaded there, and the agent alone used the fewest tokens. We make no claim that Forkwing beats another workflow.

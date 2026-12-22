@@ -114,6 +114,8 @@ Teams can evaluate switching workflows on unseen projects and reverse the change
 | [ ] | FW-28 | P0 | Statistics | FW-27 | Execute the approved confirmation once. Report all five endpoints, simultaneous bounds, p50/p95, interventions, worst classes and regressions. Independently reproduce the outcome from sanitized records. No tuning on confirmation data. |
 | [ ] | FW-29 | P1 | Documentation | FW-28 | Build README charts and replay videos from the signed-off report. Each value must link to its denominator, version, host and raw evidence. Render missing values as unknown. Report losses and inconclusive results. |
 
+**FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. Hermes documents the same project folder, but we have not run it.
+
 **Release evidence:** publish an honest study result even when a competitor wins. A failed superiority claim does not invalidate working migration features.
 
 ## v2.0.0 · Stable orchestration contract
