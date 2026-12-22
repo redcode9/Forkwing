@@ -86,3 +86,11 @@ Rules, fixed before any run:
 3. No score is changed after the runs.
 
 The fixes were public before the model was trained, so it may remember some. That can hide a difference between workflows, and these are not unseen tasks. They cannot count for the [competitive gate](comparison.md).
+
+**Result:** Claude Code alone passed **20 of 20**, for $6.18 ([records](swe-bench-pro.jsonl)). It used 426,172 tokens and 75 seconds per task on average. No run read the hidden folders. By rule 2 we stop looking for a success advantage with this model. On tasks like these no workflow can solve more than the agent alone.
+
+## Next question: what does a workflow cost on the same tasks?
+
+If success is equal, the cost of the workflow decides. The [efficiency screen](comparison.md#efficiency-confirmation) asks for the same success and at least 15% fewer tokens than each competitor. We run the 20 tasks once with Forkwing installed but not named, and once with Superpowers 7.1.0, in one shuffled order. A plan is approved up to twice while no file has changed.
+
+Fixed before the first of these 40 runs: we report every run. If Forkwing uses more than 85% of the tokens of Superpowers per success, the efficiency claim is not worth a full study. A lower value only justifies one. This pilot cannot prove the claim.

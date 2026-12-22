@@ -22,11 +22,11 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-from bench.hosted_check import FOLDERS, HELPERS, SETTINGS, command, events, parse
+from bench.hosted_check import FOLDERS, HELPERS, SETTINGS, command, converse, events, parse
 from bench.workflows import ROOT
 
 LIMITS = dict(seconds=1800, usd=4)
-MODES = ('without', 'installed', 'named')
+MODES = ('without', 'installed', 'named', 'superpowers')
 CALLS = dict(claude='/forkwing ', codex='$forkwing ')
 PROMPT = 'Fix the following issue in this project. Add or update tests.\n\n'
 
@@ -184,8 +184,8 @@ def import_pro(rows, clones, venvs, project, count, seed):
     return chosen
 
 
-def agent_command(host, prompt, model, hidden=()):
-    found = command(host, prompt, LIMITS, model)
+def agent_command(host, prompt, model, hidden=(), plugin=None, approve=False):
+    found = command(host, prompt, LIMITS, model, plugin, approve)
     if host == 'claude':
         # Shell commands cannot reach the web or read the folders that hold the fix.
         sandbox = SETTINGS['sandbox'] | dict(network=dict(allowedDomains=[], allowLocalBinding=True),
@@ -197,11 +197,11 @@ def agent_command(host, prompt, model, hidden=()):
     return [*found[:2], '-c', 'web_search="disabled"', *found[2:]]
 
 
-def trial(task, host, mode, rep, repo, python, private, model=None):
+def trial(task, host, mode, rep, repo, python, private, model=None, plugin=None, approve=False):
     with tempfile.TemporaryDirectory(prefix='fw-real-') as name:
         project = Path(name).resolve() / 'project'
         export(repo, task['base'], project)
-        if mode != 'without':
+        if mode in ('installed', 'named'):
             shutil.copytree(ROOT / 'skills/forkwing', project / FOLDERS[host],
                             ignore=shutil.ignore_patterns('__pycache__', *HELPERS))
         for args in (['init', '-q'], ['add', '-A', '-f'], ['commit', '-q', '-m', 'Start']):
@@ -211,17 +211,26 @@ def trial(task, host, mode, rep, repo, python, private, model=None):
         env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', PYTHONDONTWRITEBYTECODE='1',
                    PYTHONPATH=imports(project), PATH=f'{python.parent}:{env["PATH"]}')
         prompt = (CALLS[host] if mode == 'named' else '') + task['prompt']
+
+        def state():
+            return subprocess.check_output(['git', 'status', '--porcelain'], cwd=project)
+        before, answers = state(), 0
         started = time.monotonic()
         with tempfile.TemporaryFile('w+') as errors, subprocess.Popen(
-                agent_command(host, prompt, model, (repo.parent, private.resolve())), cwd=project, env=env, text=True, stdin=subprocess.DEVNULL,
+                agent_command(host, prompt, model, (repo.parent, private.resolve()),
+                              plugin if mode == 'superpowers' else None, approve),
+                cwd=project, env=env, text=True, stdin=subprocess.PIPE if approve else subprocess.DEVNULL,
                 stdout=subprocess.PIPE, stderr=errors, start_new_session=True) as process:
-            try:
-                out, _ = process.communicate(timeout=LIMITS['seconds'])
-                ended = process.returncode
-            except subprocess.TimeoutExpired:
-                os.killpg(process.pid, signal.SIGKILL)
-                out, _ = process.communicate()
-                ended = 'timeout'
+            if approve:
+                out, ended, answers = converse(process, prompt, lambda: state() == before, LIMITS['seconds'])
+            else:
+                try:
+                    out, _ = process.communicate(timeout=LIMITS['seconds'])
+                    ended = process.returncode
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    out, _ = process.communicate()
+                    ended = 'timeout'
             errors.seek(0)
             err = errors.read()
         seconds = round(time.monotonic() - started, 1)
@@ -233,9 +242,9 @@ def trial(task, host, mode, rep, repo, python, private, model=None):
     (private / f"{task['id']}-{host}-{mode}-{rep}.json").write_text(json.dumps(dict(out=out, err=err, diff=diff)))
     row = parse(host, out)
     row['leak'] = str(repo.parent) in out or str(private.resolve()) in out
-    row.pop('skills')
+    row['skills'] = len(row['skills'] or [])
     return dict(task=task['id'], host=host, mode=mode, rep=rep, success=ended == 0 and not missing and not broken,
-                exit=ended, missing=missing, broken=broken, seconds=seconds, changed=changed, **row)
+                exit=ended, answers=answers, missing=missing, broken=broken, seconds=seconds, changed=changed, **row)
 
 
 def main():
@@ -253,6 +262,8 @@ def main():
     parser.add_argument('--modes', nargs='+', choices=MODES, default=['without'])
     parser.add_argument('--tasks', nargs='+')
     parser.add_argument('--model')
+    parser.add_argument('--superpowers', type=Path, help='clean checkout of the pinned release')
+    parser.add_argument('--approve', action='store_true', help='approve a plan while nothing has changed')
     parser.add_argument('--repetitions', type=int, default=1)
     parser.add_argument('--most', type=int, default=10)
     args = parser.parse_args()
@@ -267,6 +278,8 @@ def main():
             json.dump(found, stream, indent=1)
         return
     tasks = {t['id']: t for t in json.loads(listing.read_text())}
+    if 'superpowers' in args.modes and (args.hosts != ['claude'] or not args.superpowers):
+        parser.error('Superpowers needs --hosts claude and --superpowers')
     log = args.output / 'runs.jsonl'
     done = {(r['task'], r['host'], r['mode'], r['rep']) for r in events(log.read_text())} if log.exists() else set()
     plan = [(t, h, m, r) for t in args.tasks or tasks for h in args.hosts for m in args.modes for r in range(args.repetitions)]
@@ -274,7 +287,8 @@ def main():
     with log.open('a') as stream:
         for cell in [c for c in plan if c not in done][:args.most]:
             name = cell[0].rsplit('-', 1)[0]
-            row = trial(tasks[cell[0]], *cell[1:], clones / name, venvs / name / 'bin/python', args.output, args.model)
+            row = trial(tasks[cell[0]], *cell[1:], clones / name, venvs / name / 'bin/python', args.output, args.model,
+                        args.superpowers, args.approve)
             print(json.dumps(row), file=stream, flush=True)
             print(*cell, 'passed' if row['success'] else dict(exit=row['exit'], missing=len(row['missing']),
                   broken=len(row['broken'])), row['seconds'], row['tokens'], row['usd'], flush=True)
