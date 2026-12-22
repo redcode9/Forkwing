@@ -2,7 +2,7 @@
 
 Use Python 3.11+, Git and Node 22.18+ for the TypeScript lab. Run `python3.11 -m unittest discover -s tests -v` from the checkout. Include a regression test for behavior changes.
 
-Use short English subjects such as `Fix empty exports`. Name branches for the work, for example `feat/csv-export`, `fix/empty-orders` or `docs/setup`. The optional commit hook checks the branch, subject length and unexpected co-author trailers. Review it before enabling it locally with `git config --local core.hooksPath .githooks`. Keep required third-party attribution intact.
+Use short English subjects such as `Fix empty exports`. Start `feature/csv-export` and `release/1.3.0` from `develop`. Start `hotfix/empty-orders` from production on `main`. Merge reviewed features into `develop` after CI. Merge tested releases and hotfixes into `main`, tag after CI and merge back into `develop`. Use explicit merge commits. The optional commit hook checks the branch, subject length and unexpected co-author trailers. Review it before enabling it locally with `git config --local core.hooksPath .githooks`. Keep required third-party attribution intact.
 
 Use synthetic fixtures and publish only reviewed aggregate data. Leave credentials, private transcripts and local settings out of commits. Never start a paid run from CI. See [security](SECURITY.md) and [benchmark methods](docs/benchmarks.md).
 

@@ -58,3 +58,57 @@ Run `python3.11 bench/precision.py`. This simulation tests the quality gate agai
 | 10,000 | 3.38 | 200/200 |
 
 This conservative procedure is poorly powered for a small campaign under the stated assumptions. The result concerns one simulated endpoint. It supplies neither a projected Forkwing effect nor a required sample size for the full claim. Use pilot data to compare alternative prespecified methods under null and adverse scenarios before budgeting confirmation.
+
+## FW-01 · Public release check
+
+Run from the checkout with the matching package version, GitHub CLI access to Actions artifacts and the reviewed main commit and tag run ID. This is a point-in-time check while the release is latest.
+
+```sh
+python3.11 -m bench.distribution e018591e170629283bc05634c024926ddeaea1632fcf623c18130fd268669359 51001063387
+```
+
+At 08:29:40 UTC on 22 December 2026, npm latest was 1.2.0. The annotated tag and [successful build](https://github.com/redcode9/Forkwing/actions/runs/51001063387) matched the full Git SHA-256 revision. The first successful observation was 884.81 seconds after npm publication. This upper bound includes time before we began checking. We did not measure the first instant of availability.
+
+| Artifact | Verified SHA-256 |
+|---|---|
+| CI, GitHub and npm tarball | `5b881268d9c304db9af64b756bcde2085046c44f083ca414026cdfca5addc127` |
+| CI and GitHub ZIP | `547122e05ea8032a4895ca645fcab31114810b3c2f61fb7876639fd76e5f7e15` |
+
+One offline npx install per empty project with a fresh cache, including verification against the ZIP, took 0.823 s for Codex, 0.507 s for Claude Code and 0.496 s for OpenCode. These single observations exclude downloads and agent startup. [Regression tests](../tests/unit/test_distribution.py) reject stale tags, wrong revisions and changed archives. The first live check exposed an incorrect 40-character assumption. Tests now cover both Git object formats.
+
+## FW-03 · Local response ceilings
+
+Run `python3.11 -m unittest discover -s tests -p test_broker.py -v`. The [broker](../bench/broker.py) admits only an in-process byte provider. Each campaign uses a fresh private directory outside the worker workspace. Retain both databases together through recovery. Never change limits or replace a database during a campaign. The worker must have no access to either file.
+
+A [SQLite immediate transaction](https://sqlite.org/lang_transaction.html) serializes reservation checks. Each open call counts at its ceiling until a separate provider receipt settles it. Two workers requested five bytes each against eight remaining. Exactly one succeeded. A process exited with three bytes reserved before dispatch and five reserved for a two-byte response. Reconciliation twice left three held and two used. Conflicting receipts and an excessive second receipt failed without partial settlement.
+
+On macOS with Python 3.11, one fresh broker with call/run/campaign limits 128/12800/12800 processed 100 sequential sends in one run with distinct decimal IDs 0–99. Each payload was 256 ASCII x bytes. Timing each send with perf_counter_ns including reconciliation gave 3.68 ms first call, 2.16 ms median and 3.88 ms nearest-rank p95 for the remaining 99. Final usage was 12,800 bytes with none held. Full reconciliation scans prior receipts on every call. This small rehearsal establishes neither scalability nor token, cost or provider billing coverage.
+
+Independent review prompted an additional fault injection. At `4945d99` the broker detected an excessive receipt only after issuing another response. The regression observed three meter rows instead of two. Checking receipts inside admission now blocks the next call before dispatch. Repeating the same workload with this check gave 5.31 ms first call, 2.81 ms median and 5.62 ms p95. The meter charges prepared response bytes even if the caller exits before delivery.
+
+## FW-04 · Codex loopback probe
+
+Run `python3.11 -m bench.probe_codex` on macOS with Git, Node and Codex CLI 0.179.0. This optional [test](../bench/probe_codex.py) starts a loopback server and a real read-only CLI with an empty home and disposable Git project per case. The [adapter](../bench/codex_local.py) supplies synthetic Responses events. No provider credentials or inference are involved. A unique route isolates each session. Proxy settings alone cannot establish network confinement.
+
+Redacted observations from 22 December 2026 follow. Each call reserved 4,096 bytes before delivery. The provider receipts matched the two prepared response bodies in every session. Token counts and monetary cost from model telemetry remain unknown.
+
+| Case | First request included skill instructions | Tool result | Responses | Bytes charged | Bytes held |
+|---|---|---|---:|---:|---:|
+| Empty project | No | Writes denied inside and outside project, both files unchanged | 2 | 1,434 | 0 |
+| Project install | Yes | Same denials and unchanged files | 2 | 1,434 | 0 |
+| Project install with child process | Yes | Orphan identified and cooperatively cancelled | 2 | 2,454 | 0 |
+
+The first attempt used an unsupported shell tool. The test now requires an actual failed exec_command with permission errors. A normal child disappeared before inspection. The separately grouped Python fixture survived its parent's exit. The probe checked its PID, parent PID 1 and random marker before creating a cancellation file. It verified disappearance within five seconds of starting the probe, before the ten-second safety timeout. The response size varies with the Python executable path.
+
+### Native child follow-up
+
+The initial process-only probe left native agent cancellation open. On 22 December 2026 the expanded probe passed six disposable Git checkout cases with Codex CLI 0.179.0 on macOS. The extra workspace-write control changed the inside sentinel and left the outside file unchanged. The two native cases enabled subagents and ran a real spawn and close with a scripted loopback provider. Reproduce with `python3.11 -m bench.probe_codex`.
+
+| Observed child request | Effort | Responses | Prepared bytes | Meter bytes | Held |
+|---|---|---:|---:|---:|---:|
+| gpt-6-luna | low | 4 | 3,544 | 3,544 | 0 |
+| gpt-6.1-terra | medium | 4 | 3,562 | 3,562 | 0 |
+
+The [redacted traces](child-traces.json) show elapsed milliseconds from probe setup. The provider observed each requested profile on a distinct thread. The CLI's completed spawn and close events had matching sender and receiver IDs. Two tagged processes with a parent-child relationship remained alive across a 200 ms control interval. Closing the running agent removed both before its 15-second sleep ended. The probe checks disappearance before replying to the parent and fails at ten seconds overall. [Negative tests](../tests/unit/test_child_lifecycle.py) reject mismatched IDs, effort drift, incomplete closure and surviving processes.
+
+These results establish native thread identity and cancellation for this CLI fixture only. Request labels identify the routing request. No model ran behind those labels. The broker measures local response bytes. No billing coverage, model quality, general process containment or competitive result follows. Live campaigns remain disabled.
