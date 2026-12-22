@@ -41,10 +41,10 @@ A user can stop a run, edit their own files and continue without losing work.
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
-| [ ] | FW-10 | P0 | Integration | FW-04 | Create isolated workspaces from the exact base plus allowed local edits. Race writers for the same path and resource. Only one reservation may succeed. |
-| [ ] | FW-11 | P0 | Integration | FW-10 | Journal create, replace, rename and delete operations. Exercise a crash after each step and concurrent user edits. Resume once or block with a recovery diff. Never erase later edits. |
-| [ ] | FW-12 | P0 | Runtime | FW-11 | Restore checkpoints after interruption, revoked access, timeout and late worker replies. Reject stale results, preserve diagnostics and verify no duplicate writes, leaked processes or resources. |
-| [ ] | FW-13 | P1 | Scheduler | FW-10 | Compare serial, greedy and bounded conflict search on the same queued jobs. Measure p95 wait, starvation, makespan, wasted work and integration failures. Include noisy duration estimates and a shared bottleneck. |
+| [x] | [FW-10](roadmap.md#release-log) | P0 | Integration | FW-04 | Create isolated workspaces from the exact base plus allowed local edits. Race writers for the same path and resource. Only one reservation may succeed. |
+| [x] | [FW-11](roadmap.md#release-log) | P0 | Integration | FW-10 | Journal create, replace, rename and delete operations. Exercise a crash after each step and concurrent user edits. Resume once or block with a recovery diff. Never erase later edits. |
+| [x] | [FW-12](roadmap.md#release-log) | P0 | Runtime | FW-11 | Restore checkpoints after interruption, revoked access, timeout and late worker replies. Reject stale results, preserve diagnostics and verify no duplicate writes, leaked processes or resources. |
+| [x] | [FW-13](roadmap.md#release-log) | P1 | Scheduler | FW-10 | Compare serial, greedy and bounded conflict search on the same queued jobs. Measure p95 wait, starvation, makespan, wasted work and integration failures. Include noisy duration estimates and a shared bottleneck. |
 
 **Release evidence:** publish the crash matrix and before/after workspace hashes. Leave operations that cannot be made safe behind a refusal with recovery instructions.
 
