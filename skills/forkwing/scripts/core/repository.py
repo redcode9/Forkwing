@@ -318,4 +318,57 @@ def window(args):
     return result
 
 
-COMMANDS = {'repository.window': window, 'repository.python_imports': python_imports, 'repository.next_hashes': next_hashes, 'repository.scan': scan, 'repository.map': repository_map, 'repository.context': context, 'repository.context_batch': context_batch, 'repository.changes': changes, 'repository.diff': diff}
+def _locate(args):
+    """Find a literal in an explicit, completely readable set of files."""
+    root = _root(args)
+    paths, literal = args.get('paths'), args.get('literal')
+    if (not isinstance(paths, list) or not 1 <= len(paths) <= MAX_FILES
+            or not isinstance(literal, str) or not literal or len(literal) > 1024
+            or '\n' in literal or '\r' in literal):
+        raise ValueError('invalid paths or literal')
+    matches = []
+    digest = hashlib.sha256(hashlib.sha256(literal.encode()).digest())
+    total = hits = 0
+    if not all(isinstance(name, str) for name in paths):
+        raise ValueError('path must be a string')
+    for name in sorted(set(paths)):
+        if SKIP.intersection(name.split('/')) or any(ord(ch) < 32 for ch in name):
+            raise ValueError('excluded path')
+        path = _safe(root, name)
+        with path.open('rb') as f:
+            data = f.read(MAX_BYTES + 1)
+        total += len(data)
+        if len(data) > MAX_BYTES or total > 1048576:
+            raise ValueError('locate size limit exceeded')
+        digest.update(name.encode() + b'\0' + hashlib.sha256(data).digest())
+        lines = [i for i, line in enumerate(_text(data).splitlines(), 1) if literal in line]
+        hits += len(lines)
+        if hits > 1000:
+            raise ValueError('too many matches, narrow the search')
+        if lines:
+            matches.append({'path': name, 'lines': lines})
+    return matches, digest.hexdigest()
+
+
+def locate(args):
+    matches, _ = _locate(args)
+    return {'matches': matches, 'unique_path': matches[0]['path'] if len(matches) == 1 else None}
+
+
+def focus(args):
+    """Return one bounded read hint, never a grant of write access."""
+    matches, key = _locate(args)
+    if args.get('previous') == key:
+        return {'action': 'stop', 'key': key, 'reason': 'unchanged search'}
+    if len(matches) != 1:
+        return {'action': 'clarify', 'key': key, 'files': len(matches)}
+    match = matches[0]
+    name = match['path']
+    if not name.isascii() or not all(c.isalnum() or c in '._/-' for c in name):
+        return {'action': 'clarify', 'key': key, 'reason': 'inspect filename manually'}
+    return {'action': 'read', 'key': key, 'path': name, 'line': match['lines'][0],
+            'instructions': f'File: {name}. Read it before editing. Use a targeted edit. '
+                            'Keep unrelated code intact. Check the result and report any unrun tests.'}
+
+
+COMMANDS = {'repository.focus': focus, 'repository.locate': locate, 'repository.window': window, 'repository.python_imports': python_imports, 'repository.next_hashes': next_hashes, 'repository.scan': scan, 'repository.map': repository_map, 'repository.context': context, 'repository.context_batch': context_batch, 'repository.changes': changes, 'repository.diff': diff}
