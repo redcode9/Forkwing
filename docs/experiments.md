@@ -137,3 +137,10 @@ On 22 December 2026 the npm registry accepted 1.3.0 before the public tarball re
 
 - GitHub and npm tarball SHA-256 `27da5c038e2ec3581eb88d78b822f4702c77891f1657e740ea8645df9438dfea`
 - GitHub ZIP SHA-256 `b4f53fa26d0efa75ac98657628f4a2f05e1aef1cba284a55d253bc4d24b2f91e`
+
+## Distribution 1.4.0
+
+On 22 December 2026 the [tag workflow](https://github.com/redcode9/Forkwing/actions/runs/51026264425) produced the GitHub release assets. The ZIP and npm package contained identical skill files. Local archive tests exercised clean installation, upgrade refusal and removal on all three hosts. At 09:57:57 UTC, within 16.45 seconds of the npm timestamp, the public tarball, latest tag, GitHub downloads and CI build matched. A fresh-cache npx installation replayed 21 synthetic tokens. One offline archive install and comparison per host took 0.746 s for Codex, 0.519 s for Claude Code and 0.522 s for OpenCode.
+
+- GitHub and npm tarball SHA-256 `a4c7283a69b69d32a50e2b1603726c67bdc468b4b7a2313159deb4f2c7fa93bd`
+- GitHub ZIP SHA-256 `6caee998e296873f75bed7c93344c64d99a9f04ec095b257232ef0bb7f731802`
