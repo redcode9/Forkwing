@@ -54,6 +54,7 @@ def summarize(rows):
             tokens=tokens, tokens_per_success=tokens / wins if known and wins else None,
             runs_with_known_tokens=sum(r['tokens_complete'] for r in mine),
             p50_seconds=median(times), p95_seconds=times[math.ceil(.95 * len(times)) - 1],
+            runs_at_call_limit=sum(r['model_calls'] >= MANIFEST['limits']['calls'] for r in mine),
             conflicts=sum(r['conflict'] for r in mine), runs_with_workers=sum(r['workers'] > 0 for r in mine),
             runs_with_edits=sum(bool({'edit', 'write', 'apply_patch'} & set(r['tools'])) for r in mine),
             runs_with_a_skill=sum(bool(r['skills']) for r in mine),
@@ -72,32 +73,44 @@ def differences(rows, manifest=MANIFEST, samples=10000):
 
 
 def feasibility(rows, limits, sizes=SIZES, studies=200, seed=1081):
-    """Treat each pilot task as one kind of repository and redraw larger studies.
+    """Estimate how often larger studies would pass, given what the pilot leaves uncertain.
 
-    Eight tasks understate real variety, so the needed size is likely larger. Money
-    is unknown here. Cost copies tokens, which assumes one price for every token.
+    Each study first redraws the pilot's tasks and repetitions, then its repositories.
+    One task stands for one repository. That needs a single task class: with eight
+    classes, every repository needs all eight and the runs multiply by eight. Eight
+    tasks understate real variety. Cost copies tokens, so it adds no evidence.
     """
-    if any(r['tokens'] is None for r in rows):
-        return dict(status='unknown', reason='some runs have no complete token count')
+    if any(r['tokens'] is None or r['tokens'] > limits['tokens'] for r in rows):
+        return dict(status='unknown', reason='some token counts are missing or above the limit')
     limits = dict(limits, cost=limits['tokens'])
     tasks = list(dict.fromkeys(r['task'] for r in rows))
-    cells = {(t, a): {f: mean(float(r['tokens' if f == 'cost' else f]) for r in rows
-                             if (r['task'], r['arm']) == (t, a)) for f in FIELDS} for t in tasks for a in 'BCE'}
+    reps = sorted({r['rep'] for r in rows})
+    runs = {(r['task'], r['rep'], r['arm']): r for r in rows}
+    impossible = {}
+    for arm in 'BC':
+        mine = [r for r in rows if r['arm'] == arm]
+        impossible[arm] = [reason for field, reason in (('conflict', 'no conflicts to reduce'),
+                                                        ('success', 'no successes')) if not any(r[field] for r in mine)]
     rng, result = random.Random(seed), {}
-    seconds = sum(r['seconds'] for r in rows) / len(rows)
+    seconds = mean(r['seconds'] for r in rows)
     for size in sizes:
         gates = {a: Counter() for a in 'BC'}
         joint = 0
         for _ in range(studies):
-            draw = [rng.choice(tasks) for _ in range(size)]
-            found = betting_bounds({a: {f: [cells[t, a][f] for t in draw] for f in FIELDS} for a in 'BCE'}, limits)
+            cells = []
+            for task in rng.choices(tasks, k=len(tasks)):
+                drawn = rng.choices(reps, k=len(reps))  # the same repetitions for every arm
+                cells.append({a: {f: mean(float(runs[task, r, a]['tokens' if f == 'cost' else f]) for r in drawn)
+                                  for f in FIELDS} for a in 'BCE'})
+            draw = rng.choices(cells, k=size)
+            found = betting_bounds({a: {f: [c[a][f] for c in draw] for f in FIELDS} for a in 'BCE'}, limits)
             for arm in 'BC':
                 gates[arm].update(k for k, met in found[arm]['meets'].items() if met)
             joint += all(all(v['meets'].values()) for v in found.values())
-        result[size] = dict(joint=joint / studies, model_hours=round(size * 25 * seconds / 3600, 1),
+        result[size] = dict(joint=joint / studies, minimum_model_hours=round(size * 25 * seconds / 3600, 1),
                             **{a: {k: gates[a][k] / studies for k in ('quality', 'latency', 'conflicts', 'tokens', 'cost')}
                                for a in 'BC'})
-    return dict(status='screened', studies=studies, seed=seed, sizes=result)
+    return dict(status='screened', studies=studies, seed=seed, cannot_pass=impossible, sizes=result)
 
 
 def main():
@@ -107,6 +120,8 @@ def main():
     rows = [json.loads(line) for line in (args.output / 'runs.jsonl').read_text().splitlines()]
     complete(rows)
     for row in rows:
+        if row['outcome'] == 'timeout':
+            row['seconds'] = min(row['seconds'], MANIFEST['limits']['seconds'])
         path = args.output / '{task}-{rep}-{arm}.json'.format(**row)
         row['skills'] = skills(json.loads(path.read_text()))
     print(json.dumps(dict(arms=summarize(rows), paired=differences(rows),

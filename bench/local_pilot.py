@@ -82,12 +82,14 @@ def record(row, outcome):
     """Reduce one run to publishable numbers. Prompts and answers are dropped."""
     counted = [usage(c['body']) if c.get('status') == 200 else None for c in row['calls']]
     complete = bool(counted) and None not in counted
+    seconds = row['seconds']
     if row['exit'] == 'timeout':
-        outcome = 'timeout'
+        # Stopping the host takes a moment. That is not extra working time.
+        outcome, seconds = 'timeout', min(seconds, MANIFEST['limits']['seconds'])
     elif row['exit'] != 0:
         outcome = 'host error'
     names = [name for c in row['calls'] for name, _ in tool_calls(c.get('body', b''))]
-    return dict(success=outcome == 'passed', outcome=outcome, exit=row['exit'], seconds=row['seconds'],
+    return dict(success=outcome == 'passed', outcome=outcome, exit=row['exit'], seconds=seconds,
                 tokens=sum(map(sum, counted)) if complete else None, tokens_complete=complete,
                 prompt_tokens=sum(c[0] for c in counted) if complete else None,
                 model_calls=len(counted), workers=len({c['session'] for c in row['calls'] if c.get('parent')}),
