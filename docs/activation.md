@@ -78,3 +78,5 @@ The named runs above read up to four guides, and one started a reviewer. We rewr
 | Codex | named | 4 of 4 | 38.2 (−5%) | 86,883 (−13%) |
 
 The new text meets the rule. Single runs of the same cell differed by up to 67% in time, so four runs per cell cannot show that the cost is really this low. They do show that the large overhead is gone. Forkwing still improves nothing here: every run without it passed as well. The eight Claude runs reported $1.42.
+
+A review then added a step for risky changes to the same text. Four more named runs, one per task and host, passed every check. Claude Code averaged 55.8 s and 204,711 tokens, Codex 39.2 s and 92,362. These runs had no matching runs without Forkwing in the same batch, so they only show that the overhead did not return.
