@@ -6,7 +6,8 @@ description: Coordinate software work that one straightforward session handles b
 # Forkwing
 
 Pick the lightest path that fits. The size and risk of the work decide, not the
-number of files. Follow the host and project rules and keep local changes.
+number of files. Follow the host and project rules. Keep local changes, and check
+what is really there before you continue someone's work.
 
 ## Clear work: just do it
 
@@ -15,14 +16,15 @@ can hold the relevant code. Most work belongs here, also when Forkwing was calle
 by name. Read no other Forkwing file, write no plan and start no agents.
 
 1. Read the affected code and its callers.
-2. Make the change. Cover the stated rules with focused tests.
+2. Make the change. Cover the stated rules with focused tests. If it affects access,
+   money or stored data, also test what must be refused and what must not change.
 3. Run the tests, look at the diff once and report what changed.
 
 ## Unclear request
 
-Look for the answer in the code and documents first. Ask only when the answer would
-change access, data, cost or visible behavior. Ask everything in one message. For
-anything else choose the usual option and name it in the report.
+Look for the answer in the code and documents first. Ask only when the possible
+answers lead to materially different access, data, cost or behavior. Ask everything
+in one message. For anything else choose the usual option and name it in the report.
 
 ## Work that needs coordination
 
@@ -32,8 +34,8 @@ Read only the guide you need, when you need it.
 |---|---|
 | Interrupted or failed work | references/recovery.md |
 | Independent parts that are each worth a session | references/planning.md, then references/delegation.md and your host in references/hosts/ |
-| Security, data loss or money at risk without a clear specification | references/verification.md |
-| Finding code in a large repository | references/repository.md |
+| Hard to undo, such as a migration or deletion of real data, or security and money without a clear specification | references/verification.md |
+| A targeted search does not find the code | references/repository.md |
 | A local model | references/local-models.md |
 | The project used another workflow | references/migration.md |
 | Optional Python helpers | references/toolkit.md |
