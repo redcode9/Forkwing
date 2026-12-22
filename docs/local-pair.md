@@ -39,11 +39,13 @@ Use a disposable macOS arm64 environment with Python 3.11, Git and ripgrep. Star
 - Extract [opencode-darwin-arm64 1.19.6](https://www.npmjs.com/package/opencode-darwin-arm64/v/1.19.6) into `out/host-tools` with its package directory. The runner checks executable, model, input and skill hashes.
 
 ```sh
+mkdir -p out/trials/original
+git archive 1c8bba13a38850cc0a5a40ab6b85b5017b83f2c4b84ccd6fad2eb900c093ce78 skills/forkwing | tar xf - -C out/trials/original
 python3.11 -m bench.demo.local_pair out/first-pairs
 python3.11 -m bench.demo.local_pair out/edit-instruction --focused-edit
 python3.11 -m bench.demo.local_pair out/filename --named-file
 ```
 
-The first command starts two setup sessions asking only for OK. Both passed before the original pairs, with no excluded coding runs. Each run starts a new local server with 16,384 context, seed 1081, temperature zero, up to 1,600 generated tokens per call, 12 calls and 180 host seconds. The replay adds checks for unexpected tools and activation before forwarding. The original run checked these records after collection. Missing activation or usage stops the replay and marks the record incomplete. A failed coding check alone never stops its pair. A seed cannot guarantee identical output.
+The first local_pair command starts two setup sessions asking only for OK. Both passed before the original pairs, with no excluded coding runs. Each run starts a new local server with 16,384 context, seed 1081, temperature zero, up to 1,600 generated tokens per call, 12 calls and 180 host seconds. The replay adds checks for unexpected tools and activation before forwarding. The original run checked these records after collection. Missing activation or usage stops the replay and marks the record incomplete. A failed coding check alone never stops its pair. A seed cannot guarantee identical output.
 
 Review each saved candidate before running checks. Copy only its source into a fresh isolated directory as `orders.py` and follow the [scoring instructions](../bench/demo/README.md#check-the-scorer). The sanitized records retain timestamps, tool names, counts, candidate hashes and whether tools were offered. They omit prompts, responses, local paths and secrets.

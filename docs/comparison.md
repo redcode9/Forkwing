@@ -13,6 +13,12 @@ Preflight requires a full lowercase 40- or 64-character commit pin for every arm
 
 Add `--paired` to calculate offline E-minus-A/B/C/D differences with deterministic 95% percentile bootstrap intervals. The bootstrap resamples tasks and keeps all repetitions together. Failure rates include all runs; median seconds uses all runs. Tokens and cost per success divide total usage across all runs, including failures, by successful runs. Missing values or zero successes leave the affected estimate or interval unknown. Records must also include `model`, the arm's `revision`, a shared per-block `provenance` identifier, and `seconds`. Pinned revisions and matching declared host, model and provenance are required for eligibility; declarations alone do not verify isolation or provenance. These descriptive results do not establish causal conclusions.
 
+## Pilot readiness on 22 December 2026
+
+The [source probe](../bench/upstreams.py) checked the pinned Superpowers OpenCode V1 entry and the [OpenCode package](https://registry.npmjs.org/oh-my-opencode/5.1.172) for Oh My OpenAgent. Its `./dist/index.js` entry and tarball integrity differ from the [wrapper](https://registry.npmjs.org/oh-my-openagent/5.1.172) at the same commit, which depends on it and exposes `./index.js`. The updated probe verifies the exact archive before installing with lifecycle scripts disabled. The Node 20.19.0 install warned about the newer engine requirement of @opentui/core 0.9.19. Neither entry was executed by this check.
+
+We reran all 120 [isolated rehearsal](#offline-adapter-rehearsal-on-macos) slots. The single test adapter passed 15 and failed 105 as expected. Token and cost coverage were both 0/120. The analysis returned inconclusive. The real pilot has **0/120** eligible records. No shared configuration has demonstrated both plugin activations, prescribed reviews, child accounting, isolation and cancellation. The current manifest also lacks a native revision, common model, host and enforceable budget. No inference was purchased.
+
 ## Candidate revisions
 
 On 22 December 2026 the Superpowers annotated tag resolved to the commit below. The explicit [oh-my-opencode 5.1.172 package](https://www.npmjs.com/package/oh-my-opencode/v/5.1.172) was available while npm and GitHub both pointed to 5.1.164 as latest. Use the specified version and recheck the resolved commit. The [offline activation preflight](activation.md) rejects inconsistent declarations. No common host has verified the loaded editions, reviews and metering for all five arms. Keep the live pilot blocked.

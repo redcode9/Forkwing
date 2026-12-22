@@ -31,7 +31,7 @@ With isolated workspaces and permission to delegate, Forkwing’s plan calls for
 
 ![The lead uses Forkwing to plan two subagents for independent API and UI files. If both need orders.py, the lead edits it alone and verifies the API before starting the UI.](https://raw.githubusercontent.com/redcode9/Forkwing/9e075fddd75d90a1027d2699e5fa9cabc8715fc91f887587b6477fd3d29b1c4c/docs/assets/file-ownership.gif)
 
-**What if both changes touch `orders.py`?** The lead keeps both edits and verifies the API before changing the UI. [Replay the planner decisions](docs/assets/replay.md#file-ownership). The animation illustrates the plan. Your lead agent asks the host to start the workers. The host decides whether they can run.
+**What if both changes touch `orders.py`?** The lead keeps both edits and verifies the API before changing the UI. [Replay the planner decisions](docs/assets/replay.md#file-ownership). The animation illustrates the plan. In a [scripted Codex check](docs/two-workers.md), the host started two distinct child threads for separate files and none for the shared file.
 
 ## Would you merge a working download button?
 
@@ -50,6 +50,8 @@ Forkwing collects the diff, checks, risks and rollback instructions in a [privat
 We gave Qwen3 4B the same export request in two fresh sessions. **Neither delivered it.** The native run left the file unchanged. With Forkwing, the model overwrote it with a fragment that Python could not load.
 
 Both also missed a typo. When we named `orders.py` in both prompts, only the Forkwing run fixed the heading. It took 5.16 seconds longer and used 7,169 more reported tokens. This replay uses measured tool requests and independent checks. Both sessions had file tools, with shell access and delegation disabled.
+
+**What changed on develop?** We [repeated the tasks with two local models](docs/checked-edits.md). The new review check caught both broken Python fragments. A separate application test caught a CSV change that parsed correctly but failed all four checks.
 
 ## Check your installation
 
