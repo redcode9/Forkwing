@@ -58,3 +58,20 @@ Run `python3.11 bench/precision.py`. This simulation tests the quality gate agai
 | 10,000 | 3.38 | 200/200 |
 
 This conservative procedure is poorly powered for a small campaign under the stated assumptions. The result concerns one simulated endpoint. It supplies neither a projected Forkwing effect nor a required sample size for the full claim. Use pilot data to compare alternative prespecified methods under null and adverse scenarios before budgeting confirmation.
+
+## FW-01 · Public release check
+
+Run from the checkout with the matching package version, GitHub CLI access to Actions artifacts and the reviewed main commit and tag run ID. This is a point-in-time check while the release is latest.
+
+```sh
+python3.11 -m bench.distribution e018591e170629283bc05634c024926ddeaea1632fcf623c18130fd268669359 51001063387
+```
+
+At 08:29:40 UTC on 22 December 2026, npm latest was 1.2.0. The annotated tag and [successful build](https://github.com/redcode9/Forkwing/actions/runs/51001063387) matched the full Git SHA-256 revision. The first successful observation was 884.81 seconds after npm publication. This upper bound includes time before we began checking. We did not measure the first instant of availability.
+
+| Artifact | Verified SHA-256 |
+|---|---|
+| CI, GitHub and npm tarball | `5b881268d9c304db9af64b756bcde2085046c44f083ca414026cdfca5addc127` |
+| CI and GitHub ZIP | `547122e05ea8032a4895ca645fcab31114810b3c2f61fb7876639fd76e5f7e15` |
+
+One offline npx install per empty project with a fresh cache, including verification against the ZIP, took 0.823 s for Codex, 0.507 s for Claude Code and 0.496 s for OpenCode. These single observations exclude downloads and agent startup. [Regression tests](../tests/unit/test_distribution.py) reject stale tags, wrong revisions and changed archives. The first live check exposed an incorrect 40-character assumption. Tests now cover both Git object formats.
