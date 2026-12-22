@@ -56,6 +56,12 @@ The first access check timed out. The retry passed. Counting only the successful
 
 The optional Python helper reports **unknown** when the evidence is incomplete. You supply the ledger. Forkwing does not collect usage automatically.
 
+## Which local model is actually loaded?
+
+With two local models installed, we unloaded one and asked Forkwing again. It identified the remaining instance on Ollama, LM Studio and llama.cpp. [Reproduce the server checks](docs/local-probe.md).
+
+The optional [local recommendation](skills/forkwing/references/local-models.md#request-a-recommendation) needs verified identity, permission, memory and context. It can decline to choose. Your host enforces the network and spending limits.
+
 ## Reproduce the walkthroughs
 
 From a Forkwing checkout with Python 3.11+ and Git, run
