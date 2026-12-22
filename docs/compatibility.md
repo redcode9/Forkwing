@@ -13,8 +13,8 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 | Parallel workers and recovery | Simulated | Controlled state and text patches |
 | Native Codex workers | Verified in current session | One real builder and independent read-only explorer, see [validation](validation.md) |
 | Desktop, web and other App Server methods | Pending | No verification claimed |
-| Claude Code 2.1.353 | Plugin recognition verified | Local validator listed the skill in a temporary plugin. Session activation and role changes remain simulated. |
-| OpenCode 1.19.6 | Project discovery verified | An isolated macOS arm64 copy from npm found the exact project SKILL.md with `debug skill`. The installed 1.14.48 build exited on signal 9. Session behavior remains unverified. |
+| Claude Code 2.1.353 | Plugin recognition verified | Local validator listed the skill in a temporary plugin. A scripted session sent the skill text marker. Role changes remain unverified. |
+| OpenCode 1.19.6 | Project discovery verified | An isolated macOS arm64 copy from npm found the exact project SKILL.md with `debug skill`. The installed 1.14.48 build exited on signal 9. A scripted session returned the skill text marker through the skill tool. |
 | Other Agent Skills hosts | Documented | Manual installation only, no verified execution |
 | Local model servers | Read-only catalog discovery | [Local matching](../skills/forkwing/references/local-models.md) tested against fixtures and a loopback stub. Inference requires a host |
 
@@ -27,7 +27,7 @@ Supported means the specific check passed. Limited means the available control c
 | Capability | Codex 0.179.0 | Claude Code 2.1.353 | OpenCode 1.19.6 |
 |---|---|---|---|
 | Project installation | Supported | Supported | Supported |
-| Session activation | Limited | Blocked | Blocked |
+| Session activation | Limited | Limited | Limited |
 | Workspace isolation | Limited | Blocked | Blocked |
 | Observed model identity | Limited | Blocked | Blocked |
 | Metering | Limited | Blocked | Blocked |
@@ -35,7 +35,20 @@ Supported means the specific check passed. Limited means the available control c
 
 The [archive checks](experiments.md#distribution-140) covered all three project destinations. On 22 December 2026 all four installer tests passed on Node 24.18.0. The archive test failed on unsupported Node 18.16.1 because Dirent.parentPath was missing.
 
-The [Codex controls](experiments.md#native-child-follow-up) observed skill content, denied writes, requested profiles, distinct thread IDs, local response bytes and two related processes exiting. The loopback provider ran no model. Live identity and billing are unknown. Claude Code plugin validation and OpenCode discovery leave all five session checks open. No host currently qualifies for a metered comparison.
+The [Codex controls](experiments.md#native-child-follow-up) observed skill content, denied writes, requested profiles, distinct thread IDs, local response bytes and two related processes exiting. The loopback provider ran no model. Live identity and billing are unknown. The [activation checks](#scripted-activation-checks) cover explicit loading on Claude Code and OpenCode. No host currently qualifies for a metered comparison.
+
+## Scripted activation checks
+
+On macOS arm64 with Python 3.11, use trusted native binaries. OpenCode also needs ripgrep on PATH. The probes copy the binaries and project skill into temporary directories.
+
+```sh
+python3.11 -m bench.claude_activation "$(command -v claude)"
+python3.11 -m bench.opencode_activation --binary "$(command -v opencode)"
+```
+
+On 22 December 2026 both hosts exited successfully. The [Claude Code probe](../bench/claude_activation.py) sent `/forkwing` and observed the heading and a distinctive sentence in outgoing messages. The structured metadata marker was absent. The [OpenCode probe](../bench/opencode_activation.py) received three requests, requested the declared skill tool once and saw the matching tool result with a sentence from the skill. An earlier attempt without ripgrep failed to load it.
+
+These are scripted provider responses. They do not show automatic selection, compliance, live inference, model identity or billing. Each host uses a fresh environment and a temporary local key. The [sandbox](../bench/activation_sandbox.py) restricts writes to the temporary directory, denies reads under /Users and allows outbound connections only to the loopback fixture. The preflight checks an allowed and a denied port. It does not establish general read isolation. Process group cleanup cannot establish cancellation of detached descendants.
 
 ## Host reference review
 
@@ -63,7 +76,7 @@ separate live validation. Recognition never grants permission to delegate.
 
 ## Catalog checks for 1.6.0
 
-A probe on macOS arm64 on 22 December 2026 returned unavailable for all three fixed loopback addresses. No server was listening on these ports. An empty inventory and an unreachable service have different meanings. The [follow-up probes](local-probe.md) used isolated local server instances. Inference and billing remain untested.
+A probe on macOS arm64 on 22 December 2026 returned unavailable for all three fixed loopback addresses. No server was listening on these ports. An empty inventory and an unreachable service have different meanings. The [follow-up probes](local-probe.md) used isolated local server instances. The catalog calls did not measure live coding or billing.
 
 | Runtime | Documented GET | Local control | Real server |
 |---|---|---|---|
