@@ -1,6 +1,6 @@
 # Forkwing roadmap
 
-**Current release** [v1.3.0](https://github.com/redcode9/Forkwing/releases/tag/v1.3.0). **Next release** v1.4.0, from an issue to a reviewed change. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
+**GitHub release** [v1.4.0](https://github.com/redcode9/Forkwing/releases/tag/v1.4.0). npm verification pending. **Next release** v1.5.0, recovery under concurrent work. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
 
 ## What works today
 
@@ -34,6 +34,7 @@ FW-01–05 passed within the controlled local scope. [Ledger v1](ledger.md) defi
 
 | Release | Commit | Checks | Distribution and limitations |
 |---|---|---|---|
+| [1.4.0](https://github.com/redcode9/Forkwing/releases/tag/v1.4.0) | [aaf7f0c](https://github.com/redcode9/Forkwing/commit/aaf7f0cfea334b02101a0fb2f1ad421eaa8ef75c3b164182e1333409e17ae6c5) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51026137095) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51026264425) passed. 142 Python, 4 npm and 7 native checks. | [GitHub assets](experiments.md#distribution-140) published. npm pending. Five seeded review cases, no live comparison. |
 | [1.3.0](https://github.com/redcode9/Forkwing/releases/tag/v1.3.0) | [01f2962](https://github.com/redcode9/Forkwing/commit/01f296252f51a44e4c3211ecbbd94d18bf2f3975901836c577949a982e086a23) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51023345830) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51023473773) passed. 126 Python, 4 npm and 7 native checks. | [npm](https://www.npmjs.com/package/forkwing/v/1.3.0) and GitHub verified. [Hashes and propagation delay](experiments.md#distribution-130). Synthetic provider only. |
 | 1.3.0 scope FW-01 | [ce24029](https://github.com/redcode9/Forkwing/commit/ce2402926f92265fc81886d93a97e79999e80910124803581e0ab4a2f2eb6032) | [CI](https://github.com/redcode9/Forkwing/actions/runs/51011181860) and [negative tests](../tests/unit/test_distribution.py) passed | [Three clean installs and archive parity](experiments.md#fw-01--public-release-check) on 1.2.0 |
 | 1.3.0 scope FW-02, FW-05 | [141a87b](https://github.com/redcode9/Forkwing/commit/141a87bd663f83472fa10ec0f2fc21c5a6028d13ee17d788580f632afe58f240) | [CI after import correction](https://github.com/redcode9/Forkwing/actions/runs/51011881612) and [replay tests](../tests/unit/test_ledger.py) passed | [Synthetic retry](ledger.md) counted 21 tokens. All seven event deletions returned unknown usage. No live billing evidence. |
