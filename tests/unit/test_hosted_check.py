@@ -1,10 +1,11 @@
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from bench.hosted_check import LARGE, LIMITS, SUITES, command, failures, load, parse, rescore, sources
+from bench.hosted_check import APPROVAL, LARGE, LIMITS, SUITES, command, converse, failures, load, parse, rescore, sources
 
 
 def text(*items):
@@ -57,6 +58,22 @@ class HostedCheckTests(unittest.TestCase):
             found, = rescore(Path(name))
             self.assertEqual((found['success'], found['failed'], found['checks']), (False, ['check'], 1))
             self.assertEqual(json.loads((Path(name) / 'runs.jsonl').read_text()), row)
+
+    def test_only_an_idle_agent_is_told_to_go_ahead(self):
+        # The stand-in asks once, then reports each answer it received.
+        agent = ('import json, sys\nfor line in sys.stdin:\n'
+                 '    print(json.dumps(dict(type="result", result=json.loads(line)["message"]["content"][0]["text"])), flush=True)')
+        for idle, expected in ((True, ['x', APPROVAL, APPROVAL]), (False, ['x'])):
+            with subprocess.Popen([sys.executable, '-c', agent], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  text=True, start_new_session=True) as process:
+                out, ended, answers = converse(process, 'x', lambda: idle, 20)
+            self.assertEqual([json.loads(line)['result'] for line in out.splitlines()], expected)
+            self.assertEqual((ended, answers), (0, len(expected) - 1))
+
+    def test_a_silent_agent_is_stopped(self):
+        with subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, text=True, start_new_session=True) as process:
+            self.assertEqual(converse(process, 'x', lambda: True, .5)[1:], ('timeout', 0))
 
     def test_missing_usage_stays_unknown(self):
         for host in ('claude', 'codex'):

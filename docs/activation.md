@@ -96,3 +96,22 @@ We then looked for work that a single agent sometimes fails, because only such t
 The scorer first rejected correct solutions of the vague task because its sandbox hid the system time zones. We fixed that and scored the saved files again. No run was repeated or left out.
 
 So far we have found no task where Forkwing improves the result of a strong model. All our tasks fit into one session. Larger real repositories remain untested.
+
+## Cost of an installed workflow on clear work
+
+On 22 December 2026 we ran six clear tasks on Claude Code 2.1.355 with Sonnet 5.6: alone, with Forkwing installed and with [Superpowers 7.1.0](https://github.com/obra/superpowers/releases/tag/v7.1.0) installed. The prompts named no workflow. Each task ran twice per setup, 36 runs in total for $3.76.
+
+| Tasks | Setup | Finished | Mean seconds | Mean tokens | Mean price |
+|---|---|---:|---:|---:|---:|
+| 4 small | Claude Code alone | 8 of 8 | 8.9 | 89,230 | $0.054 |
+| 4 small | with Forkwing | 8 of 8 | 9.0 | 96,104 | $0.058 |
+| 4 small | with Superpowers | 7 of 8 | 13.4 | 132,550 | $0.089 |
+| 2 larger | Claude Code alone | 4 of 4 | 46.2 | 163,955 | $0.166 |
+| 2 larger | with Forkwing | 4 of 4 | 45.4 | 179,405 | $0.168 |
+| 2 larger | with Superpowers | 1 of 4 | 36.0 | 216,006 | $0.203 |
+
+**The four unfinished Superpowers runs were not wrong code.** Superpowers loaded its brainstorming skill, described a design and waited for approval without changing a file. Nobody could answer in these runs, so they count as unfinished. A person could have approved the design. These short runs also lower its averages for time, tokens and price.
+
+Forkwing loaded in none of its 12 runs. Its result shows that installing it adds little to clear work. It does not show that it improves the work, because Claude Code alone finished everything as well.
+
+We wrote the tasks ourselves and used one model and one host. Oh My OpenAgent is not part of this check.

@@ -14,6 +14,7 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import threading
 import time
 
 from bench.isolated import evaluate
@@ -28,6 +29,7 @@ CALLS = dict(claude='/forkwing ', codex='$forkwing ')
 FOLDERS = dict(claude='.claude/skills/forkwing', codex='.agents/skills/forkwing')
 LIMITS = dict(small=dict(seconds=300, usd=.5), large=dict(seconds=900, usd=1.5))
 LIMITS['hard'] = LIMITS['large']
+APPROVAL = 'Yes, go ahead as you propose. I have no further requirements.'
 SUPERPOWERS = '522986dabe61efd8bee711a6ffe30df679cf6195'  # v7.1.0
 # The host's own sandbox limits shell writes to the project.
 SETTINGS = dict(sandbox=dict(enabled=True, autoAllowBashIfSandboxed=True, allowUnsandboxedCommands=False))
@@ -64,9 +66,9 @@ def failures(files, checks):
     return failed
 
 
-def command(host, prompt, limits, model=None, plugin=None):
+def command(host, prompt, limits, model=None, plugin=None, approve=False):
     if host == 'claude':
-        return ['claude', '-p', prompt, '--output-format', 'stream-json', '--verbose', '--no-session-persistence',
+        return ['claude', '-p', *(['--input-format', 'stream-json'] if approve else [prompt]), '--output-format', 'stream-json', '--verbose', '--no-session-persistence',
                 '--setting-sources', 'project', '--strict-mcp-config', '--settings', json.dumps(SETTINGS),
                 '--permission-mode', 'acceptEdits', '--allowedTools', 'Skill',
                 *(['--plugin-dir', str(plugin)] if plugin else []),
@@ -83,6 +85,39 @@ def events(text):
             continue
         if isinstance(item, dict):
             yield item
+
+
+def converse(process, prompt, untouched, seconds, answers=2):
+    """Send the prompt. Approve the plan while the project is still unchanged."""
+    out, sent, stopped = [], 0, threading.Event()
+
+    def stop():
+        stopped.set()
+        os.killpg(process.pid, signal.SIGKILL)
+
+    def say(text):
+        message = dict(type='user', message=dict(role='user', content=[dict(type='text', text=text)]))
+        process.stdin.write(json.dumps(message) + '\n')
+        process.stdin.flush()
+    timer = threading.Timer(seconds, stop)
+    timer.start()
+    try:
+        say(prompt)
+        for line in process.stdout:
+            out.append(line)
+            if any(e.get('type') == 'result' for e in events(line)):
+                if sent == answers or not untouched():
+                    break
+                sent += 1
+                say(APPROVAL)
+        process.stdin.close()
+        out.extend(process.stdout)
+        ended = process.wait()
+    except (BrokenPipeError, ValueError):
+        ended = process.wait()
+    finally:
+        timer.cancel()
+    return ''.join(out), 'timeout' if stopped.is_set() else ended, sent
 
 
 def parse(host, text):
@@ -118,7 +153,7 @@ def parse(host, text):
     return found
 
 
-def trial(task, host, mode, rep, private, model=None, plugin=None):
+def trial(task, host, mode, rep, private, model=None, plugin=None, approve=False):
     prompt, base, dirty, checks = load(task)
     limits = LIMITS[next(name for name, tasks in SUITES.items() if task in tasks)]
     if mode == 'named':
@@ -141,23 +176,32 @@ def trial(task, host, mode, rep, private, model=None, plugin=None):
         env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
         # One early run saved a memory file in the user's home folder.
         env['CLAUDE_CODE_DISABLE_AUTO_MEMORY'] = '1'
+        def state():
+            return subprocess.check_output(['git', 'status', '--porcelain'], cwd=project)
+        before, answers = state(), 0
         started = time.monotonic()
-        with subprocess.Popen(command(host, prompt, limits, model, plugin if mode == 'superpowers' else None), cwd=project, env=env, text=True,
-                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              start_new_session=True) as process:
-            try:
-                out, err = process.communicate(timeout=limits['seconds'])
-                ended = process.returncode
-            except subprocess.TimeoutExpired:
-                os.killpg(process.pid, signal.SIGKILL)
-                out, err = process.communicate()
-                ended = 'timeout'
+        with tempfile.TemporaryFile('w+') as errors, subprocess.Popen(
+                command(host, prompt, limits, model, plugin if mode == 'superpowers' else None, approve),
+                cwd=project, env=env, text=True, stdin=subprocess.PIPE if approve else subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=errors, start_new_session=True) as process:
+            if approve:
+                out, ended, answers = converse(process, prompt, lambda: state() == before, limits['seconds'])
+            else:
+                try:
+                    out, _ = process.communicate(timeout=limits['seconds'])
+                    ended = process.returncode
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    out, _ = process.communicate()
+                    ended = 'timeout'
+            errors.seek(0)
+            err = errors.read()
         seconds = round(time.monotonic() - started, 1)
         files = sources(project)
     (private / f'{task}-{host}-{mode}-{rep}.json').write_text(json.dumps(dict(out=out, err=err, files=files)))
     failed = failures(files, checks)
     return dict(task=task, host=host, mode=mode, rep=rep, success=ended == 0 and not failed, exit=ended,
-                checks=len(checks), failed=failed, seconds=seconds,
+                checks=len(checks), failed=failed, seconds=seconds, answers=answers,
                 changed=sorted(p for p in files if files[p] != base.get(p)), **parse(host, out))
 
 
@@ -180,12 +224,16 @@ def main():
     parser.add_argument('--repetitions', type=int, default=1)
     parser.add_argument('--most', type=int, default=12, help='stop after this many new runs')
     parser.add_argument('--superpowers', type=Path, help='clean checkout of the pinned release, Claude Code only')
+    parser.add_argument('--approve', action='store_true',
+                        help='answer up to two questions with an approval, Claude Code only')
     parser.add_argument('--rescore', action='store_true', help='check saved runs again, without a model')
     args = parser.parse_args()
     if args.rescore:
         for row in rescore(args.output):
             print(json.dumps(row))
         return
+    if args.approve and args.hosts != ['claude']:
+        parser.error('--approve needs --hosts claude')
     if 'superpowers' in args.modes:
         if args.hosts != ['claude'] or not args.superpowers:
             parser.error('Superpowers needs --hosts claude and --superpowers')
@@ -200,10 +248,10 @@ def main():
     random.Random(2212).shuffle(plan)
     with log.open('a') as stream:
         for cell in [c for c in plan if c not in done][:args.most]:
-            row = trial(*cell, args.output, args.model, args.superpowers)
+            row = trial(*cell, args.output, args.model, args.superpowers, args.approve)
             print(json.dumps(row), file=stream, flush=True)
             print(*cell, 'passed' if row['success'] else row['failed'] or row['exit'], row['seconds'], row['tokens'],
-                  row['usd'], row['used'] or ('loaded' if row['loaded'] else '-'), row['workers'], flush=True)
+                  row['usd'], row['used'] or ('loaded' if row['loaded'] else '-'), row['workers'], 'answers', row['answers'], flush=True)
 
 
 if __name__ == '__main__':
