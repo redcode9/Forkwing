@@ -166,7 +166,11 @@
     "networkx.algorithms.shortest_paths.tests.test_weighted.TestWeightedPath::test_weight_function",
     "networkx.algorithms.shortest_paths.tests.test_weighted.TestWeightedPath::test_weight_functions"
    ],
-   "prompt_sha256": "e0d7a203aba3231e5b28b66ee2de74fcd288eb82d4f67c160746098e842802c7"
+   "prompt_sha256": "e0d7a203aba3231e5b28b66ee2de74fcd288eb82d4f67c160746098e842802c7",
+   "screening": {
+    "verdict": "fair",
+    "reason": "Standard outputs of existing functions"
+   }
   },
   {
    "id": "xarray-12115",
@@ -800,7 +804,11 @@
     "xarray.tests.test_plot::test_plot_transposes_properly[pcolormesh]",
     "xarray.tests.test_plot::test_temp_dataarray"
    ],
-   "prompt_sha256": "41cf30e1562c0f46443cdc260a468aa9a4e443b9951fcf20d5d2200c57f5da70"
+   "prompt_sha256": "41cf30e1562c0f46443cdc260a468aa9a4e443b9951fcf20d5d2200c57f5da70",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs one joint computation; the issue suggests another way"
+   }
   },
   {
    "id": "tox-4791",
@@ -1214,7 +1222,11 @@
     "tests.tox_env.python.pip.test_pip_install::test_swapping_masked_dependency_and_constraint_recreates_env",
     "tests.tox_env.python.pip.test_pip_install::test_unchanged_pip_pre_keeps_env"
    ],
-   "prompt_sha256": "5e08d597c6aa304cb66fbf3fda328c70a8688877a7fcd761d8d00c31d0a0c047"
+   "prompt_sha256": "5e08d597c6aa304cb66fbf3fda328c70a8688877a7fcd761d8d00c31d0a0c047",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Calls a new method that the issue does not name"
+   }
   },
   {
    "id": "tox-4783",
@@ -1327,7 +1339,11 @@
     "tests.session.cmd.test_parallel::test_parse_num_processes_minus_one",
     "tests.session.cmd.test_parallel::test_parse_num_processes_not_number"
    ],
-   "prompt_sha256": "c5c162ba47e3167e754b0747f6ce0d17b84628995a5d02ab1969d420fcec2d3d"
+   "prompt_sha256": "c5c162ba47e3167e754b0747f6ce0d17b84628995a5d02ab1969d420fcec2d3d",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs exact error messages"
+   }
   },
   {
    "id": "tox-4776",
@@ -1410,7 +1426,11 @@
     "tests.session.cmd.test_show_config::test_show_set_env_after_runner_selection[literal]",
     "tests.session.cmd.test_show_config::test_show_set_env_after_runner_selection[set_env]"
    ],
-   "prompt_sha256": "40076327e7b70ebe426b75fd5a8e6925fbd7ba04dd15c992bc74880ba25488e7"
+   "prompt_sha256": "40076327e7b70ebe426b75fd5a8e6925fbd7ba04dd15c992bc74880ba25488e7",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs masking in a place that is not mentioned"
+   }
   },
   {
    "id": "sqlglot-9661",
@@ -1651,7 +1671,11 @@
     "tests.dialects.test_snowflake.TestSnowflake::test_values",
     "tests.dialects.test_snowflake.TestSnowflake::test_window_function_arg"
    ],
-   "prompt_sha256": "940fdc691e125c80f3fe1d3169fe7d335dc419f7e39c7420851da480f4122c8c"
+   "prompt_sha256": "940fdc691e125c80f3fe1d3169fe7d335dc419f7e39c7420851da480f4122c8c",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs one of several correct SQL forms"
+   }
   },
   {
    "id": "tox-4774",
@@ -1774,7 +1798,11 @@
     "tests.session.cmd.test_show_config_json::testcolorize_json[quoted\"key]",
     "tests.session.cmd.test_show_config_json::testcolorize_toml"
    ],
-   "prompt_sha256": "f79ff13ae422a40477ba6e68baf13c0261829f9ee32ef7735059367a8e4046f6"
+   "prompt_sha256": "f79ff13ae422a40477ba6e68baf13c0261829f9ee32ef7735059367a8e4046f6",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs one of two reasonable output orders"
+   }
   },
   {
    "id": "tox-4760",
@@ -2055,7 +2083,11 @@
     "tests.tox_util.test_redact::test_redact_value_matches_secret_keywords[path]",
     "tests.tox_util.test_redact::test_redact_value_preserves_length"
    ],
-   "prompt_sha256": "4decfb79ec2ddf688b645579632c357ebe9dae8d64a37ed1c7d2d791127f49fd"
+   "prompt_sha256": "4decfb79ec2ddf688b645579632c357ebe9dae8d64a37ed1c7d2d791127f49fd",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs masking in cases that are not mentioned"
+   }
   },
   {
    "id": "xarray-12006",
@@ -2701,7 +2733,11 @@
     "xarray.tests.test_dataset::test_trapezoid_datetime[numpy-datetime64]",
     "xarray.tests.test_dataset::test_weakref"
    ],
-   "prompt_sha256": "d920acab05afc5e15a181bbfd2afd5b33dfa7355c3f37f4314ed74b310ad58ea"
+   "prompt_sha256": "d920acab05afc5e15a181bbfd2afd5b33dfa7355c3f37f4314ed74b310ad58ea",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "The issue leaves the expected behaviour open"
+   }
   },
   {
    "id": "xarray-12051",
@@ -3453,7 +3489,11 @@
     "xarray.tests.test_computation::test_where",
     "xarray.tests.test_computation::test_where_attrs"
    ],
-   "prompt_sha256": "60fa281f4d2da6c1ef60e2d2d74576d538c1c63622739f2de942324f26a26930"
+   "prompt_sha256": "60fa281f4d2da6c1ef60e2d2d74576d538c1c63622739f2de942324f26a26930",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs new padding that is not stated"
+   }
   },
   {
    "id": "xarray-12053",
@@ -3917,7 +3957,11 @@
     "xarray.tests.backends.test_file_manager::test_shared_read_file_manager_pickle_combined_lock",
     "xarray.tests.backends.test_file_manager::test_shared_read_file_manager_reopen"
    ],
-   "prompt_sha256": "975535348eeb76b5c2c8d032bbca8176596f00410af0a6b60aea942a464b98ff"
+   "prompt_sha256": "975535348eeb76b5c2c8d032bbca8176596f00410af0a6b60aea942a464b98ff",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Imports a new private function"
+   }
   },
   {
    "id": "xarray-12025",
@@ -4544,7 +4588,11 @@
     "xarray.tests.test_plot::test_plot_transposes_properly[pcolormesh]",
     "xarray.tests.test_plot::test_temp_dataarray"
    ],
-   "prompt_sha256": "1c0faf124de4d0d2f03d98f93a4a27964a1a5e231ad64c0bd4a0117429e4502b"
+   "prompt_sha256": "1c0faf124de4d0d2f03d98f93a4a27964a1a5e231ad64c0bd4a0117429e4502b",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs a specific date formatter"
+   }
   },
   {
    "id": "sqlglot-9591",
@@ -4686,7 +4734,11 @@
     "tests.dialects.test_snowflake.TestSnowflake::test_values",
     "tests.dialects.test_snowflake.TestSnowflake::test_window_function_arg"
    ],
-   "prompt_sha256": "edb68b9639975b8a3e36296618770096b45e0f0d1ba10a2357b9ef6d5504b7c6"
+   "prompt_sha256": "edb68b9639975b8a3e36296618770096b45e0f0d1ba10a2357b9ef6d5504b7c6",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Reads a new argument whose name is not given"
+   }
   },
   {
    "id": "sqlglot-9569",
@@ -4848,7 +4900,11 @@
     "tests.dialects.test_sqlite.TestSQLite::test_week_date_arithmetic",
     "tests.dialects.test_sqlite.TestSQLite::test_window_null_treatment"
    ],
-   "prompt_sha256": "83ce6972216e8af0566c431e90c94dea31269f69eb5f5999079ae4fd39342fab"
+   "prompt_sha256": "83ce6972216e8af0566c431e90c94dea31269f69eb5f5999079ae4fd39342fab",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs the exact text of a new warning"
+   }
   },
   {
    "id": "sqlglot-9545",
@@ -5060,7 +5116,11 @@
     "tests.test_optimizer.TestOptimizer::test_validate_columns",
     "tests.test_optimizer.TestOptimizer::test_values_annotation"
    ],
-   "prompt_sha256": "6a0872298847fe1b8442ac943b4032e034f435c76d65506672ba2470022459e3"
+   "prompt_sha256": "6a0872298847fe1b8442ac943b4032e034f435c76d65506672ba2470022459e3",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs behaviour beyond the outer joins in the issue"
+   }
   },
   {
    "id": "sqlglot-9525",
@@ -5112,7 +5172,11 @@
     "tests.dialects.test_doris.TestDoris::test_timestamptz",
     "tests.dialects.test_doris.TestDoris::test_type_aliases"
    ],
-   "prompt_sha256": "4f91e3c505bb360fd784fc8ebe5d31e3b581ce2f0b2fe0bb10b561a2f5aae1ec"
+   "prompt_sha256": "4f91e3c505bb360fd784fc8ebe5d31e3b581ce2f0b2fe0bb10b561a2f5aae1ec",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs errors and quoting that are not stated"
+   }
   },
   {
    "id": "sqlglot-9527",
@@ -5167,7 +5231,11 @@
     "tests.dialects.test_doris.TestDoris::test_timestamptz",
     "tests.dialects.test_doris.TestDoris::test_type_aliases"
    ],
-   "prompt_sha256": "c8858e8c1e470a7e1af4f584f1c3b9a26e31010a33c63874eaf2533b3a87d9bf"
+   "prompt_sha256": "c8858e8c1e470a7e1af4f584f1c3b9a26e31010a33c63874eaf2533b3a87d9bf",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs errors and normalization that are not requested"
+   }
   },
   {
    "id": "xarray-11979",
@@ -5782,7 +5850,11 @@
     "xarray.tests.test_plot::test_plot_transposes_properly[pcolormesh]",
     "xarray.tests.test_plot::test_temp_dataarray"
    ],
-   "prompt_sha256": "9b641cb0f4372407d4bbfc771acbd333e43f448431142c5775616da086136b2d"
+   "prompt_sha256": "9b641cb0f4372407d4bbfc771acbd333e43f448431142c5775616da086136b2d",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs a specific label layout; the issue asks for no overlap"
+   }
   },
   {
    "id": "astroid-3491",
@@ -5966,7 +6038,11 @@
     "tests.brain.test_brain::test_str_and_bytes['hey'.encode().decode()-Const-]",
     "tests.brain.test_brain::test_str_and_bytes[b'hey'.decode()-Const-]"
    ],
-   "prompt_sha256": "a56b521a67fed6efeaf0356b3b93509796fba77d6a727628659fc459f9149624"
+   "prompt_sha256": "a56b521a67fed6efeaf0356b3b93509796fba77d6a727628659fc459f9149624",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs version-dependent partial binding; the issue asks only for a faster qname()"
+   }
   },
   {
    "id": "scrapy-8520",
@@ -6050,7 +6126,11 @@
     "tests.test_command_parse.TestParseCommand::test_unknown_spider",
     "tests.test_command_parse.TestParseCommand::test_wrong_callback_passed"
    ],
-   "prompt_sha256": "227413b2f2131e49a68cd5de2f89ed603bff291ba6cf2e68879537a884b2b7ec"
+   "prompt_sha256": "227413b2f2131e49a68cd5de2f89ed603bff291ba6cf2e68879537a884b2b7ec",
+   "screening": {
+    "verdict": "fair",
+    "reason": "Follows from \"any well-formed URI\""
+   }
   },
   {
    "id": "tox-4455",
@@ -6187,7 +6267,11 @@
     "tests.tox_env.python.virtual_env.test_virtualenv_api::test_virtualenv_system_site_packages_env_change_recreates[disable]",
     "tests.tox_env.python.virtual_env.test_virtualenv_api::test_virtualenv_system_site_packages_env_change_recreates[enable]"
    ],
-   "prompt_sha256": "9697999966051be9d60d06409ed5819ed06ede438f7ac20297b88566f75bafee"
+   "prompt_sha256": "9697999966051be9d60d06409ed5819ed06ede438f7ac20297b88566f75bafee",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Calls a new method that the issue does not name"
+   }
   },
   {
    "id": "astroid-3299",
@@ -6251,7 +6335,11 @@
     "tests.brain.numpy.test_dtypes.TestBrainNumpyDtypes::test_string_dtype_instance_attributes_are_inferred[na_object]"
    ],
    "kept": [],
-   "prompt_sha256": "d3d0264fc70171848ebb623cd5b0e173de4914a23cb0d32f247ad9701c0224b9"
+   "prompt_sha256": "d3d0264fc70171848ebb623cd5b0e173de4914a23cb0d32f247ad9701c0224b9",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs a module and a constant whose names are not given"
+   }
   },
   {
    "id": "scrapy-8435",
@@ -6340,7 +6428,11 @@
     "tests.test_downloadermiddleware_robotstxt.TestRobotsTxtMiddleware::test_robotstxt_request_download_error",
     "tests.test_downloadermiddleware_robotstxt.TestRobotsTxtMiddleware::test_robotstxt_settings"
    ],
-   "prompt_sha256": "3c16f0fd322d28976b98b1d463c184aeea037021301237711c382d1c96cb2b24"
+   "prompt_sha256": "3c16f0fd322d28976b98b1d463c184aeea037021301237711c382d1c96cb2b24",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Checks a private attribute with an unstated name and shape"
+   }
   },
   {
    "id": "scrapy-8472",
@@ -6372,7 +6464,11 @@
     "tests.test_spidermiddleware_metacopy::test_warns_on_internal_key",
     "tests.test_spidermiddleware_metacopy::test_warns_once_across_multiple_requests"
    ],
-   "prompt_sha256": "9bdc1ff14cf33f2c89dd9003a0ca2a32f92dfcfac43e58b2fcc23fa3e2d8570c"
+   "prompt_sha256": "9bdc1ff14cf33f2c89dd9003a0ca2a32f92dfcfac43e58b2fcc23fa3e2d8570c",
+   "screening": {
+    "verdict": "fair",
+    "reason": "Existing middleware decides the behaviour"
+   }
   },
   {
    "id": "scrapy-8454",
@@ -6713,7 +6809,11 @@
     "tests.test_feedexport_async.TestAsyncFeedExport::test_exporter_no_items",
     "tests.test_feedexport_async.TestAsyncFeedExport::test_storage_no_items"
    ],
-   "prompt_sha256": "c6361026130b268412358783c17f4fa7ee235c221a7ad58d613d5c8585d7bef1"
+   "prompt_sha256": "c6361026130b268412358783c17f4fa7ee235c221a7ad58d613d5c8585d7bef1",
+   "screening": {
+    "verdict": "unfair",
+    "reason": "Needs exact messages; the issue is an open discussion"
+   }
   }
  ]
 }

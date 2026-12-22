@@ -65,3 +65,5 @@ The [second list](../bench/manifests/real-bugs-2.json) has 25 fixes from six oth
 4. No score is changed after the runs. This set is used to improve Forkwing, so it cannot support a claim against another workflow.
 
 Shell commands cannot reach the web or read the folders that hold the fixes. We checked this with the real command line tool.
+
+**Screening result, before any run:** 3 of 25 bugs are fair: networkx 9092, scrapy 8472 and scrapy 8520. The list gives a reason for each verdict. One reviewer, a Sonnet model that saw no fix and no result, made them.
