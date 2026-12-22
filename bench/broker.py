@@ -57,7 +57,8 @@ class Broker:
         units(ceiling)
         if not all(isinstance(s, str) and s.strip() for s in (run, call)):
             raise ValueError("missing run or call")
-        with transaction(self.book) as db:
+        with transaction(self.book) as db, transaction(self.meter) as meter:
+            self._settle(db, meter)
             single, per_run, campaign = db.execute("SELECT * FROM limits").fetchone()
             total, current = db.execute("""
                 SELECT coalesce(sum(coalesce(used, ceiling)), 0),
@@ -78,13 +79,21 @@ class Broker:
 
     def reconcile(self):
         with transaction(self.book) as db, transaction(self.meter) as meter:
-            for call, measured in meter.execute("SELECT id, used FROM receipts"):
-                row = db.execute("SELECT ceiling, used FROM calls WHERE id=?", (call,)).fetchone()
-                if (not row or type(measured) is not int or not 0 <= measured <= row[0]
-                        or row[1] not in (None, measured)):
-                    raise ValueError("unmatched or conflicting receipt")
-                if row[1] is None:
-                    db.execute("UPDATE calls SET used=? WHERE id=?", (measured, call))
+            self._settle(db, meter)
+
+    @staticmethod
+    def _settle(db, meter):
+        count = 0
+        for call, measured in meter.execute("SELECT id, used FROM receipts"):
+            row = db.execute("SELECT ceiling, used FROM calls WHERE id=?", (call,)).fetchone()
+            if (not row or type(measured) is not int or not 0 <= measured <= row[0]
+                    or row[1] not in (None, measured)):
+                raise ValueError("unmatched or conflicting receipt")
+            if row[1] is None:
+                db.execute("UPDATE calls SET used=? WHERE id=?", (measured, call))
+            count += 1
+        if db.execute("SELECT count(used) FROM calls").fetchone()[0] != count:
+            raise ValueError("missing settled receipt")
 
     def report(self):
         with transaction(self.book) as db:

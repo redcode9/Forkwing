@@ -72,3 +72,7 @@ broker.send("s", "b", 5, b"12")
         with self.assertRaises(ValueError):
             self.broker.reconcile()
         self.assertEqual(self.broker.report(), {"held": 6, "used": 0})
+        with self.assertRaises(ValueError):
+            self.broker.send("s", "c", 1, b"x")
+        with sqlite3.connect(self.root / "meter.db") as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM receipts").fetchone()[0], 2)
