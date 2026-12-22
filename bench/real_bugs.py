@@ -1,5 +1,6 @@
 """Real bug reports from public projects, checked with each project's own tests.
 
+import: take tasks from SWE-bench Pro, which also state requirements and interfaces.
 prepare: keep the newest merged fixes that close exactly one issue, change at least
 two source files and bring tests that fail before and pass after the fix.
 run: give an agent the issue and the code before the fix, without history or web.
@@ -13,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import shutil
 import signal
 import subprocess
@@ -51,6 +53,8 @@ def export(repo, commit, target):
 
 
 def imports(project):
+    if (project / 'lib/ansible').is_dir():
+        return f"{project / 'lib'}:{project / 'test/lib'}"
     return str(project / 'src' if (project / 'src').is_dir() else project)
 
 
@@ -126,6 +130,60 @@ def prepare(clones, venvs, candidates, count, per_project, smallest):
     return chosen
 
 
+def short(name, tests):
+    """Turn a report name (module.Class::test) into the published form without its file (Class.test)."""
+    module, test = name.split('::', 1)
+    for path in tests:
+        prefix = path.removesuffix('.py').replace('/', '.')
+        if module == prefix or module.startswith(prefix + '.'):
+            return '.'.join(p for p in (module[len(prefix) + 1:], test) if p)
+    return name
+
+
+def import_pro(rows, clones, venvs, project, count, seed):
+    """Take a random sample of SWE-bench Pro. Its tasks state requirements and interfaces."""
+    repo, chosen = clones / project, []
+    rows = sorted((r for r in rows if r['repo'].endswith('/' + project)), key=lambda r: r['instance_id'])
+    random.Random(seed).shuffle(rows)
+    for number, row in enumerate(rows):
+        if len(chosen) == count:
+            break
+        base, tests = row['base_commit'], re.findall(r'^\+\+\+ b/(.*test_[^/]*\.py)$', row['test_patch'], re.M)
+        with tempfile.TemporaryDirectory(prefix='fw-real-') as folder:
+            old, new = Path(folder) / 'old', Path(folder) / 'new'
+            subprocess.run(['git', '-C', str(repo), 'worktree', 'add', '-q', '--detach', str(new), base], check=True)
+            try:
+                for patch in (row['patch'], row['test_patch']):
+                    subprocess.run(['git', 'apply', '--whitespace=nowarn', '-'], input=patch, text=True, cwd=new, check=True)
+                subprocess.run(['git', 'add', '-A', '-f'], cwd=new, check=True)
+                tree = git(new, 'write-tree').decode().strip()
+            finally:
+                subprocess.run(['git', '-C', str(repo), 'worktree', 'remove', '--force', str(new)], check=True)
+            fix = git(repo, '-c', 'user.name=x', '-c', 'user.email=x@example.org',
+                      'commit-tree', tree, '-p', base, '-m', 'Fix').decode().strip()
+            export(repo, base, old)
+            export(repo, fix, new)
+            files = [n for n in git(repo, 'diff', '--name-only', base, fix).decode().split()
+                     if re.search(r'^\+\+\+ b/' + re.escape(n) + '$', row['test_patch'], re.M)]
+            put_tests(repo, fix, files, old)
+            python = venvs / project / 'bin/python'
+            fixed, kept = compare(run_tests(old, tests, python), run_tests(new, tests, python)) if tests else ([], [])
+        listed, stable = ({n.split('::', 1)[-1].replace('::', '.') for n in json.loads(row[k])}
+                          for k in ('fail_to_pass', 'pass_to_pass'))
+        # Score only the tests that the benchmark publishes for the task.
+        fixed, kept = ([n for n in names if short(n, tests) in wanted] for names, wanted in ((fixed, listed), (kept, stable)))
+        print(number, row['instance_id'][:70], 'listed', len(listed), 'fixed', len(fixed), 'kept', len(kept), flush=True)
+        # Every listed test must be reproducible here, or the task would be easier than published.
+        if not fixed or listed - {short(n, tests) for n in fixed}:
+            continue
+        prompt = '\n\n'.join((PROMPT.replace('issue', 'task').strip(), row['problem_statement'],
+                              '## Requirements', row['requirements'], '## Interface', row['interface']))
+        chosen.append(dict(id=f'{project}-{number}', repo=row['repo'], instance=row['instance_id'], base=base, fix=fix,
+                           tests=tests, files=files, sources=re.findall(r'^\+\+\+ b/(.*)$', row['patch'], re.M),
+                           fixed=fixed, kept=kept, prompt=prompt, prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest()))
+    return chosen
+
+
 def agent_command(host, prompt, model, hidden=()):
     found = command(host, prompt, LIMITS, model)
     if host == 'claude':
@@ -170,7 +228,7 @@ def trial(task, host, mode, rep, repo, python, private, model=None):
         subprocess.run(['git', 'add', '-A'], cwd=project, check=True)
         diff = git(project, 'diff', '--cached', 'HEAD').decode(errors='replace')
         changed = git(project, 'diff', '--cached', '--name-only', 'HEAD').decode().split()
-        put_tests(repo, task['fix'], task['tests'], project)
+        put_tests(repo, task['fix'], task.get('files', task['tests']), project)
         missing, broken = verdict(task, run_tests(project, task['tests'], python))
     (private / f"{task['id']}-{host}-{mode}-{rep}.json").write_text(json.dumps(dict(out=out, err=err, diff=diff)))
     row = parse(host, out)
@@ -182,11 +240,12 @@ def trial(task, host, mode, rep, repo, python, private, model=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('prepare', 'run'))
+    parser.add_argument('action', choices=('prepare', 'import', 'run'))
     parser.add_argument('--clones', type=Path, required=True)
     parser.add_argument('--venvs', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True, help='private folder')
     parser.add_argument('--candidates', type=Path)
+    parser.add_argument('--project', help='import: one project of SWE-bench Pro')
     parser.add_argument('--count', type=int, default=10)
     parser.add_argument('--per-project', type=int, default=10)
     parser.add_argument('--smallest', type=int, default=0, help='least changed lines')
@@ -200,8 +259,10 @@ def main():
     clones, venvs = args.clones.resolve(), args.venvs.absolute()
     args.output.mkdir(mode=0o700, parents=True, exist_ok=True)
     listing = args.output / 'tasks.json'
-    if args.action == 'prepare':
-        found = prepare(clones, venvs, args.candidates, args.count, args.per_project, args.smallest)
+    if args.action != 'run':
+        found = (prepare(clones, venvs, args.candidates, args.count, args.per_project, args.smallest)
+                 if args.action == 'prepare' else
+                 import_pro(json.loads(args.candidates.read_text()), clones, venvs, args.project, args.count, 2212))
         with listing.open('x') as stream:
             json.dump(found, stream, indent=1)
         return
