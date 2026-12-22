@@ -40,6 +40,9 @@ Read only the guide you need, when you need it.
 | The project used another workflow | references/migration.md |
 | Optional Python helpers | references/toolkit.md |
 
+Commands under `scripts/` exist only if the user added the optional helpers. Without
+them follow the same steps by hand. Do not install them yourself.
+
 ## Limits that always apply
 
 - Unknown permission means no. Never widen access, spending or data sharing.

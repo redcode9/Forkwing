@@ -27,6 +27,8 @@ SUITES['clear'] = SUITES['small'] + SUITES['large']
 MODES = ('without', 'installed', 'named', 'superpowers')
 CALLS = dict(claude='/forkwing ', codex='$forkwing ')
 FOLDERS = dict(claude='.claude/skills/forkwing', codex='.agents/skills/forkwing')
+# The installer leaves these out. Runs before that change included them.
+HELPERS = ('profiles', 'schemas', 'scripts')
 LIMITS = dict(small=dict(seconds=300, usd=.5), large=dict(seconds=900, usd=1.5))
 LIMITS['hard'] = LIMITS['large']
 APPROVAL = 'Yes, go ahead as you propose. I have no further requirements.'
@@ -165,7 +167,7 @@ def trial(task, host, mode, rep, private, model=None, plugin=None, approve=False
             (project / path).write_text(text)
         if mode in ('installed', 'named'):
             shutil.copytree(ROOT / 'skills/forkwing', project / FOLDERS[host],
-                            ignore=shutil.ignore_patterns('__pycache__'))
+                            ignore=shutil.ignore_patterns('__pycache__', *HELPERS))
         for args in (['init', '-q'], ['add', '-A'], ['commit', '-q', '-m', 'Start']):
             subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x',
                             '-c', 'user.email=x@example.org', *args], cwd=project, check=True)

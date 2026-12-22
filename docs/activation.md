@@ -140,3 +140,5 @@ We ran the two larger tasks ten more times per setup and judged these 20 runs al
 | All 40 runs with this text | +12.3% (0.0 to +26.5) | +15.1% (+1.0 to +30.9) | +15.5% (+3.7 to +28.3) |
 
 The ranges are 95% bootstrap intervals. **The new runs alone do not settle the question. All runs together suggest a small cost.** The second row includes the runs that made us ask, so it is not independent evidence. Until a better measurement exists, expect an unused Forkwing to add some tokens to larger tasks. We do not claim that it is free.
+
+In all ten new runs with Forkwing the agent saw its files when it listed the project, once or twice per run. That list stays in the context for every later step. The installer on develop therefore adds 14 files instead of 45 and leaves the Python helpers out unless you ask for them. We have not measured whether this lowers the cost.

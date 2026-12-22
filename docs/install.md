@@ -20,6 +20,18 @@ The installer writes one project directory, leaves global settings alone and ref
 | `--agent claude-code` | `.claude/skills/forkwing` |
 | `--agent opencode` | `.opencode/skills/forkwing` |
 
+### Optional helpers
+
+On develop the installer adds only `SKILL.md`, the guides and the notices. That is all an agent needs for normal work, and it keeps 31 files out of your project listing. Version 1.6.0 still installs everything.
+
+Some guides offer optional Python tools, for example to move from another workflow or to recover an interrupted integration. Add them to an existing installation when you want them.
+
+```sh
+npx forkwing@latest add-helpers
+```
+
+Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
+
 ## Move from another workflow
 
 Already using Superpowers or Oh My OpenAgent? The [migration guide](../skills/forkwing/references/migration.md) records your open tasks, permissions and test commands without editing your files. You can preview it and undo it. This is on develop and not in 1.6.0.
