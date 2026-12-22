@@ -144,3 +144,23 @@ On 22 December 2026 the [tag workflow](https://github.com/redcode9/Forkwing/acti
 
 - GitHub tarball SHA-256 `a4c7283a69b69d32a50e2b1603726c67bdc468b4b7a2313159deb4f2c7fa93bd`
 - GitHub ZIP SHA-256 `6caee998e296873f75bed7c93344c64d99a9f04ec095b257232ef0bb7f731802`
+**Release blocked.** This exercises a tool subprocess. It cannot verify native agent identity or host-driven cancellation of an agent tree. The probe disables subagents. A native worker trial requires a permitted model and independent observations of each descendant. The available worker versions did not match the project allowlist. Keep live execution disabled.
+
+## FW-18 · Direct source suggestions
+
+[RepoCoder](https://arxiv.org/abs/2303.12570) motivates testing cross-file retrieval. This experiment evaluates direct paths only. The [TypeScript resolution reference](https://www.typescriptlang.org/docs/handbook/modules/reference.html#file-extension-substitution) motivated checking TypeScript sources for JavaScript import suffixes. The prior Python-only command rejects these inputs. The prediction was exact set equality for each annotated file, with any extra, omission or truncated scan counting as a failure.
+
+Run `python3.11 bench/js_imports.py` with network access. On 22 December 2026 the [replay](../bench/js_imports.py) downloaded pinned Git tree metadata and one entry file per project. It represented the other paths by empty files. It included regular mode 100644 TypeScript files under src at most one directory deep. For date-fns only index.ts was retained at that depth. Reply Neurons independently labelled both entry files before scoring.
+
+| Entry | Inventory | Precision | Recall |
+|---|---:|---:|---:|
+| [date-fns addDays](https://github.com/date-fns/date-fns/blob/313b902b9a72c64501074db9bc2b9897d2db5140/src/addDays/index.ts) | 241 | 3/3 | 3/3 |
+| [Zod external](https://github.com/colinhacks/zod/blob/ca42965df46b2f7e2747db29c40a26bcb32a51d5/src/external.ts) | 82 | 6/6 | 6/6 |
+
+[Two synthetic cases](../tests/unit/test_js_imports.py) cover aliases, links, generated files, computed imports and incomplete inventories. These are development examples selected for specific syntax. Two files cannot estimate population accuracy, task success or cost. Exclude both repositories from confirmation. See [limitations](../skills/forkwing/references/repository.md#javascript-and-typescript-suggestions).
+
+## FW-19 · Oversized files
+
+The [reconstruction test](../tests/unit/test_window.py) starts with 65,535 ASCII bytes, a four-byte emoji, CRLF and 75,000 trailing bytes. Three windows reconstructed all 140,541 bytes exactly. The same key missed after a consumer switch, branch switch at the same commit, edit and rename. Deleted paths and stale continuations failed. Reproduce with `python3.11 -m unittest discover -s tests -p test_window.py`.
+
+Small-file counterexample on macOS and Python 3.11 using README.md at `f0481c1`. In one process, time 21 calls with perf_counter_ns for each method, first context_batch with the single path and no hashes, then window with consumer lead and the previous key after the first read. The batch took 0.54 ms first, 0.27 ms warm median and 0.39 ms p95. The window took 45.94 ms first, 38.83 ms warm median and 51.21 ms p95. Warm statistics cover 20 calls with nearest-rank p95. Two Git probes per window are expensive. Keep the existing batch default. No model tokens were measured.
