@@ -40,6 +40,12 @@ The installer leaves global settings alone and refuses to overwrite an existing 
 
 [Upgrade or remove](docs/install.md#upgrade-or-remove) · [Install offline](docs/install.md#offline-or-git-installation) · [Troubleshooting](docs/install.md#check-the-installation) · [Host support](docs/compatibility.md)
 
+## What happens if you edit orders.py during a review?
+
+The optional [recovery command](skills/forkwing/references/recovery.md#resume-a-reviewed-commit-in-isolation) checks the source again before selecting a reviewed checkout. If you have a draft, it stops and returns the proposed diff. Your draft stays in place. If the check passes, you get a separate directory to inspect.
+
+[See what survived six interruptions](docs/journal.md#crash-matrix) · [Run the installed command test](tests/integration/test_integrate.py)
+
 ## Did the timeout count?
 
 The first access check timed out. The retry passed. Counting only the successful attempt would leave out part of the work.
