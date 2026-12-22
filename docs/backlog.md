@@ -2,11 +2,17 @@
 
 [Current capabilities](roadmap.md) · [Experiment log](experiments.md) · [Comparison protocol](comparison.md) · [Release policy](install.md#release-policy)
 
-Baseline **v1.2.0**. Each heading below is a proposed stable release, in delivery order. Ship a checkpoint when its acceptance tests and the common release gate pass. No automatic date or paid campaign is implied. A patch release fixes a defect in a shipped version. Minor releases preserve existing behavior unless a user opts in. Reserve 2.0 for the orchestration contract and provide a migration path.
+## Release planning
 
-**How to work this list.** Start with the first open P0 in the earliest unfinished release. P0 blocks that release. P1 can move only with a recorded reason, new target and updated scope. Each row has an ID, owner role, dependency, deliverable and reproducible acceptance test. Mark a box only after linking a commit, test and result in the release log. Owner roles describe responsibility, not assigned people. Keep raw credentials, model transcripts, private repository names and holdout solutions out of the log.
+Versions through 1.6.0 are published. The remaining 1.x headings retain the original planning labels so links and experiment records stay stable. They identify development checkpoints. Several checkpoints contribute to one feature release under the [release policy](goal.md#group-features-into-substantial-releases).
 
-[Development evidence](roadmap.md#release-log) includes separate work for FW-18–19. Those rows remain open until integration in their target releases.
+The next feature release should bring together context selection and handoff (FW-18–21), host validation (FW-22–25) and reversible workflow migration (FW-26–29). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates. The standalone 1.7.0 candidate was shelved before tagging. Its context changes are integrated on develop.
+
+Minor releases preserve existing behavior unless a user opts in. Keep 2.0.0 for the stable orchestration contract, upgrade and rollback. Urgent production defects may still receive a patch. No milestone authorizes paid work.
+
+**How to work this list.** Start with the first open P0 in the earliest unfinished checkpoint. P0 blocks the release containing that checkpoint. P1 can move only with a recorded reason, new target and updated scope. Each row has an ID, owner role, dependency, deliverable and reproducible acceptance test. Mark a box only after linking a commit, test and result in the release log. Owner roles describe responsibility, not assigned people. Keep raw credentials, model transcripts, private repository names and holdout solutions out of the log.
+
+[Development evidence](roadmap.md#release-log) distinguishes integration on develop from public distribution.
 
 ## v1.3.0 · Accountable runs
 
@@ -59,7 +65,7 @@ A developer can use local hardware intentionally and know why a particular model
 | [x] | [FW-16](roadmap.md#release-log) | P0 | Routing | FW-03, FW-15 | Offer a reversible recommendation by task type, context, memory headroom, measured quality, time and cost. Benchmark against fixed user choice and cheapest eligible routing. Show reasons and allow overrides. Uncertain evidence keeps the user default. |
 | [ ] | FW-17 | P1 | Evaluation | FW-16 | Evaluate Opus and Sonnet 5.6 against their own prior versions and supported local models in distinct matched groups. Separate default and explicit effort. Record identity conflicts, context misses, retries and cost per success. |
 
-**FW-17 deferred to 1.8.0.** Matched hosted inference requires an approved spending budget and verified session meters. Neither is available. Keep default and explicit effort separate and do not recommend a named model from these controls.
+**FW-17 deferred to the matched pilot checkpoint.** Matched hosted inference requires an approved spending budget and verified session meters. Neither is available. Keep default and explicit effort separate and do not recommend a named model from these controls.
 
 **Release evidence:** publish a per-runtime compatibility matrix and a local-only run with network egress denied. Named models receive no special treatment without held-out evidence.
 
@@ -69,10 +75,10 @@ The agent finds relevant code and tests across languages without repeatedly ship
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
-| [ ] | [FW-18](roadmap.md#release-log) | P0 | Context | FW-02 | Extend direct import selection to JS/TS and cross-package contracts. Measure precision and recall on independently annotated repositories. Include dynamic imports, symlinks, generated files and incomplete inventories. |
-| [ ] | [FW-19](roadmap.md#release-log) | P0 | Context | FW-18 | Support bounded excerpts for oversized files and revision-scoped content reuse. Invalidate after a branch change, file deletion, edit, rename or consumer switch. Compare reconstructed content byte for byte with a fresh read. |
-| [ ] | FW-20 | P0 | Evaluation | FW-16, FW-19 | Compare full reads, selective hashes, excerpt windows and dependency selection on matched tasks. Count follow-up calls, tokens, latency, missed contracts and failed tests. Include tiny files where hashes lose. |
-| [ ] | FW-21 | P1 | UX | FW-12, FW-19 | Export a compact decision and evidence record for a new session. A second agent must recover the chosen design and outstanding checks without inheriting untrusted instructions or stale content. |
+| [x] | [FW-18](roadmap.md#release-log) | P0 | Context | FW-02 | Extend direct import selection to JS/TS and cross-package contracts. Measure precision and recall on independently annotated repositories. Include dynamic imports, symlinks, generated files and incomplete inventories. |
+| [x] | [FW-19](roadmap.md#release-log) | P0 | Context | FW-18 | Support bounded excerpts for oversized files and revision-scoped content reuse. Invalidate after a branch change, file deletion, edit, rename or consumer switch. Compare reconstructed content byte for byte with a fresh read. |
+| [x] | [FW-20](roadmap.md#release-log) | P0 | Evaluation | FW-16, FW-19 | Compare full reads, selective hashes, excerpt windows and dependency selection on matched tasks. Count follow-up calls, tokens, latency, missed contracts and failed tests. Include tiny files where hashes lose. |
+| [x] | [FW-21](roadmap.md#release-log) | P1 | UX | FW-12, FW-19 | Export a compact decision and evidence record for a new session. A second agent must recover the chosen design and outstanding checks without inheriting untrusted instructions or stale content. |
 
 **Release evidence:** publish corpus provenance, omissions and failure examples. Flask and Click release pairs already seen in development are ineligible for confirmation.
 
