@@ -144,6 +144,26 @@ On 22 December 2026 the [tag workflow](https://github.com/redcode9/Forkwing/acti
 
 - GitHub and npm tarball SHA-256 `a4c7283a69b69d32a50e2b1603726c67bdc468b4b7a2313159deb4f2c7fa93bd`
 - GitHub ZIP SHA-256 `6caee998e296873f75bed7c93344c64d99a9f04ec095b257232ef0bb7f731802`
+**Release blocked.** This exercises a tool subprocess. It cannot verify native agent identity or host-driven cancellation of an agent tree. The probe disables subagents. A native worker trial requires a permitted model and independent observations of each descendant. The available worker versions did not match the project allowlist. Keep live execution disabled.
+
+## FW-18 · Direct source suggestions
+
+[RepoCoder](https://arxiv.org/abs/2303.12570) motivates testing cross-file retrieval. This experiment evaluates direct paths only. The [TypeScript resolution reference](https://www.typescriptlang.org/docs/handbook/modules/reference.html#file-extension-substitution) motivated checking TypeScript sources for JavaScript import suffixes. The prior Python-only command rejects these inputs. The prediction was exact set equality for each annotated file, with any extra, omission or truncated scan counting as a failure.
+
+Run `python3.11 bench/js_imports.py` with network access. On 22 December 2026 the [replay](../bench/js_imports.py) downloaded pinned Git tree metadata and one entry file per project. It represented the other paths by empty files. It included regular mode 100644 TypeScript files under src at most one directory deep. For date-fns only index.ts was retained at that depth. Reply Neurons independently labelled both entry files before scoring.
+
+| Entry | Inventory | Precision | Recall |
+|---|---:|---:|---:|
+| [date-fns addDays](https://github.com/date-fns/date-fns/blob/313b902b9a72c64501074db9bc2b9897d2db5140/src/addDays/index.ts) | 241 | 3/3 | 3/3 |
+| [Zod external](https://github.com/colinhacks/zod/blob/ca42965df46b2f7e2747db29c40a26bcb32a51d5/src/external.ts) | 82 | 6/6 | 6/6 |
+
+[Two synthetic cases](../tests/unit/test_js_imports.py) cover aliases, links, generated files, computed imports and incomplete inventories. These are development examples selected for specific syntax. Two files cannot estimate population accuracy, task success or cost. Exclude both repositories from confirmation. See [limitations](../skills/forkwing/references/repository.md#javascript-and-typescript-suggestions).
+
+## FW-19 · Oversized files
+
+The [reconstruction test](../tests/unit/test_window.py) starts with 65,535 ASCII bytes, a four-byte emoji, CRLF and 75,000 trailing bytes. Three windows reconstructed all 140,541 bytes exactly. The same key missed after a consumer switch, branch switch at the same commit, edit and rename. Deleted paths and stale continuations failed. Reproduce with `python3.11 -m unittest discover -s tests -p test_window.py`.
+
+Small-file counterexample on macOS and Python 3.11 using README.md at `f0481c1`. In one process, time 21 calls with perf_counter_ns for each method, first context_batch with the single path and no hashes, then window with consumer lead and the previous key after the first read. The batch took 0.54 ms first, 0.27 ms warm median and 0.39 ms p95. The window took 45.94 ms first, 38.83 ms warm median and 51.21 ms p95. Warm statistics cover 20 calls with nearest-rank p95. Two Git probes per window are expensive. Keep the existing batch default. No model tokens were measured.
 
 ## Distribution 1.5.0
 
@@ -151,3 +171,14 @@ At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timest
 
 - GitHub and npm tarball SHA-256 `45606f451731ca482ed28f9a2536facec29bf586224fad553cceac86d7ee0891`
 - GitHub ZIP SHA-256 `691d2a542beb278e843280db5a49fe6eddf94ceb3a9190e8336b7fcf6fc108d8`
+
+## Independent import check and context exchange
+
+On 22 December 2026 a second reader received the pinned date-fns and Zod entry files without the expected targets. The reader independently identified three and six direct paths respectively but could not access the tree listings. The [tree replay](../bench/js_imports.py) verified every path against both immutable inventories and reproduced 9 hits, 0 missing and 0 extra. The two selected files and the [synthetic controls](context-study.md) are development cases. Repeating the 30 context exchanges yielded 0 failed final checks and one cold dynamic omission. The [blind session handoff](session.md#blind-handoff-control) recovered the chosen compatibility constraint and both checks.
+
+## Distribution 1.6.0
+
+At 10:23:48 UTC on 22 December 2026, within 17.20 seconds of the public registry timestamp, GitHub and npm matched the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51031840205). A fresh-cache npx install of latest replayed the 21-token synthetic ledger. One offline archive install and comparison per host took 0.860 s for Codex, 0.567 s for Claude Code and 0.525 s for OpenCode. These single observations exclude downloads. All three installation destinations passed recovery and model recommendation examples using the tag tarball.
+
+- GitHub and npm tarball SHA-256 `869915149e811f5e8770e4b63165c50da4fb2eb964cda1dd6ed06c684c2775b4`
+- GitHub ZIP SHA-256 `5689a8979a7e9d817762cd39b914909e6ac1cac3f849096adb3b1c3192b075d6`

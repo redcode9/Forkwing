@@ -56,6 +56,8 @@ For rollback, move the new installation aside and restore the backup to the orig
 
 ## Release policy
 
+Completed checkpoints accumulate on develop. See the [planned scope](backlog.md#release-planning) for the next feature release. Only an urgent production fix warrants a separate patch.
+
 The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` in package.json, update the changelog and examples, and run `npm test` and `python3.11 -m unittest discover -s tests -v`. The ZIP builder and tag CI reject noncanonical versions and mismatched tags. A passing tag build uploads the ZIP, checksum and npm tarball as workflow artifacts. Publish only the verified tag artifacts after main and tag CI pass. Check both public channels with the [distribution verifier](experiments.md#fw-01--public-release-check).
 
 ```sh
