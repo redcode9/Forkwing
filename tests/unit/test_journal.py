@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from bench.journal import Conflict, head, initialize, prepare, recover, workspace
+from skills.forkwing.scripts.recovery.journal import Conflict, head, initialize, prepare, recover, workspace
 
 
 def git(repo, *args):
@@ -73,7 +73,7 @@ class JournalTests(unittest.TestCase):
                 prepare(db, 'one', base, candidate)
                 script = '''import os, sys
 from contextlib import contextmanager
-import bench.journal as j
+import skills.forkwing.scripts.recovery.journal as j
 original = j.transaction
 @contextmanager
 def crash(path):
@@ -113,7 +113,7 @@ j.recover(sys.argv[1], 'one')
                 initialize(db, repo, base)
                 prepare(db, 'one', base, candidate)
                 script = '''import os, sys
-import bench.journal as j
+import skills.forkwing.scripts.recovery.journal as j
 original = j._step
 def crash(repo, candidate, action, paths):
     original(repo, candidate, action, paths)
@@ -139,7 +139,7 @@ j.recover(sys.argv[1], 'one')
 
     def test_unrelated_user_state_prevents_switch(self):
         from unittest.mock import patch
-        from bench import journal
+        from skills.forkwing.scripts.recovery import journal
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             repo, base, candidate = fixture(root)

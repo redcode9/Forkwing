@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from bench.workspaces import create_workspace, reserve
+from skills.forkwing.scripts.recovery.workspaces import create_workspace, reserve
 
 
 class WorkspaceTests(unittest.TestCase):

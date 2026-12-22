@@ -6,7 +6,8 @@ import time
 import unittest
 from pathlib import Path
 
-from bench import checkpoints, journal, workspaces
+from bench import checkpoints
+from skills.forkwing.scripts.recovery import journal, workspaces
 from tests.unit.test_journal import fixture
 
 

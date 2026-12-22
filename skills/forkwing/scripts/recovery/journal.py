@@ -7,8 +7,8 @@ import re
 import stat
 import subprocess
 
-from bench.broker import transaction
-from bench.workspaces import _path, create_workspace
+from .database import transaction
+from .workspaces import _path, create_workspace
 from uuid import uuid4
 
 

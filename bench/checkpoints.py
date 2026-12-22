@@ -8,8 +8,8 @@ import sys
 import tempfile
 import time
 
-from bench import journal
-from bench.broker import transaction
+from skills.forkwing.scripts.recovery import journal
+from skills.forkwing.scripts.recovery.database import transaction
 
 _FIXTURE = r'''import os, subprocess, sys
 read_fd, lease_fd = map(int, sys.argv[1:])

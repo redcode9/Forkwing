@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import unicodedata
 
-from bench.broker import transaction
+from .database import transaction
 
 
 def _path(value):
