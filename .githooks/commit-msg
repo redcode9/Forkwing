@@ -2,8 +2,8 @@
 set -eu
 branch=$(git symbolic-ref --quiet --short HEAD) || exit 1
 case "$branch" in
-  main|feat/*|fix/*|docs/*|test/*|chore/*|perf/*|refactor/*|release/*) ;;
-  *) echo "Use a topic branch such as fix/empty-orders." >&2; exit 1 ;;
+  main|develop|feature/*|hotfix/*|feat/*|fix/*|docs/*|test/*|chore/*|perf/*|refactor/*|release/*) ;;
+  *) echo "Use a topic branch such as feature/csv-export." >&2; exit 1 ;;
 esac
 if printf '%s\n' "$branch" | grep -Eiq '(^|[-/_.])(ai|codex|copilot|claude|chatgpt|gemini|cursor|opencode|bot|gpt)([-/_.]|$)'; then
   echo "Name the branch after the change." >&2
