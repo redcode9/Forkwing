@@ -74,10 +74,13 @@ test('packed npm binary installs all targets offline and protects edits', t => {
 
 test('README commands point to the installed skill and preserve an existing project', t => {
   const readme = readFileSync(join(root, 'README.md'), 'utf8');
-  const rows = [...readme.matchAll(/\| `npx forkwing@latest([^`]*)` \| `([^`]+SKILL\.md)` \|/g)];
-  assert.equal(rows.length, 3);
-  assert.equal(new Set(rows.map(row => row[2])).size, 3);
-  for (const [, flags, path] of rows) {
+  const commands = [...readme.matchAll(/\*\*([^*]+)\*\* · `npx forkwing@latest([^`]*)`/g)];
+  const targets = new Map([...readme.matchAll(/\*\*([^*]+)\*\* · `([^`]+SKILL\.md)`/g)]
+    .map(([, host, path]) => [host, path]));
+  assert.deepEqual(commands.map(([, host]) => host).sort(), ['Claude Code', 'Codex', 'OpenCode']);
+  assert.equal(new Set(targets.values()).size, 3);
+  for (const [, host, flags] of commands) {
+    const path = targets.get(host);
     const cwd = project(t);
     const manifest = join(cwd, 'package.json');
     writeFileSync(manifest, '{"private":true}');
