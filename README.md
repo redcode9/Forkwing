@@ -31,7 +31,7 @@ With isolated workspaces and permission to delegate, Forkwing’s plan calls for
 
 ![The lead uses Forkwing to plan two subagents for independent API and UI files. If both need orders.py, the lead edits it alone and verifies the API before starting the UI.](https://raw.githubusercontent.com/redcode9/Forkwing/9e075fddd75d90a1027d2699e5fa9cabc8715fc91f887587b6477fd3d29b1c4c/docs/assets/file-ownership.gif)
 
-**What if both changes touch `orders.py`?** The lead keeps both edits and verifies the API before changing the UI. [Replay the planner decisions](docs/assets/replay.md#file-ownership). The animation illustrates the plan. Your lead agent asks the host to start the workers. The host decides whether they can run.
+**What if both changes touch `orders.py`?** The lead keeps both edits and verifies the API before changing the UI. [Replay the planner decisions](docs/assets/replay.md#file-ownership). The animation illustrates the plan. In a [scripted Codex check](docs/two-workers.md), the host started two distinct child threads for separate files and none for the shared file.
 
 ## Would you merge a working download button?
 
