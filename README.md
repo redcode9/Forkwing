@@ -34,6 +34,12 @@ Expect the agent to confirm the export columns, check whether the API and UI can
 
 In a [separate access-control exercise](docs/validation.md), the original code failed a blank-caller check. The integrated patch passed ten assertions. This single synthetic example gives no estimate of success on other projects.
 
+## Would the patch pass review?
+
+From a Forkwing checkout, run `python3.11 -m bench.demo.review`. The admin received HTTP 200 even when the regular user could download the CSV. The external checks caught that bug and a stale column name. The diff check caught an unrelated file. The valid CSV and typo edits passed. [Inspect the five synthetic controls](bench/demo/README.md#inspect-a-local-review-packet).
+
+For your own issue, use [intake](skills/forkwing/references/planning.md#from-an-issue-to-a-check) to record permissions and checks. The [review command](skills/forkwing/references/verification.md#keep-the-review-local) builds a private packet from two commits. The lead supplies verified results and a separate review. Nothing is posted to a pull request.
+
 ## What happened after a timeout?
 
 With Python 3.11+, replay a [sample run](tests/fixtures/ledger.json) from a Forkwing checkout.
