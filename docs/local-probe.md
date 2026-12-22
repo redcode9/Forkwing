@@ -42,3 +42,9 @@ llama-completion -m "$Q4" --no-warmup -ngl 0 -c 512 -n 4 -p 'Once upon a time' -
 ```
 
 This one inference run used an explicit local file outside catalog inspection. The host enforced network denial. The command did not exercise a coding agent, a cloud service or automatic model selection. No quality, general containment or billing claim follows.
+
+## Two LM Studio instances
+
+In the isolated home, place the two files in separate model subdirectories. Use `lms load KEY --identifier ID --gpu off -c 512 --parallel 1` for each, assigning local-0 to Q8 and local-1 to Q4. Model setup timed out after 60 seconds during initial runtime extraction. After extraction, a repeat with a 180-second ceiling succeeded. Use `lms unload local-1` for the final condition.
+
+The first read returned two unloaded keys. The second returned both loaded aliases. The third returned local-0 loaded and the Q4 key unloaded. The loaded_instances lists matched across each catalog read. The endpoint returned unavailable after shutdown. The three runtimes have now been exercised with two local files each. These checks cover state reporting, without comparing model quality.
