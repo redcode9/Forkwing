@@ -46,12 +46,12 @@ separate live validation. Recognition never grants permission to delegate.
 
 ## Catalog checks for 1.6.0
 
-A probe on macOS arm64 on 22 December 2026 returned unavailable for all three fixed loopback addresses. No server was listening on these ports. An empty inventory and an unreachable service have different meanings. No real model load state, egress containment or inference behavior has been verified.
+A probe on macOS arm64 on 22 December 2026 returned unavailable for all three fixed loopback addresses. No server was listening on these ports. An empty inventory and an unreachable service have different meanings. The [follow-up probes](local-probe.md) used isolated local server instances. Inference and billing remain untested.
 
 | Runtime | Documented GET | Local control | Real server |
 |---|---|---|---|
-| Ollama | [Catalog](https://docs.ollama.com/api/tags) and [running processes](https://docs.ollama.com/api/ps) | Two running names, one unloaded alias sharing a digest. Changed digest rejected. | Blocked |
-| LM Studio | [Models and instances](https://lmstudio.ai/docs/developer/rest/list) | HTTP 401 yielded unavailable. No credential sent. | Blocked |
-| llama.cpp | [Server model list](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) | Alias preserved and load state unknown. | Blocked |
+| Ollama | [Catalog](https://docs.ollama.com/api/tags) and [running processes](https://docs.ollama.com/api/ps) | Two running names, one unloaded alias sharing a digest. Changed digest rejected. | 0.40.25, two unloaded aliases and one changed digest |
+| LM Studio | [Models and instances](https://lmstudio.ai/docs/developer/rest/list) | HTTP 401 yielded unavailable. No credential sent. | llmster 0.1.6-1, two empty catalog reads |
+| llama.cpp | [Server model list](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) | Alias preserved and load state unknown. | b13599, six load states matched after the parser fix and a protected endpoint refused anonymous access |
 
 Run `python3.11 -m unittest tests.unit.test_catalog_controls tests.unit.test_local_models` to check the client. A loopback fixture observed six catalog GETs without authorization headers or request bodies. For a real deployment, use the [explicit catalog command](../skills/forkwing/references/local-models.md) only on trusted local endpoints. Independently capture loaded model IDs and digests before and after each read, count requests at the server, and reject model loads, inference, unexpected network egress or a changed inventory. Keep private model names and paths out of published logs.

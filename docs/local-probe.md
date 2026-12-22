@@ -1,0 +1,30 @@
+# Local catalog observations
+
+On 22 December 2026 on macOS arm64, all three endpoints initially returned unavailable. Each runtime then ran separately with a disposable home and empty model directory, its listener on loopback and outbound IP connections restricted to loopback. Two consecutive calls to the [catalog command](../skills/forkwing/references/local-models.md) on each ready server reported an empty catalog. The first Ollama probes during device discovery returned unavailable. The same command succeeded after startup. Server readiness matters.
+
+| Binary | Start in the isolated environment | Observation |
+|---|---|---|
+| [Ollama 0.40.25](https://github.com/ollama/ollama/releases/tag/v0.40.25) | Set OLLAMA_NO_CLOUD=1, OLLAMA_HOST=127.0.0.1:11434 and OLLAMA_MODELS to an empty directory. Run ollama serve. | GET /api/tags and /api/ps returned HTTP 200 after startup. The GPU watchdog timed out and the server selected CPU. |
+| [LM Studio llmster](https://lmstudio.ai/download?os=mac) 0.1.6-1 | Start llmster and use lms server start --bind 127.0.0.1 --port 1234 | GET /api/v1/models returned an empty list. Background extension lookups failed under the network restriction. Shutdown exceeded 15 seconds. The listener and process were gone on follow-up. |
+| [llama.cpp b13599](https://github.com/ggml-org/llama.cpp/releases/tag/b13599) | Run llama-server --host 127.0.0.1 --port 8080 --models-dir DIR --no-models-autoload --no-webui | GET /v1/models returned an empty list. A separate server with --api-key-file required a credential. The unauthenticated GET returned HTTP 401 and the helper reported unavailable. |
+
+## Did discovery load a model?
+
+Use [two quantizations of stories15M](https://huggingface.co/ggml-org-dev/stories15M/tree/7ab42450e893fb3e3e2831676418ebf062aa5be6) for the next control. Check the SHA-256 digests before setup.
+
+- stories15M-q4_0.gguf — `66967fbece6dbe97886593fdbb73589584927e29119ec31f08090732d1861739`
+- stories15M-q8_0.gguf — `2eda49203f2f044f3dddf29a7dd7cc861ef5a0340f518a19613d73ba6d9c06b6`
+
+Point DIR at the two files. Append `--models-max 2 --no-warmup -ngl 0 -c 512`. During setup only, use the [router control API](https://github.com/ggml-org/llama.cpp/blob/b13599/tools/server/README.md#post-modelsload-load-a-model) to load both IDs, then unload the second for the final condition. Wait for the requested state. At each step read /models before and after the Forkwing call. Send no prompts. The helper uses only GET /v1/models.
+
+| Q4 / Q8 before | Forkwing 1.5.0 | Revised parser | Q4 / Q8 after |
+|---|---|---|---|
+| Unloaded / unloaded | Unknown / unknown | Unloaded / unloaded | Unloaded / unloaded |
+| Loaded / loaded | Unknown / unknown | Loaded / loaded | Loaded / loaded |
+| Loaded / unloaded | Unknown / unknown | Loaded / unloaded | Loaded / unloaded |
+
+The six state readings matched the independent endpoint after the fix. These are two model files for one architecture. Neither observed capacity nor the model serving a later request follows from a catalog. There were no inference requests or quality measurements. Keep the fixture files out of the release.
+
+## Alias and digest drift
+
+In the disposable Ollama environment, create tiny-control from the Q4 file using a Modelfile with one FROM line. Run `ollama cp tiny-control tiny-alias`. Both names shared one digest. The catalog call reported both unloaded. Reading /api/tags on either side returned the same mapping. Recreate only tiny-control from Q8. Exactly one of the two digests changed. The [fixture](../tests/unit/test_catalog_controls.py) separately injects a mismatch between the inventory and the running list. That disagreement must reject the entire snapshot. Names alone cannot pin model contents.

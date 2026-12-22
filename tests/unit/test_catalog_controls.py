@@ -49,3 +49,11 @@ class CatalogControls(unittest.TestCase):
                 self.assertEqual(result['ollama'], dict(status='unavailable', models=[]))
                 self.assertEqual(requests, [('GET', path, None, None) for path in
                     ('/api/tags', '/api/ps', '/api/v1/models', '/v1/models', '/api/tags', '/api/ps')])
+
+    def test_router_distinguishes_unloaded_from_unknown(self):
+        rows = [dict(id=label, status=dict(value=label)) for label in ('unloaded', 'loaded', 'loading')]
+        rows.append(dict(id='standalone'))
+        catalog = local.entries('llamacpp', {'data': rows})
+        self.assertEqual([x['loaded'] for x in catalog], [False, True, None, None])
+        with self.assertRaises(ValueError):
+            local.entries('llamacpp', {'data': [dict(id='x', status='loaded')]})

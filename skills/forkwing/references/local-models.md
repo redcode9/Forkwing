@@ -14,7 +14,7 @@ echo '{"provider":"ollama"}' | python3.11 "$FW" local-models
 |---|---|---|
 | `ollama` | 11434 /api/tags and /api/ps | Exact running name and matching digest when present. A missing process list disables adaptation. |
 | `lmstudio` | 1234 /api/v1/models | Exact loaded LLM instance ID. Exclude embedding entries. |
-| `llamacpp` | 8080 /v1/models | Exact server ID. Use a server alias to hide local paths. |
+| `llamacpp` | 8080 /v1/models | Exact server ID. Explicit router status distinguishes loaded and unloaded models. Otherwise load state stays unknown. Use an alias to hide local paths. |
 
 Read only the fields needed for planning. Keep catalog data local. A model served through a loopback proxy can still depend on a remote provider. Do not infer privacy, authorization, worker capacity, quality or billing from discovery. No proxy settings, redirects, authorization headers, model loads, prompts or downloads are used. A protected or unavailable endpoint can return `unavailable`. There is no background polling.
 
