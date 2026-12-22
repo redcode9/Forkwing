@@ -1,6 +1,6 @@
 ---
 name: forkwing
-description: Coordinate software work that one straightforward session handles badly, such as resuming interrupted work, several agents editing one project, risky changes that need an independent check, or work too large for one context. Skip it for clear edits, even across several files, unless the user asks for Forkwing.
+description: Coordinate software work that one straightforward session handles badly, such as a list of separate tasks, resuming interrupted work, several agents editing one project, risky changes that need an independent check, or work too large for one context. Skip it for clear edits, even across several files, unless the user asks for Forkwing.
 ---
 
 # Forkwing
@@ -20,6 +20,20 @@ user asks for them.
 2. Make the change. Cover the stated rules with focused tests. If it affects access,
    money or stored data, also test what must be refused and what must not change.
 3. Run the tests, look at the diff once and report what changed.
+
+## Several separate tasks: share them out
+
+Use this path for three or more tasks that change different files and do not need
+each other's result. Separate folders in one checkout are enough. If the host does
+not allow agents, do the tasks yourself one after the other.
+
+1. Read all tasks. Keep for yourself any that share a file, a generated file, a
+   database or a port with another one.
+2. Start one agent per remaining task, all at once and up to ten. Give each its task,
+   the only folder or files it may change and the test command. Tell it not to commit
+   and not to start agents. Keep the model of this session.
+3. For each task read the diff and run the tests yourself. Fix what fails. Check that
+   no task is missing before you report.
 
 ## Unclear request
 
@@ -47,9 +61,10 @@ them follow the same steps by hand. Do not install them yourself.
 ## Limits that always apply
 
 - Unknown permission means no. Never widen access, spending or data sharing.
-- Start agents only when the host allows it. Use at most three at once, six in
-  total and no agents started by agents. Let only one write at a time unless each
-  has a verified separate checkout.
+- Start agents only when the host allows it, and no agents started by agents. For
+  separate tasks use up to ten. For parts of one task use at most three at once and
+  six in total, and let only one write at a time unless each has a verified separate
+  checkout.
 - Reports from agents are claims. Check the diff and run the tests yourself.
 - Never report success with a missing or failed required check.
 - Never guess which model is running. Leave unknown values unknown.

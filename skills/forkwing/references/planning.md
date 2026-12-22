@@ -1,3 +1,4 @@
+For separate tasks follow SKILL.md. This guide is for parts of one task.
 Build the plan schema from the goal. Reject duplicate IDs, missing dependencies,
 cycles and escaping paths. Prioritize longest remaining path then lexical ID.
 Run one useful task locally. With permission start two substantial independent

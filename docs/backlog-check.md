@@ -25,3 +25,15 @@ All six runs are in the [records](backlog-check.jsonl). Forkwing solved as many 
 **Cause.** Forkwing never split the work. In the first group the agent wrote that it would go "one at a time in this session, since agents would need separate checkouts to write in parallel". That is our own rule. It makes sense when agents edit the same files, but these tickets had separate folders. The agent alone split the second group into ten agents and finished it in 171 seconds.
 
 **Limits.** Two groups per workflow are few, and times vary a lot. In one Superpowers run the agents used Sonnet 5.6 instead of Haiku, which explains most of its cost.
+
+## Second check: may separate tasks run at the same time?
+
+We changed the rule. For three or more tasks with separate files, the skill now starts one agent per task, up to ten. For parts of one task the limits stay the same.
+
+Rules, fixed before any run:
+
+1. We take the next 20 valid Ansible tasks of the same random order. None was used before. They form two new groups of ten.
+2. Haiku 5.5 works on each group alone, with Forkwing called by name and with Superpowers 7.1.0. The request, limits and scoring stay the same.
+3. The change worked if Forkwing solves no fewer than one ticket less than the agent alone and takes at least 25% less time over both groups.
+4. If Forkwing solves at least two tickets less than the agent alone, we take the change back.
+5. Six runs cannot prove an advantage. We report all of them and change no score.
