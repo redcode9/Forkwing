@@ -48,3 +48,15 @@ This one inference run used an explicit local file outside catalog inspection. T
 In the isolated home, place the two files in separate model subdirectories. Use `lms load KEY --identifier ID --gpu off -c 512 --parallel 1` for each, assigning local-0 to Q8 and local-1 to Q4. Model setup timed out after 60 seconds during initial runtime extraction. After extraction, a repeat with a 180-second ceiling succeeded. Use `lms unload local-1` for the final condition.
 
 The first read returned two unloaded keys. The second returned both loaded aliases. The third returned local-0 loaded and the Q4 key unloaded. The loaded_instances lists matched across each catalog read. The endpoint returned unavailable after shutdown. The three runtimes have now been exercised with two local files each. These checks cover state reporting, without comparing model quality.
+
+## Pinned local session
+
+A second control combined the actual server with the eligibility gate. Start a fresh llama.cpp b13599 server using the verified Q4 file and the arguments below. Give the process a disposable home, no credentials and a sandbox profile denying network-outbound. Permit writes only to the disposable directory and /dev/null. Use a vacant loopback port and verify server ownership independently.
+
+```sh
+llama-server --host 127.0.0.1 --port 8080 -m "$Q4" --alias tiny --no-webui --no-warmup -ngl 0 -c 512 --offline
+```
+
+Wait for /health to report ok. A process using the same profile received PermissionError when connecting to this listening port. The trusted local test driver outside the server sandbox verified the running process, the alias in /v1/models and the file digest again. It used the current session ID, a 30-second validity window, a 32 MiB minimum free RAM check against vm_stat and a zero VRAM requirement for CPU only. These thresholds apply to this small control only.
+
+The [gate](../skills/forkwing/scripts/core/eligibility.py) refused three changes to the verified configuration before dispatch. They were a proxy flag, permission to fall back remotely and a different digest. The unchanged local observation passed. Only then did the driver send one /completion request for four tokens with seed 42, temperature zero and the same public prompt as above. The server returned four predicted tokens and exited after the test. The negative cases test the decision boundary. They do not prove that an arbitrary host reports a hidden proxy honestly.
