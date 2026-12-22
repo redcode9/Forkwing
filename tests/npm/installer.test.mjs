@@ -71,3 +71,18 @@ test('packed npm binary installs all targets offline and protects edits', t => {
   assert.ok(!existsSync(join(consumer,'package.json')));
   assert.ok(!existsSync(join(consumer,'node_modules')));
 });
+
+test('README commands point to the installed skill and preserve an existing project', t => {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  const rows = [...readme.matchAll(/\| `npx forkwing@latest([^`]*)` \| `([^`]+SKILL\.md)` \|/g)];
+  assert.equal(rows.length, 3);
+  assert.equal(new Set(rows.map(row => row[2])).size, 3);
+  for (const [, flags, path] of rows) {
+    const cwd = project(t);
+    const manifest = join(cwd, 'package.json');
+    writeFileSync(manifest, '{"private":true}');
+    execFileSync(process.execPath, [cli, ...flags.split(' ').filter(Boolean)], {cwd});
+    assert.match(readFileSync(join(cwd, path), 'utf8'), /^name: forkwing$/m);
+    assert.equal(readFileSync(manifest, 'utf8'), '{"private":true}');
+  }
+});

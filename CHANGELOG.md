@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.3.0 · 2026-12-22
+
+- Replay a private run with the Python helper's explain command. Inspect retries, timeouts and pending checks without printing file paths or prompts.
+- Reject duplicate receipts and show unknown usage when evidence is incomplete.
+- Reproduce the CSV authorization and typo checks from the same starting file.
+- Verify Codex child cancellation with a controlled loopback provider. Only local response bytes are budgeted. Live billing and comparative performance remain unverified.
+
+Existing workflows need no migration. Back up the installed directory before upgrading. Restore it to roll back. Ledger v1 is optional and stores no records automatically.
+
 ## v1.2.0 · 2026-12-22
 
 - Discover local model IDs from Ollama, LM Studio and llama.cpp on request. Adapt initial excerpts to the observed instance.

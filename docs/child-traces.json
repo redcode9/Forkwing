@@ -1,0 +1,120 @@
+[
+  {
+    "child_verified": true,
+    "cancelled": true,
+    "trace": {
+      "schema_version": 1,
+      "timeline": [
+        {
+          "seq": 1,
+          "ms": 143,
+          "kind": "start",
+          "parent": null,
+          "attempt": 1,
+          "decision": "start",
+          "observed": true,
+          "effort_known": false,
+          "call": 1
+        },
+        {
+          "seq": 2,
+          "ms": 163,
+          "kind": "start",
+          "parent": 1,
+          "attempt": 1,
+          "decision": "delegate",
+          "observed": true,
+          "effort_known": true,
+          "call": 2
+        },
+        {
+          "seq": 3,
+          "ms": 564,
+          "kind": "cancelled",
+          "call": 2
+        },
+        {
+          "seq": 4,
+          "ms": 564,
+          "kind": "check",
+          "outcome": "pass",
+          "call": 1
+        },
+        {
+          "seq": 5,
+          "ms": 1092,
+          "kind": "finish",
+          "call": 1
+        }
+      ],
+      "missing": 0,
+      "pending": [],
+      "usage": null
+    },
+    "requested": "gpt-6-luna",
+    "loaded": true,
+    "requests": 4,
+    "tokens": null,
+    "held": 0,
+    "used": 3544
+  },
+  {
+    "child_verified": true,
+    "cancelled": true,
+    "trace": {
+      "schema_version": 1,
+      "timeline": [
+        {
+          "seq": 1,
+          "ms": 136,
+          "kind": "start",
+          "parent": null,
+          "attempt": 1,
+          "decision": "start",
+          "observed": true,
+          "effort_known": false,
+          "call": 1
+        },
+        {
+          "seq": 2,
+          "ms": 155,
+          "kind": "start",
+          "parent": 1,
+          "attempt": 1,
+          "decision": "delegate",
+          "observed": true,
+          "effort_known": true,
+          "call": 2
+        },
+        {
+          "seq": 3,
+          "ms": 565,
+          "kind": "cancelled",
+          "call": 2
+        },
+        {
+          "seq": 4,
+          "ms": 565,
+          "kind": "check",
+          "outcome": "pass",
+          "call": 1
+        },
+        {
+          "seq": 5,
+          "ms": 1070,
+          "kind": "finish",
+          "call": 1
+        }
+      ],
+      "missing": 0,
+      "pending": [],
+      "usage": null
+    },
+    "requested": "gpt-6.1-terra",
+    "loaded": true,
+    "requests": 4,
+    "tokens": null,
+    "held": 0,
+    "used": 3562
+  }
+]

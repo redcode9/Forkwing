@@ -1,38 +1,48 @@
 # Forkwing
 
-**Split the work. Verify the whole change.**
+**Hiding the export button is only half the fix. Can a regular user still download the CSV?**
 
-Forkwing helps Codex, Claude Code and OpenCode decide when to work alone, when to delegate and which checks to run before merging. It uses your existing models and permissions.
-
-[Install](#install) · [Watch the 15-second demo](https://raw.githubusercontent.com/redcode9/Forkwing/v1.2.0/docs/assets/forkwing-demo.mp4) · [Benchmarks](docs/experiments.md)
-
-![A CSV export splits into two edits, checks both user roles and shows measured second-read bytes.](https://raw.githubusercontent.com/redcode9/Forkwing/v1.2.0/docs/assets/forkwing-demo.gif)
+Forkwing is a project skill for Codex, Claude Code and OpenCode. It helps your agent split changes safely, test the result and tell you which checks it skipped. A one-line typo stays with the lead.
 
 ## Install
 
-Run one command in the project directory with Node.js 20+. The installer preserves existing installations and leaves global settings alone.
+Run one command in your project with Node.js 20+. Open the file in the last column and check for `name: forkwing`. Existing installations and global settings stay untouched.
 
-| Agent | Command |
+| Agent | Run in the project | Check this file |
+|---|---|---|
+| Codex | `npx forkwing@latest` | `.agents/skills/forkwing/SKILL.md` |
+| Claude Code | `npx forkwing@latest --agent claude-code` | `.claude/skills/forkwing/SKILL.md` |
+| OpenCode | `npx forkwing@latest --agent opencode` | `.opencode/skills/forkwing/SKILL.md` |
+
+[Upgrade or install offline](docs/install.md) · [Permissions and troubleshooting](docs/install.md#check-the-installation) · [Host support](docs/compatibility.md)
+
+## Try it on an orders dashboard
+
+> Use Forkwing to add a CSV export for admins only. Test the download and a direct request from a regular user. Show the diff, the commands you ran and anything you couldn't verify.
+
+Expect the agent to confirm the export columns, check whether the API and UI can be edited independently, then show evidence for both roles. A passing button test leaves the direct request open.
+
+| Request | Expected result |
 |---|---|
-| Codex | `npx forkwing@latest` |
-| Claude Code | `npx forkwing@latest --agent claude-code` |
-| OpenCode | `npx forkwing@latest --agent opencode` |
+| Admin clicks **Download** | CSV with the agreed columns and rows |
+| Regular user opens the dashboard | No export button |
+| Regular user calls the endpoint directly | Access denied, no order data |
 
-Open the project and ask your agent to use Forkwing. No separate API key is needed. The optional Python 3.11+ helper checks plans, prepares assignments and extracts failures from logs.
+![Illustration of the CSV task splitting into API and dashboard edits, then checking both roles.](https://raw.githubusercontent.com/redcode9/Forkwing/v1.2.0/docs/assets/forkwing-demo.gif)
 
-[Supported hosts](docs/compatibility.md) · [Upgrade or install offline](docs/install.md) · [Download v1.2.0](https://github.com/redcode9/Forkwing/releases/tag/v1.2.0)
+[Run the CSV and typo checks](bench/demo/README.md) · [Watch the 15-second illustration](https://raw.githubusercontent.com/redcode9/Forkwing/v1.2.0/docs/assets/forkwing-demo.mp4) · [Replay the scheduling decision without a model](docs/how-it-works.md#see-the-decision-locally)
 
-## Example · Who can download the CSV?
+In a [separate access-control exercise](docs/validation.md), the original code failed a blank-caller check. The integrated patch passed ten assertions. This single synthetic example gives no estimate of success on other projects.
 
-> $forkwing Add a CSV export to the orders dashboard. Only admins may download it. Test the button and the endpoint separately.
+## What happened after a timeout?
 
-| Step | What the lead does |
-|---|---|
-| Agree on the contract | Define the columns, permission rule and expected denial. |
-| Split the work | Assign the endpoint and dashboard to separate writers only when their workspaces are isolated. Keep a shared file under one writer. |
-| Verify the result | Check the admin download and the direct request by a regular user. Report what passed, failed or could not run. |
+With Python 3.11+, replay a [sample run](tests/fixtures/ledger.json) from a Forkwing checkout.
 
-For a typo, the lead can edit and test directly. [See the scheduling decision locally](docs/how-it-works.md#see-the-decision-locally) or [inspect the native worker exercise](docs/validation.md).
+```sh
+python3.11 skills/forkwing/scripts/forkwing.py explain < tests/fixtures/ledger.json
+```
+
+Call 2 times out. Call 3 retries and passes the access check. The three synthetic receipts total 21 tokens. Remove an event and the total becomes unknown. The [ledger guide](docs/ledger.md) explains how to supply your own records. Forkwing does not automatically collect host usage.
 
 ## Model support
 
@@ -76,5 +86,3 @@ The last command prints the schedule. To repeat the public source comparison, ru
 [Reproduce the results](docs/results.md) · [Native worker exercise](docs/validation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md)
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Attribution](NOTICE) · Created by [redcode9](https://github.com/redcode9)
-
-[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=flat&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/redcode9)
