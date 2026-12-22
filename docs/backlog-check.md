@@ -11,3 +11,17 @@ The 20 Ansible tasks form two random groups of ten. Each ticket has its own copy
 3. We follow up with new groups and Sonnet 5.6 only if Forkwing solves at least three of the 20 tickets more than the agent alone, or solves no fewer than one less in at least 25% less time.
 4. Otherwise we publish the result and look for the cause.
 5. Six runs cannot prove an advantage. We report all of them and change no score.
+
+## First result: Forkwing was slower
+
+| Workflow | Tickets solved | Seconds per group | Seconds in total | Tokens | Cost | Agents started |
+|---|---|---|---|---|---|---|
+| Agent alone | 20/20 | 464 and 171 | 635 | 16,564,878 | $0.91 | 0 and 10 |
+| Forkwing | 20/20 | 490 and 721 | 1210 | 32,582,221 | $2.18 | 0 and 0 |
+| Superpowers | 19/20 | 154 and 896 | 1050 | 14,453,955 | $2.31 | 10 and 10 |
+
+All six runs are in the [records](backlog-check.jsonl). Forkwing solved as many tickets as the agent alone and took almost twice as long. By rule 3 there is no follow-up of this version.
+
+**Cause.** Forkwing never split the work. In the first group the agent wrote that it would go "one at a time in this session, since agents would need separate checkouts to write in parallel". That is our own rule. It makes sense when agents edit the same files, but these tickets had separate folders. The agent alone split the second group into ten agents and finished it in 171 seconds.
+
+**Limits.** Two groups per workflow are few, and times vary a lot. In one Superpowers run the agents used Sonnet 5.6 instead of Haiku, which explains most of its cost.
