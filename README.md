@@ -43,6 +43,14 @@ Both versions in this example hide the button. Both let the admin download the C
 
 Forkwing collects the diff, checks, risks and rollback instructions in a [private review packet](skills/forkwing/references/verification.md#keep-the-review-local). In five synthetic examples, the packet used the supplied review and test results to block the exposed endpoint, a stale CSV header and an unrelated edit. The valid export and the one-line typo passed.
 
+## What happened with a local coding model?
+
+[▶ Watch OpenCode with and without Forkwing · 68 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/4f7065fbad5f406540f3c1c18d0634d8d62a90d12bbb6ad224f5c8eb810da13c/docs/assets/local-pair.mp4) · [Inspect the runs and replay them](docs/local-pair.md)
+
+We gave Qwen3 4B the same export request in two fresh sessions. **Neither delivered it.** The native run left the file unchanged. With Forkwing, the model overwrote it with a fragment that Python could not load.
+
+Both also missed a typo. When we named `orders.py` in both prompts, only the Forkwing run fixed the heading. It took 5.16 seconds longer and used 7,169 more reported tokens. This replay uses measured tool requests and independent checks. Both sessions had file tools, with shell access and delegation disabled.
+
 ## Check your installation
 
 Open the project file for your host and look for `name: forkwing`. In a fresh session, ask the agent to list its project skills.
@@ -96,7 +104,7 @@ The [three illustrations](docs/assets/replay.md) use the planner output, applica
 | [Superpowers 7.1.0](https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195#the-basic-workflow) | An approved plan can run inline with a final review or through fresh subagents with per-task reviews. |
 | [Oh My OpenAgent 5.1.172](https://github.com/code-yeongyu/oh-my-openagent/tree/3b7f0196ad29d69bebef773d7a0b7a401be8ba4e) | Its `mass ulw` workflow builds an agent graph. The available tools and roles vary by edition. |
 
-No matched live trials have been recorded. Our [comparison protocol](docs/comparison.md) measures acceptance, tokens per success, time, cost and conflicts on the same work.
+No matched live trials against these two competitors have been recorded. Our [comparison protocol](docs/comparison.md) measures acceptance, tokens per success, time, cost and conflicts on the same work.
 
 </details>
 
