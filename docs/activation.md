@@ -33,3 +33,18 @@ python3.11 -m bench.common_host --binary opencode --rg rg --superpowers sp --oh-
 ```
 
 The [local pilot settings](../bench/manifests/local-pilot.json) fix the host, model, sampling, limits and versions for every arm.
+
+## First check with paid models
+
+On 22 December 2026 we ran four small edits on Codex CLI 0.179.0 with its default model and on Claude Code 2.1.355 with Sonnet 5.6, once with Forkwing installed and once without. That is 16 runs. The eight Claude runs reported $0.53. Codex reported no price.
+
+| Host | Forkwing | Passed | Loaded the skill | Mean seconds | Mean tokens |
+|---|---|---:|---:|---:|---:|
+| Codex | no | 3 of 4 | – | 13.1 | 48,633 |
+| Codex | yes | 4 of 4 | 0 of 4 | 15.9 | 60,218 |
+| Claude Code | no | 3 of 4 | – | 8.6 | 86,717 |
+| Claude Code | yes | 4 of 4 | 0 of 4 | 9.6 | 93,848 |
+
+**No run loaded Forkwing, so the difference in passes is not its effect.** Both failures came from one ambiguous prompt, “Stop retrying after three failed attempts”. The agent took it as an instruction to itself and changed nothing. Those quick failures also lower the averages without Forkwing. The prompt has since been rewritten.
+
+One run per cell can find problems but cannot rank workflows. Personal Codex skills and instructions on the test machine were available in both conditions. Repeat it with `python3.11 -m bench.hosted_check --output out/hosted`. This uses your own login and quota.

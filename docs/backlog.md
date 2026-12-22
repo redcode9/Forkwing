@@ -95,7 +95,7 @@ A maintainer can reproduce a comparison and audit each competitor's real configu
 | [ ] | FW-24 | P0 | Evaluation | FW-03, FW-23 | Run a five-arm exploratory pilot on eight tasks with three repetitions each after budget authorization. Require all 120 matched records, hidden checks and reconciliation of every child and retry. Preserve failed attempts. |
 | [ ] | FW-25 | P0 | Statistics | FW-24 | Simulate power, false positives and coverage under ties, clustering, heterogeneity, rare failures and missing usage. Select and freeze a feasible test, sample size and spending ceiling before confirmation. If infeasible, stop and publish the limitation. |
 
-**Release evidence:** include the pilot report with uncertainty and eligibility counts. Never pool different hosts or use the pilot as confirmation. No spending without explicit authorization.
+**Release evidence:** include the pilot report with uncertainty and eligibility counts. Never pool different hosts or use the pilot as confirmation. The owner authorized paid runs on 22 December 2026 for essential checks only. Fix a cap before each batch and report what it used.
 
 ## v1.9.0 · Migration and independent confirmation
 
@@ -105,6 +105,8 @@ Teams can evaluate switching workflows on unseen projects and reverse the change
 |---|---|---|---|---|---|
 | [x] | [FW-26](roadmap.md#release-log) | P0 | Workflow | FW-09, FW-12, FW-23 | Import project conventions, permitted tools, test commands and pending tasks from both workflows without overwriting existing configuration. Dry-run, migrate and switch back. Compare files, permissions and open work before and after. |
 | [ ] | FW-27 | P0 | Evaluation | FW-20, FW-25, FW-26 | Freeze unseen repositories, prompts, versions, budgets, acceptance criteria and evaluator revisions. Independently screen copied tasks and forks. Keep solutions inaccessible. Minimum 40 tasks and five repeats per arm, increased by the power study. |
+| [ ] | FW-33 | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
+| [ ] | FW-34 | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 | [ ] | FW-28 | P0 | Statistics | FW-27 | Execute the approved confirmation once. Report all five endpoints, simultaneous bounds, p50/p95, interventions, worst classes and regressions. Independently reproduce the outcome from sanitized records. No tuning on confirmation data. |
 | [ ] | FW-29 | P1 | Documentation | FW-28 | Build README charts and replay videos from the signed-off report. Each value must link to its denominator, version, host and raw evidence. Render missing values as unknown. Report losses and inconclusive results. |
 
