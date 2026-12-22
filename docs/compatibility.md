@@ -8,7 +8,7 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 | Single-agent manual workflow | Verified in the current Codex session | Read the installed skill, reproduced a singular-label failure, changed label.py, passed two tests and git diff --check |
 | CLI presence and JSON flag | Verified locally | codex --version and codex exec --help |
 | App Server skills/list | Verified locally | Fresh isolated home, exact project path enabled on install and absent after removal, no model turn |
-| Explicit $forkwing activation | Pending | No separate model invocation |
+| Explicit $forkwing activation | Codex CLI 0.179.0 with controlled responses | [Skill content, child thread identity, write denials and cancellation](experiments.md#native-child-follow-up) verified on macOS. No inference or live billing. |
 | Codex turn usage and generic signals | Simulated | Declared fixtures, partial child accounting |
 | Parallel workers and recovery | Simulated | Controlled state and text patches |
 | Native Codex workers | Verified in current session | One real builder and independent read-only explorer, see [validation](validation.md) |
