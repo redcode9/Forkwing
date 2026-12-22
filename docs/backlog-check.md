@@ -24,6 +24,8 @@ All six runs are in the [records](backlog-check.jsonl). Forkwing solved as many 
 
 **Cause.** Forkwing never split the work. In the first group the agent wrote that it would go "one at a time in this session, since agents would need separate checkouts to write in parallel". That is our own rule. It makes sense when agents edit the same files, but these tickets had separate folders. The agent alone split the second group into ten agents and finished it in 171 seconds.
 
+**Correction, 23 December 2026.** The total for Superpowers overstates its work. In its second group the final table was ready after 224 seconds. The session then stayed open because a ten-minute timer, set earlier to wait for an agent, was still running. Without that idle time both groups took about 380 seconds. Superpowers was then faster than the agent alone, and Forkwing took about three times as long. The table keeps the measured times.
+
 **Limits.** Two groups per workflow are few, and times vary a lot. In one Superpowers run the agents used Sonnet 5.6 instead of Haiku, which explains most of its cost.
 
 ## Second check: may separate tasks run at the same time?
