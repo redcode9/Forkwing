@@ -1,6 +1,6 @@
 {
   "name": "forkwing",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Install the Forkwing orchestration skill for coding agents in your project.",
   "author": "redcode9",
   "license": "UNLICENSED",
@@ -11,7 +11,7 @@
   },
   "bugs": "https://github.com/redcode9/Forkwing/issues",
   "funding": "https://buymeacoffee.com/redcode9",
-  "keywords": ["agent-skills", "codex", "claude-code", "opencode", "orchestration"],
+  "keywords": ["agent-skills", "codex", "claude-code", "opencode", "pi", "orchestration"],
   "engines": { "node": ">=20" },
   "bin": { "forkwing": "bin/forkwing.mjs" },
   "files": [

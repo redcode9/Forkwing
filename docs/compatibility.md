@@ -16,6 +16,8 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 | Desktop, web and other App Server methods | Pending | No verification claimed |
 | Claude Code 2.1.355 | Scripted session, workers and cancellation | A scripted session sent the skill text marker. [Worker identity, token counts, write boundaries and stops](#claude-code-worker-checks) were observed without a model. Plugin recognition was checked on 2.1.353. |
 | OpenCode 1.19.6 | Project discovery verified | An isolated macOS arm64 copy from npm found the exact project SKILL.md with `debug skill`. The installed 1.14.48 build exited on signal 9. A scripted session returned the skill text marker through the skill tool. |
+| Pi 1.11.0 | Discovery and loading verified with a scripted model | [Four cases](#pi-activation-check). No built-in agents |
+| Hermes | Documented, not run | Its [documentation](https://github.com/NousResearch/hermes-agent/blob/v1.0.8/apps/docs/content/en/user-guide/features/skills.md) says it reads `.agents/skills` in a trusted project |
 | Other Agent Skills hosts | Documented | Manual installation only, no verified execution |
 | Local model servers | Read-only catalog discovery | [Local matching](../skills/forkwing/references/local-models.md) tested against fixtures and a loopback stub. Inference requires a host |
 
@@ -52,6 +54,19 @@ python3.11 -m bench.opencode_activation --binary "$(command -v opencode)"
 On 22 December 2026 both hosts exited successfully. The [Claude Code probe](../bench/claude_activation.py) sent `/forkwing` and observed the heading and a distinctive sentence in outgoing messages. The structured metadata marker was absent. The [OpenCode probe](../bench/opencode_activation.py) received three requests, requested the declared skill tool once and saw the matching tool result with a sentence from the skill. An earlier attempt without ripgrep failed to load it.
 
 These are scripted provider responses. They do not show automatic selection, compliance, live inference, model identity or billing. Each host uses a fresh environment and a temporary local key. The [sandbox](../bench/activation_sandbox.py) restricts writes to the temporary directory, denies reads under /Users and allows outbound connections only to the loopback fixture. The preflight checks an allowed and a denied port. It does not establish general read isolation. Process group cleanup cannot establish cancellation of detached descendants.
+
+## Pi activation check
+
+We installed Forkwing with `npx forkwing` and no option, and ran Pi 1.11.0 against a loopback server that plays the model. The sandbox allowed no other network and no reads under `/Users`.
+
+| Case | Description sent to the model | Full skill loaded |
+|---|---|---|
+| `/skill:forkwing` in a trusted project | Yes | Yes, at the start |
+| The model reads `SKILL.md` | Yes | Yes, after the read |
+| Project not trusted | No | No |
+| Forkwing not installed | No | No |
+
+This shows discovery and loading. It does not show that a real model follows the skill. Pi leaves out agents by design, so delegation needs an extension that we have not checked. Repeat it with [`bench/pi_activation.py`](../bench/pi_activation.py).
 
 ## Claude Code worker checks
 

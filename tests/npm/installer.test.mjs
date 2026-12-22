@@ -126,7 +126,7 @@ test('README commands point to the installed skill and preserve an existing proj
   const commands = [...readme.matchAll(/\*\*([^*]+)\*\* · `npx forkwing@latest([^`]*)`/g)];
   const targets = new Map([...readme.matchAll(/\*\*([^*]+)\*\* · `([^`]+SKILL\.md)`/g)]
     .map(([, host, path]) => [host, path]));
-  assert.deepEqual(commands.map(([, host]) => host).sort(), ['Claude Code', 'Codex', 'OpenCode']);
+  assert.deepEqual(commands.map(([, host]) => host).sort(), ['Claude Code', 'Codex', 'OpenCode', 'Pi']);
   assert.equal(new Set(targets.values()).size, 3);
   for (const [, host, flags] of commands) {
     const path = targets.get(host);

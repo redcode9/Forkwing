@@ -11,7 +11,9 @@
 
 **One prompt for the whole change. One diff to review.**
 
-Forkwing is a skill for Codex, Claude Code and OpenCode. It helps your lead agent decide when to spawn subagents, which files each can edit and how to test their work together. You get the patch, the checks that ran and the risks that remain.
+Forkwing is a skill for Codex, Claude Code, OpenCode and Pi. It helps your lead agent decide when to spawn subagents, which files each can edit and how to test their work together. You get the patch, the checks that ran and the risks that remain.
+
+A small, clear change needs no ceremony. The skill tells the agent to make it, test it and stop.
 
 Run one command in your project with Node.js 20+.
 
@@ -20,6 +22,8 @@ Run one command in your project with Node.js 20+.
 **Claude Code** · `npx forkwing@latest --agent claude-code`
 
 **OpenCode** · `npx forkwing@latest --agent opencode`
+
+**Pi** · `npx forkwing@latest`, then trust the project. Pi has no built-in agents, so Forkwing works in one session there.
 
 ## One issue, two subagents
 
@@ -51,7 +55,7 @@ We gave Qwen3 4B the same export request in two fresh sessions. **Neither delive
 
 Both also missed a typo. When we named `orders.py` in both prompts, only the Forkwing run fixed the heading. It took 5.16 seconds longer and used 7,169 more reported tokens. This replay uses measured tool requests and independent checks. Both sessions had file tools, with shell access and delegation disabled.
 
-**What changed on develop?** We [repeated the tasks with two local models](docs/checked-edits.md). The new review check caught both broken Python fragments. A separate application test caught a CSV change that parsed correctly but failed all four checks.
+**What changed since?** We [repeated the tasks with two local models](docs/checked-edits.md). The new review check caught both broken Python fragments. A separate application test caught a CSV change that parsed correctly but failed all four checks.
 
 ## Check your installation
 
@@ -60,10 +64,15 @@ Open the project file for your host and look for `name: forkwing`. In a fresh se
 - **Codex** · `.agents/skills/forkwing/SKILL.md`
 - **Claude Code** · `.claude/skills/forkwing/SKILL.md`
 - **OpenCode** · `.opencode/skills/forkwing/SKILL.md`
+- **Pi** · `.agents/skills/forkwing/SKILL.md`, the same folder as Codex
 
-The installer leaves global settings alone and refuses to overwrite an existing skill. Your host controls permissions, models and workers. A small typo can stay with the lead.
+The installer adds 14 files, leaves global settings alone and refuses to overwrite an existing skill. The Python tools mentioned below are optional. Add them with `npx forkwing@latest add-helpers`. Your host controls permissions, models and workers. A small typo can stay with the lead.
 
 [Upgrade or remove](docs/install.md#upgrade-or-remove) · [Install offline](docs/install.md#offline-or-git-installation) · [Troubleshooting](docs/install.md#check-the-installation) · [Host support](docs/compatibility.md)
+
+## Coming from Superpowers or Oh My OpenAgent?
+
+The optional [migration helper](skills/forkwing/references/migration.md) lists your open tasks, permission settings and test commands. It edits none of your files. Preview it first, and undo it if you switch back. Your later edits stay.
 
 ## What happens if you edit orders.py during a review?
 
@@ -106,7 +115,14 @@ The [three illustrations](docs/assets/replay.md) use the planner output, applica
 | [Superpowers 7.1.0](https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195#the-basic-workflow) | An approved plan can run inline with a final review or through fresh subagents with per-task reviews. |
 | [Oh My OpenAgent 5.1.172](https://github.com/code-yeongyu/oh-my-openagent/tree/3b7f0196ad29d69bebef773d7a0b7a401be8ba4e) | Its `mass ulw` workflow builds an agent graph. The available tools and roles vary by edition. |
 
-No matched live trials against these two competitors have been recorded. Our [comparison protocol](docs/comparison.md) measures acceptance, tokens per success, time, cost and conflicts on the same work.
+We gave Claude Code with Sonnet 5.6 the same [20 tasks from a public benchmark](docs/real-bugs.md#third-set-swe-bench-pro), once per setup.
+
+| | Agent alone | Forkwing installed | Superpowers 7.1.0 |
+|---|---:|---:|---:|
+| Solved | 20 | 20 | 20 |
+| Mean tokens | 426,172 | 523,239 | 654,509 |
+
+**For clear tasks that one agent can finish, you do not need a workflow.** Forkwing never loaded in these runs, so they say nothing about delegated work. We have not compared Oh My OpenAgent with a paid model. Our [comparison protocol](docs/comparison.md) sets what we must show before we claim an advantage. We have not shown it.
 
 </details>
 

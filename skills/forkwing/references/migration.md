@@ -11,9 +11,9 @@ These commands need the optional helpers. The user adds them once from the proje
 if needed. Then run these from the Forkwing skill directory. `PROJECT` is your project root.
 
 ```sh
-python3 scripts/migrate.py plan PROJECT            # writes nothing, prints JSON
-python3 scripts/migrate.py apply PROJECT DIGEST    # digest from that plan
-python3 scripts/migrate.py undo PROJECT
+python3.11 scripts/migrate.py plan PROJECT            # writes nothing, prints JSON
+python3.11 scripts/migrate.py apply PROJECT DIGEST    # digest from that plan
+python3.11 scripts/migrate.py undo PROJECT
 ```
 
 Check `skipped` and `blocked` in the plan. `apply` stops if a source changed since

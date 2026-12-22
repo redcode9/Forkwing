@@ -13,7 +13,8 @@ what is really there before you continue someone's work.
 
 Use this path when the request or its documents say what to build and one session
 can hold the relevant code. Most work belongs here, also when Forkwing was called
-by name. Read no other Forkwing file, write no plan and start no agents.
+by name. Read no other Forkwing file, write no plan and start no agents, unless the
+user asks for them.
 
 1. Read the affected code and its callers.
 2. Make the change. Cover the stated rules with focused tests. If it affects access,

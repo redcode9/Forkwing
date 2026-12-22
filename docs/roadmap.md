@@ -1,6 +1,6 @@
 # Forkwing roadmap
 
-**Current release** [v1.6.0](https://github.com/redcode9/Forkwing/releases/tag/v1.6.0). The [next feature release](backlog.md#release-planning) will combine project context, verified host capabilities and reversible migration. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
+**Current release** [v1.7.0](https://github.com/redcode9/Forkwing/releases/tag/v1.7.0). It combines a lighter skill, project context, checked host capabilities and reversible migration. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
 
 ## What works today
 
@@ -11,11 +11,11 @@
 | Recovery | [Private checkout](journal.md) for a reviewed commit, guarded selection and a recovery diff on conflict | Requires a clean local clone. The [text patch simulator](recovery.md) still requires exclusive access |
 | Models | Exact observed IDs including Claude Opus and Sonnet 5.6, optional [local catalog matching](../skills/forkwing/references/local-models.md), [guidance calibration](calibration.md) | [Three real server controls](local-probe.md). Recommendations need trusted measurements. Host enforces all limits |
 | Context | Python imports, bounded excerpts, incremental reads, test failure summaries | [Public source replays](experiments.md) measured bytes. They do not measure model bills or task success |
-| Evaluation | Controlled offline rehearsals, five-workflow schedule, paired estimates and [joint eligibility checks](comparison.md) | No independently metered head-to-head runs. No competitor ranking |
+| Evaluation | Controlled offline rehearsals, five-workflow schedule, paired estimates and [joint eligibility checks](comparison.md) | [Small comparisons with paid models](real-bugs.md). No competitor ranking |
 
 ## Development checkpoints
 
-After 1.6.0, the 1.x labels below track scope. They do not schedule separate publications.
+The labels name the release that contains the work.
 
 | Checkpoint | Outcome for users | Backlog |
 |---|---|---|
@@ -24,8 +24,8 @@ After 1.6.0, the 1.x labels below track scope. They do not schedule separate pub
 | [1.5.0](backlog.md#v150--recovery-under-concurrent-work) | Resume interrupted work without overwriting user edits | FW-10–13 |
 | [1.6.0](backlog.md#v160--local-and-hosted-model-selection) | Select eligible models with explicit privacy, hardware and quality constraints | FW-14–17 |
 | [1.7.0](backlog.md#v170--context-that-survives-real-projects) | Retrieve relevant multi-language context and transfer a task to a fresh session | FW-18–21 |
-| [1.8.0](backlog.md#v180--matched-pilot-and-host-coverage) | Inspect a matched pilot, cost reconciliation and feasible study design | FW-22–25 |
-| [1.9.0](backlog.md#v190--migration-and-independent-confirmation) | Try a reversible migration and inspect independently reproduced results | FW-26–29 |
+| [1.7.0](backlog.md#v170--matched-pilot-and-host-coverage) | Inspect a matched pilot, cost reconciliation and feasible study design | FW-22–25 |
+| [1.8.0](backlog.md#v180--migration-and-independent-confirmation) | Try a reversible migration and inspect independently reproduced results | FW-26–29 |
 | [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 
 ## Verification scope

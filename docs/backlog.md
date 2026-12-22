@@ -4,9 +4,11 @@
 
 ## Release planning
 
-Versions through 1.6.0 are published. The remaining 1.x headings retain the original planning labels so links and experiment records stay stable. They identify development checkpoints. Several checkpoints contribute to one feature release under the [release policy](goal.md#group-features-into-substantial-releases).
+**Decision, 22 December 2026.** The owner left the choice of direction to the maintainer. We release the finished features without a claim of superiority. FW-27, FW-28 and FW-29 move out of this release, because [the joint gate is not feasible](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) on well-specified tasks for one agent. We do not run the efficiency study either. The agent alone already uses fewer tokens there, so a pass would not help a developer. The next measurements cover work split between agents, interrupted work and smaller models. The gate and its thresholds stay as they are, and no release may claim to beat another workflow before it passes.
 
-The next feature release should bring together context selection and handoff (FW-18–21), host validation (FW-22–25) and reversible workflow migration (FW-26–29). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates. The standalone 1.7.0 candidate was shelved before tagging. Its context changes are integrated on develop.
+Versions through 1.6.0 are published. Releases follow in order: 1.7.0 is next, then 1.8.0. The headings below name the release that contains each group of work.
+
+The next feature release, 1.7.0, brings together context selection and handoff (FW-18–21), host validation (FW-22–25), reversible workflow migration (FW-26) and a lighter skill and installation (part of FW-33). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates.An earlier 1.7.0 candidate with only the context changes was held back before tagging. This release replaces it.
 
 Minor releases preserve existing behavior unless a user opts in. Keep 2.0.0 for the stable orchestration contract, upgrade and rollback. Urgent production defects may still receive a patch. No milestone authorizes paid work.
 
@@ -82,11 +84,11 @@ The agent finds relevant code and tests across languages without repeatedly ship
 
 **Release evidence:** publish corpus provenance, omissions and failure examples. Flask and Click release pairs already seen in development are ineligible for confirmation.
 
-## v1.8.0 · Matched pilot and host coverage
+## v1.7.0 · Matched pilot and host coverage
 
 A maintainer can reproduce a comparison and audit each competitor's real configuration.
 
-[Progress on develop](roadmap.md#release-log) includes [three host verdicts](compatibility.md#per-host-capability-verdicts-fw-22). The [Claude Code](compatibility.md#claude-code-worker-checks) and [OpenCode](compatibility.md#opencode-worker-checks) worker checks add identity, token, write and cancellation results. Two OpenCode capabilities failed their checks. The [declaration checks](activation.md) and [synthetic sensitivity study](power-screen.md) can run offline. The [two-child Codex check](two-workers.md) and [local coding trials](checked-edits.md) add evidence about dispatch, explicit activation and local usage. The common environment, live pilot and final design remain open.
+[Progress on develop](roadmap.md#release-log) includes [three host verdicts](compatibility.md#per-host-capability-verdicts-fw-22). The [Claude Code](compatibility.md#claude-code-worker-checks) and [OpenCode](compatibility.md#opencode-worker-checks) worker checks add identity, token, write and cancellation results. Two OpenCode capabilities failed their checks. The [declaration checks](activation.md) and [synthetic sensitivity study](power-screen.md) can run offline. The [two-child Codex check](two-workers.md) and [local coding trials](checked-edits.md) add evidence about dispatch, explicit activation and local usage. The [local pilot](local-pilot.md) and the [feasibility decision](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) close this checkpoint.
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
@@ -99,7 +101,9 @@ A maintainer can reproduce a comparison and audit each competitor's real configu
 
 **Release evidence:** include the pilot report with uncertainty and eligibility counts. Never pool different hosts or use the pilot as confirmation. The owner authorized paid runs on 22 December 2026 for essential checks only. Fix a cap before each batch and report what it used.
 
-## v1.9.0 · Migration and independent confirmation
+## v1.8.0 · Migration and independent confirmation
+
+FW-26 and the lighter skill from FW-33 already ship in 1.7.0.
 
 Teams can evaluate switching workflows on unseen projects and reverse the change.
 
@@ -111,6 +115,8 @@ Teams can evaluate switching workflows on unseen projects and reverse the change
 | [ ] | FW-34 | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 | [ ] | FW-28 | P0 | Statistics | FW-27 | Execute the approved confirmation once. Report all five endpoints, simultaneous bounds, p50/p95, interventions, worst classes and regressions. Independently reproduce the outcome from sanitized records. No tuning on confirmation data. |
 | [ ] | FW-29 | P1 | Documentation | FW-28 | Build README charts and replay videos from the signed-off report. Each value must link to its denominator, version, host and raw evidence. Render missing values as unknown. Report losses and inconclusive results. |
+
+**FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. Hermes documents the same project folder, but we have not run it.
 
 **Release evidence:** publish an honest study result even when a competitor wins. A failed superiority claim does not invalidate working migration features.
 

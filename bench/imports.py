@@ -12,7 +12,7 @@ EXPECTED = {
     'core/session.py': '',
     'core/recommend.py': 'models eligibility',
     'core/eligibility.py': 'local',
-    'forkwing.py': 'handoff engine models contracts adapters failures repository local ledger issue review recommend javascript',
+    'forkwing.py': 'handoff engine models contracts adapters failures repository local ledger issue review recommend javascript session',
     'core/review.py': 'contracts issue repository',
     'core/issue.py': 'contracts engine',
     'core/javascript.py': 'repository',
