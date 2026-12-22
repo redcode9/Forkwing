@@ -94,3 +94,29 @@ The fixes were public before the model was trained, so it may remember some. Tha
 If success is equal, the cost of the workflow decides. The [efficiency screen](comparison.md#efficiency-confirmation) asks for the same success and at least 15% fewer tokens than each competitor. We run the 20 tasks once with Forkwing installed but not named, and once with Superpowers 7.1.0, in one shuffled order. A plan is approved up to twice while no file has changed.
 
 Fixed before the first of these 40 runs: we report every run. If Forkwing uses more than 85% of the tokens of Superpowers per success, the efficiency claim is not worth a full study. A lower value only justifies one. This pilot cannot prove the claim.
+
+**Result:** all 60 runs passed. The 40 new runs cost $13.73 ([records](swe-bench-pro.jsonl)). No plan needed approval and no run read the hidden folders.
+
+| 20 tasks, one run each | Claude Code alone | Forkwing installed | Superpowers 7.1.0 |
+|---|---:|---:|---:|
+| Passed | 20 | 20 | 20 |
+| Mean tokens | 426,172 | 523,239 | 654,509 |
+| Total price | $6.18 | $6.63 | $7.11 |
+| Mean seconds | 75 | 102 | 153 |
+| Median seconds | 69 | 78 | 81 |
+| Runs that loaded a skill of the workflow | 0 | 0 | 20 |
+
+| Ratio of totals, 95% interval over tasks | Tokens | Price | Time |
+|---|---:|---:|---:|
+| Forkwing / Superpowers | 0.80 (0.67 to 0.94) | 0.93 (0.83 to 1.04) | 0.67 (0.44 to 1.00) |
+| Forkwing / alone | 1.23 (1.00 to 1.50) | 1.07 (0.97 to 1.20) | 1.36 (1.04 to 1.73) |
+| Alone / Superpowers | 0.65 (0.51 to 0.81) | 0.87 (0.77 to 0.97) | 0.49 (0.33 to 0.82) |
+
+What this means:
+
+- **Forkwing used 20% fewer tokens than Superpowers.** This is under our 85% line, so a full efficiency study could be worth it. The interval reaches 0.94, so this pilot does not prove the claim.
+- **Forkwing did not cause that saving.** It never loaded in these 20 runs. The agent alone used even fewer tokens. On well-specified tasks for one agent, no workflow was the cheapest choice.
+- **Installing Forkwing adds little by itself.** It made the first request 97 tokens longer (median), or about 1,100 tokens per run. The other extra tokens come from more model calls: 11.1 per run instead of 9.2. No command or file in these runs mentions Forkwing, so chance may explain them, but we cannot exclude an effect. The runs alone came from an earlier batch and could not receive an approval, so that comparison is weaker than the one with Superpowers.
+- Superpowers loaded one skill in every run, for debugging or for writing tests first. It worked without questions here because the tasks state all requirements.
+
+Limits: one project, one model, one run per task, and fixes that the model may remember.
