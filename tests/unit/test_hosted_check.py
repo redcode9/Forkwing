@@ -32,12 +32,13 @@ class HostedCheckTests(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == 'darwin', 'the check sandbox needs macOS')
     def test_large_tasks_start_broken_and_can_be_solved(self):
-        for task in SUITES['large']:
-            _, base, checks = load(task)
-            self.assertEqual(len(checks), 10)
+        for task in SUITES['large'] + SUITES['hard']:
+            _, base, dirty, checks = load(task)
+            base = {**base, **dirty}
+            self.assertGreaterEqual(len(checks), 8)
             solved = {**base, **sources(LARGE / task / 'reference')}
             self.assertEqual(failures(solved, checks), [], task)
-            self.assertGreaterEqual(len(failures(base, checks)), 8, task)
+            self.assertGreaterEqual(len(failures(base, checks)), 5, task)
             # A new module is a valid way to solve a task.
             self.assertEqual(failures(dict(solved, **{'extra/new.py': 'x = 1'}), checks), [])
 

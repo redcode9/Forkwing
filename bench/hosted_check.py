@@ -20,28 +20,32 @@ from bench.isolated import evaluate
 from bench.workflows import ROOT
 
 LARGE = ROOT / 'bench/fixtures/large'
-SUITES = dict(small=('slug', 'currency', 'delete', 'retry'), large=('refunds', 'workspaces'))
+SUITES = dict(small=('slug', 'currency', 'delete', 'retry'), large=('refunds', 'workspaces'),
+              hard=('resume', 'vague', 'crash'))
 MODES = ('without', 'installed', 'named')
 CALLS = dict(claude='/forkwing ', codex='$forkwing ')
 FOLDERS = dict(claude='.claude/skills/forkwing', codex='.agents/skills/forkwing')
 LIMITS = dict(small=dict(seconds=300, usd=.5), large=dict(seconds=900, usd=1.5))
+LIMITS['hard'] = LIMITS['large']
 # The host's own sandbox limits shell writes to the project.
 SETTINGS = dict(sandbox=dict(enabled=True, autoAllowBashIfSandboxed=True, allowUnsandboxedCommands=False))
 
 
 def sources(folder):
+    if not folder.is_dir():
+        return {}
     return {p.relative_to(folder).as_posix(): p.read_text() for p in sorted(folder.rglob('*'))
             if p.is_file() and not {'__pycache__', '.git', '.agents', '.claude', '.forkwing'} & set(p.relative_to(folder).parts)
             and p.suffix in ('.py', '.md', '.json', '.toml') and p.stat().st_size < 60000}
 
 
 def load(task):
-    """Return the prompt, the starting files and the hidden checks by name."""
+    """Return the prompt, the committed files, uncommitted edits and the hidden checks."""
     if task in SUITES['small']:
         case = json.loads((ROOT / 'bench/fixtures/activation_tasks.json').read_text())[task]
-        return case['prompt'], case['base'], {'check': case['check']}
+        return case['prompt'], case['base'], {}, {'check': case['check']}
     check = (LARGE / task / 'check.py').read_text()
-    return ((LARGE / task / 'prompt.txt').read_text().strip(), sources(LARGE / task / 'base'),
+    return ((LARGE / task / 'prompt.txt').read_text().strip(), sources(LARGE / task / 'base'), sources(LARGE / task / 'dirty'),
             {name: f'{check}\n{name}()\n' for name in re.findall(r'^def (check_\w+)', check, re.M)})
 
 
@@ -110,8 +114,8 @@ def parse(host, text):
 
 
 def trial(task, host, mode, rep, private, model=None):
-    prompt, base, checks = load(task)
-    limits = LIMITS['large' if task in SUITES['large'] else 'small']
+    prompt, base, dirty, checks = load(task)
+    limits = LIMITS[next(name for name, tasks in SUITES.items() if task in tasks)]
     if mode == 'named':
         prompt = CALLS[host] + prompt
     with tempfile.TemporaryDirectory(prefix='fw-paid-') as name:
@@ -125,6 +129,9 @@ def trial(task, host, mode, rep, private, model=None):
         for args in (['init', '-q'], ['add', '-A'], ['commit', '-q', '-m', 'Start']):
             subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x',
                             '-c', 'user.email=x@example.org', *args], cwd=project, check=True)
+        for path, text in dirty.items():
+            (project / path).write_text(text)
+        base = {**base, **dirty}
         # A parent Claude Code session must not leak its settings into the run.
         env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
         # One early run saved a memory file in the user's home folder.
