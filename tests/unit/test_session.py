@@ -52,3 +52,9 @@ class SessionTests(unittest.TestCase):
         with self.assertRaises(ValueError): import_session(self.repo, data, digest, 'reviewer')
         (self.repo / 'link').symlink_to('code.py'); git(self.repo, 'add', 'link'); git(self.repo, 'commit', '-qm', 'link')
         with self.assertRaises(ValueError): export_session(self.repo, git(self.repo, 'rev-parse', 'HEAD'), 'reviewer', ['link'], [], [])
+
+    def test_hidden_index_edit_blocks_export(self):
+        git(self.repo, 'update-index', '--assume-unchanged', 'code.py')
+        (self.repo / 'code.py').write_text('private edit')
+        with self.assertRaises(ValueError):
+            export_session(self.repo, self.rev, 'reviewer', ['code.py'], [], [])

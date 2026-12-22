@@ -22,6 +22,9 @@ def _clean(repo, revision):
         raise ValueError('full revision required')
     if _git(repo, 'rev-parse', '--show-toplevel').decode().strip() != str(repo) or _git(repo, 'rev-parse', 'HEAD').decode().strip() != revision:
         raise ValueError('repository or revision mismatch')
+    flags = _git(repo, 'ls-files', '-v', '-z').split(b'\0')
+    if any(not entry.startswith(b'H ') for entry in flags if entry):
+        raise ValueError('hidden index entries')
     if _git(repo, 'status', '--porcelain=v1', '-z', '--untracked-files=all'):
         raise ValueError('repository must be clean')
 
@@ -43,7 +46,8 @@ def _files(repo, paths):
     result = []
     for name in sorted(paths):
         p = PurePosixPath(name)
-        if not name or not name.isprintable() or '\\' in name or p.is_absolute() or str(p) != name or any(part in ('', '.', '..') or part.casefold() == '.git' for part in name.split('/')):
+        if (not name.isprintable() or '\\' in name or p.is_absolute() or str(p) != name
+                or any(part in ('', '.', '..') or part.casefold() == '.git' for part in name.split('/'))):
             raise ValueError('unsafe path')
         current = repo
         for part in p.parts:
@@ -76,21 +80,18 @@ def export_session(repository, revision, consumer, paths, decisions, checks):
 
 def import_session(repository, data, trusted_digest, consumer):
     _consumer(consumer)
-    if not isinstance(data, bytes) or len(data) > 65536 or not isinstance(trusted_digest, str) or not re.fullmatch(r'[0-9a-f]{64}', trusted_digest) or not hmac.compare_digest(hashlib.sha256(data).hexdigest(), trusted_digest):
+    if (not isinstance(data, bytes) or len(data) > 65536
+            or not isinstance(trusted_digest, str) or not re.fullmatch(r'[0-9a-f]{64}', trusted_digest)
+            or not hmac.compare_digest(hashlib.sha256(data).hexdigest(), trusted_digest)):
         raise ValueError('digest mismatch')
     try:
         record = json.loads(data)
-        if not isinstance(record, dict) or set(record) != {'version', 'revision', 'consumer', 'files', 'decisions', 'checks'} or type(record['version']) is not int or record['version'] != 1 or record['consumer'] != consumer or _encode(record) != data:
-            raise ValueError('invalid record')
-        if not isinstance(record['files'], list) or any(not isinstance(f, dict) or set(f) != {'path', 'sha256'} for f in record['files']):
-            raise ValueError('invalid files')
-        if _codes(record['decisions'], DECISIONS) != record['decisions'] or _codes(record['checks'], CHECKS) != record['checks']:
-            raise ValueError('noncanonical evidence')
-        repo = Path(repository).resolve()
-        _clean(repo, record['revision'])
-        if _files(repo, [f['path'] for f in record['files']]) != record['files']:
-            raise ValueError('file mismatch')
-        _clean(repo, record['revision'])
-        return record
-    except (KeyError, TypeError, UnicodeError, json.JSONDecodeError, subprocess.CalledProcessError) as exc:
+        paths = [item['path'] for item in record['files']]
+        expected, _ = export_session(repository, record['revision'], consumer, paths,
+                                     record['decisions'], record['checks'])
+    except (KeyError, TypeError, RecursionError, UnicodeError, json.JSONDecodeError,
+            subprocess.CalledProcessError) as exc:
         raise ValueError('invalid session') from exc
+    if expected != data:
+        raise ValueError('record differs from verified session')
+    return record
