@@ -91,7 +91,7 @@ A maintainer can reproduce a comparison and audit each competitor's real configu
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
 | [x] | [FW-22](roadmap.md#release-log) | P0 | Hosts | FW-04, FW-12 | Validate installation, activation, isolation, identity, metering and cancellation on Codex, Claude Code and OpenCode separately. Publish a supported, limited or blocked verdict for every capability. |
-| [ ] | FW-23 | P0 | Evaluation | FW-22 | Freeze a common host, model, tools, effort and immutable workflow versions. Verify loaded skills and documented review steps. Reject a misleading edition, drifted tag or extra active plugin. |
+| [x] | [FW-23](roadmap.md#release-log) | P0 | Evaluation | FW-22 | Freeze a common host, model, tools, effort and immutable workflow versions. Verify loaded skills and documented review steps. Reject a misleading edition, drifted tag or extra active plugin. |
 | [ ] | FW-24 | P0 | Evaluation | FW-03, FW-23 | Run a five-arm exploratory pilot on eight tasks with three repetitions each after budget authorization. Require all 120 matched records, hidden checks and reconciliation of every child and retry. Preserve failed attempts. |
 | [ ] | FW-25 | P0 | Statistics | FW-24 | Simulate power, false positives and coverage under ties, clustering, heterogeneity, rare failures and missing usage. Select and freeze a feasible test, sample size and spending ceiling before confirmation. If infeasible, stop and publish the limitation. |
 

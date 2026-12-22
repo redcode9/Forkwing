@@ -40,6 +40,14 @@ class WorkflowTests(unittest.TestCase):
         silent['messages'][1]['content'] = 'Fix it.'
         self.assertEqual(check('B', inventory(silent)), ['user_marker'])
 
+    def test_missing_review_step_is_rejected(self):
+        for arm in 'BCDE':
+            self.assertNotIn('review', check(arm, inventory(request(arm))))
+            seen = inventory(request(arm))
+            kind, name = FROZEN[arm]['review']
+            seen[kind] = [n for n in seen[kind] if n != name]
+            self.assertIn('review', check(arm, seen))
+
     def test_quoted_marker_does_not_activate(self):
         # A task that mentions a competitor must not look like that competitor.
         native = request('A')

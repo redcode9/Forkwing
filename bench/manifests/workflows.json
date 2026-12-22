@@ -17,7 +17,8 @@
   "skills": [
    "customize-opencode"
   ],
-  "commands": []
+  "commands": [],
+  "review": null
  },
  "B": {
   "system_marker": "You are opencode",
@@ -58,7 +59,11 @@
    "package": ".",
    "entry": ".opencode/plugins/superpowers.js",
    "digest": "7571e2a1dc43fd7aca2a9e22f0a119bac24453498533c2f513141ecc47128fac"
-  }
+  },
+  "review": [
+   "skills",
+   "requesting-code-review"
+  ]
  },
  "C": {
   "system_marker": "You are OmO",
@@ -121,7 +126,11 @@
    "package": "node_modules/oh-my-opencode",
    "entry": "dist/index.js",
    "digest": "cf0129574526d68eff23ddae488498cf6edae92c9d74e6b2200177897ce34079"
-  }
+  },
+  "review": [
+   "commands",
+   "review-work"
+  ]
  },
  "D": {
   "system_marker": "You are opencode",
@@ -142,7 +151,11 @@
    "customize-opencode",
    "forkwing"
   ],
-  "commands": []
+  "commands": [],
+  "review": [
+   "skills",
+   "forkwing"
+  ]
  },
  "E": {
   "system_marker": "You are opencode",
@@ -163,6 +176,10 @@
    "customize-opencode",
    "forkwing"
   ],
-  "commands": []
+  "commands": [],
+  "review": [
+   "skills",
+   "forkwing"
+  ]
  }
 }

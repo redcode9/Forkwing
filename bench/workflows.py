@@ -80,6 +80,8 @@ def check(arm, seen):
     """Return the names of the fields that differ from the frozen inventory."""
     frozen = FROZEN[arm]
     wrong = [k for k in ('tools', 'skills', 'commands') if seen[k] != frozen[k]]
+    if frozen['review'] and frozen['review'][1] not in seen[frozen['review'][0]]:
+        wrong.append('review')
     if frozen['system_marker'] not in seen['system'][:200]:
         wrong.append('system_marker')
     # Markers count only at the start. A task may mention another workflow.
