@@ -1,21 +1,43 @@
-# Roadmap
+# Forkwing roadmap
 
-| Priority | Implemented and checked locally | Remaining evidence |
+**Current release:** [v1.2.0](https://github.com/redcode9/Forkwing/releases/tag/v1.2.0). **Next release:** v1.3.0, accountable runs. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
+
+## What works today
+
+| Capability | Demonstrated behavior | Boundary |
 |---|---|---|
-| 1 · Outcomes | [Five-arm plan](comparison.md), verified upstream tag targets and mixed Git hash formats, paired differences, task-level intervals and [efficiency thresholds](comparison.md#efficiency-confirmation) | Verify plugin activation, pin the actual candidate, extend the [macOS offline driver](comparison.md#offline-adapter-rehearsal-on-macos) with independently metered live adapters, authorize spending and run the pilot. Freeze new tasks for confirmation. |
-| 2 · Guidance | [Offline calibration](calibration.md) with separate splits and leave-one-out sensitivity | Collect observed-model results and assess uncertainty before deploying a recommendation. |
-| 3 · Hosts | [Codex and OpenCode discovery, Claude plugin validation](compatibility.md), local probes | Verify child identity, cost limits, cancellation and write isolation per runtime. |
-| 4 · Recovery | [Staged integration](recovery.md), linked worktree, 1,000-file snapshot, interrupted cleanup and concurrent edit tests | Existing-file replacement needs exclusive access. Rename and deletion patches remain unsupported. |
-| 5 · Context | [Incremental reads](../skills/forkwing/references/repository.md), direct Python import checks, exact deduplication and [wire-size benchmark](results.md) | Check dependency recall and actual token consumption on unseen repositories. |
+| Project installation | Codex, Claude Code and OpenCode project directories, upgrade protection and offline tarball | [Host discovery](compatibility.md) does not establish model behavior |
+| Planning and review | Dependency ordering, shared resources, optional conflict search, bounded assignments, verification and retry rules | The host supplies permissions, workers and enforcement |
+| Recovery | Text patch staging, divergence checks, interruption handling and quarantine in the [simulator](recovery.md) | Concurrent replacement needs exclusive access. Rename and deletion remain unsupported |
+| Models | Exact observed IDs including Claude Opus and Sonnet 5.6, optional [local catalog matching](../skills/forkwing/references/local-models.md), [guidance calibration](calibration.md) | Catalog reads tested with fixtures and loopback servers. No independent inference runtime or verified hardware-based selection |
+| Context | Python imports, bounded excerpts, incremental reads, test failure summaries | [Public source replays](experiments.md) measured bytes. They do not measure model bills or task success |
+| Evaluation | Controlled offline rehearsals, five-workflow schedule, paired estimates and [joint eligibility checks](comparison.md) | No independently metered head-to-head runs. No competitor ranking |
 
-## Next validation steps
+## Release sequence
 
-- Verify [local catalog recognition](../skills/forkwing/references/local-models.md) with live Ollama, LM Studio and llama.cpp installations. Measure context size alongside follow-up reads and acceptance rates.
-- Test Claude Opus 5.6 and Sonnet 5.6 against their respective predecessors on matched tasks. Keep default effort and explicit effort arms separate. Record tool calls, retries, successful checks and measured usage before changing routing.
-- Replace the workflow comparison with measured outcome charts only after eligible head-to-head runs.
+| Checkpoint | Outcome for users | Backlog |
+|---|---|---|
+| [1.3.0](backlog.md#v130--accountable-runs) | Inspect a run, verify spend and stop safely | FW-01–05 |
+| [1.4.0](backlog.md#v140--from-an-issue-to-a-reviewed-change) | Take an issue through tests, implementation and independent review | FW-06–09 |
+| [1.5.0](backlog.md#v150--recovery-under-concurrent-work) | Resume interrupted work without overwriting user edits | FW-10–13 |
+| [1.6.0](backlog.md#v160--local-and-hosted-model-selection) | Select eligible models with explicit privacy, hardware and quality constraints | FW-14–17 |
+| [1.7.0](backlog.md#v170--context-that-survives-real-projects) | Retrieve relevant multi-language context and transfer a task to a fresh session | FW-18–21 |
+| [1.8.0](backlog.md#v180--matched-pilot-and-host-coverage) | Inspect a matched pilot, cost reconciliation and feasible study design | FW-22–25 |
+| [1.9.0](backlog.md#v190--migration-and-independent-confirmation) | Try a reversible migration and inspect independently reproduced results | FW-26–29 |
+| [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 
-## Current experiments
+## First delivery slice
 
-The [experiment log](experiments.md) covers two public release pairs, bounded conflict search, routing uncertainty and the [joint statistical test](comparison.md#joint-competitive-analysis). Keep the new policies opt-in until independent trials include startup, integration and failure costs. Reserve different repositories for confirmation.
+Begin with FW-01 and FW-02 in parallel. Freeze the event format before implementing FW-03. Connect the first real host in FW-04 only after the broker rejects unmetered calls. A release must have a working demonstration and a reproducible failure test. See the [common gate](backlog.md#common-release-gate).
 
-See the [development goal](goal.md) and [research decisions](research.md). No matched competitor runs have been recorded.
+## Release log
+
+| Release | Commit | Checks | Distribution and limitations |
+|---|---|---|---|
+| [1.2.0](https://github.com/redcode9/Forkwing/releases/tag/v1.2.0) | [e018591](https://github.com/redcode9/Forkwing/commit/e018591e170629283bc05634c024926ddeaea1632fcf623c18130fd268669359) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51000927460) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51001063387) passed. 111 Python, 3 npm and 3 native checks passed locally. | [npm](https://www.npmjs.com/package/forkwing/v/1.2.0) and GitHub archives matched. Fresh npx install verified. Local models tested with stubs. |
+
+## Comparing workflows
+
+[Superpowers](https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195) offers plan-driven execution and review. [Oh My OpenAgent](https://github.com/code-yeongyu/oh-my-openagent/tree/3b7f0196ad29d69bebef773d7a0b7a401be8ba4e) offers agent graph orchestration. The migration test covers onboarding, delivery, interruption and switching back. Match editions and verify the actual loaded versions. On 22 December 2026 both the npm latest tag and the GitHub latest release for Oh My OpenAgent pointed at 5.1.164 while the candidate manifest specifies 5.1.172. Resolve the discrepancy before collecting results. Never silently substitute versions.
+
+Read the [development goal](goal.md), [research decisions](research.md) and [competitive claim gate](backlog.md#competitive-claim-gate). A stable software release and a measured competitive advantage are separate outcomes.
