@@ -20,6 +20,10 @@ The installer writes one project directory, leaves global settings alone and ref
 | `--agent claude-code` | `.claude/skills/forkwing` |
 | `--agent opencode` | `.opencode/skills/forkwing` |
 
+## Move from another workflow
+
+Already using Superpowers or Oh My OpenAgent? The [migration guide](../skills/forkwing/references/migration.md) records your open tasks, permissions and test commands without editing your files. You can preview it and undo it. This is on develop and not in 1.6.0.
+
 ## Offline or Git installation
 
 For a local archive, use the absolute path to the downloaded file.

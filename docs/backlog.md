@@ -103,7 +103,7 @@ Teams can evaluate switching workflows on unseen projects and reverse the change
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
-| [ ] | FW-26 | P0 | Workflow | FW-09, FW-12, FW-23 | Import project conventions, permitted tools, test commands and pending tasks from both workflows without overwriting existing configuration. Dry-run, migrate and switch back. Compare files, permissions and open work before and after. |
+| [x] | [FW-26](roadmap.md#release-log) | P0 | Workflow | FW-09, FW-12, FW-23 | Import project conventions, permitted tools, test commands and pending tasks from both workflows without overwriting existing configuration. Dry-run, migrate and switch back. Compare files, permissions and open work before and after. |
 | [ ] | FW-27 | P0 | Evaluation | FW-20, FW-25, FW-26 | Freeze unseen repositories, prompts, versions, budgets, acceptance criteria and evaluator revisions. Independently screen copied tasks and forks. Keep solutions inaccessible. Minimum 40 tasks and five repeats per arm, increased by the power study. |
 | [ ] | FW-28 | P0 | Statistics | FW-27 | Execute the approved confirmation once. Report all five endpoints, simultaneous bounds, p50/p95, interventions, worst classes and regressions. Independently reproduce the outcome from sanitized records. No tuning on confirmation data. |
 | [ ] | FW-29 | P1 | Documentation | FW-28 | Build README charts and replay videos from the signed-off report. Each value must link to its denominator, version, host and raw evidence. Render missing values as unknown. Report losses and inconclusive results. |
