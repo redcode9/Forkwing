@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.7.0 · 2026-12-22
+## v1.7.0 · 2026-12-23
 
 **Changed default.** The npm installer now adds 14 files instead of 41: `SKILL.md`, the guides and the notices. If you use the Python helpers, run `npx forkwing@latest add-helpers` after installing. The ZIP archive and the Skills CLI still include everything.
 
