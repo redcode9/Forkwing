@@ -37,26 +37,60 @@ def ticket(number, task):
     return f'# Ticket {number:02}\n\nProject folder: `project-{number:02}`\n\n' + task['prompt'].removeprefix(head).strip() + '\n'
 
 
+def prepare(work, ids, tasks, clones):
+    """Give each ticket its own project folder."""
+    (work / 'tickets').mkdir(parents=True)
+    for number, key in enumerate(ids, 1):
+        export(clones / 'ansible', tasks[key]['base'], work / f'project-{number:02}')
+        (work / f'tickets/{number:02}.md').write_text(ticket(number, tasks[key]))
+
+
+def add_skill(work):
+    shutil.copytree(ROOT / 'skills/forkwing', work / FOLDERS['claude'],
+                    ignore=shutil.ignore_patterns('__pycache__', *HELPERS))
+
+
+def commit(work):
+    for args in (['init', '-q'], ['add', '-A', '-f'], ['commit', '-q', '-m', 'Start']):
+        subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x', '-c', 'gc.auto=0',
+                        '-c', 'user.email=x@example.org', *args], cwd=work, check=True)
+
+
+def environment(python):
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
+    env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', PYTHONDONTWRITEBYTECODE='1', PYTHONPATH='lib:test/lib',
+               PATH=f'{python.parent}:{env["PATH"]}')
+    return env
+
+
+def bounded(prompt, model, hidden, plugin):
+    command = agent_command('claude', prompt, model, hidden, plugin)
+    command[command.index('--max-budget-usd') + 1] = str(LIMITS['usd'])
+    return command
+
+
+def score(work, ids, tasks, clones, python):
+    """Run the hidden tests of every ticket. This writes them into the project folders."""
+    solved = {}
+    for number, key in enumerate(ids, 1):
+        project, task = work / f'project-{number:02}', tasks[key]
+        put_tests(clones / 'ansible', task['fix'], task['files'], project)
+        missing, broken = verdict(task, run_tests(project, task['tests'], python))
+        solved[key] = not missing and not broken
+    return solved
+
+
 def trial(ids, mode, tasks, clones, venvs, private, name, model, plugin):
     python = venvs / 'ansible/bin/python'
     with tempfile.TemporaryDirectory(prefix='fw-backlog-') as folder:
         work = Path(folder).resolve() / 'work'
-        (work / 'tickets').mkdir(parents=True)
-        for number, key in enumerate(ids, 1):
-            export(clones / 'ansible', tasks[key]['base'], work / f'project-{number:02}')
-            (work / f'tickets/{number:02}.md').write_text(ticket(number, tasks[key]))
+        prepare(work, ids, tasks, clones)
         if mode in ('installed', 'named'):
-            shutil.copytree(ROOT / 'skills/forkwing', work / FOLDERS['claude'],
-                            ignore=shutil.ignore_patterns('__pycache__', *HELPERS))
-        for args in (['init', '-q'], ['add', '-A', '-f'], ['commit', '-q', '-m', 'Start']):
-            subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x', '-c', 'gc.auto=0',
-                            '-c', 'user.email=x@example.org', *args], cwd=work, check=True)
-        env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
-        env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', PYTHONDONTWRITEBYTECODE='1', PYTHONPATH='lib:test/lib',
-                   PATH=f'{python.parent}:{env["PATH"]}')
+            add_skill(work)
+        commit(work)
+        env = environment(python)
         prompt = (CALLS['claude'] if mode == 'named' else '') + REQUEST.format(count=len(ids))
-        command = agent_command('claude', prompt, model, (clones, private.resolve()), plugin if mode == 'superpowers' else None)
-        command[command.index('--max-budget-usd') + 1] = str(LIMITS['usd'])
+        command = bounded(prompt, model, (clones, private.resolve()), plugin if mode == 'superpowers' else None)
         started = time.monotonic()
         with (private / f'{name}.out').open('w+') as out, (private / f'{name}.err').open('w') as err:
             process = subprocess.Popen(command, cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
@@ -75,12 +109,7 @@ def trial(ids, mode, tasks, clones, venvs, private, name, model, plugin):
             text = out.read()
         subprocess.run(['git', 'add', '-A'], cwd=work, check=True)
         (private / f'{name}.diff').write_bytes(real_bugs.git(work, 'diff', '--cached', 'HEAD'))
-        solved = {}
-        for number, key in enumerate(ids, 1):
-            project, task = work / f'project-{number:02}', tasks[key]
-            put_tests(clones / 'ansible', task['fix'], task['files'], project)
-            missing, broken = verdict(task, run_tests(project, task['tests'], python))
-            solved[key] = not missing and not broken
+        solved = score(work, ids, tasks, clones, python)
     row = parse('claude', text)
     row['skills'] = len(row['skills'] or [])
     row['results'] = sum(e.get('type') == 'result' for e in events(text))
