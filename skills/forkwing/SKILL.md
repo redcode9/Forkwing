@@ -7,6 +7,7 @@ description: Plan, implement, review and verify software changes. Use for coding
 
 Use only for software work. Preserve local changes and follow the host and project rules.
 State the outcome, constraints, acceptance checks and smallest useful test.
+Block dependent edits when an access, spending or data permission is missing.
 For one low-risk edit, inspect the source, edit locally, run the focused check and review
 the diff. Skip the registry and delegation.
 

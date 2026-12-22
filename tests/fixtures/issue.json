@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "issue": "Let admins download the orders as CSV.",
+  "assumptions": ["Export the filtered rows in dashboard order."],
+  "requirements": {
+    "download": ["admin-download", "csv-columns"],
+    "restrict": ["hidden-for-regular-user", "direct-request-denied"]
+  },
+  "scope": ["api/export.py", "ui/export.ts"],
+  "risk": "high",
+  "permissions": ["orders-export-policy"]
+}
