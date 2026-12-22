@@ -62,3 +62,11 @@ The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` i
 python3.11 bench/package_skill.py
 npm pack --ignore-scripts --pack-destination out
 ```
+
+## Check the installation
+
+Open `SKILL.md` in the project directory listed above. Check that the front matter contains `name: forkwing`. Reopen the project in a fresh session and ask the host to list project skills. An installed file alone cannot prove the agent loaded it.
+
+If the skill is missing, check the project root and host column first. If the installer reports an existing directory, review the [backup steps](#upgrade-or-remove). If a parent is a symlink, inspect the destination before choosing a real project directory. Avoid installing globally to work around discovery failures.
+
+The host controls tools, network access and workers. Review each request for access. Forkwing needs no separate provider key. The optional helper requires Python 3.11 or newer. Without it, the agent can follow the same checks manually.
