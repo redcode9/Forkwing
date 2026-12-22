@@ -52,7 +52,7 @@ def git(folder, *args):
 
 
 @contextlib.contextmanager
-def local(home):
+def local(home, weights=model):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -77,7 +77,7 @@ def local(home):
         "--port",
         str(port),
         "-m",
-        str(model),
+        str(weights),
         "--alias",
         "qwen",
         "--no-webui",
@@ -121,7 +121,7 @@ def local(home):
                 proc.wait()
 
 
-def trial(task, fw, output, focused=False):
+def trial(task, fw, output, focused=False, *, weights=model, skill_dir=None, instruction=None):
     label = task + ("-focused" if focused else "-fw" if fw else "-native")
     calls = []
     secret = secrets.token_hex(24)
@@ -228,7 +228,7 @@ def trial(task, fw, output, focused=False):
         }
         if fw:
             shutil.copytree(
-                root / "skills/forkwing",
+                skill_dir or root / "skills/forkwing",
                 project / ".opencode/skills/forkwing",
                 ignore=shutil.ignore_patterns("__pycache__"),
             )
@@ -239,6 +239,8 @@ def trial(task, fw, output, focused=False):
                         "\nFor existing files, use edit for a targeted replacement. "
                         "Never use write to replace a file with a fragment.\n"
                     )
+            if instruction is not None:
+                (project / ".opencode/skills/forkwing/SKILL.md").write_text(instruction(project))
             cfg["instructions"] = [".opencode/skills/forkwing/SKILL.md"]
         (project / "opencode.json").write_text(json.dumps(cfg))
         env = {
@@ -253,7 +255,7 @@ def trial(task, fw, output, focused=False):
             "NO_COLOR": "1",
         }
         profile = sandbox(home, addr, project, env)
-        with local(home) as (port, key):
+        with local(home, weights) as (port, key):
             thread = threading.Thread(target=proxy.serve_forever, daemon=True)
             thread.start()
             start = time.monotonic()
@@ -332,6 +334,15 @@ def verify(path, expected):
             raise ValueError("unexpected artifact: " + path.name)
 
 
+def verify_environment():
+    verify(binary, "caf965f08f58574a79a9b5b579856d1cf443e8ed55d310e3529ddd5ae8cf5698")
+    verify(server, "b98ac18a32c1f421253cdf26b304884469a9f40f585d1bab8579544ca3a3108f")
+    verify(
+        root / "bench/demo/base/orders.py",
+        "c2a07cd468b53772aec2226cf4ca04eda2febfbb64e3fcd3eb2a8438f6d42cfa",
+    )
+
+
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -344,26 +355,19 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     output = args.output
-    verify(binary, "caf965f08f58574a79a9b5b579856d1cf443e8ed55d310e3529ddd5ae8cf5698")
-    if (
-        tree_digest(root / "skills/forkwing")
-        != "1c2092bb37f55e593c5494c343b6871b6eda1e296a39309f197d9520a2163cac"
-    ):
-        raise ValueError("skill tree differs from the measured revision")
+    verify_environment()
+    skill_dir = work / "original/skills/forkwing"
+    if tree_digest(skill_dir) != "1c2092bb37f55e593c5494c343b6871b6eda1e296a39309f197d9520a2163cac":
+        raise ValueError("extract the original skill as described in docs/local-pair.md")
     verify(model, "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597")
-    verify(server, "b98ac18a32c1f421253cdf26b304884469a9f40f585d1bab8579544ca3a3108f")
-    verify(
-        root / "bench/demo/base/orders.py",
-        "c2a07cd468b53772aec2226cf4ca04eda2febfbb64e3fcd3eb2a8438f6d42cfa",
-    )
     output.mkdir(mode=0o700)
     if args.named_file:
         for fw in (True, False):
-            trial("named", fw, output)
+            trial("named", fw, output, skill_dir=skill_dir)
         sys.exit(0)
     if args.focused_edit:
         for task in ("csv", "typo"):
-            trial(task, True, output, focused=True)
+            trial(task, True, output, focused=True, skill_dir=skill_dir)
         sys.exit(0)
     for task, fw in [
         ("smoke", False),
@@ -373,4 +377,4 @@ if __name__ == "__main__":
         ("typo", True),
         ("typo", False),
     ]:
-        trial(task, fw, output)
+        trial(task, fw, output, skill_dir=skill_dir)
