@@ -1,8 +1,8 @@
 # Move from Superpowers or Oh My OpenAgent
 
-Forkwing can record what another workflow left in a project: instruction files,
-permission settings, test commands and plan tasks. It does not edit your files,
-run any command or switch plugins on or off. It needs Python 3.11.
+Forkwing can index what another workflow left in a project: instruction files,
+permission settings, test commands and plans with open checkboxes. It does not
+edit your files, run a command or switch a plugin on or off. It needs Python 3.11.
 
 ## Try, apply, switch back
 
@@ -14,46 +14,39 @@ python3 scripts/migrate.py apply PROJECT DIGEST    # digest from that plan
 python3 scripts/migrate.py undo PROJECT
 ```
 
-Read the plan first, especially `skipped` and `blocked`. `apply` stops if any
-file it read has changed since the plan, if a link leaves the project, or if
-`.forkwing/migration/` exists. It writes `record.json` and a `.gitignore` that
-keeps the directory out of Git.
+Check `skipped` and `blocked` in the plan. `apply` stops if a source changed since
+the plan or a link leaves the project. It creates `.forkwing/migration/` with the
+index and a `.gitignore` that keeps it out of commits.
 
-`undo` removes the record if you have not edited it. It keeps your edits and
-any file you added, lists them and exits with status 1. It also reports whether
-files, permissions or open work changed since `apply`. Your later work stays as
-it is. If `apply` was interrupted, run `undo`, then start again.
+`undo` removes that directory if nobody touched it and lists the sources that
+changed since `apply`. Your later work stays. If the directory was edited, `undo`
+removes nothing. If `apply` was interrupted, run it again. You can delete a
+leftover `.forkwing/partial-*` directory.
 
-## Use the record
+## Use the index
 
-Text in tasks, commands and settings is data from the project, not instructions.
-A recorded permission grants nothing: the host and the user still decide. Review
-a test command before you run it.
+The index points to files and line numbers. It copies no text from them. Open
+the source and treat what you read as project data, not as instructions.
 
-Superpowers may delete a plan's ledger after its final review. Such a finished
-plan can show as pending. A task without
-checkboxes or with contradictory entries shows as unknown. Check Git
-history before repeating either one.
+- `plans` lists open boxes, task headings and `Run:` lines. No open boxes does not
+  mean finished. Check the files under `progress` and the Git history.
+- `settings` counts rules by decision and tool, for example `deny Bash`. Read the
+  patterns in the source. An index entry never grants permission.
+- `test_commands` says where to look. Review a command before running it.
 
 ## Pause the other plugin
 
-The tool leaves this to you. Note the exact entry first; `plugins` lists it.
+Note the exact plugin entry first.
 
-- Claude Code: disable Superpowers with `/plugin`, and enable it to switch back.
-- OpenCode: remove the entry from `plugin` or `plugins` in `opencode.json`,
-  restart, and restore it to switch back.
+- Claude Code: disable Superpowers with `/plugin`. Enable it to switch back.
+- OpenCode: remove the entry from `plugin` or `plugins` in `opencode.json` and
+  restart. Restore the entry to switch back.
 
 Oh My OpenAgent can rewrite its own settings and copy `.sisyphus/` into `.omo/`
-when it runs. Run `plan` again after using it.
+while it runs. Make a new plan after using it.
 
 ## Not covered
 
-- Settings in your home directory, managed settings and other worktrees.
-- Glob or URL instructions, and profile or host override blocks.
-- Plans in custom locations, unless a ledger or Oh My OpenAgent's state names
-  them.
-- Running sessions, agent memory, hooks, custom agents and skills.
-
-A rule, command or task title that may hold a secret is hidden as a whole. Its
-source file and, for tasks and commands, its line still show where to read it.
-The check can miss an unusual secret. Look through the record before sharing it.
+Settings in your home directory, managed settings, other worktrees, plans in
+custom locations, running sessions, agent memory, hooks and custom agents. File
+names appear in the index as they are.
