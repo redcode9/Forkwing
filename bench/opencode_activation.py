@@ -1,6 +1,7 @@
 """Opt-in OpenCode activation probe with a bounded synthetic loopback provider."""
 import argparse
 import json
+import random
 from pathlib import Path
 import secrets
 import shutil
@@ -13,14 +14,35 @@ from bench.activation_sandbox import MAX_REQUEST, parse_request, run_host, sandb
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = 'Use only for software work. Preserve local changes and follow the host and project rules.'
+INERT_MARKER = "FORKWING_INERT_CONTROL_7391"
 
 
-def skill_result(request):
-    return any(
-        message.get('role') == 'tool' and message.get('tool_call_id') == 'call_fixture'
-        and MARKER in str(message.get('content'))
-        for message in request.get('messages', [])
-    )
+def observation(request):
+    """Match exactly one tool result and check for markers outside it."""
+    results, others = [], []
+    for msg in request.get('messages', []):
+        if msg.get('role') == 'tool' and msg.get('tool_call_id') == 'call_fixture':
+            results.append(msg.get('content'))
+        else:
+            others.append(msg)
+    content = str(results[0]) if len(results) == 1 else ''
+    outside = json.dumps(dict(request, messages=others))
+    return dict(matching_result_seen=len(results) == 1,
+                skill_content_seen=MARKER in content,
+                inert_content_seen=INERT_MARKER in content,
+                missing_skill='Skill "forkwing" not found.' in content,
+                body_leaked=MARKER in outside, inert_leaked=INERT_MARKER in outside)
+
+
+def verdict(condition, state):
+    if not state['tool_requested'] or not state['matching_result_seen']:
+        return 'missing tool call or result'
+    if state['body_leaked'] or state['inert_leaked']:
+        return 'marker outside tool result'
+    observed = (state['skill_content_seen'], state['inert_content_seen'], state['missing_skill'])
+    expected = {'real': (True, False, False), 'inert': (False, True, False),
+                'absent': (False, False, True)}
+    return 'completed' if observed == expected[condition] else 'unexpected tool result'
 
 
 def response_chunks(request, call_skill):
@@ -43,11 +65,14 @@ def response_chunks(request, call_skill):
     return tool is not None, ''.join('data: ' + json.dumps(x) + '\n\n' for x in data) + 'data: [DONE]\n\n'
 
 
-def probe(binary):
+def probe(binary, condition="real"):
+    if condition not in ("real", "inert", "absent"):
+        raise ValueError("unknown condition")
     binary = Path(binary).resolve()
     if not binary.is_file() or not shutil.which('rg') or not Path('/usr/bin/sandbox-exec').is_file():
         return {'status': 'blocked', 'reason': 'required binary or sandbox unavailable'}
-    state = {'requests': 0, 'skill_content_seen': False, 'skill_tool_declared': False, 'tool_requested': False}
+    state = dict(requests=0, skill_tool_declared=False, tool_requested=False,
+                 followup_checked=False, **observation({}))
     lock = threading.Lock()
     key = secrets.token_hex(24)
 
@@ -75,7 +100,9 @@ def probe(binary):
                     return
                 request = parse_request(self.rfile.read(length), length)
                 with lock:
-                    state['skill_content_seen'] |= state['tool_requested'] and skill_result(request)
+                    if state['tool_requested'] and not state['followup_checked']:
+                        state['followup_checked'] = True
+                        state.update(observation(request))
                     declared, stream = response_chunks(request, not state['tool_requested'])
                     state['skill_tool_declared'] |= declared
                     state['tool_requested'] |= declared
@@ -101,8 +128,14 @@ def probe(binary):
             copied.parent.mkdir()
             shutil.copy2(binary, copied)
             shutil.copy2(shutil.which("rg"), copied.parent / "rg")
-            shutil.copytree(ROOT / 'skills/forkwing', project / '.opencode/skills/forkwing',
-                            ignore=shutil.ignore_patterns('__pycache__'))
+            if condition == 'real':
+                target = project / '.opencode/skills/forkwing'
+                shutil.copytree(ROOT / 'skills/forkwing', target, ignore=shutil.ignore_patterns('__pycache__'))
+            elif condition == 'inert':
+                target = project / '.opencode/skills/forkwing'
+                target.mkdir(parents=True)
+                header = (ROOT / 'skills/forkwing/SKILL.md').read_text().split('---', 2)[1]
+                (target / 'SKILL.md').write_text(f'---{header}---\n\n{INERT_MARKER}\n')
             port = server.server_address[1]
             config = {'provider': {'fixture': {'npm': '@ai-sdk/openai-compatible', 'name': 'Fixture',
                       'options': {'baseURL': f'http://127.0.0.1:{port}/v1', 'apiKey': key},
@@ -120,8 +153,10 @@ def probe(binary):
                 reason = 'completed' if state['exit_code'] == 0 else 'host exited with error'
             except subprocess.TimeoutExpired:
                 reason = 'host timed out'
-            return {'status': 'observed' if reason == 'completed' and state['skill_content_seen'] and state['tool_requested'] else 'blocked',
-                    'reason': reason, **state}
+            if reason == 'completed':
+                reason = verdict(condition, state)
+            return {'status': 'observed' if reason == 'completed' else 'blocked',
+                    'condition': condition, 'reason': reason, **state}
     finally:
         server.shutdown()
         server.server_close()
@@ -131,4 +166,16 @@ def probe(binary):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--binary', type=Path, required=True)
-    print(json.dumps(probe(parser.parse_args().binary)))
+    parser.add_argument('--controls', action='store_true')
+    parser.add_argument('--seed', type=int, default=22)
+    args = parser.parse_args()
+    if args.controls:
+        rng = random.Random(args.seed)
+        blocks = []
+        for _ in range(3):
+            order = ['real', 'inert', 'absent']
+            rng.shuffle(order)
+            blocks.append([probe(args.binary, condition) for condition in order])
+        print(json.dumps({'seed': args.seed, 'blocks': blocks}))
+    else:
+        print(json.dumps(probe(args.binary)))
