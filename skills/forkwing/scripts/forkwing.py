@@ -30,13 +30,24 @@ def invalid_number(_):
     raise ValueError("nonfinite JSON number")
 
 
+def names(commands):
+    from core.repository import COMMANDS
+    return sorted({*commands, *COMMANDS, "repository.js_imports", "codex-events", "review", "assess", "intake",
+                   "explain", "recommend-local", "local-models", "failures"})
+
+
 def main():
     commands = {"resolve": resolve, "decide": decide, "handoff": handoff, "adapt": adapt, "check-result": check_result}
     try:
         if sys.argv[1:2] == ["failures"]:
             from core.failures import failures_cli
             return failures_cli(sys.argv[2:])
-        _, command = sys.argv
+        if sys.argv[1:] in (["-h"], ["--help"]):
+            print("Usage: forkwing.py COMMAND < request.json\n\nReads one JSON request and prints a JSON answer. "
+                  "references/toolkit.md shows examples.\n\nCommands:\n  " + "\n  ".join(names(commands)))
+            return 0
+        require(len(sys.argv) == 2 and sys.argv[1] in names(commands), "unknown command, try --help")
+        command = sys.argv[1]
         if command == "codex-events":
             from core.adapters import codex_events
             events = (json.loads(line, object_pairs_hook=unique, parse_constant=invalid_number)
