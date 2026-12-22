@@ -31,7 +31,8 @@ A recorded permission grants nothing: the host and the user still decide. Review
 a test command before you run it.
 
 Superpowers may delete a plan's ledger after its final review. Such a finished
-plan can show as pending. A task without checkboxes shows as unknown. Check Git
+plan can show as pending. A task without
+checkboxes or with contradictory entries shows as unknown. Check Git
 history before repeating either one.
 
 ## Pause the other plugin
@@ -53,4 +54,6 @@ when it runs. Run `plan` again after using it.
   them.
 - Running sessions, agent memory, hooks, custom agents and skills.
 
-Secret removal is pattern-based. Check the record before you share it.
+A rule, command or task title that may hold a secret is hidden as a whole. Its
+source file and, for tasks and commands, its line still show where to read it.
+The check can miss an unusual secret. Look through the record before sharing it.
