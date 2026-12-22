@@ -28,3 +28,17 @@ The six state readings matched the independent endpoint after the fix. These are
 ## Alias and digest drift
 
 In the disposable Ollama environment, create tiny-control from the Q4 file using a Modelfile with one FROM line. Run `ollama cp tiny-control tiny-alias`. Both names shared one digest. The catalog call reported both unloaded. Reading /api/tags on either side returned the same mapping. Recreate only tiny-control from Q8. Exactly one of the two digests changed. The [fixture](../tests/unit/test_catalog_controls.py) separately injects a mismatch between the inventory and the running list. That disagreement must reject the entire snapshot. Names alone cannot pin model contents.
+
+For a separate setup check, start Ollama with two permitted loaded models and one parallel request per model. Use the Ollama preload operation with no prompt for each distinct digest, a 512-token window and CPU execution. Both appeared in /api/ps and the helper reported both loaded. Unload tiny-control using a zero keep-alive. The process list then contained one entry and the helper marked only tiny-alias loaded. The name to digest mapping of running models matched before and after each catalog read. Preloading belongs to test setup and is never performed by Forkwing discovery.
+
+## Separate network denial control
+
+Run `python3.11 -m bench.probe_local` on macOS. Inside the project's deny-by-default sandbox a socket connection to a listening local sentinel raised PermissionError. The sentinel observed no connection. The eligibility check accepted a synthetic local observation, rejected a proxy and rejected cloud fallback. See [field-by-field refusal cases](../tests/unit/test_eligibility.py).
+
+In a separate process test, verify the pinned Q4 digest above, then use an empty disposable home and the macOS sandbox-exec profile `(version 1)(allow default)(deny network*)`. Restrict writes to the disposable directory and /dev/null. With PATH limited to system tools and HF_HUB_OFFLINE=1, launch both a Python socket control and the official arm64 b13599 llama-completion binary under that profile. A connection to 127.0.0.1:8080 raised PermissionError. The following local CPU command exited successfully and produced 32 bytes of standard output.
+
+```sh
+llama-completion -m "$Q4" --no-warmup -ngl 0 -c 512 -n 4 -p 'Once upon a time' --seed 42 --temp 0
+```
+
+This one inference run used an explicit local file outside catalog inspection. The host enforced network denial. The command did not exercise a coding agent, a cloud service or automatic model selection. No quality, general containment or billing claim follows.
