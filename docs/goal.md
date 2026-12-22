@@ -66,7 +66,7 @@ Write documentation, release notes, commit messages and technical explanations i
 
 Keep one obvious installation path near the top. In the first screen show what Forkwing does, one command, a useful result and a short visual. Give Codex, Claude Code and OpenCode users the correct project-local command once, a first prompt, the expected result and a quick way to verify installation. Link upgrade, offline setup, permissions and troubleshooting. Test the instructions in an empty project and an existing project. Never advertise unreleased functionality as available through latest.
 
-Use one strong example throughout the page. Put methodology, raw tables, extended demos and historical results in docs. Remove repetition, decorative badges, unsupported superlatives and features that lack a working example. Check the rendered page on GitHub and npm, narrow screens and light and dark themes. Verify links, captions, alt text and a static alternative. Make the first useful action obvious without playing a video.
+Use one strong example throughout the page. Put methodology, raw tables, extended demos and historical results in docs. Lead with the large Forkwing image and compact links to package and release versions, tests, runtime requirements and Buy Me a Coffee. Show the lead and each subagent’s role in the first animation. Remove repetition, purely decorative badges, unsupported superlatives and features that lack a working example. Check the rendered page on GitHub and npm, narrow screens and light and dark themes. Verify links, captions, alt text and a static alternative. Make the first useful action obvious without playing a video.
 
 ### Record the same work with and without Forkwing
 

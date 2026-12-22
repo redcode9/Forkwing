@@ -1,10 +1,19 @@
-# Forkwing
+<h1 align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/9e075fddd75d90a1027d2699e5fa9cabc8715fc91f887587b6477fd3d29b1c4c/docs/assets/forkwing.png" width="720" alt="Forkwing"></h1>
 
-**Give your coding agent an issue. Get back a diff you can check.**
+<p align="center">
+  <a href="https://www.npmjs.com/package/forkwing"><img src="https://img.shields.io/npm/v/forkwing?logo=npm&amp;label=npm&amp;color=cb3837" alt="npm version"></a>
+  <a href="https://github.com/redcode9/Forkwing/releases/latest"><img src="https://img.shields.io/github/v/release/redcode9/Forkwing?logo=github&amp;label=release&amp;color=7164da" alt="GitHub release"></a>
+  <a href="https://github.com/redcode9/Forkwing/actions/workflows/offline.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/redcode9/Forkwing/offline.yml?branch=main&amp;label=tests&amp;logo=githubactions" alt="Tests on main"></a>
+  <a href="https://nodejs.org/en/download"><img src="https://img.shields.io/badge/Node.js-20%2B-43853d?logo=nodedotjs&amp;logoColor=white" alt="Installer requires Node.js 20+"></a>
+  <a href="https://github.com/redcode9/Forkwing/blob/main/docs/install.md"><img src="https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&amp;logoColor=white" alt="Optional helpers require Python 3.11+"></a>
+  <a href="https://buymeacoffee.com/redcode9"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
+</p>
 
-Forkwing helps Codex, Claude Code and OpenCode decide when to split the work, who can edit each file and what to test before you merge.
+**One prompt for the whole change. One diff to review.**
 
-In your project with Node.js 20+, choose one command.
+Forkwing is a skill for Codex, Claude Code and OpenCode. It helps your lead agent decide when to spawn subagents, which files each can edit and how to test their work together. You get the patch, the checks that ran and the risks that remain.
+
+Run one command in your project with Node.js 20+.
 
 **Codex** · `npx forkwing@latest`
 
@@ -12,13 +21,19 @@ In your project with Node.js 20+, choose one command.
 
 **OpenCode** · `npx forkwing@latest --agent opencode`
 
-![Forkwing proposes two workers for independent files. When both edits touch orders.py, the UI waits until the API change is verified.](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/file-ownership.gif)
+## One issue, two subagents
 
-*Planner replay · Two independent edits can run together. Two writers for the same file take turns.* [See the inputs](docs/assets/replay.md#file-ownership)
+Start a fresh session and ask your agent to try this on an orders dashboard.
 
-## Try it on a real issue
+> Use Forkwing to add an admin-only CSV export. Use subagents for independent edits. Test the download and a direct request from a regular user. Show the diff, the commands you ran and anything you couldn't verify.
 
-> Use Forkwing to add an admin-only CSV export to the orders dashboard. Test the download and a direct request from a regular user. Show the diff, the commands you ran and anything you couldn't verify.
+With isolated workspaces and permission to delegate, Forkwing’s plan calls for two subagents. **One builds the API. The other adds the download button.** You don’t have to write two prompts or coordinate their edits.
+
+![The lead uses Forkwing to plan two subagents for independent API and UI files. If both need orders.py, the lead edits it alone and verifies the API before starting the UI.](https://raw.githubusercontent.com/redcode9/Forkwing/9e075fddd75d90a1027d2699e5fa9cabc8715fc91f887587b6477fd3d29b1c4c/docs/assets/file-ownership.gif)
+
+**What if both changes touch `orders.py`?** The lead keeps both edits and verifies the API before changing the UI. [Replay the planner decisions](docs/assets/replay.md#file-ownership). The animation illustrates the plan. Your lead agent asks the host to start the workers. The host decides whether they can run.
+
+## Would you merge a working download button?
 
 Both versions in this example hide the button. Both let the admin download the CSV. **One still gives a regular user every order.**
 
@@ -26,7 +41,7 @@ Both versions in this example hide the button. Both let the admin download the C
 
 [▶ Watch the permission check · 19 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/direct-request.mp4) · [Inspect the patch and tests](bench/demo/README.md#inspect-a-local-review-packet)
 
-Forkwing collects the diff, checks, risks and rollback instructions in a [private review packet](skills/forkwing/references/verification.md#keep-the-review-local). In five synthetic examples, the packet blocked the exposed endpoint, a stale CSV header and an unrelated edit. The valid export and the one-line typo passed.
+Forkwing collects the diff, checks, risks and rollback instructions in a [private review packet](skills/forkwing/references/verification.md#keep-the-review-local). In five synthetic examples, the packet used the supplied review and test results to block the exposed endpoint, a stale CSV header and an unrelated edit. The valid export and the one-line typo passed.
 
 ## Check your installation
 

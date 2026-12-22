@@ -1,6 +1,6 @@
 # Replay the three README examples
 
-Run from the [1.4.0 checkout](https://github.com/redcode9/Forkwing/tree/v1.4.0) with Git and Python 3.11. The public examples were recorded on 22 December 2026 on macOS with Git 2.54.0 and Python 3.11.18. Use the same input files on another machine to check the decisions and responses.
+Run from this checkout with Git and Python 3.11. The original cases also run on [1.4.0](https://github.com/redcode9/Forkwing/tree/v1.4.0). The public examples were recorded on 22 December 2026 on macOS with Git 2.54.0 and Python 3.11.18. Use the same input files on another machine to check the decisions and responses.
 
 ```sh
 python3.11 -m bench.demo.readme
@@ -13,16 +13,16 @@ The [replay](../../bench/demo/readme.py) prints the data behind each visual. The
 
 [12-second animation](file-ownership.gif) · Run `plan`
 
-Request: Add an orders CSV endpoint and a dashboard link. Start with [the planning fixture](../../tests/fixtures/state.json). Show every decision in order.
+Request: Add an orders CSV endpoint and a dashboard link. Start with [the planning fixture](../../tests/fixtures/state.json). The first scene uses two independent files. The next two scenes replay a variation where both edits need the same file.
 
 | Input | Helper output |
 |---|---|
-| Separate writes with verified isolation | Suggest API and UI workers |
+| Separate writes with verified isolation | Suggest spawning API and UI subagents for `api/export.py` and `ui/export.ts` |
 | Add orders.py to both write lists | Keep API local |
 | Mark API running | Wait |
 | Mark API verified | Handle UI locally |
 
-Arrows depict dependencies. A planning call never starts a worker. For a single typo, [intake](../../skills/forkwing/references/planning.md#from-an-issue-to-a-check) can skip the worker plan entirely.
+The animated branches show the lead assigning work under the proposed plan. The host must support and authorize delegation. A planning call never starts a worker. For a single typo, [intake](../../skills/forkwing/references/planning.md#from-an-issue-to-a-check) can skip the worker plan entirely.
 
 ## Direct request
 
