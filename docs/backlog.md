@@ -54,10 +54,12 @@ A developer can use local hardware intentionally and know why a particular model
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
-| [ ] | FW-14 | P0 | Hosts | FW-04 | Exercise real Ollama, LM Studio and llama.cpp servers. Cover two simultaneous models, aliases, unloaded models, digest drift, absent credentials and offline mode. Catalog inspection must never load weights or invoke inference. |
-| [ ] | FW-15 | P0 | Runtime | FW-14 | Separate available, loaded, permitted and observed models. Enforce local-only policy, model pins and no cloud fallback. Test a localhost cloud proxy, missing hardware data and insufficient RAM/VRAM. Abstain when locality cannot be verified. |
-| [ ] | FW-16 | P0 | Routing | FW-03, FW-15 | Offer a reversible recommendation by task type, context, memory headroom, measured quality, time and cost. Benchmark against fixed user choice and cheapest eligible routing. Show reasons and allow overrides. Uncertain evidence keeps the user default. |
+| [x] | [FW-14](roadmap.md#release-log) | P0 | Hosts | FW-04 | Exercise real Ollama, LM Studio and llama.cpp servers. Cover two simultaneous models, aliases, unloaded models, digest drift, absent credentials and offline mode. Catalog inspection must never load weights or invoke inference. |
+| [x] | [FW-15](roadmap.md#release-log) | P0 | Runtime | FW-14 | Separate available, loaded, permitted and observed models. Enforce local-only policy, model pins and no cloud fallback. Test a localhost cloud proxy, missing hardware data and insufficient RAM/VRAM. Abstain when locality cannot be verified. |
+| [x] | [FW-16](roadmap.md#release-log) | P0 | Routing | FW-03, FW-15 | Offer a reversible recommendation by task type, context, memory headroom, measured quality, time and cost. Benchmark against fixed user choice and cheapest eligible routing. Show reasons and allow overrides. Uncertain evidence keeps the user default. |
 | [ ] | FW-17 | P1 | Evaluation | FW-16 | Evaluate Opus and Sonnet 5.6 against their own prior versions and supported local models in distinct matched groups. Separate default and explicit effort. Record identity conflicts, context misses, retries and cost per success. |
+
+**FW-17 deferred to 1.8.0.** Matched hosted inference requires an approved spending budget and verified session meters. Neither is available. Keep default and explicit effort separate and do not recommend a named model from these controls.
 
 **Release evidence:** publish a per-runtime compatibility matrix and a local-only run with network egress denied. Named models receive no special treatment without held-out evidence.
 
