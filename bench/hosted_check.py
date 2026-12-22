@@ -156,6 +156,15 @@ def trial(task, host, mode, rep, private, model=None):
                 changed=sorted(p for p in files if files[p] != base.get(p)), **parse(host, out))
 
 
+def rescore(output):
+    """Apply the current checks to the saved files. The original log stays as it was."""
+    for row in events((output / 'runs.jsonl').read_text()):
+        saved = json.loads((output / '{task}-{host}-{mode}-{rep}.json'.format(**row)).read_text())
+        checks = load(row['task'])[3]
+        failed = failures(saved['files'], checks)
+        yield dict(row, checks=len(checks), failed=failed, success=row['exit'] == 0 and not failed)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True, help='private folder; finished runs are kept')
@@ -165,7 +174,12 @@ def main():
     parser.add_argument('--model', help='model name for the chosen host; use a separate output folder')
     parser.add_argument('--repetitions', type=int, default=1)
     parser.add_argument('--most', type=int, default=12, help='stop after this many new runs')
+    parser.add_argument('--rescore', action='store_true', help='check saved runs again, without a model')
     args = parser.parse_args()
+    if args.rescore:
+        for row in rescore(args.output):
+            print(json.dumps(row))
+        return
     args.output.mkdir(mode=0o700, parents=True, exist_ok=True)
     log = args.output / 'runs.jsonl'
     done = {(r['task'], r['host'], r['mode'], r['rep']) for r in events(log.read_text())} if log.exists() else set()

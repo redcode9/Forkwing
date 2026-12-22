@@ -1,8 +1,10 @@
 import json
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
-from bench.hosted_check import LARGE, LIMITS, SUITES, command, failures, load, parse, sources
+from bench.hosted_check import LARGE, LIMITS, SUITES, command, failures, load, parse, rescore, sources
 
 
 def text(*items):
@@ -41,6 +43,17 @@ class HostedCheckTests(unittest.TestCase):
             self.assertGreaterEqual(len(failures(base, checks)), 5, task)
             # A new module is a valid way to solve a task.
             self.assertEqual(failures(dict(solved, **{'extra/new.py': 'x = 1'}), checks), [])
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'the check sandbox needs macOS')
+    def test_saved_runs_can_be_checked_again(self):
+        _, base, _, checks = load('slug')
+        row = dict(task='slug', host='codex', mode='without', rep=0, exit=0, success=True, failed=[], checks=9)
+        with tempfile.TemporaryDirectory() as name:
+            (Path(name) / 'runs.jsonl').write_text(json.dumps(row))
+            (Path(name) / 'slug-codex-without-0.json').write_text(json.dumps(dict(files=base)))
+            found, = rescore(Path(name))
+            self.assertEqual((found['success'], found['failed'], found['checks']), (False, ['check'], 1))
+            self.assertEqual(json.loads((Path(name) / 'runs.jsonl').read_text()), row)
 
     def test_missing_usage_stays_unknown(self):
         for host in ('claude', 'codex'):
