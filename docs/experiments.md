@@ -75,3 +75,13 @@ At 08:29:40 UTC on 22 December 2026, npm latest was 1.2.0. The annotated tag and
 | CI and GitHub ZIP | `547122e05ea8032a4895ca645fcab31114810b3c2f61fb7876639fd76e5f7e15` |
 
 One offline npx install per empty project with a fresh cache, including verification against the ZIP, took 0.823 s for Codex, 0.507 s for Claude Code and 0.496 s for OpenCode. These single observations exclude downloads and agent startup. [Regression tests](../tests/unit/test_distribution.py) reject stale tags, wrong revisions and changed archives. The first live check exposed an incorrect 40-character assumption. Tests now cover both Git object formats.
+
+## FW-03 · Local response ceilings
+
+Run `python3.11 -m unittest discover -s tests -p test_broker.py -v`. The [broker](../bench/broker.py) admits only an in-process byte provider. Each campaign uses a fresh private directory outside the worker workspace. Retain both databases together through recovery. Never change limits or replace a database during a campaign. The worker must have no access to either file.
+
+A [SQLite immediate transaction](https://sqlite.org/lang_transaction.html) serializes reservation checks. Each open call counts at its ceiling until a separate provider receipt settles it. Two workers requested five bytes each against eight remaining. Exactly one succeeded. A process exited with three bytes reserved before dispatch and five reserved for a two-byte response. Reconciliation twice left three held and two used. Conflicting receipts and an excessive second receipt failed without partial settlement.
+
+On macOS with Python 3.11, one fresh broker with call/run/campaign limits 128/12800/12800 processed 100 sequential sends in one run with distinct decimal IDs 0–99. Each payload was 256 ASCII x bytes. Timing each send with perf_counter_ns including reconciliation gave 3.68 ms first call, 2.16 ms median and 3.88 ms nearest-rank p95 for the remaining 99. Final usage was 12,800 bytes with none held. Full reconciliation scans prior receipts on every call. This small rehearsal establishes neither scalability nor token, cost or provider billing coverage.
+
+Independent review prompted an additional fault injection. At `4945d99` the broker detected an excessive receipt only after issuing another response. The regression observed three meter rows instead of two. Checking receipts inside admission now blocks the next call before dispatch. Repeating the same workload with this check gave 5.31 ms first call, 2.81 ms median and 5.62 ms p95. The meter charges prepared response bytes even if the caller exits before delivery.
