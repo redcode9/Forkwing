@@ -65,11 +65,15 @@ def assess(request):
     required = set(required_checks(request["requirements"]))
     regressions = set(labels(request["regressions"]))
     controls = set(labels(request["controls"]))
-    require(regressions <= required and not controls & required, "ambiguous checks")
+    require(regressions and regressions <= required and not controls & required, "ambiguous checks")
     changed = set(labels(request["changed"]))
     implementation = set(labels(request["implementation"]))
     protected = set(labels(request["protected"]))
-    require(protected and implementation and not protected & implementation, "invalid file sets")
+    def covered(path, roots):
+        return any(path == root or path.startswith(root + "/") for root in roots)
+
+    require(protected and implementation and not any(covered(p, protected) for p in implementation)
+            and not any(covered(p, implementation) for p in protected), "invalid file sets")
     for path in changed | implementation | protected:
         safe(path)
     base, candidate = request["base"]["checks"], request["candidate"]["checks"]
@@ -88,8 +92,8 @@ def assess(request):
         elif after != "pass":
             failed.append(check)
     unproven = sorted(regressions.difference(fixed))
-    altered = sorted(changed & protected)
-    code_changed = bool(changed & implementation)
+    altered = sorted(p for p in changed if covered(p, protected))
+    code_changed = any(covered(p, implementation) for p in changed)
     return dict(schema_version=1, fixed=fixed, preexisting=preexisting, failed=failed,
                 unknown=unknown, unproven=unproven, altered_tests=altered, code_changed=code_changed,
                 passed=code_changed and not (altered or unknown or failed or unproven))

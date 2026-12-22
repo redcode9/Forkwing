@@ -9,7 +9,7 @@ tests. Map each criterion to evidence or a limitation. Clean only owned resource
 
 Freeze checks outside the candidate workspace. Run the same checks against the base and candidate in separate clean copies. Use the actual diff for changed paths. Include both ends of a rename. Count an assertion against the expected behavior as `fail`. A timeout, missing dependency or unrelated error cannot reproduce the bug.
 
-The optional `assess` command accepts a trusted lead's record on stdin. Keep the requirement mapping from intake. Here the isolation check caught a tenant leak. A separate legacy failure already existed. Pin both Git revisions and the SHA-256 of the fixed evaluator before collecting results. The example uses placeholder hashes.
+The optional `assess` command accepts a trusted lead's record on stdin. Keep the requirement mapping from intake. Include at least one regression that fails on the base. Protected directories cover all descendants. Here the isolation check caught a tenant leak. A separate legacy failure already existed. Pin both Git revisions and the SHA-256 of the fixed evaluator before collecting results. The example uses placeholder hashes.
 
 ```json
 {

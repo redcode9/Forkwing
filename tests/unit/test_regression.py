@@ -58,3 +58,14 @@ class Regression(unittest.TestCase):
             request["candidate"][key] = wrong
             with self.assertRaises(ValueError):
                 assess(request)
+
+    def test_require_a_bug_reproduction_and_protect_subtrees(self):
+        request = self.evidence()
+        request["base"]["checks"]["isolation"] = "pass"
+        with self.assertRaises(ValueError):
+            assess(dict(request, regressions=[]))
+        nested = dict(self.evidence(), protected=["tests"], changed=["app.py", "tests/check.py"])
+        self.assertFalse(assess(nested)["passed"])
+        with self.assertRaises(ValueError):
+            assess(dict(nested, implementation=["tests/check.py"]))
+        self.assertTrue(assess(dict(nested, changed=["app.py", "tests2/check.py"]))["passed"])
