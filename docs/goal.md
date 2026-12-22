@@ -3,7 +3,7 @@
 Run this from a checkout containing this file and the [versioned backlog](backlog.md). The short prompt loads the full instructions below. Reading or editing this document alone grants no permission to publish.
 
 ```text
-/goal Build Forkwing into the coding workflow developers choose after seeing it solve a real problem. Follow docs/goal.md in full. Start at the earliest unfinished checkpoint in docs/backlog.md. Implement, measure, review, document and release each ready version through 2.0.0. Keep code small, use standard Git Flow and write clear English. Show the same task with and without Forkwing. Earn every comparison against Superpowers and Oh My OpenAgent. I authorize normal project branch pushes, merges, stable GitHub releases and npm publication for checkpoints that pass all release gates. Do not spend money, change account permissions or bypass required approvals. Continue with independent work whenever a step is blocked.
+/goal Build Forkwing into the coding workflow developers choose after seeing it solve a real problem. Follow docs/goal.md in full. Start at the earliest unfinished checkpoint in docs/backlog.md. Implement, measure, review and document each checkpoint through 2.0.0. Group substantial user-facing features across checkpoints before releasing. Keep code small, use standard Git Flow and write clear English. Show the same task with and without Forkwing. Earn every comparison against Superpowers and Oh My OpenAgent. I authorize normal project branch pushes, merges, stable GitHub releases and npm publication for substantial releases that pass all release gates. Do not spend money, change account permissions or bypass required approvals. Continue with independent work whenever a step is blocked.
 ```
 
 ## What success looks like
@@ -98,9 +98,13 @@ Use the 120-run pilot for instrumentation and power analysis. Freeze fresh repos
 
 Apply the joint gate in docs/comparison.md separately against both competitors. Require simultaneous 95% evidence for all ten contrasts, a success difference lower bound above five percentage points, a token-per-success ratio upper bound below 0.85, lower latency, cost per success and conflict rate, complete telemetry and zero critical violations. Keep the separate efficiency screen distinct. Report absolute results, p50 and p95, failure modes, interventions and worst-performing classes. Publish negative and inconclusive findings. Avoid general claims beyond the tested workloads.
 
-## Release each completed checkpoint
+## Group features into substantial releases
 
-Follow the versioned milestones in docs/backlog.md from 1.3.0 through 2.0.0. Use patch versions for urgent production fixes. Do not batch completed milestones into a distant release. A failed competitive hypothesis can be a valid study outcome. A failed mandatory acceptance test blocks the release.
+Work through the backlog in dependency order. A checkpoint ends with reviewed changes, measured results and evidence on develop. Keep the published version and installation instructions unchanged during that work. Continue directly to the next ready item.
+
+Open a feature release only when several checkpoints together deliver a substantial set of new capabilities. Describe what a developer can now accomplish from start to finish, demonstrate it on a reproducible task and list the included backlog IDs. Count capabilities a developer can use. Tests, benchmarks, documentation, small fixes and internal refactors support the release but cannot justify one on their own. If the upgrade would still feel small, keep building on develop. Passing CI alone never starts a release.
+
+Use the [planned scope](backlog.md#release-planning) to decide when to cut a release branch. Assign a version at that point. Do not create a tag, GitHub release or npm publication for an intermediate checkpoint. Reserve patch releases for urgent production defects. Preserve all mandatory tests and the separate competitive gate. A negative study result can be valid evidence. A failed mandatory acceptance test blocks the release.
 
 1. Confirm all P0 work, attach evidence and explicitly reschedule deferred P1 work. Review compatibility, migration, rollback, attribution and privacy. Prepare the release branch. Align package.json, changelog, installation examples, README, screenshots and release notes. Keep historical results tied to their original versions.
 2. Run npm test, python3.11 -m unittest discover -s tests -v, the full offline CI workflow and applicable native and milestone checks. Build the ZIP and npm tarball. Inspect the file list and compare the skill contents. Test fresh installation, upgrade protection and removal on all supported hosts. Run npm publish against the explicit local tarball path with --dry-run before publication.
@@ -109,4 +113,4 @@ Follow the versioned milestones in docs/backlog.md from 1.3.0 through 2.0.0. Use
 5. Verify the public GitHub assets and npm dist-tags, compare the downloaded archive with the CI artifact, then install using a fresh npm cache in a clean project. Exercise a real command. Report partial distribution until both channels pass. If a shipped artifact is defective, document the issue and prepare a new patch.
 6. Merge the release fixes back into develop. Record the version, immutable commit, CI links, artifact hashes, evidence, limitations and distribution status in the release log. Start the next ready checkpoint. Stop only when the goal is complete or no authorized work can advance it.
 
-At each checkpoint give a short English update covering what users can now do, what was tested, what remains uncertain, where to install the release and the next concrete task. Keep the repository, release notes and public claims consistent.
+At each checkpoint give a short English update covering what changed, what was tested, what remains uncertain and the next concrete task. Label unreleased work explicitly. Include installation instructions only for a verified release. Keep the repository, release notes and public claims consistent.
