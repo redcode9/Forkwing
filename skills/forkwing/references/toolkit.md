@@ -1,6 +1,6 @@
 # Portable helpers
 
-Run from the target project root with Python 3.11+. Set FW to the installed script.
+The helpers are optional. Ask the user to add them with `npx forkwing@latest add-helpers`. Run from the target project root with Python 3.11+. Set FW to the installed script.
 
 ```sh
 FW=.agents/skills/forkwing/scripts/forkwing.py

@@ -92,8 +92,10 @@ A maintainer can reproduce a comparison and audit each competitor's real configu
 |---|---|---|---|---|---|
 | [x] | [FW-22](roadmap.md#release-log) | P0 | Hosts | FW-04, FW-12 | Validate installation, activation, isolation, identity, metering and cancellation on Codex, Claude Code and OpenCode separately. Publish a supported, limited or blocked verdict for every capability. |
 | [x] | [FW-23](roadmap.md#release-log) | P0 | Evaluation | FW-22 | Freeze a common host, model, tools, effort and immutable workflow versions. Verify loaded skills and documented review steps. Reject a misleading edition, drifted tag or extra active plugin. |
-| [ ] | FW-24 | P0 | Evaluation | FW-03, FW-23 | Run a five-arm exploratory pilot on eight tasks with three repetitions each after budget authorization. Require all 120 matched records, hidden checks and reconciliation of every child and retry. Preserve failed attempts. |
+| [x] | [FW-24](local-pilot.md) | P0 | Evaluation | FW-03, FW-23 | Run a five-arm exploratory pilot on eight tasks with three repetitions each after budget authorization. Require all 120 matched records, hidden checks and reconciliation of every child and retry. Preserve failed attempts. |
 | [ ] | FW-25 | P0 | Statistics | FW-24 | Simulate power, false positives and coverage under ties, clustering, heterogeneity, rare failures and missing usage. Select and freeze a feasible test, sample size and spending ceiling before confirmation. If infeasible, stop and publish the limitation. |
+
+**FW-25 stays open.** The local pilot had too few passes to size a confirmation, and clear tasks had no failures with paid models. Find tasks that a single agent sometimes fails, then size the study with a hosted pilot.
 
 **Release evidence:** include the pilot report with uncertainty and eligibility counts. Never pool different hosts or use the pilot as confirmation. The owner authorized paid runs on 22 December 2026 for essential checks only. Fix a cap before each batch and report what it used.
 

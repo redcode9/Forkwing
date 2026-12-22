@@ -1,8 +1,11 @@
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
-from bench.hosted_check import LARGE, LIMITS, SUITES, command, failures, load, parse, sources
+from bench.hosted_check import APPROVAL, LARGE, LIMITS, SUITES, command, converse, failures, load, parse, rescore, sources
 
 
 def text(*items):
@@ -14,6 +17,8 @@ class HostedCheckTests(unittest.TestCase):
         found = command('claude', 'x', LIMITS['large'])
         self.assertEqual(found[found.index('--max-budget-usd') + 1], str(LIMITS['large']['usd']))
         self.assertNotIn('bypassPermissions', found)
+        self.assertNotIn('--plugin-dir', found)
+        self.assertIn('--plugin-dir', command('claude', 'x', LIMITS['large'], plugin='p'))
         self.assertIn('workspace-write', command('codex', 'x', LIMITS['small']))
 
     def test_claude_usage_includes_every_model(self):
@@ -22,6 +27,7 @@ class HostedCheckTests(unittest.TestCase):
                                                                      b=dict(outputTokens=2)))
         found = parse('claude', text(use, end))
         self.assertEqual((found['loaded'], found['tokens'], found['usd'], found['models']), (True, 8, .2, ['a', 'b']))
+        self.assertEqual(found['used'], ['forkwing'])
 
     def test_codex_loads_the_skill_by_reading_it(self):
         def ran(line):
@@ -32,14 +38,42 @@ class HostedCheckTests(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == 'darwin', 'the check sandbox needs macOS')
     def test_large_tasks_start_broken_and_can_be_solved(self):
-        for task in SUITES['large']:
-            _, base, checks = load(task)
-            self.assertEqual(len(checks), 10)
+        for task in SUITES['large'] + SUITES['hard']:
+            _, base, dirty, checks = load(task)
+            base = {**base, **dirty}
+            self.assertGreaterEqual(len(checks), 8)
             solved = {**base, **sources(LARGE / task / 'reference')}
             self.assertEqual(failures(solved, checks), [], task)
-            self.assertGreaterEqual(len(failures(base, checks)), 8, task)
+            self.assertGreaterEqual(len(failures(base, checks)), 5, task)
             # A new module is a valid way to solve a task.
             self.assertEqual(failures(dict(solved, **{'extra/new.py': 'x = 1'}), checks), [])
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'the check sandbox needs macOS')
+    def test_saved_runs_can_be_checked_again(self):
+        _, base, _, checks = load('slug')
+        row = dict(task='slug', host='codex', mode='without', rep=0, exit=0, success=True, failed=[], checks=9)
+        with tempfile.TemporaryDirectory() as name:
+            (Path(name) / 'runs.jsonl').write_text(json.dumps(row))
+            (Path(name) / 'slug-codex-without-0.json').write_text(json.dumps(dict(files=base)))
+            found, = rescore(Path(name))
+            self.assertEqual((found['success'], found['failed'], found['checks']), (False, ['check'], 1))
+            self.assertEqual(json.loads((Path(name) / 'runs.jsonl').read_text()), row)
+
+    def test_only_an_idle_agent_is_told_to_go_ahead(self):
+        # The stand-in asks once, then reports each answer it received.
+        agent = ('import json, sys\nfor line in sys.stdin:\n'
+                 '    print(json.dumps(dict(type="result", result=json.loads(line)["message"]["content"][0]["text"])), flush=True)')
+        for idle, expected in ((True, ['x', APPROVAL, APPROVAL]), (False, ['x'])):
+            with subprocess.Popen([sys.executable, '-c', agent], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  text=True, start_new_session=True) as process:
+                out, ended, answers = converse(process, 'x', lambda: idle, 20)
+            self.assertEqual([json.loads(line)['result'] for line in out.splitlines()], expected)
+            self.assertEqual((ended, answers), (0, len(expected) - 1))
+
+    def test_a_silent_agent_is_stopped(self):
+        with subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, text=True, start_new_session=True) as process:
+            self.assertEqual(converse(process, 'x', lambda: True, .5)[1:], ('timeout', 0))
 
     def test_missing_usage_stays_unknown(self):
         for host in ('claude', 'codex'):

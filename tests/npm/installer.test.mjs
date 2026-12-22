@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -59,9 +59,20 @@ test('packed npm binary installs all targets offline and protects edits', t => {
     const install = agent === 'codex' ? args : [...args, 'install', '--agent', agent];
     execFileSync(process.execPath, install, options);
     const dest = join(consumer, folder, 'skills', 'forkwing');
-    for (const path of files) {
-      assert.deepEqual(readFileSync(join(dest,path)), readFileSync(join(source,path)));
-    }
+    // The base installation holds the instructions only.
+    const installed = () => readdirSync(dest, {recursive:true, withFileTypes:true})
+      .filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name).slice(dest.length + 1)).sort();
+    const same = path => assert.deepEqual(readFileSync(join(dest,path)), readFileSync(join(source,path)));
+    const notices = ['NOTICE', 'LICENSE'].filter(name => existsSync(join(root, name)));
+    const guides = files.filter(path => path.endsWith('.md'));
+    assert.deepEqual(installed(), [...guides, ...notices].sort());
+    assert.ok(installed().length <= 16);
+    guides.forEach(same);
+    const helpers = [...args, 'add-helpers', '--agent', agent];
+    execFileSync(process.execPath, helpers, options);
+    assert.deepEqual(installed(), [...files, ...notices].sort());
+    files.forEach(same);
+    assert.equal(spawnSync(process.execPath, helpers, options).status, 1);
     assert.deepEqual(readFileSync(join(dest, 'NOTICE')), readFileSync(join(root, 'NOTICE')));
     const skill = join(dest,'SKILL.md');
     writeFileSync(skill, 'my changes');
@@ -70,6 +81,44 @@ test('packed npm binary installs all targets offline and protects edits', t => {
   }
   assert.ok(!existsSync(join(consumer,'package.json')));
   assert.ok(!existsSync(join(consumer,'node_modules')));
+});
+
+test('helpers never replace files and recover from an interruption', t => {
+  const cwd = project(t);
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], {cwd, encoding:'utf8'});
+  const dest = join(cwd, '.agents', 'skills', 'forkwing');
+  assert.equal(run('add-helpers').status, 1);
+  assert.ok(!existsSync(join(cwd, '.agents')));
+  assert.equal(run().status, 0);
+  writeFileSync(join(dest, 'SKILL.md'), 'my changes');
+  // An interrupted run or the user left one of the folders behind.
+  mkdirSync(join(dest, 'profiles'));
+  writeFileSync(join(dest, 'profiles', 'mine.json'), '{}');
+  const added = run('add-helpers');
+  assert.equal(added.status, 0);
+  assert.match(added.stdout, /Kept your existing profiles/);
+  assert.equal(readFileSync(join(dest, 'SKILL.md'), 'utf8'), 'my changes');
+  assert.deepEqual(readdirSync(join(dest, 'profiles')), ['mine.json']);
+  assert.ok(existsSync(join(dest, 'scripts', 'migrate.py')));
+  assert.ok(existsSync(join(dest, 'schemas', 'plan.schema.json')));
+  assert.deepEqual(readdirSync(join(cwd, '.agents', 'skills')), ['forkwing']);
+  rmSync(dest, {recursive: true});
+  symlinkSync(project(t), dest, 'junction');
+  const linked = run('add-helpers');
+  assert.equal(linked.status, 1);
+  assert.match(linked.stderr, /real directory/);
+});
+
+test('an interrupted installation leaves no second skill to discover', t => {
+  const cwd = project(t);
+  const stop = "import fs from 'node:fs'; import { syncBuiltinESMExports } from 'node:module';" +
+    "fs.renameSync = () => process.kill(process.pid, 'SIGKILL'); syncBuiltinESMExports();";
+  const hook = join(cwd, 'stop.mjs');
+  writeFileSync(hook, stop);
+  const killed = spawnSync(process.execPath, ['--import', pathToFileURL(hook).href, cli], {cwd});
+  assert.notEqual(killed.status, 0);
+  assert.deepEqual(readdirSync(join(cwd, '.agents', 'skills')), []);
+  assert.equal(spawnSync(process.execPath, [cli], {cwd}).status, 0);
 });
 
 test('README commands point to the installed skill and preserve an existing project', t => {
