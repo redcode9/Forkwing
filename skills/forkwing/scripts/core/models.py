@@ -35,6 +35,7 @@ def family(provider, name, registry=None):
 
 
 def resolve(runtime):
+    runtime = {k: v for k, v in runtime.items() if k != "local_profile"}
     validate("runtime", runtime)
     model = runtime["model"]
     ids = {e["id"] for e in model["evidence"]

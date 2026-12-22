@@ -1,71 +1,74 @@
-<img src="docs/assets/forkwing.png" alt="Forkwing" width="240">
-
 # Forkwing
 
-**Should your coding agent make the change itself or bring in another worker?** Forkwing is a project skill for Codex, Claude Code and OpenCode. It helps the lead decide based on the files involved, the cost of coordination and the checks needed before merging.
+**Give each coding agent a clear job. Keep one agent responsible for the result.**
 
-| Change | How Forkwing handles it |
-|---|---|
-| Fix a typo | The lead edits the file and runs a focused check. |
-| Add a dashboard button and an API endpoint | Agree on the interface first. Split the work when permissions and isolated workspaces allow it. |
-| Two fixes touch the same file | Keep one writer. Give a reviewer a separate question to check. |
-| A patch only partly applies | Stop automatic retries and inspect the working tree before continuing. |
-
-Your coding agent supplies the models, tools and permissions. Forkwing needs no separate API key.
-
-## Try it in Codex
-
-From your project directory, run the [npm installer](https://www.npmjs.com/package/forkwing) with Node.js 20+.
+Forkwing is a project skill for Codex, Claude Code and OpenCode. It decides when a change can be split, keeps competing edits apart and asks for evidence that the combined change works. It uses the models and permissions you already have.
 
 ```sh
 npx forkwing@latest
 ```
 
-This installs the skill in `.agents/skills/forkwing` and leaves existing files alone. Open the project in Codex and ask for a change.
+[Install for your agent](#install-for-your-agent) · [Watch the 15-second demo](docs/assets/forkwing-demo.mp4) · [Inspect the benchmarks](docs/experiments.md)
 
-> $forkwing Add a CSV export to the orders dashboard. Only admins may download it. Test both an admin and a regular user.
+![An example CSV export splits into two edits, checks both user roles, then shows measured second-read bytes for Flask and Click.](docs/assets/forkwing-demo.gif)
 
-![The orders export splits into API and dashboard work, then rejoins for permission tests.](docs/assets/orders.png)
+## Try a change that can look finished and still be wrong
 
-1. **Agree on the contract.** Define the CSV columns and who can download the file.
-2. **Choose who edits what.** With permission and isolated workspaces, one worker can build the endpoint while another adds the button. Otherwise the lead keeps the edits sequential.
-3. **Check the result.** Download as an admin, then call the endpoint directly as a regular user. Hiding the button alone would leave the data exposed.
+> $forkwing Add a CSV export to the orders dashboard. Only admins may download it. Test the button and the endpoint separately.
 
-## Use another host
+A passing UI test can miss an exposed endpoint. Forkwing asks the lead to check what happens when a regular user calls the API directly.
 
-| Host | Install in the project | Verified locally |
+| Step | What the lead does |
+|---|---|
+| Agree on the contract | Define the columns, permission rule and expected denial. |
+| Split the work | Assign the endpoint and dashboard to separate writers only when their workspaces are isolated. Keep a shared file under one writer. |
+| Verify the result | Check the admin download and the direct request by a regular user. Report what passed, failed or could not run. |
+
+For a typo, the lead can edit and test directly. [See the scheduling decision locally](docs/how-it-works.md#see-the-decision-locally) or [inspect the native worker exercise](docs/validation.md).
+
+## Install for your agent
+
+Run one command in the project directory with Node.js 20+. The installer leaves global settings alone and preserves existing installations.
+
+| Agent | Install | Project directory |
 |---|---|---|
-| Claude Code | `npx forkwing@latest --agent claude-code` | Plugin recognition |
-| OpenCode | `npx forkwing@latest --agent opencode` | Project discovery on 1.19.6 |
+| Codex | `npx forkwing@latest` | `.agents/skills/forkwing` |
+| Claude Code | `npx forkwing@latest --agent claude-code` | `.claude/skills/forkwing` |
+| OpenCode | `npx forkwing@latest --agent opencode` | `.opencode/skills/forkwing` |
 
-[Host support](docs/compatibility.md) · [Offline install and removal](docs/install.md) · [Download v1.1.0](https://github.com/redcode9/Forkwing/releases/tag/v1.1.0)
+Open the project in your agent and ask it to use Forkwing. The optional Python 3.11+ helper checks plans, prepares assignments and extracts failures from logs. Forkwing needs no separate API key.
 
-## What changes between models?
+[Supported hosts](docs/compatibility.md) · [Upgrade, remove or install offline](docs/install.md) · [Stable v1.1.0](https://github.com/redcode9/Forkwing/releases/tag/v1.1.0)
 
-The lead can vary instruction detail using evidence from comparable tasks. Unknown or conflicting model reports fall back to generic guidance. A model name alone never earns a lighter review.
+## What changes with your model?
 
-The optional Python 3.11+ helper checks plans, prepares assignments and extracts failures from test logs. [Try the CSV example locally](docs/how-it-works.md#see-the-decision-locally) without starting a model.
+**In development for 1.2.0** · The following features require this branch. The stable npm release is 1.1.0.
 
-## How does Forkwing compare with Superpowers and Oh My OpenAgent?
+- **Local models.** When permitted, Forkwing matches the exact model your agent reports against Ollama, LM Studio or llama.cpp. Smaller reported context windows get shorter initial excerpts. The catalog stays local. [Try discovery](skills/forkwing/references/local-models.md).
+- **Claude Opus 5.6 and Sonnet 5.6.** Forkwing recognizes both official Claude Platform IDs. It keeps existing verification rules until matched trials support a change. [How calibration works](docs/calibration.md).
 
-**We have no measured head-to-head results yet.** The [pilot plan](docs/comparison.md) schedules 120 runs across eight tasks, three repetitions and five workflows. Native execution provides a baseline. Running Forkwing with generic and adaptive guidance helps isolate the effect of changing the instructions.
+## How much context travels twice?
 
-The first question is whether Forkwing solves the same tasks with fewer tokens. We count failed attempts, retries and worker usage. A separate [confirmation study](docs/comparison.md#efficiency-confirmation) requires at least 40 fresh tasks and five repetitions. Forkwing must meet both the success and token thresholds against each competitor separately. The [stronger comparison](docs/comparison.md#joint-competitive-analysis) also requires a success advantage above five percentage points, lower latency, lower cost per success and fewer conflicts against both competitors.
+On two public release pairs, the helper read and hashed each requested file again. It reused content the caller still held. All 39 included Python files matched the new versions byte for byte. One Click file exceeded 64 KiB.
 
-## What we measured locally
+![Flask fell from 354,767 to 142,420 bytes on the second exchange. Click fell from 260,056 to 53,573 bytes.](docs/assets/context-replay.png)
 
-Across consecutive Flask and Click releases, Forkwing reconstructed 39 Python files exactly from prior content and incremental reads. One oversized Click file was excluded. On the second read, the data exchanged fell by 59.9% for Flask and 79.4% for Click. The [experiment log](docs/experiments.md) includes cold reads, exclusions and cases where experimental scheduling or routing cost more.
+These are request and response bytes. Savings depend on what changed. Hashes [increased traffic on short files](docs/results.md#incremental-context). Model token and cost savings remain unmeasured.
 
-| Local example | Before | After | Fewer bytes |
-|---|---:|---:|---:|
-| Full task state → one worker assignment | 1,558 B | 860 B | 44.8% |
-| Test log → failure preview | 17,072 B | 4,081 B | 76.1% |
+## Forkwing, Superpowers and Oh My OpenAgent
 
-These examples measure UTF-8 bytes. In the [eight-project lab](docs/lab.md), all eight starting versions failed their checks and all eight reference fixes passed. That verifies the tests can distinguish those versions. No agent wrote the fixes during the run.
+| Workflow | How it organizes a change |
+|---|---|
+| Forkwing | The lead checks dependencies and file ownership before assigning work. It can keep a small change local. |
+| [Superpowers 7.1.0](https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195#the-basic-workflow) | An approved plan can run inline with a final review or through fresh subagents with per-task reviews. |
+| [Oh My OpenAgent 5.1.172](https://github.com/code-yeongyu/oh-my-openagent/tree/3b7f0196ad29d69bebef773d7a0b7a401be8ba4e) | Its `mass ulw` workflow builds an agent graph. The available tools and roles vary by edition. |
 
-### Reproduce the checks
+**Which one solves more tasks?** No matched live runs have been recorded yet. Our [comparison protocol](docs/comparison.md) measures acceptance, tokens per success, time, cost and conflicts on the same work. The animation shows an example workflow and a measured file replay. Neither ranks the three tools.
 
-From a checkout with Python 3.11, Git and Node.js 24 on PATH, run the following commands. They need no model credentials.
+<details>
+<summary>Reproduce the offline checks</summary>
+
+Use Python 3.11, Git and Node.js 24 from a checkout.
 
 ```sh
 npm test
@@ -74,7 +77,9 @@ python3.11 bench/compact.py
 python3.11 bench/compare.py --dry-run
 ```
 
-The last command prints the schedule and lists what the pilot lacks for confirmation. It makes no model calls. On macOS, you can also [exercise the full schedule with a scripted adapter](docs/comparison.md#offline-adapter-rehearsal-on-macos).
+The last command prints the schedule. To repeat the public source comparison, run `python3.11 bench/public_context.py` with network access. No model credentials are needed.
+
+</details>
 
 [Reproduce the results](docs/results.md) · [Native worker exercise](docs/validation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md)
 

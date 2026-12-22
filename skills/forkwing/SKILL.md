@@ -15,6 +15,9 @@ Load just the matching file under references/hosts/ (codex.md, claude-code.md,
 opencode.md or generic.md). For scoped reads see references/repository.md.
 If available, run python3.11 <skill>/scripts/forkwing.py resolve or decide from the
 project root with normalized JSON on stdin. The helper advises. You own all actions.
+For a host using Ollama, LM Studio or llama.cpp, follow references/local-models.md.
+When permitted, match the observed model against the local catalog and use the
+returned read size for focused context. Never send local catalog contents upstream.
 For a scheduled worker, use handoff to send only the assigned task and constraints.
 For large test logs use failures with the original exit status. Read references/toolkit.md
 when using either command. Without Python follow the same rules manually.

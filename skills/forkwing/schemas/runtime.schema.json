@@ -1,6 +1,7 @@
 {
   "type": "object",
   "properties": {
+    "discover_local": {"type": "boolean"},
     "conservative_routing": {"type": "boolean"},
     "host": {
       "type": "string",

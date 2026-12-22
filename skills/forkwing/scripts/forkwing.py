@@ -1,4 +1,4 @@
-"""One normalized request per process. No credentials or host calls."""
+"""One normalized request per process. Local catalog reads require explicit opt-in."""
 import json
 import sys
 
@@ -45,7 +45,13 @@ def main():
             sys.stdout.buffer.write(encode(report) + b"\n")
             return int(bool(report["error_events"]))
         request = json.load(sys.stdin, object_pairs_hook=unique, parse_constant=invalid_number)
-        if command.startswith("repository."):
+        if command == "local-models":
+            from core.local import discover
+            response = discover(request)
+        elif command == "resolve" and request.get("discover_local") is True:
+            from core.local import adapt_local
+            response = adapt_local(resolve(request))
+        elif command.startswith("repository."):
             from core.repository import COMMANDS
             require(request.get("root", ".") == ".", "run at requested root")
             response = dict(schema_version=1, **COMMANDS[command](request))

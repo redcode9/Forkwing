@@ -9,7 +9,8 @@ sys.path.insert(0, str(SCRIPTS))
 from core.repository import python_imports
 
 EXPECTED = {
-    'forkwing.py': 'handoff engine models contracts adapters failures repository',
+    'forkwing.py': 'handoff engine models contracts adapters failures repository local',
+    'core/local.py': 'contracts',
     'core/coordinator.py': 'contracts engine policy',
     'core/models.py': 'contracts',
     'core/failures.py': 'contracts handoff',

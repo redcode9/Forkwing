@@ -8,6 +8,12 @@
 | 4 · Recovery | [Staged integration](recovery.md), linked worktree, 1,000-file snapshot, interrupted cleanup and concurrent edit tests | Existing-file replacement needs exclusive access. Rename and deletion patches remain unsupported. |
 | 5 · Context | [Incremental reads](../skills/forkwing/references/repository.md), direct Python import checks, exact deduplication and [wire-size benchmark](results.md) | Check dependency recall and actual token consumption on unseen repositories. |
 
+## 1.2 development
+
+- Verify [local catalog recognition](../skills/forkwing/references/local-models.md) with live Ollama, LM Studio and llama.cpp installations. Measure context size alongside follow-up reads and acceptance rates.
+- Test Claude Opus 5.6 and Sonnet 5.6 against their respective predecessors on matched tasks. Keep default effort and explicit effort arms separate. Record tool calls, retries, successful checks and measured usage before changing routing.
+- Replace the workflow comparison with measured outcome charts only after eligible head-to-head runs.
+
 ## Current experiments
 
 The [experiment log](experiments.md) covers two public release pairs, bounded conflict search, routing uncertainty and the [joint statistical test](comparison.md#joint-competitive-analysis). Keep the new policies opt-in until independent trials include startup, integration and failure costs. Reserve different repositories for confirmation.

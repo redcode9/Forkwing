@@ -75,7 +75,11 @@ def context(args):
     root = _root(args)
     p = _safe(root, args['path'])
     start = max(1, int(args.get('start', 1)))
-    count = min(200, max(1, int(args.get('lines', 80))))
+    profile = args.get('local_profile', {})
+    default = profile.get('read_lines') if isinstance(profile, dict) and profile.get('status') == 'matched' else None
+    if type(default) is not int or default not in (20, 40, 80):
+        default = 80
+    count = min(200, max(1, int(args.get('lines', default))))
     with p.open('rb') as f:
         data = f.read(MAX_BYTES + 1)
     lines = _text(data[:MAX_BYTES]).splitlines()
