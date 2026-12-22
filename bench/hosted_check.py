@@ -91,7 +91,7 @@ def parse(host, text):
                         found['tools'] += 1
                         found['workers'] += part['name'] in ('Agent', 'Task')
                         found['loaded'] |= (part['name'] == 'Skill' and 'forkwing' in json.dumps(part['input'])
-                                            or 'skills/forkwing/' in json.dumps(part['input']))
+                                            or 'skills/forkwing' in json.dumps(part['input']))
             if item.get('type') == 'result':
                 usage = item.get('modelUsage') or {}
                 found['models'], found['usd'] = sorted(usage), item.get('total_cost_usd')
@@ -102,7 +102,7 @@ def parse(host, text):
             part = item.get('item') or {}
             if item.get('type') == 'item.completed' and part.get('type') in ('command_execution', 'file_change'):
                 found['tools'] += 1
-                found['loaded'] |= 'skills/forkwing/' in str(part.get('command'))
+                found['loaded'] |= 'skills/forkwing' in str(part.get('command'))
             if item.get('type') == 'turn.completed' and item.get('usage'):
                 use = item['usage']
                 found['tokens'] = (found['tokens'] or 0) + use['input_tokens'] + use['output_tokens']
@@ -153,17 +153,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True, help='private folder; finished runs are kept')
     parser.add_argument('--suite', choices=SUITES, default='small')
+    parser.add_argument('--hosts', nargs='+', choices=FOLDERS, default=list(FOLDERS))
+    parser.add_argument('--modes', nargs='+', choices=MODES, default=list(MODES))
+    parser.add_argument('--model', help='model name for the chosen host; use a separate output folder')
     parser.add_argument('--repetitions', type=int, default=1)
     parser.add_argument('--most', type=int, default=12, help='stop after this many new runs')
     args = parser.parse_args()
     args.output.mkdir(mode=0o700, parents=True, exist_ok=True)
     log = args.output / 'runs.jsonl'
     done = {(r['task'], r['host'], r['mode'], r['rep']) for r in events(log.read_text())} if log.exists() else set()
-    plan = [(t, h, m, r) for t in SUITES[args.suite] for h in FOLDERS for m in MODES for r in range(args.repetitions)]
+    plan = [(t, h, m, r) for t in SUITES[args.suite] for h in args.hosts for m in args.modes for r in range(args.repetitions)]
     random.Random(2212).shuffle(plan)
     with log.open('a') as stream:
         for cell in [c for c in plan if c not in done][:args.most]:
-            row = trial(*cell, args.output)
+            row = trial(*cell, args.output, args.model)
             print(json.dumps(row), file=stream, flush=True)
             print(*cell, 'passed' if row['success'] else row['failed'] or row['exit'], row['seconds'], row['tokens'],
                   row['usd'], 'loaded' if row['loaded'] else '-', row['workers'], flush=True)

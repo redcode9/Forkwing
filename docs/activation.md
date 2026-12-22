@@ -48,3 +48,18 @@ On 22 December 2026 we ran four small edits on Codex CLI 0.179.0 with its defaul
 **No run loaded Forkwing, so the difference in passes is not its effect.** Both failures came from one ambiguous prompt, “Stop retrying after three failed attempts”. The agent took it as an instruction to itself and changed nothing. Those quick failures also lower the averages without Forkwing. The prompt has since been rewritten.
 
 One run per cell can find problems but cannot rank workflows. Personal Codex skills and instructions on the test machine were available in both conditions. Repeat it with `python3.11 -m bench.hosted_check --output out/hosted`. This uses your own login and quota.
+
+## Larger tasks with paid models
+
+The same day we ran two tasks that change five to seven modules each, with a written specification and ten hidden checks. Hosts and models are the same as above. “Named” means that the prompt starts with the command that calls Forkwing.
+
+| Task | Host | Without | Installed | Named |
+|---|---|---:|---:|---:|
+| Refunds | Claude Code | 38.8 s, 193,913 tokens, $0.14 | 52.5 s, 185,030, $0.19 | 71.1 s, 251,336, $0.27 |
+| Workspaces | Claude Code | 56.7 s, 207,246 tokens, $0.21 | 31.6 s, 110,607, $0.12 | 86.1 s, 511,511, $0.35 |
+| Refunds | Codex | 41.9 s, 101,212 tokens | 40.1 s, 104,416 | 47.7 s, 141,711 |
+| Workspaces | Codex | 37.0 s, 83,613 tokens | 37.8 s, 102,377 | 51.0 s, 155,800 |
+
+**All 12 runs passed all ten checks. Forkwing improved nothing and, when named, took longer and used more tokens in every pair.** It never loaded unless named. The installed runs therefore show how much two runs differ by chance. The Claude runs reported $1.27 in total.
+
+These tasks were clear and small enough for one session. A strong model does not need a coordinator there. We have not yet found a task where Forkwing helps a strong model. We wrote both tasks ourselves, with one run per cell. Repeat it with `python3.11 -m bench.hosted_check --suite large --output out/hosted-large`.

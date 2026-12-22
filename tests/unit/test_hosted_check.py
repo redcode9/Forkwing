@@ -27,7 +27,7 @@ class HostedCheckTests(unittest.TestCase):
         def ran(line):
             return dict(type='item.completed', item=dict(type='command_execution', command=line))
         self.assertTrue(parse('codex', text(ran('cat .agents/skills/forkwing/SKILL.md')))['loaded'])
-        self.assertTrue(parse('codex', text(ran('cat .agents/skills/forkwing/references/planning.md')))['loaded'])
+        self.assertTrue(parse('codex', text(ran('cd .agents/skills/forkwing; cat references/planning.md')))['loaded'])
         self.assertFalse(parse('codex', text(ran('ls .agents')))['loaded'])
 
     @unittest.skipUnless(sys.platform == 'darwin', 'the check sandbox needs macOS')
