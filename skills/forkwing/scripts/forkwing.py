@@ -45,7 +45,10 @@ def main():
             sys.stdout.buffer.write(encode(report) + b"\n")
             return int(bool(report["error_events"]))
         request = json.load(sys.stdin, object_pairs_hook=unique, parse_constant=invalid_number)
-        if command == "intake":
+        if command == "assess":
+            from core.issue import assess
+            response = assess(request)
+        elif command == "intake":
             from core.issue import intake
             response = intake(request)
         elif command == "explain":
@@ -64,6 +67,8 @@ def main():
         else:
             response = commands[command](request)
         sys.stdout.buffer.write(encode(response) + b"\n")
+        if command == "assess" and not response["passed"]:
+            return 1
         if command == "decide" and response["actions"][0]["reason"] == "failed":
             return 1
     except (ValueError, KeyError, TypeError, AttributeError, OSError, OverflowError, RecursionError) as error:
