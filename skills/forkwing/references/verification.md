@@ -29,3 +29,13 @@ The optional `assess` command accepts a trusted lead's record on stdin. Keep the
 ```
 
 The command returns exit 0 for consistent passing evidence, 1 for a blocked result and 2 for invalid input. It cannot authenticate records or inspect a changed test's intent. Keep the original evaluator protected. Review new tests separately. Never let a worker select its own criteria or certify its result.
+
+## Keep the review local
+
+In a trusted Git checkout, prepare a private JSON request for `python3.11 <skill>/scripts/forkwing.py review`. The output contains the actual committed diff. Store it outside the project with owner-only permissions. Never send it to an external service without authorization.
+
+1. Supply `schema_version` 1, full commit IDs `base` and `candidate`, a trusted `author` identifier, exact allowed file paths in `scope`, a nonempty list of required check IDs in `required`, a list of `risks` and concrete `rollback` instructions. Include both sides of any rename. Verify the working tree separately. Uncommitted files are outside the comparison.
+2. Run the command once. Exit 1 gives the draft with blockers and a digest. Give the exact diff and acceptance criteria to a separate reviewer. Use a fresh checkout. Keep negative checks and expected answers outside the candidate's access. Check authorization through a direct request, validate response fields and inspect every changed file. Obtain command results from your evaluator.
+3. Add a `review` object with the verified `reviewer` ID, reviewed `digest`, `verdict` of `approve` or `reject`, and `checks`. Each check contains `id`, a `command` argument array with no secrets and integer `exit`. Use opaque IDs for private checks. Never include a solution. Rerun the command and inspect the packet. Changes to scope, pins, checks required, risks or rollback invalidate the old digest.
+
+Exit 0 means the supplied evidence passed the consistency checks. Exit 1 blocks completion and exit 2 rejects malformed input or a diff over 64 KiB. The helper does not run commands, verify personal identity, sign records or publish a pull request. The lead must independently verify provenance. If independent review is unavailable, keep the requirement open.

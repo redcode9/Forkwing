@@ -45,7 +45,11 @@ def main():
             sys.stdout.buffer.write(encode(report) + b"\n")
             return int(bool(report["error_events"]))
         request = json.load(sys.stdin, object_pairs_hook=unique, parse_constant=invalid_number)
-        if command == "assess":
+        if command == "review":
+            from core.review import packet
+            require(request.get("root", ".") == ".", "run at requested root")
+            response = packet(request)
+        elif command == "assess":
             from core.issue import assess
             response = assess(request)
         elif command == "intake":
@@ -67,7 +71,7 @@ def main():
         else:
             response = commands[command](request)
         sys.stdout.buffer.write(encode(response) + b"\n")
-        if command == "assess" and not response["passed"]:
+        if command in ("assess", "review") and not response["passed"]:
             return 1
         if command == "decide" and response["actions"][0]["reason"] == "failed":
             return 1
