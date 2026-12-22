@@ -51,6 +51,8 @@ We gave Qwen3 4B the same export request in two fresh sessions. **Neither delive
 
 Both also missed a typo. When we named `orders.py` in both prompts, only the Forkwing run fixed the heading. It took 5.16 seconds longer and used 7,169 more reported tokens. This replay uses measured tool requests and independent checks. Both sessions had file tools, with shell access and delegation disabled.
 
+**What changed on develop?** We [repeated the tasks with two local models](docs/checked-edits.md). The new review check caught both broken Python fragments. A separate application test caught a CSV change that parsed correctly but failed all four checks.
+
 ## Check your installation
 
 Open the project file for your host and look for `name: forkwing`. In a fresh session, ask the agent to list its project skills.
