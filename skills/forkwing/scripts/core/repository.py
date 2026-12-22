@@ -1,4 +1,5 @@
 """Bounded, local-only repository inspection helpers."""
+import codecs
 import os
 import hashlib
 import json
@@ -274,4 +275,45 @@ def python_imports(args):
     return {'paths': paths, 'truncated': inventory['truncated']}
 
 
-COMMANDS = {'repository.python_imports': python_imports, 'repository.next_hashes': next_hashes, 'repository.scan': scan, 'repository.map': repository_map, 'repository.context': context, 'repository.context_batch': context_batch, 'repository.changes': changes, 'repository.diff': diff}
+def window(args):
+    """Read one bounded UTF-8 excerpt, scoped to a Git worktree and consumer."""
+    root = _root(args)
+    name, consumer = args["path"], args["consumer"]
+    offset, limit = args.get("offset", 0), args.get("limit", MAX_BYTES)
+    if (type(offset) is not int or offset < 0 or type(limit) is not int
+            or not 4 <= limit <= MAX_BYTES or not isinstance(consumer, str) or not consumer.strip()):
+        raise ValueError("invalid window or consumer")
+    path = _safe(root, name)
+
+    def snapshot(stat):
+        revision = _git(args, ["rev-parse", "HEAD", "--symbolic-full-name", "HEAD"])
+        scope = [str(root), name, consumer, stat.st_dev, stat.st_ino, stat.st_size,
+                 stat.st_mtime_ns, stat.st_ctime_ns]
+        return hashlib.sha256(revision + json.dumps(scope).encode()).hexdigest()
+
+    with path.open("rb") as file:
+        stat = os.fstat(file.fileno())
+        current = snapshot(stat)
+        if args.get("snapshot", current) != current or offset > stat.st_size:
+            raise ValueError("stale window, restart from the current file")
+        file.seek(offset)
+        chunk = file.read(limit)
+    if snapshot(_safe(root, name).stat()) != current:
+        raise ValueError("file or revision changed during read")
+    if b"\0" in chunk:
+        raise ValueError("binary files are unavailable")
+    decoder = codecs.getincrementaldecoder("utf-8")()
+    content = decoder.decode(chunk, final=offset + len(chunk) >= stat.st_size)
+    buffered, _ = decoder.getstate()
+    if buffered:
+        chunk = chunk[:-len(buffered)]
+    end = offset + len(chunk)
+    key = hashlib.sha256(f"{current}:{offset}:{limit}:".encode() + chunk).hexdigest()
+    result = dict(path=name, snapshot=current, key=key, offset=offset,
+                  next=end if end < stat.st_size else None, unchanged=args.get("prior") == key)
+    if not result["unchanged"]:
+        result["content"] = content
+    return result
+
+
+COMMANDS = {'repository.window': window, 'repository.python_imports': python_imports, 'repository.next_hashes': next_hashes, 'repository.scan': scan, 'repository.map': repository_map, 'repository.context': context, 'repository.context_batch': context_batch, 'repository.changes': changes, 'repository.diff': diff}

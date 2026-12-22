@@ -114,3 +114,9 @@ Run `python3.11 bench/js_imports.py` with network access. On 22 December 2026 th
 | [Zod external](https://github.com/colinhacks/zod/blob/ca42965df46b2f7e2747db29c40a26bcb32a51d5/src/external.ts) | 82 | 6/6 | 6/6 |
 
 [Two synthetic cases](../tests/unit/test_js_imports.py) cover aliases, links, generated files, computed imports and incomplete inventories. These are development examples selected for specific syntax. Two files cannot estimate population accuracy, task success or cost. Exclude both repositories from confirmation. See [limitations](../skills/forkwing/references/repository.md#javascript-and-typescript-suggestions).
+
+## FW-19 · Oversized files
+
+The [reconstruction test](../tests/unit/test_window.py) starts with 65,535 ASCII bytes, a four-byte emoji, CRLF and 75,000 trailing bytes. Three windows reconstructed all 140,541 bytes exactly. The same key missed after a consumer switch, branch switch at the same commit, edit and rename. Deleted paths and stale continuations failed. Reproduce with `python3.11 -m unittest discover -s tests -p test_window.py`.
+
+Small-file counterexample on macOS and Python 3.11 using README.md at `f0481c1`. In one process, time 21 calls with perf_counter_ns for each method, first context_batch with the single path and no hashes, then window with consumer lead and the previous key after the first read. The batch took 0.54 ms first, 0.27 ms warm median and 0.39 ms p95. The window took 45.94 ms first, 38.83 ms warm median and 51.21 ms p95. Warm statistics cover 20 calls with nearest-rank p95. Two Git probes per window are expensive. Keep the existing batch default. No model tokens were measured.

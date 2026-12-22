@@ -39,3 +39,9 @@ Suggestions cover direct static imports and package initializers. Conditional im
 Use `repository.js_imports` with `{"path":"web/app.ts","contracts":{"@shop/types":"packages/types/index.ts"}}`. The optional contract map is an exact mapping you have reviewed. The helper does not execute modules or load build configuration.
 
 This opt-in lexical scan looks for literal imports, re-exports, require calls and literal dynamic imports. It tries TypeScript sources for JavaScript extensions and index files for directory imports. It ignores common generated paths, links and dependencies outside the inventory. Inspect unresolved dependencies yourself. A `dynamic` flag indicates a computed call and `truncated` signals an incomplete inventory. Neither flag can guarantee completeness. Regex literals, template expressions, custom package resolution, shadowed require calls and ambiguous extensions can give incorrect suggestions.
+
+## Oversized UTF-8 files
+
+For a file beyond the batch limit, run `repository.window` from a committed Git project. Start with `{"path":"src/large.ts","consumer":"review","limit":65536}`. The limit is 4–65536 source bytes. Pass the returned `next` as `offset` and preserve `snapshot` for subsequent windows. Stop at null. Concatenate content without inserting newlines. Restart on a stale snapshot.
+
+For the same window and consumer only, send `prior` equal to the returned `key` if you still hold the text. An unchanged response omits content. Keys bind the actual bytes, offset, limit, consumer, worktree, branch, revision and file metadata. No file contents persist in the helper. Assign a fresh consumer ID after handoff. Each call checks Git twice, so prefer a single batch for small files. A metadata snapshot detects ordinary edits but cannot lock out concurrent writers. Verify against a stable checkout before acting.
