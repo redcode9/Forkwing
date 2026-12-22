@@ -45,7 +45,10 @@ def main():
             sys.stdout.buffer.write(encode(report) + b"\n")
             return int(bool(report["error_events"]))
         request = json.load(sys.stdin, object_pairs_hook=unique, parse_constant=invalid_number)
-        if command == "local-models":
+        if command == "explain":
+            from core.ledger import replay
+            response = replay(request)
+        elif command == "local-models":
             from core.local import discover
             response = discover(request)
         elif command == "resolve" and request.get("discover_local") is True:
@@ -61,7 +64,8 @@ def main():
         if command == "decide" and response["actions"][0]["reason"] == "failed":
             return 1
     except (ValueError, KeyError, TypeError, AttributeError, OSError, OverflowError, RecursionError) as error:
-        print(json.dumps({"error": str(error)}), file=sys.stderr)
+        message = "invalid run ledger" if sys.argv[1:2] == ["explain"] else str(error)
+        print(json.dumps({"error": message}), file=sys.stderr)
         return 2
     return 0
 

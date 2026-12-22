@@ -1,0 +1,12 @@
+{
+  "schema_version": 1, "run": "export", "event_count": 7,
+  "events": [
+    {"seq":1,"ms":0,"call":"lead","kind":"start","task":"export","attempt":1,"parent":null,"model":"local-a","effort":"low","scope":["ui"],"checks":["download"]},
+    {"seq":2,"ms":2,"call":"a","kind":"start","task":"access","attempt":1,"parent":"lead","model":"local-b","effort":"default","scope":["api"],"checks":["deny"]},
+    {"seq":3,"ms":7,"call":"a","kind":"timeout","receipt":"r1","tokens":[5,1,2]},
+    {"seq":4,"ms":8,"call":"b","kind":"start","task":"access","attempt":2,"parent":"lead","model":"local-b","effort":"default","scope":["api"],"checks":["deny"]},
+    {"seq":5,"ms":9,"call":"b","kind":"check","check":"deny","outcome":"pass"},
+    {"seq":6,"ms":11,"call":"b","kind":"finish","receipt":"r2","tokens":[6,2,3]},
+    {"seq":7,"ms":13,"call":"lead","kind":"finish","receipt":"r3","tokens":[4,0,1]}
+  ]
+}
