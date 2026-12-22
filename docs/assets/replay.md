@@ -1,4 +1,4 @@
-# Replay the three README examples
+# Replay the README examples
 
 Run from this checkout with Git and Python 3.11. The original cases also run on [1.4.0](https://github.com/redcode9/Forkwing/tree/v1.4.0). The public examples were recorded on 22 December 2026 on macOS with Git 2.54.0 and Python 3.11.18. Use the same input files on another machine to check the decisions and responses.
 
@@ -7,11 +7,13 @@ python3.11 -m bench.demo.readme
 python3.11 -m unittest discover -s tests -p test_readme.py -v
 ```
 
+The README animations are [refused.svg](refused.svg) and [ownership.svg](ownership.svg). `python3.11 -m bench.demo.visuals` [draws both](../../bench/demo/visuals.py) from the replay. They play three times and stop on the complete result. With reduced motion they show that result at once.
+
 The [replay](../../bench/demo/readme.py) prints the data behind each visual. The [checks](../../tests/integration/test_readme.py) fail if those results change. These silent, captioned illustrations use fixed synthetic inputs. They reconstruct the CLI outputs and application responses. There is no live agent footage, model ranking or measured speedup. Display durations give readers time to inspect the results. The labels below identify the reproducible cases in the JSON output.
 
 ## File ownership
 
-[12-second animation](file-ownership.gif) · Run `plan`
+[Animation](ownership.svg) · [Earlier 12-second version](file-ownership.gif) · Run `plan`
 
 Request: Add an orders CSV endpoint and a dashboard link. Start with [the planning fixture](../../tests/fixtures/state.json). The first scene uses two independent files. The next two scenes replay a variation where both edits need the same file.
 
@@ -22,11 +24,11 @@ Request: Add an orders CSV endpoint and a dashboard link. Start with [the planni
 | Mark API running | Wait |
 | Mark API verified | Handle UI locally |
 
-The animated branches show the lead assigning work under the proposed plan. The host must support and authorize delegation. A planning call never starts a worker. For a single typo, [intake](../../skills/forkwing/references/planning.md#from-an-issue-to-a-check) can skip the worker plan entirely.
+The animations show the lead assigning work under the proposed plan. The host must support and authorize delegation. A planning call never starts a worker. For a single typo, [intake](../../skills/forkwing/references/planning.md#from-an-issue-to-a-check) can skip the worker plan entirely.
 
 ## Direct request
 
-[19-second video](direct-request.mp4) · [Still](direct-request.png) · Runs `access.authorization bypass` and `access.csv`
+[Animation](refused.svg) · [19-second video](direct-request.mp4) · [Still](direct-request.png) · Runs `access.authorization bypass` and `access.csv`
 
 Use the [CSV request and base](../../bench/demo/README.md). Select the two controls that differ only in the authorization guard. Each includes the same download link for admins. The displayed code is shortened pseudocode. The responses come from calling the WSGI app directly. The dashboard illustrations reproduce its content and link visibility.
 

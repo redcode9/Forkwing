@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 472" width="640" height="472" role="img" aria-labelledby="t d">
+<title id="t">The export works, and it leaks</title>
+<desc id="d">Scripted replay. The admin download and the hidden link pass. Then a regular user requests the file directly and gets 200, 2 orders. After the fix the same request returns 403 Forbidden.</desc>
+<style>
+text{font:400 21px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f4f3ee}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.h{font-size:24px;font-weight:500}
+path.i{fill:none;stroke:#b9b7cb;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
+@media (prefers-reduced-motion:no-preference){.a{animation-duration:12s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}}
+@keyframes k0{0%,4.17%{opacity:0}7.50%,100%{opacity:1}}
+@keyframes k1{0%,9.17%{opacity:0}12.50%,100%{opacity:1}}
+@keyframes k2{0%,18.33%{opacity:0}21.67%,100%{opacity:1}}
+@keyframes k3{0%,28.33%{opacity:0}31.67%,100%{opacity:1}}
+@keyframes k4{0%,35.00%{opacity:0}38.33%,100%{opacity:1}}
+@keyframes k5{0%,55.00%{opacity:0}58.33%,100%{opacity:1}}
+@keyframes k6{0%,60.83%{opacity:0}64.17%,100%{opacity:1}}</style>
+<rect x=".5" y=".5" width="639" height="471" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
+<text x="32" y="48" class="h">“Add a CSV export, admins only”</text>
+<path d="M20 72H620" stroke="#f4f3ee" stroke-opacity=".12"/>
+<text x="64" y="112" class="">Admin downloads the file</text>
+<g class="a" style="animation-name:k0"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 98)"/><text x="608" y="112" class="m s" text-anchor="end">200, 2 orders</text></g>
+<text x="64" y="152" class="">Regular user sees no link</text>
+<g class="a" style="animation-name:k1"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 138)"/><text x="608" y="152" class="m s" text-anchor="end">hidden</text></g>
+<g class="a" style="animation-name:k2"><rect x="20" y="176" width="600" height="56" rx="8" fill="#1c1a34"/><path d="M267 508 327 328Q340 291 380 285L586 255 562 293Q549 312 525 315L395 332Q362 337 354 365Q362 359 376 357L530 337 512 363Q500 380 479 382L390 393Q344 400 334 428Q342 422 354 420L475 405 457 432Q447 446 430 448L371 455Q341 459 329 483L314 508Q309 516 299 516H273Q265 516 267 508Z" fill="#ccff4f" transform="translate(13.3 177) scale(.07)"/><text x="64" y="211" class="">Also test what must be refused</text><text x="608" y="211" class="m u" text-anchor="end">SKILL.md</text></g>
+<g class="a" style="animation-name:k3"><rect x="20" y="248" width="600" height="116" rx="8" fill="#35172a"/><text x="64" y="280" class="">Regular user opens the URL</text></g>
+<g class="a" style="animation-name:k4"><path class="i r" d="M1 1 13 13M13 1 1 13" transform="translate(32 266)"/><text x="608" y="280" class="m r" text-anchor="end">200, 2 orders</text><text x="64" y="314" class="m r">101,Notebook</text><text x="64" y="346" class="m r">102,&quot;Pen, blue&quot;</text></g>
+<g class="a" style="animation-name:k5"><text x="64" y="400" class="">Same request after the fix</text></g>
+<g class="a" style="animation-name:k6"><path class="i l" d="M0 7 5 12 15 1" transform="translate(32 386)"/><text x="608" y="400" class="m l" text-anchor="end">403 Forbidden</text></g>
+<text x="32" y="448" class="u">Scripted replay of bench/demo, not agent footage</text>
+</svg>

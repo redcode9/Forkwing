@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" role="img" aria-labelledby="t d">
+<title id="t">One file, one writer</title>
+<desc id="d">Scripted replay of the planner. Separate files go to two subagents. When both changes need orders.py, the lead makes the API change, verifies it and only then starts the UI change.</desc>
+<style>
+text{font:400 21px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f4f3ee}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.h{font-size:24px;font-weight:500}
+path.i{fill:none;stroke:#b9b7cb;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
+@media (prefers-reduced-motion:no-preference){.a{animation-duration:11s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}}
+@keyframes k0{0%,7.27%{opacity:0}10.91%,100%{opacity:1}}
+@keyframes k1{0%,7.27%{opacity:0}10.91%,100%{opacity:1}}
+@keyframes k2{0%,20.00%{opacity:0}23.64%,50.91%{opacity:1}53.64%,100%{opacity:0}}
+@keyframes k3{0%,20.00%{opacity:0}23.64%,58.18%{opacity:1}60.91%,100%{opacity:0}}
+@keyframes k4{0%,54.55%{opacity:0}58.18%,100%{opacity:1}}
+@keyframes k5{0%,61.82%{opacity:0}65.45%,100%{opacity:1}}</style>
+<rect x=".5" y=".5" width="639" height="399" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
+<text x="32" y="48" class="h">Separate files, two subagents</text>
+<text x="32" y="92" class="m">api/export.py</text><text x="300" y="92" class="s">Subagent 1</text>
+<g class="a" style="animation-name:k0"><text x="608" y="92" class="l" text-anchor="end">Editing</text></g>
+<text x="32" y="132" class="m">ui/export.ts</text><text x="300" y="132" class="s">Subagent 2</text>
+<g class="a" style="animation-name:k1"><text x="608" y="132" class="l" text-anchor="end">Editing</text></g>
+<path d="M20 168H620" stroke="#f4f3ee" stroke-opacity=".12"/>
+<text x="32" y="216" class="h">Both need orders.py, one at a time</text>
+<rect x="20" y="236" width="600" height="96" rx="8" fill="#1c1a34"/>
+<text x="32" y="272" class="m">orders.py</text><text x="300" y="272" class="s">Lead, API change</text>
+<text x="32" y="312" class="m">orders.py</text><text x="300" y="312" class="s">Lead, UI change</text>
+<g class="a" style="animation-name:k2" opacity="0"><text x="608" y="272" class="l" text-anchor="end">Editing</text></g>
+<g class="a" style="animation-name:k3" opacity="0"><text x="608" y="312" class="u" text-anchor="end">Waiting</text></g>
+<g class="a" style="animation-name:k4"><text x="608" y="272" class="" text-anchor="end">Verified</text></g>
+<g class="a" style="animation-name:k5"><text x="608" y="312" class="l" text-anchor="end">Editing</text></g>
+<text x="32" y="376" class="u">Scripted replay of the plan, no agent ran</text>
+</svg>

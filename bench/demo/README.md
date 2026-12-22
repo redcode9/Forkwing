@@ -38,6 +38,10 @@ Record the first pair passing setup checks for each request, even if a run times
 
 Label the panels “Native agent” and “Same agent with Forkwing”. Show independent elapsed clocks, both diffs and the external checks. Include the admin download and regular user's direct request for CSV. Include first edit and worker starts for the typo. Preserve failures, interventions and retries. Record host, environment, revisions, limits, run IDs and commands beside each captioned video. Disclose every cut. Never substitute the controls above for agent footage.
 
+## Redraw the README animations
+
+Run `python3.11 -m bench.demo.visuals` after changing the example. It writes [two SVG files](../../docs/assets/replay.md) from the replay results. A test fails if they no longer match.
+
 ## Inspect a local review packet
 
 Run `python3.11 -m bench.demo.review` from the project root for the five public controls. To read the complete successful CSV example locally, use this command in the same checkout.

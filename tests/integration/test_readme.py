@@ -1,7 +1,14 @@
 """Keep the claims in the illustrated walkthrough tied to the software."""
+import re
+import subprocess
+import sys
 import unittest
+from xml.etree import ElementTree
 
-from bench.demo.readme import access, decisions, retry
+from bench.demo.readme import ROOT, access, decisions, retry
+from bench.demo.visuals import ASSETS, QUOTE, VISUALS
+
+README = (ROOT / "README.md").read_text(encoding="utf-8")
 
 
 class Walkthrough(unittest.TestCase):
@@ -26,3 +33,40 @@ class Walkthrough(unittest.TestCase):
         self.assertEqual(runs["complete"]["timeline"][2]["kind"], "timeout")
         self.assertEqual(runs["gap"]["missing"], 1)
         self.assertIsNone(runs["gap"]["usage"])
+
+
+class Page(unittest.TestCase):
+    def test_animations_match_the_replay(self):
+        for name, draw in VISUALS.items():
+            with self.subTest(name):
+                self.assertEqual((ASSETS / name).read_text(encoding="utf-8"), draw().svg())
+                ElementTree.parse(ASSETS / name)
+
+    def test_animation_quotes_the_skill(self):
+        skill = (ROOT / "skills/forkwing/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn(QUOTE, " ".join(skill.split()))
+
+    def test_images_are_small_and_described(self):
+        images = re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', README)
+        self.assertEqual(len(images), README.count("<img "))
+        self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, set(VISUALS))
+        for source, alt in images:
+            self.assertGreater(len(alt), 80)
+            self.assertLess((ASSETS / source.rsplit("/", 1)[1]).stat().st_size, 20_000)
+
+    def test_printed_output_is_real(self):
+        output = subprocess.check_output([sys.executable, "-m", "bench.demo.review"], cwd=ROOT, text=True)
+        self.assertIn(f"python3.11 -m bench.demo.review\n```\n\n```text\n{output}```", README)
+
+    def test_links_to_files_and_headings_exist(self):
+        def anchors(text):
+            heads = re.findall(r"^#+ (.+)$", text, re.M)
+            return {re.sub(r"[^\w\- ]", "", head.lower()).replace(" ", "-") for head in heads}
+
+        for target in re.findall(r"\]\((?!https?:)([^)]+)\)", README):
+            path, _, anchor = target.partition("#")
+            file = ROOT / path if path else ROOT / "README.md"
+            with self.subTest(target):
+                self.assertTrue(file.is_file())
+                if anchor:
+                    self.assertIn(anchor, anchors(file.read_text(encoding="utf-8")))
