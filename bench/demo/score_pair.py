@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 from bench.isolated import child
-from .local_pair import git, root, verify
+from .local_pair import git, root, validate, verify
 
 DEMO = Path(__file__).parent
 SCORER = DEMO / 'check.py'
@@ -73,10 +73,28 @@ else:
                 sha256=hashlib.sha256(candidate).hexdigest())
 
 
+def session_result(record, fw, file_passed):
+    """Check the recorded top-level inventory as well as the file outcome."""
+    expected = {'.git', 'opencode.json', 'orders.py'}
+    if fw:
+        expected.add('.opencode')
+    observed = set(record['files'])
+    return dict(extra_entries=len(observed - expected), missing_entries=len(expected - observed),
+                accepted=file_passed and record['exit'] == 0 and expected == observed)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('task', choices=['typo', 'csv'])
     parser.add_argument('--reviewed', type=Path, required=True, help='review this file before scoring')
     args = parser.parse_args()
     candidate = args.reviewed.read_bytes()
-    print(json.dumps(dict(score(candidate, args.task), guard=review_guard(candidate))))
+    record = json.loads(args.reviewed.with_suffix('.json').read_text())
+    fw = args.reviewed.stem.endswith(('-fw', '-focused'))
+    validate(record, fw)
+    if record['label'] != args.reviewed.stem or not record['label'].startswith(args.task + '-'):
+        raise ValueError('candidate and task labels differ')
+    outcome = score(candidate, args.task)
+    guard = review_guard(candidate)
+    session = session_result(record, fw, outcome['passed'] and guard == 'parsed')
+    print(json.dumps(dict(candidate=outcome, guard=guard, **session)))

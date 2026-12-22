@@ -21,6 +21,17 @@ class ContextPairs(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prepare("typo")(project)
 
+    def test_host_failure_and_extra_files_override_a_passing_file(self):
+        from bench.demo.score_pair import session_result
+        record = dict(exit=0, files=[".git", "opencode.json", "orders.py", ".opencode"])
+        self.assertTrue(session_result(record, True, True)["accepted"])
+        record["exit"] = 1
+        self.assertFalse(session_result(record, True, True)["accepted"])
+        record["exit"] = 0
+        record["files"].append("static")
+        self.assertFalse(session_result(record, True, True)["accepted"])
+        self.assertFalse(session_result(record, False, True)["accepted"])
+
     def test_guard_does_not_equate_syntax_with_correctness(self):
         self.assertEqual(review_guard(b"pass"), "blocked")
         self.assertEqual(review_guard(b"def app(): return 42"), "parsed")
