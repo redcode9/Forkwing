@@ -1,7 +1,8 @@
 import json
+import sys
 import unittest
 
-from bench.hosted_check import LIMITS, command, parse
+from bench.hosted_check import LARGE, LIMITS, SUITES, command, failures, load, parse, sources
 
 
 def text(*items):
@@ -10,10 +11,10 @@ def text(*items):
 
 class HostedCheckTests(unittest.TestCase):
     def test_every_claude_run_has_a_spending_limit(self):
-        found = command('claude', 'x')
-        self.assertEqual(found[found.index('--max-budget-usd') + 1], str(LIMITS['usd']))
+        found = command('claude', 'x', LIMITS['large'])
+        self.assertEqual(found[found.index('--max-budget-usd') + 1], str(LIMITS['large']['usd']))
         self.assertNotIn('bypassPermissions', found)
-        self.assertIn('workspace-write', command('codex', 'x'))
+        self.assertIn('workspace-write', command('codex', 'x', LIMITS['small']))
 
     def test_claude_usage_includes_every_model(self):
         use = dict(type='assistant', message=dict(content=[dict(type='tool_use', name='Skill', input=dict(skill='forkwing'))]))
@@ -26,7 +27,19 @@ class HostedCheckTests(unittest.TestCase):
         def ran(line):
             return dict(type='item.completed', item=dict(type='command_execution', command=line))
         self.assertTrue(parse('codex', text(ran('cat .agents/skills/forkwing/SKILL.md')))['loaded'])
+        self.assertTrue(parse('codex', text(ran('cat .agents/skills/forkwing/references/planning.md')))['loaded'])
         self.assertFalse(parse('codex', text(ran('ls .agents')))['loaded'])
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'the check sandbox needs macOS')
+    def test_large_tasks_start_broken_and_can_be_solved(self):
+        for task in SUITES['large']:
+            _, base, checks = load(task)
+            self.assertEqual(len(checks), 10)
+            solved = {**base, **sources(LARGE / task / 'reference')}
+            self.assertEqual(failures(solved, checks), [], task)
+            self.assertGreaterEqual(len(failures(base, checks)), 8, task)
+            # A new module is a valid way to solve a task.
+            self.assertEqual(failures(dict(solved, **{'extra/new.py': 'x = 1'}), checks), [])
 
     def test_missing_usage_stays_unknown(self):
         for host in ('claude', 'codex'):

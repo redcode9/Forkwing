@@ -1,0 +1,1 @@
+Add partial refunds. Follow docs/refunds.md. They must work everywhere we show or count orders: the API, the daily report, the CSV export and the command line.
