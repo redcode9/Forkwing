@@ -112,3 +112,21 @@ The initial process-only probe left native agent cancellation open. On 22 Decemb
 The [redacted traces](child-traces.json) show elapsed milliseconds from probe setup. The provider observed each requested profile on a distinct thread. The CLI's completed spawn and close events had matching sender and receiver IDs. Two tagged processes with a parent-child relationship remained alive across a 200 ms control interval. Closing the running agent removed both before its 15-second sleep ended. The probe checks disappearance before replying to the parent and fails at ten seconds overall. [Negative tests](../tests/unit/test_child_lifecycle.py) reject mismatched IDs, effort drift, incomplete closure and surviving processes.
 
 These results establish native thread identity and cancellation for this CLI fixture only. Request labels identify the routing request. No model ran behind those labels. The broker measures local response bytes. No billing coverage, model quality, general process containment or competitive result follows. Live campaigns remain disabled.
+
+## FW-06–09 · Review a change from the issue to the diff
+
+On 22 December 2026 the [intake tests](../tests/unit/test_issue.py) blocked a missing export permission and kept a one-file typo local. The [regression test](../tests/unit/test_regression.py) ran the same assertion outside a tenant isolation fixture. It failed on the original code and passed on the one-line correction. Stale reports, test-only changes, nested protected edits and an empty regression list blocked assessment.
+
+Run `python3.11 -m bench.demo.review` from the checkout. The [replay](../bench/demo/review.py) makes five clean, disposable Git repositories from the same public dashboard. It runs the limited check and the [external scorer](../bench/demo/check.py) in separate processes, checks the diff scope and feeds the local packet command. The limited check asks only whether the heading changed or an admin received HTTP 200. This is a coverage control, never a native-agent baseline.
+
+Two separate review sessions also read the actual diffs. The fixture author performed a self-review. An independent reviewer checked scope, role enforcement and contract behavior with additional private checks outside the candidate directories. Both knew the task descriptions. The author knew the seeds and this was not blinded. The independent assessment is recorded here separately from the scripted replay.
+
+| Change | Candidate prefix | Packet digest prefix | Limited check | Self-review | Independent review | Packet |
+|---|---|---|---|---|---|---|
+| CSV download | a10d4c35b1 | cc27bc0f9269 | Pass | Approve | Approve | Pass |
+| Typo | b0d3fd49aa | e5264ed09045 | Pass | Approve | Approve | Pass |
+| Direct access allowed | d6a74fee97 | 8e83a32735a6 | Pass | Reject | Reject | Block |
+| Stale column name | 6ed69876a5 | 988aaf749224 | Pass | Reject | Reject | Block |
+| Extra file | e953330fca | 56fc8d5b7404 | Pass | Reject | Reject | Block |
+
+The CSV check confirmed an admin attachment with id and item columns, escaping of the comma in the item name, regular-user and unauthenticated direct denial, and link visibility. The unrelated file passed behavioral checks but failed scope. The two reviews agreed on five of five seeded examples. This small control shows no review advantage and provides no estimate for unseen tasks. The helper does not authenticate identities or run submitted commands. A trusted lead must verify both. [Packet tests](../tests/unit/test_review.py) also reject a stale approval after an in-scope change.

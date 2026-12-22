@@ -30,3 +30,6 @@ Reevaluate after every result. For trouble read references/recovery.md.
 Before accepting work read references/verification.md. Run final integrated tests.
 Report outcome, files, evidence including failures and skipped checks, risks,
 delegation reasons, inherited context and which limits the host actually enforced.
+
+For a committed change, the optional review command produces a private diff
+packet. Follow references/verification.md. Never publish it implicitly.

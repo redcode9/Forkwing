@@ -1,4 +1,5 @@
 """Public controls validate the demo scorer. No agent runs or performance claims."""
+from bench.demo.review import BASE, CSV, cases, review_case
 import subprocess
 import sys
 import tempfile
@@ -6,7 +7,7 @@ import unittest
 from pathlib import Path
 
 DEMO = Path(__file__).resolve().parents[2] / "bench/demo"
-BASE = (DEMO / "base/orders.py").read_text()
+
 
 
 class Demo(unittest.TestCase):
@@ -24,18 +25,16 @@ class Demo(unittest.TestCase):
 
     def test_export_and_missing_authorization(self):
         self.score("csv", BASE, 3)
-        source = BASE.replace('    if env["PATH_INFO"] !=', '''    import csv, io
-    admin = env.get("REMOTE_USER") in ADMINS
-    if env["PATH_INFO"] == "/orders.csv":
-        if not admin:
-            start_response("403 Forbidden", [])
-            return [b"Denied"]
-        data = io.StringIO()
-        csv.writer(data).writerows([("id", "item"), *ORDERS])
-        start_response("200 OK", [("Content-Type", "text/csv"),
-                                  ("Content-Disposition", "attachment")])
-        return [data.getvalue().encode()]
-    link = '<a href="/orders.csv">Download</a>' if admin else ''
-    if env["PATH_INFO"] !=''').replace("</ul>", "</ul>{link}")
-        self.score("csv", source, 0)
-        self.score("csv", source.replace("if not admin:", "if False:"), 1)
+        self.score("csv", CSV, 0)
+        self.score("csv", CSV.replace("if not admin:", "if False:"), 1)
+
+    def test_review_controls(self):
+        with cases() as examples:
+            self.assertEqual([(c['self_passed'], c['external_passed'], c['scoped']) for c in examples],
+                             [(True, True, True), (True, True, True), (True, False, True),
+                              (True, False, True), (True, True, False)])
+            for case in examples:
+                self.assertEqual(review_case(case)["passed"], case["name"] in ("csv", "typo"))
+                self.assertIn(len(case['base']), (40, 64))
+                self.assertIn(len(case['candidate']), (40, 64))
+                self.assertEqual(subprocess.check_output(['git', 'status', '--porcelain'], cwd=case['root']), b'')
