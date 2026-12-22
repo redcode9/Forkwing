@@ -2,7 +2,8 @@
 import http.client
 import json
 import re
-import time
+import socket
+import threading
 from .contracts import require
 
 SERVERS = {'ollama': (11434, '/api/tags'), 'lmstudio': (1234, '/api/v1/models'),
@@ -12,21 +13,27 @@ LIMIT = 1048576
 
 def fetch(port, path):
     conn = http.client.HTTPConnection('127.0.0.1', port, timeout=1)
-    deadline = time.monotonic() + 2
+    timer = None
     try:
         conn.request('GET', path, headers={'Accept': 'application/json', 'Connection': 'close'})
+        # Bound slow headers as well as a body delivered one byte at a time.
+        sock = conn.sock
+        def expire():
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+        timer = threading.Timer(2, expire)
+        timer.start()
         response = conn.getresponse()
         require(response.status == 200, 'catalog unavailable')
-        data = bytearray()
-        while True:
-            chunk = response.read1(65536)
-            require(time.monotonic() < deadline, 'catalog timeout')
-            if not chunk:
-                break
-            data.extend(chunk)
-            require(len(data) <= LIMIT, 'catalog too large')
+        data = response.read(LIMIT + 1)
+        require(len(data) <= LIMIT, 'catalog too large')
+        require(response.length in (None, 0), 'truncated catalog')
         return json.loads(data)
     finally:
+        if timer is not None:
+            timer.cancel()
         conn.close()
 
 
@@ -76,7 +83,7 @@ def entries(provider, data, running=None):
 
 def discover(request):
     provider = request.get('provider')
-    require(provider is None or provider in SERVERS, 'unsupported local provider')
+    require('provider' not in request or provider in SERVERS, 'unsupported local provider')
     require(set(request) <= {'provider'}, 'only fixed loopback catalogs are supported')
     catalogs = {}
     for key in ([provider] if provider else SERVERS):
@@ -106,6 +113,8 @@ def adapt_local(runtime):
     catalog = discover({'provider': provider})['catalogs'][provider]
     match = next((x for x in catalog['models'] if x['id'] == observed), None)
     status = 'unmatched' if catalog['status'] == 'ok' else 'unavailable'
+    if match and provider == 'ollama' and match['loaded'] is None:
+        return dict(runtime, local_profile={'status': 'unavailable'})
     if not match or match['loaded'] is False:
         return dict(runtime, local_profile={'status': status})
     context = match['context_length']

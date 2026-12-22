@@ -1,6 +1,6 @@
 # Local models
 
-Use this development feature with Python 3.11+ when the project permits reading a local catalog. With an authorized local provider, add `discover_local: true` to the normalized runtime for `resolve`. Use the host's provider namespace and exact observed ID for the current agent and turn. The helper queries only that provider. A configured name or a single installed model cannot establish identity.
+Use Python 3.11+ when the project permits reading a local catalog. With an authorized local provider, add `discover_local: true` to the normalized runtime for `resolve`. Use the host's provider namespace and exact observed ID for the current agent and turn. The helper queries only that provider. A configured name or a single installed model cannot establish identity.
 
 To inspect all supported endpoints explicitly, run this from your project. Adjust FW for the installation path.
 
@@ -12,7 +12,7 @@ echo '{"provider":"ollama"}' | python3.11 "$FW" local-models
 
 | Provider | Fixed loopback GETs | Match |
 |---|---|---|
-| `ollama` | 11434 /api/tags and /api/ps | Exact model name. Check running digest when present. |
+| `ollama` | 11434 /api/tags and /api/ps | Exact running name and matching digest when present. A missing process list disables adaptation. |
 | `lmstudio` | 1234 /api/v1/models | Exact loaded LLM instance ID. Exclude embedding entries. |
 | `llamacpp` | 8080 /v1/models | Exact server ID. Use a server alias to hide local paths. |
 

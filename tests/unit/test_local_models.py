@@ -96,3 +96,22 @@ class LocalModels(unittest.TestCase):
             self.runtime['model']['observed'] = model
             self.assertEqual(resolve(dict(self.runtime, provider='anthropic'))['model']['family'], 'claude')
             self.assertEqual(resolve(self.runtime)['model']['family'], 'generic')
+
+    def test_installed_is_not_running(self):
+        for failure in (TimeoutError(), ValueError('bad response')):
+            with patch('core.local.fetch', side_effect=[self.tags, failure]):
+                profile = adapt_local(resolve(self.runtime))['local_profile']
+            self.assertEqual(profile, {'status': 'unavailable'})
+        self.live['models'][0]['digest'] = 'different'
+        with patch('core.local.fetch', side_effect=[self.tags, self.live]):
+            self.assertEqual(adapt_local(resolve(self.runtime))['local_profile']['status'], 'unavailable')
+
+    def test_no_case_folding_or_invalid_context(self):
+        self.runtime['model']['observed'] = 'Code:8b'
+        with patch('core.local.fetch', side_effect=[self.tags, self.live]):
+            self.assertEqual(adapt_local(resolve(self.runtime))['local_profile']['status'], 'unmatched')
+        for bad in (True, 0, '4096', -10):
+            self.live['models'][0]['context_length'] = bad
+            self.assertIsNone(entries('ollama', self.tags, self.live)[0]['context_length'])
+        with self.assertRaises(ValueError):
+            discover({'provider': None})

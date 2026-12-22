@@ -16,7 +16,7 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 | Claude Code 2.1.353 | Plugin recognition verified | Local validator listed the skill in a temporary plugin. Session activation and role changes remain simulated. |
 | OpenCode 1.19.6 | Project discovery verified | An isolated macOS arm64 copy from npm found the exact project SKILL.md with `debug skill`. The installed 1.14.48 build exited on signal 9. Session behavior remains unverified. |
 | Other Agent Skills hosts | Documented | Manual installation only, no verified execution |
-| Local model servers | Development branch supports read-only catalog discovery | [Local matching](../skills/forkwing/references/local-models.md) tested against fixtures and a loopback stub. Inference requires a host |
+| Local model servers | Read-only catalog discovery | [Local matching](../skills/forkwing/references/local-models.md) tested against fixtures and a loopback stub. Inference requires a host |
 
 The manual check used no child, with sandboxed workspace and temporary-directory writes and restricted network access. No model or token measurement was inferred.
 

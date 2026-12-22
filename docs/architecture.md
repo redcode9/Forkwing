@@ -2,6 +2,10 @@
 
 The lead owns authorization, tools, integration and the final verdict. The portable instructions are the default. The Python helper reads JSON from stdin and emits one JSON value on stdout. Errors return nonzero. Run it at the workspace root so link checks use the correct filesystem. It never starts models. Only the simulator writes artifacts and accepted text patches.
 
+## Local catalog discovery
+
+The [local model guide](../skills/forkwing/references/local-models.md) lists the allowed loopback endpoints. Only `local-models` and an explicitly opted-in `resolve` read them. Discovery never changes permissions, loads weights or requests inference. Catalog metadata can contain private paths. Keep it on the machine.
+
 ## Identity and policy
 
 Use the version 1 [runtime fixture](../tests/fixtures/runtime.json). The caller must authenticate host facts. Each observation belongs to exactly one scope. Supply observed only for a host-reported identity. Evidence entries contain source, id and optionally scope. Only host.turn and host.agent contribute observations. Reset observed and evidence when crossing scopes. Conflicts preserve both signals and use generic. Requested and configured values remain separate.

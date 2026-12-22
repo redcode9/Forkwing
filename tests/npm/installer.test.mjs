@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,6 +45,11 @@ test('packed npm binary installs all targets offline and protects edits', t => {
   for (const {path} of artifact.files) {
     assert.match(path, /^(?:NOTICE|LICENSE|README\.md|package\.json|bin\/forkwing\.mjs|skills\/forkwing\/.+\.(?:json|py|md))$/);
   }
+  const source = join(root, 'skills', 'forkwing');
+  const files = readdirSync(source, {recursive:true, withFileTypes:true})
+    .filter(entry => entry.isFile() && /\.(md|json|py)$/.test(entry.name))
+    .map(entry => join(entry.parentPath, entry.name).slice(source.length + 1));
+  assert.ok(files.includes(join('scripts', 'core', 'local.py')));
   const consumer = join(cwd, 'target project');
   mkdirSync(consumer);
   const npx = join(npm, '..', 'npx-cli.js');
@@ -54,9 +59,10 @@ test('packed npm binary installs all targets offline and protects edits', t => {
     const install = agent === 'codex' ? args : [...args, 'install', '--agent', agent];
     execFileSync(process.execPath, install, options);
     const dest = join(consumer, folder, 'skills', 'forkwing');
-    for (const path of ['SKILL.md', 'scripts/forkwing.py', 'schemas/result.schema.json', 'references/toolkit.md']) {
-      assert.deepEqual(readFileSync(join(dest,path)), readFileSync(join(root,'skills/forkwing',path)));
+    for (const path of files) {
+      assert.deepEqual(readFileSync(join(dest,path)), readFileSync(join(source,path)));
     }
+    assert.deepEqual(readFileSync(join(dest, 'NOTICE')), readFileSync(join(root, 'NOTICE')));
     const skill = join(dest,'SKILL.md');
     writeFileSync(skill, 'my changes');
     assert.equal(spawnSync(process.execPath, install, options).status, 1);

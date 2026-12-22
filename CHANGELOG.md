@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.2.0 · 2026-12-22
 
 - Discover local model IDs from Ollama, LM Studio and llama.cpp on request. Adapt initial excerpts to the observed instance.
 - Recognize Claude Opus 5.6 and Sonnet 5.6 on the Claude Platform.

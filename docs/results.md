@@ -41,7 +41,7 @@ quality, dependency discovery, disk I/O savings or token usage.
 
 ## Python import suggestions in v1.1.0
 
-Run `python3.11 bench/imports.py` from the checkout. The command compared suggestions for 10 Forkwing source files with 23 manually listed direct local imports. It found all 23 and returned no extra paths. The [development benchmark](../bench/imports.py) now checks 25 imports across 11 files. This is a regression check on Forkwing itself. Accuracy on unseen repositories and effects on token use remain unknown.
+Run `python3.11 bench/imports.py` from the checkout. The command compared suggestions for 10 Forkwing source files with 23 manually listed direct local imports. It found all 23 and returned no extra paths. The [v1.2.0 benchmark](../bench/imports.py) now checks 25 imports across 11 files. This is a regression check on Forkwing itself. Accuracy on unseen repositories and effects on token use remain unknown.
 
 ## Development evidence
 

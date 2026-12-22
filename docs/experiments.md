@@ -1,6 +1,6 @@
 # Experiment log · 22 December 2026
 
-[Machine-readable evidence](evidence.json) records revisions, the local skill package digest, seeds and results. The checkout includes unreleased changes. The package digest identifies the tested build. There were **zero live comparative trials**. Reproduce from the repository root with Python 3.11.18, Git 2.54.0 and Node 24.18.0 on PATH. The public source checks need network access. The native isolation probes need macOS.
+[Machine-readable evidence](evidence.json) records revisions, the local skill package digest, seeds and results. The measurements used the working tree before the v1.1.0 release. The package digest identifies the tested build. There were **zero live comparative trials**. Reproduce from the repository root with Python 3.11.18, Git 2.54.0 and Node 24.18.0 on PATH. The public source checks need network access. The native isolation probes need macOS.
 
 ## Public source replay
 
