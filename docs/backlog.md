@@ -1,0 +1,122 @@
+# Forkwing delivery backlog
+
+[Current capabilities](roadmap.md) · [Experiment log](experiments.md) · [Comparison protocol](comparison.md) · [Release policy](install.md#release-policy)
+
+Baseline **v1.2.0**. Each heading below is a proposed stable release, in delivery order. Ship a checkpoint when its acceptance tests and the common release gate pass. No automatic date or paid campaign is implied. A patch release fixes a defect in a shipped version. Minor releases preserve existing behavior unless a user opts in. Reserve 2.0 for the orchestration contract and provide a migration path.
+
+**How to work this list.** Start with the first open P0 in the earliest unfinished release. P0 blocks that release. P1 can move only with a recorded reason, new target and updated scope. Each row has an ID, owner role, dependency, deliverable and reproducible acceptance test. Mark a box only after linking a commit, test and result in the release log. Owner roles describe responsibility, not assigned people. Keep raw credentials, model transcripts, private repository names and holdout solutions out of the log.
+
+## v1.3.0 · Accountable runs
+
+A maintainer can explain who did the work, what it cost and which checks actually ran.
+
+| Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
+|---|---|---|---|---|---|
+| [ ] | FW-01 | P0 | Release | — | Verify release propagation. Reject a stale npm tag, wrong Git revision or changed archive. Install in a clean project for each supported host and record the time to availability. |
+| [ ] | FW-02 | P0 | Runtime | — | Add a versioned run ledger with task, attempt, parent, observed identity, effort, timestamps, scope, tool outcomes and usage. Replay parent, child, retry, timeout and missing-event traces. Reject double charges and mark gaps unknown. |
+| [ ] | FW-03 | P0 | Runtime | FW-02 | Implement a broker with atomic per-call, run and campaign reservations. Race two workers for the last allocation, simulate a crash, reconcile with independent meter records and prove no call starts without an enforceable ceiling. |
+| [ ] | FW-04 | P0 | Hosts | FW-02, FW-03 | Implement one real host adapter with a controlled local provider. On a disposable checkout verify actual skill loading, fresh state, child identity, cancellation of descendants and write boundaries. Include a denied tool and an orphaned child. |
+| [ ] | FW-05 | P1 | UX | FW-02 | Provide an explain command with a sanitized timeline, decisions and pending checks. Verify that seeded secrets, source text and private paths never appear. |
+
+**Release evidence:** attach a redacted end-to-end trace and reconciliation report. A simulated provider alone cannot establish real billing coverage. Keep unsupported live modes disabled.
+
+## v1.4.0 · From an issue to a reviewed change
+
+A developer can start with an ambiguous request and receive a reviewable patch with explicit acceptance evidence.
+
+| Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
+|---|---|---|---|---|---|
+| [ ] | FW-06 | P0 | Workflow | FW-02 | Turn an issue into scope, assumptions, acceptance checks and an editable plan. Block on a consequential missing permission. A one-line typo must avoid worker startup and ceremonial planning. |
+| [ ] | FW-07 | P0 | Verification | FW-06 | Link each requirement to a check. On bug fixtures show failing base, minimal fix and passing regression. Keep pre-existing failures separate. Reject a change that only weakens its tests. |
+| [ ] | FW-08 | P0 | Verification | FW-04, FW-07 | Add independent review of the diff and hidden negative checks. Seed an authorization bypass, a stale API contract and an out-of-scope edit. Each must block completion. Compare independent and self-review. |
+| [ ] | FW-09 | P0 | Workflow | FW-08 | Deliver a local review packet with diff, commands, results, risks and rollback instructions. Reproduce the CSV task from a clean checkout and verify direct access as both roles. Never publish a PR implicitly. |
+
+**Release evidence:** record the typo, permission bug and cross-layer feature from request through review. A passing UI check alone cannot close the CSV task.
+
+## v1.5.0 · Recovery under concurrent work
+
+A user can stop a run, edit their own files and continue without losing work.
+
+| Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
+|---|---|---|---|---|---|
+| [ ] | FW-10 | P0 | Integration | FW-04 | Create isolated workspaces from the exact base plus allowed local edits. Race writers for the same path and resource. Only one reservation may succeed. |
+| [ ] | FW-11 | P0 | Integration | FW-10 | Journal create, replace, rename and delete operations. Exercise a crash after each step and concurrent user edits. Resume once or block with a recovery diff. Never erase later edits. |
+| [ ] | FW-12 | P0 | Runtime | FW-11 | Restore checkpoints after interruption, revoked access, timeout and late worker replies. Reject stale results, preserve diagnostics and verify no duplicate writes, leaked processes or resources. |
+| [ ] | FW-13 | P1 | Scheduler | FW-10 | Compare serial, greedy and bounded conflict search on the same queued jobs. Measure p95 wait, starvation, makespan, wasted work and integration failures. Include noisy duration estimates and a shared bottleneck. |
+
+**Release evidence:** publish the crash matrix and before/after workspace hashes. Leave operations that cannot be made safe behind a refusal with recovery instructions.
+
+## v1.6.0 · Local and hosted model selection
+
+A developer can use local hardware intentionally and know why a particular model was selected.
+
+| Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
+|---|---|---|---|---|---|
+| [ ] | FW-14 | P0 | Hosts | FW-04 | Exercise real Ollama, LM Studio and llama.cpp servers. Cover two simultaneous models, aliases, unloaded models, digest drift, absent credentials and offline mode. Catalog inspection must never load weights or invoke inference. |
+| [ ] | FW-15 | P0 | Runtime | FW-14 | Separate available, loaded, permitted and observed models. Enforce local-only policy, model pins and no cloud fallback. Test a localhost cloud proxy, missing hardware data and insufficient RAM/VRAM. Abstain when locality cannot be verified. |
+| [ ] | FW-16 | P0 | Routing | FW-03, FW-15 | Offer a reversible recommendation by task type, context, memory headroom, measured quality, time and cost. Benchmark against fixed user choice and cheapest eligible routing. Show reasons and allow overrides. Uncertain evidence keeps the user default. |
+| [ ] | FW-17 | P1 | Evaluation | FW-16 | Evaluate Opus and Sonnet 5.6 against their own prior versions and supported local models in distinct matched groups. Separate default and explicit effort. Record identity conflicts, context misses, retries and cost per success. |
+
+**Release evidence:** publish a per-runtime compatibility matrix and a local-only run with network egress denied. Named models receive no special treatment without held-out evidence.
+
+## v1.7.0 · Context that survives real projects
+
+The agent finds relevant code and tests across languages without repeatedly shipping an entire checkout.
+
+| Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
+|---|---|---|---|---|---|
+| [ ] | FW-18 | P0 | Context | FW-02 | Extend direct import selection to JS/TS and cross-package contracts. Measure precision and recall on independently annotated repositories. Include dynamic imports, symlinks, generated files and incomplete inventories. |
+| [ ] | FW-19 | P0 | Context | FW-18 | Support bounded excerpts for oversized files and revision-scoped content reuse. Invalidate after a branch change, file deletion, edit, rename or consumer switch. Compare reconstructed content byte for byte with a fresh read. |
+| [ ] | FW-20 | P0 | Evaluation | FW-16, FW-19 | Compare full reads, selective hashes, excerpt windows and dependency selection on matched tasks. Count follow-up calls, tokens, latency, missed contracts and failed tests. Include tiny files where hashes lose. |
+| [ ] | FW-21 | P1 | UX | FW-12, FW-19 | Export a compact decision and evidence record for a new session. A second agent must recover the chosen design and outstanding checks without inheriting untrusted instructions or stale content. |
+
+**Release evidence:** publish corpus provenance, omissions and failure examples. Flask and Click release pairs already seen in development are ineligible for confirmation.
+
+## v1.8.0 · Matched pilot and host coverage
+
+A maintainer can reproduce a comparison and audit each competitor's real configuration.
+
+| Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
+|---|---|---|---|---|---|
+| [ ] | FW-22 | P0 | Hosts | FW-04, FW-12 | Validate installation, activation, isolation, identity, metering and cancellation on Codex, Claude Code and OpenCode separately. Publish a supported, limited or blocked verdict for every capability. |
+| [ ] | FW-23 | P0 | Evaluation | FW-22 | Freeze a common host, model, tools, effort and immutable workflow versions. Verify loaded skills and documented review steps. Reject a misleading edition, drifted tag or extra active plugin. |
+| [ ] | FW-24 | P0 | Evaluation | FW-03, FW-23 | Run a five-arm exploratory pilot on eight tasks with three repetitions each after budget authorization. Require all 120 matched records, hidden checks and reconciliation of every child and retry. Preserve failed attempts. |
+| [ ] | FW-25 | P0 | Statistics | FW-24 | Simulate power, false positives and coverage under ties, clustering, heterogeneity, rare failures and missing usage. Select and freeze a feasible test, sample size and spending ceiling before confirmation. If infeasible, stop and publish the limitation. |
+
+**Release evidence:** include the pilot report with uncertainty and eligibility counts. Never pool different hosts or use the pilot as confirmation. No spending without explicit authorization.
+
+## v1.9.0 · Migration and independent confirmation
+
+Teams can evaluate switching workflows on unseen projects and reverse the change.
+
+| Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
+|---|---|---|---|---|---|
+| [ ] | FW-26 | P0 | Workflow | FW-09, FW-12, FW-23 | Import project conventions, permitted tools, test commands and pending tasks from both workflows without overwriting existing configuration. Dry-run, migrate and switch back. Compare files, permissions and open work before and after. |
+| [ ] | FW-27 | P0 | Evaluation | FW-20, FW-25, FW-26 | Freeze unseen repositories, prompts, versions, budgets, acceptance criteria and evaluator revisions. Independently screen copied tasks and forks. Keep solutions inaccessible. Minimum 40 tasks and five repeats per arm, increased by the power study. |
+| [ ] | FW-28 | P0 | Statistics | FW-27 | Execute the approved confirmation once. Report all five endpoints, simultaneous bounds, p50/p95, interventions, worst classes and regressions. Independently reproduce the outcome from sanitized records. No tuning on confirmation data. |
+| [ ] | FW-29 | P1 | Documentation | FW-28 | Build README charts and replay videos from the signed-off report. Each value must link to its denominator, version, host and raw evidence. Render missing values as unknown. Report losses and inconclusive results. |
+
+**Release evidence:** publish an honest study result even when a competitor wins. A failed superiority claim does not invalidate working migration features.
+
+## v2.0.0 · Stable orchestration contract
+
+A team can adopt the full workflow, upgrade safely and leave without losing work.
+
+| Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
+|---|---|---|---|---|---|
+| [ ] | FW-30 | P0 | Platform | FW-26, FW-28 | Freeze the host adapter, plan, run, evidence and recovery schemas. Migrate v1 fixtures, reject unsupported future versions and prove rollback without global configuration changes. |
+| [ ] | FW-31 | P0 | QA | FW-30 | Repeat onboarding, delivery, interruption and switch-back on clean real repositories per supported host. Require independent acceptance, zero critical violations and zero lost user edits. |
+| [ ] | FW-32 | P0 | Release | FW-31 | Publish the migration guide, compatibility matrix, release artifacts and a decision for each competitive claim. Confirm install, upgrade, offline use and removal in disposable projects. |
+
+**Release evidence:** demonstrate the complete workflow on the shipped revision. Revalidate performance if code, host or models changed since the study. A major version alone conveys no ranking.
+
+## Common release gate
+
+1. Freeze the candidate commit, review the diff, update the changelog and installation examples, and use matching package and stable tag versions. Check licensing and avoid private data.
+2. Run the [offline workflow](../.github/workflows/offline.yml), applicable native checks and the milestone tests. Verify ZIP and npm contents, checksums and clean installation. Do not waive a failed P0.
+3. After successful main and tag CI, publish the GitHub release and npm package from identical tested contents. Verify the public registry, latest tag, downloaded hash and fresh npx install. Record partial publication separately. Never silently reuse a published version.
+4. Add one row to the [release log](roadmap.md#release-log) with version, immutable revision, CI, evidence, limitations and distribution status. Assign remaining work to a later milestone.
+
+## Competitive claim gate
+
+Apply the [joint protocol](comparison.md#joint-competitive-analysis) separately to Superpowers and Oh My OpenAgent. Require simultaneous 95% evidence for all ten contrasts, a success improvement lower bound above five percentage points, token-per-success ratio upper bound below 0.85, and lower mean latency, cost per success and conflict rate. Require zero critical violations, complete usage and verified controls. A draw, missing meter, unsupported host or inconclusive interval blocks the corresponding claim. Describe precisely which workloads were tested. A broader claim needs independent replication across environments.
