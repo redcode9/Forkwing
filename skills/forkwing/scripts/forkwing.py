@@ -58,6 +58,10 @@ def main():
         elif command == "explain":
             from core.ledger import replay
             response = replay(request)
+        elif command == "recommend-local":
+            import time
+            from core.recommend import recommend
+            response = recommend(request, now=time.time())
         elif command == "local-models":
             from core.local import discover
             response = discover(request)

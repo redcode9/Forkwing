@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.6.0 · 2026-12-22
+
+- Distinguish loaded and unloaded llama.cpp router entries when the server reports an explicit state. Keep missing or transitional state unknown.
+- Ask recommend-local for optional advice using independently verified permissions, model pins, memory, context and task measurements. Remove the override to restore automatic advice.
+- Replay real server checks and a synthetic comparison with fixed and cheapest choices. No model ranking or automatic switching.
+
+The helper cannot enforce future spend or isolate a host. Existing workflows require no migration. Restore a backed-up skill directory to roll back. Earlier versions treat router load state as unknown.
+
+## v1.5.0 · 2026-12-22
+
+- Prepare and resume a reviewed Git commit with the optional integrate.py helper. Inspect a detached checkout without writing over the original files.
+- Block on local edits or incomplete checkout creation. Keep the proposed diff available for manual recovery.
+- Reproduce reservation races, supervisor death and deadline checks in a cooperating local fixture. Live host cancellation requires separate evidence.
+
+No migration is required. Back up the installed skill before upgrading and restore it to roll back. Keep private journals with the version that created them. Review pending copies before removal.
+
 ## v1.4.0 · 2026-12-22
 
 - Turn an issue summary into an editable plan. Block missing grants and keep one-file low-risk edits local.

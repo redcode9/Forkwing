@@ -40,6 +40,12 @@ The installer leaves global settings alone and refuses to overwrite an existing 
 
 [Upgrade or remove](docs/install.md#upgrade-or-remove) · [Install offline](docs/install.md#offline-or-git-installation) · [Troubleshooting](docs/install.md#check-the-installation) · [Host support](docs/compatibility.md)
 
+## What happens if you edit orders.py during a review?
+
+The optional [recovery command](skills/forkwing/references/recovery.md#resume-a-reviewed-commit-in-isolation) checks the source again before selecting a reviewed checkout. If you have a draft, it stops and returns the proposed diff. Your draft stays in place. If the check passes, you get a separate directory to inspect.
+
+[See what survived six interruptions](docs/journal.md#crash-matrix) · [Run the installed command test](tests/integration/test_integrate.py)
+
 ## Did the timeout count?
 
 The first access check timed out. The retry passed. Counting only the successful attempt would leave out part of the work.
@@ -49,6 +55,12 @@ The first access check timed out. The retry passed. Counting only the successful
 [▶ Remove one event and replay · 14 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/timeout.mp4) · [Read the ledger format](docs/ledger.md)
 
 The optional Python helper reports **unknown** when the evidence is incomplete. You supply the ledger. Forkwing does not collect usage automatically.
+
+## Which local model is actually loaded?
+
+With two local models installed, we unloaded one and asked Forkwing again. It identified the remaining instance on Ollama, LM Studio and llama.cpp. [Reproduce the server checks](docs/local-probe.md).
+
+The optional [local recommendation](skills/forkwing/references/local-models.md#request-a-recommendation) needs verified identity, permission, memory and context. It can decline to choose. Your host enforces the network and spending limits.
 
 ## Reproduce the walkthroughs
 
