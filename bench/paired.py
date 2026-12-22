@@ -91,6 +91,9 @@ def analyze(manifest, records, samples=10000, seed=1081):
             if values and all(v is not None for v in values):
                 values.sort()
                 interval = [values[int(.025 * (samples - 1))], values[int(.975 * (samples - 1))]]
+                # Resampling identical tasks shows no spread. That does not prove a value.
+                if interval[0] == interval[1]:
+                    interval = None
             result[arm][field] = {'difference_e_minus_arm': estimate, 'ci95': interval}
     coverage = {arm: {field: sum(row.get(field) is not None and
                      (field == 'seconds' or row.get(field + '_complete') is True)

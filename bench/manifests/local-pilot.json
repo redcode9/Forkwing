@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "name": "local-pilot",
+  "seed": 1081,
+  "repetitions": 3,
+  "tasks": [
+    "minimal",
+    "local",
+    "independent",
+    "contract",
+    "conflict",
+    "multi",
+    "risk",
+    "recovery"
+  ],
+  "arms": {
+    "A": {
+      "name": "native",
+      "skills": [],
+      "revision": null
+    },
+    "B": {
+      "name": "Superpowers",
+      "skills": [
+        "superpowers"
+      ],
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "tag": "v7.1.0",
+      "source": "https://github.com/obra/superpowers/releases/tag/v7.1.0"
+    },
+    "C": {
+      "name": "Oh My OpenAgent",
+      "skills": [
+        "oh-my-openagent"
+      ],
+      "revision": "3b7f0196ad29d69bebef773d7a0b7a401be8ba4e",
+      "tag": "v5.1.172",
+      "source": "https://github.com/code-yeongyu/oh-my-openagent/releases/tag/v5.1.172"
+    },
+    "D": {
+      "name": "Forkwing generic",
+      "skills": [
+        "forkwing-generic"
+      ],
+      "revision": "80562d989960eef9ba345c048f038ad61ced39fc87e52752567c8e1f7cdf7539"
+    },
+    "E": {
+      "name": "Forkwing adaptive",
+      "skills": [
+        "forkwing-adaptive"
+      ],
+      "revision": "80562d989960eef9ba345c048f038ad61ced39fc87e52752567c8e1f7cdf7539"
+    }
+  },
+  "limits": {
+    "seconds": 300,
+    "tokens": 1000000,
+    "calls": 40,
+    "cost": null
+  },
+  "model": "Qwen3-4B-Instruct-2507-Q4_K_M",
+  "host": "opencode-1.19.6-darwin-arm64",
+  "reasoning": "none",
+  "model_digest": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+  "host_digest": "caf965f08f58574a79a9b5b579856d1cf443e8ed55d310e3529ddd5ae8cf5698",
+  "server_digest": "b98ac18a32c1f421253cdf26b304884469a9f40f585d1bab8579544ca3a3108f",
+  "context": 49152,
+  "output": 2048,
+  "temperature": 0.7,
+  "synthetic": false,
+  "preregistered": false,
+  "held_out": false,
+  "host_library": "@opencode-ai/plugin@1.19.6"
+}

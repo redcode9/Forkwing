@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.7.0 · 2026-12-23
+
+**Changed default.** The npm installer now adds 14 files instead of 41: `SKILL.md`, the guides and the notices. If you use the Python helpers, run `npx forkwing@latest add-helpers` after installing. The ZIP archive and the Skills CLI still include everything.
+
+- Get clear work done without a planning phase. The rewritten skill asks a question only when the answer changes the result, and reads the coordination guides only for work that needs them.
+- Move a project from Superpowers or Oh My OpenAgent with migrate.py. It lists open tasks, permission settings and test commands without copying their text or editing your files. Undo removes the index and keeps your later edits.
+- Hand work to a fresh session with the session.export and session.import commands. They carry decisions, file hashes and open checks for one commit, and refuse a changed checkout.
+- With the helpers, read large files in windows tied to one revision, and find direct Python, JavaScript and TypeScript dependencies.
+- Ask the review command to reject Python that does not parse and missing entry points.
+- Get the command list from the Python helper with --help. It used to wait for input.
+- Use Forkwing in [Pi](docs/compatibility.md#pi-activation-check) with the default installation. Pi has no built-in agents.
+- See [what we checked on each host](docs/compatibility.md). OpenCode can leave worker processes running after you stop it.
+
+We [measured the skill with paid models](docs/real-bugs.md). On 20 well-specified tasks, Claude Code alone, with Forkwing and with Superpowers solved all of them. Forkwing never loaded there, and the agent alone used the fewest tokens. We make no claim that Forkwing beats another workflow.
+
+Back up the installed skill before upgrading and restore the backup to roll back. No data migration is needed.
+
 ## v1.6.0 · 2026-12-22
 
 - Distinguish loaded and unloaded llama.cpp router entries when the server reports an explicit state. Keep missing or transitional state unknown.

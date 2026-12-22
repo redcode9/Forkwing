@@ -13,7 +13,8 @@ class PairedTests(unittest.TestCase):
     def test_equal_and_deterministic(self):
         result = analyze(self.manifest, self.rows, samples=30)
         self.assertEqual(result, analyze(self.manifest, self.rows, samples=30))
-        self.assertEqual(result['comparisons']['A']['tokens']['ci95'], [0, 0])
+        # Identical tasks give a zero-width interval, which would look like proven equality.
+        self.assertEqual(result['comparisons']['A']['tokens'], {'difference_e_minus_arm': 0, 'ci95': None})
 
     def test_missing_and_unpinned(self):
         self.assertFalse(analyze(self.manifest, self.rows[:-1])['eligible'])

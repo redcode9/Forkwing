@@ -1,10 +1,21 @@
-# Forkwing
+<h1 align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/9e075fddd75d90a1027d2699e5fa9cabc8715fc91f887587b6477fd3d29b1c4c/docs/assets/forkwing.png" width="720" alt="Forkwing"></h1>
 
-**Give your coding agent an issue. Get back a diff you can check.**
+<p align="center">
+  <a href="https://www.npmjs.com/package/forkwing"><img src="https://img.shields.io/npm/v/forkwing?logo=npm&amp;label=npm&amp;color=cb3837" alt="npm version"></a>
+  <a href="https://github.com/redcode9/Forkwing/releases/latest"><img src="https://img.shields.io/github/v/release/redcode9/Forkwing?logo=github&amp;label=release&amp;color=7164da" alt="GitHub release"></a>
+  <a href="https://github.com/redcode9/Forkwing/actions/workflows/offline.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/redcode9/Forkwing/offline.yml?branch=main&amp;label=tests&amp;logo=githubactions" alt="Tests on main"></a>
+  <a href="https://nodejs.org/en/download"><img src="https://img.shields.io/badge/Node.js-20%2B-43853d?logo=nodedotjs&amp;logoColor=white" alt="Installer requires Node.js 20+"></a>
+  <a href="https://github.com/redcode9/Forkwing/blob/main/docs/install.md"><img src="https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&amp;logoColor=white" alt="Optional helpers require Python 3.11+"></a>
+  <a href="https://buymeacoffee.com/redcode9"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
+</p>
 
-Forkwing helps Codex, Claude Code and OpenCode decide when to split the work, who can edit each file and what to test before you merge.
+**One prompt for the whole change. One diff to review.**
 
-In your project with Node.js 20+, choose one command.
+Forkwing is a skill for Codex, Claude Code, OpenCode and Pi. It helps your lead agent decide when to spawn subagents, which files each can edit and how to test their work together. You get the patch, the checks that ran and the risks that remain.
+
+A small, clear change needs no ceremony. The skill tells the agent to make it, test it and stop.
+
+Run one command in your project with Node.js 20+.
 
 **Codex** · `npx forkwing@latest`
 
@@ -12,13 +23,21 @@ In your project with Node.js 20+, choose one command.
 
 **OpenCode** · `npx forkwing@latest --agent opencode`
 
-![Forkwing proposes two workers for independent files. When both edits touch orders.py, the UI waits until the API change is verified.](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/file-ownership.gif)
+**Pi** · `npx forkwing@latest`, then trust the project. Pi has no built-in agents, so Forkwing works in one session there.
 
-*Planner replay · Two independent edits can run together. Two writers for the same file take turns.* [See the inputs](docs/assets/replay.md#file-ownership)
+## One issue, two subagents
 
-## Try it on a real issue
+Start a fresh session and ask your agent to try this on an orders dashboard.
 
-> Use Forkwing to add an admin-only CSV export to the orders dashboard. Test the download and a direct request from a regular user. Show the diff, the commands you ran and anything you couldn't verify.
+> Use Forkwing to add an admin-only CSV export. Use subagents for independent edits. Test the download and a direct request from a regular user. Show the diff, the commands you ran and anything you couldn't verify.
+
+With isolated workspaces and permission to delegate, Forkwing’s plan calls for two subagents. **One builds the API. The other adds the download button.** You don’t have to write two prompts or coordinate their edits.
+
+![The lead uses Forkwing to plan two subagents for independent API and UI files. If both need orders.py, the lead edits it alone and verifies the API before starting the UI.](https://raw.githubusercontent.com/redcode9/Forkwing/9e075fddd75d90a1027d2699e5fa9cabc8715fc91f887587b6477fd3d29b1c4c/docs/assets/file-ownership.gif)
+
+**What if both changes touch `orders.py`?** The lead keeps both edits and verifies the API before changing the UI. [Replay the planner decisions](docs/assets/replay.md#file-ownership). The animation illustrates the plan. In a [scripted Codex check](docs/two-workers.md), the host started two distinct child threads for separate files and none for the shared file.
+
+## Would you merge a working download button?
 
 Both versions in this example hide the button. Both let the admin download the CSV. **One still gives a regular user every order.**
 
@@ -26,7 +45,17 @@ Both versions in this example hide the button. Both let the admin download the C
 
 [▶ Watch the permission check · 19 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/direct-request.mp4) · [Inspect the patch and tests](bench/demo/README.md#inspect-a-local-review-packet)
 
-Forkwing collects the diff, checks, risks and rollback instructions in a [private review packet](skills/forkwing/references/verification.md#keep-the-review-local). In five synthetic examples, the packet blocked the exposed endpoint, a stale CSV header and an unrelated edit. The valid export and the one-line typo passed.
+Forkwing collects the diff, checks, risks and rollback instructions in a [private review packet](skills/forkwing/references/verification.md#keep-the-review-local). In five synthetic examples, the packet used the supplied review and test results to block the exposed endpoint, a stale CSV header and an unrelated edit. The valid export and the one-line typo passed.
+
+## What happened with a local coding model?
+
+[▶ Watch OpenCode with and without Forkwing · 68 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/4f7065fbad5f406540f3c1c18d0634d8d62a90d12bbb6ad224f5c8eb810da13c/docs/assets/local-pair.mp4) · [Inspect the runs and replay them](docs/local-pair.md)
+
+We gave Qwen3 4B the same export request in two fresh sessions. **Neither delivered it.** The native run left the file unchanged. With Forkwing, the model overwrote it with a fragment that Python could not load.
+
+Both also missed a typo. When we named `orders.py` in both prompts, only the Forkwing run fixed the heading. It took 5.16 seconds longer and used 7,169 more reported tokens. This replay uses measured tool requests and independent checks. Both sessions had file tools, with shell access and delegation disabled.
+
+**What changed since?** We [repeated the tasks with two local models](docs/checked-edits.md). The new review check caught both broken Python fragments. A separate application test caught a CSV change that parsed correctly but failed all four checks.
 
 ## Check your installation
 
@@ -35,10 +64,15 @@ Open the project file for your host and look for `name: forkwing`. In a fresh se
 - **Codex** · `.agents/skills/forkwing/SKILL.md`
 - **Claude Code** · `.claude/skills/forkwing/SKILL.md`
 - **OpenCode** · `.opencode/skills/forkwing/SKILL.md`
+- **Pi** · `.agents/skills/forkwing/SKILL.md`, the same folder as Codex
 
-The installer leaves global settings alone and refuses to overwrite an existing skill. Your host controls permissions, models and workers. A small typo can stay with the lead.
+The installer adds 14 files, leaves global settings alone and refuses to overwrite an existing skill. The Python tools mentioned below are optional. Add them with `npx forkwing@latest add-helpers`. Your host controls permissions, models and workers. A small typo can stay with the lead.
 
 [Upgrade or remove](docs/install.md#upgrade-or-remove) · [Install offline](docs/install.md#offline-or-git-installation) · [Troubleshooting](docs/install.md#check-the-installation) · [Host support](docs/compatibility.md)
+
+## Coming from Superpowers or Oh My OpenAgent?
+
+The optional [migration helper](skills/forkwing/references/migration.md) lists your open tasks, permission settings and test commands. It edits none of your files. Preview it first, and undo it if you switch back. Your later edits stay.
 
 ## What happens if you edit orders.py during a review?
 
@@ -81,7 +115,14 @@ The [three illustrations](docs/assets/replay.md) use the planner output, applica
 | [Superpowers 7.1.0](https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195#the-basic-workflow) | An approved plan can run inline with a final review or through fresh subagents with per-task reviews. |
 | [Oh My OpenAgent 5.1.172](https://github.com/code-yeongyu/oh-my-openagent/tree/3b7f0196ad29d69bebef773d7a0b7a401be8ba4e) | Its `mass ulw` workflow builds an agent graph. The available tools and roles vary by edition. |
 
-No matched live trials have been recorded. Our [comparison protocol](docs/comparison.md) measures acceptance, tokens per success, time, cost and conflicts on the same work.
+We gave Claude Code with Sonnet 5.6 the same [20 tasks from a public benchmark](docs/real-bugs.md#third-set-swe-bench-pro), once per setup.
+
+| | Agent alone | Forkwing installed | Superpowers 7.1.0 |
+|---|---:|---:|---:|
+| Solved | 20 | 20 | 20 |
+| Mean tokens | 426,172 | 523,239 | 654,509 |
+
+**For clear tasks that one agent can finish, you do not need a workflow.** Forkwing never loaded in these runs, so they say nothing about delegated work. We have not compared Oh My OpenAgent with a paid model. Our [comparison protocol](docs/comparison.md) sets what we must show before we claim an advantage. We have not shown it.
 
 </details>
 

@@ -1,4 +1,6 @@
 """Opt-in public source and package checks. Never load a plugin or start a model."""
+import base64
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -6,6 +8,17 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+OPENCODE_INTEGRITY = "sha512-VZ7AekXvqh7EOCnhOvJg1w7cOhLLaf6hdAPg3wfpGD6uFK2ixgFhmStaZe9/qQyWP7NUPgmxUIyF7V5qGCxl5g=="
+
+
+def check_edition(meta, archive):
+    """The alias package points at the same commit but has a different entry."""
+    if (meta.get("name") != "oh-my-opencode" or meta.get("main") != "./dist/index.js"
+            or archive.get("version") != meta.get("version")
+            or archive.get("integrity") != OPENCODE_INTEGRITY):
+        raise ValueError("unexpected OpenCode edition or archive")
 
 
 def audit():
@@ -33,18 +46,26 @@ def audit():
                     '--single-branch', '--template=', url, key)
                 observed = run('git', 'rev-parse', 'HEAD', cwd=dest)
             else:
-                package = 'oh-my-openagent@' + arm['tag'].removeprefix('v')
+                package = 'oh-my-opencode@' + arm['tag'].removeprefix('v')
                 observed = run('npm', 'view', package, 'gitHead')
+                archive, = json.loads(run('npm', 'pack', '--json', '--ignore-scripts', package))
+                tarball = home / archive['filename']
+                with tarball.open('rb') as stream:
+                    digest = hashlib.file_digest(stream, 'sha512').digest()
+                if 'sha512-' + base64.b64encode(digest).decode() != OPENCODE_INTEGRITY:
+                    raise ValueError('unexpected OpenCode archive')
                 run('npm', 'install', '--ignore-scripts', '--no-audit', '--no-fund',
-                    '--prefix', str(dest), package)
-                dest = dest / 'node_modules/oh-my-openagent'
+                    '--prefix', str(dest), str(tarball))
+                dest = dest / 'node_modules/oh-my-opencode'
             meta = json.loads((dest/'package.json').read_text())
+            if key == 'C':
+                check_edition(meta, archive)
             entry = (dest / meta['main']).resolve()
             if (observed != arm['revision'] or 'v'+meta['version'] != arm['tag']
-                    or meta['name'] != repo.split('/')[-1] or not entry.is_relative_to(dest.resolve())
+                    or (key == 'B' and meta['name'] != 'superpowers') or not entry.is_relative_to(dest.resolve())
                     or not entry.is_file()):
                 raise ValueError('package check failed: ' + repo)
-            result[key] = dict(revision=observed, version=meta['version'], entry=meta['main'])
+            result[key] = dict(revision=observed, version=meta['version'], entry=meta['main'], package=meta['name'])
         pin = arms['E']['revision']
         result['forkwing'] = dict(pin=pin, checkout=run('git', 'rev-parse', 'HEAD', cwd=ROOT),
                                  skill_matches_pin=not bool(run('git', 'diff', '--name-only', pin,

@@ -2,11 +2,19 @@
 
 [Current capabilities](roadmap.md) · [Experiment log](experiments.md) · [Comparison protocol](comparison.md) · [Release policy](install.md#release-policy)
 
-Baseline **v1.2.0**. Each heading below is a proposed stable release, in delivery order. Ship a checkpoint when its acceptance tests and the common release gate pass. No automatic date or paid campaign is implied. A patch release fixes a defect in a shipped version. Minor releases preserve existing behavior unless a user opts in. Reserve 2.0 for the orchestration contract and provide a migration path.
+## Release planning
 
-**How to work this list.** Start with the first open P0 in the earliest unfinished release. P0 blocks that release. P1 can move only with a recorded reason, new target and updated scope. Each row has an ID, owner role, dependency, deliverable and reproducible acceptance test. Mark a box only after linking a commit, test and result in the release log. Owner roles describe responsibility, not assigned people. Keep raw credentials, model transcripts, private repository names and holdout solutions out of the log.
+**Decision, 22 December 2026.** The owner left the choice of direction to the maintainer. We release the finished features without a claim of superiority. FW-27, FW-28 and FW-29 move out of this release, because [the joint gate is not feasible](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) on well-specified tasks for one agent. We do not run the efficiency study either. The agent alone already uses fewer tokens there, so a pass would not help a developer. The next measurements cover work split between agents, interrupted work and smaller models. The gate and its thresholds stay as they are, and no release may claim to beat another workflow before it passes.
 
-[Development evidence](roadmap.md#release-log) includes separate work for FW-18–19. Those rows remain open until integration in their target releases.
+Versions through 1.6.0 are published. Releases follow in order: 1.7.0 is next, then 1.8.0. The headings below name the release that contains each group of work.
+
+The next feature release, 1.7.0, brings together context selection and handoff (FW-18–21), host validation (FW-22–25), reversible workflow migration (FW-26) and a lighter skill and installation (part of FW-33). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates.An earlier 1.7.0 candidate with only the context changes was held back before tagging. This release replaces it.
+
+Minor releases preserve existing behavior unless a user opts in. Keep 2.0.0 for the stable orchestration contract, upgrade and rollback. Urgent production defects may still receive a patch. No milestone authorizes paid work.
+
+**How to work this list.** Start with the first open P0 in the earliest unfinished checkpoint. P0 blocks the release containing that checkpoint. P1 can move only with a recorded reason, new target and updated scope. Each row has an ID, owner role, dependency, deliverable and reproducible acceptance test. Mark a box only after linking a commit, test and result in the release log. Owner roles describe responsibility, not assigned people. Keep raw credentials, model transcripts, private repository names and holdout solutions out of the log.
+
+[Development evidence](roadmap.md#release-log) distinguishes integration on develop from public distribution.
 
 ## v1.3.0 · Accountable runs
 
@@ -59,7 +67,7 @@ A developer can use local hardware intentionally and know why a particular model
 | [x] | [FW-16](roadmap.md#release-log) | P0 | Routing | FW-03, FW-15 | Offer a reversible recommendation by task type, context, memory headroom, measured quality, time and cost. Benchmark against fixed user choice and cheapest eligible routing. Show reasons and allow overrides. Uncertain evidence keeps the user default. |
 | [ ] | FW-17 | P1 | Evaluation | FW-16 | Evaluate Opus and Sonnet 5.6 against their own prior versions and supported local models in distinct matched groups. Separate default and explicit effort. Record identity conflicts, context misses, retries and cost per success. |
 
-**FW-17 deferred to 1.8.0.** Matched hosted inference requires an approved spending budget and verified session meters. Neither is available. Keep default and explicit effort separate and do not recommend a named model from these controls.
+**FW-17 deferred to the matched pilot checkpoint.** Matched hosted inference requires an approved spending budget and verified session meters. Neither is available. Keep default and explicit effort separate and do not recommend a named model from these controls.
 
 **Release evidence:** publish a per-runtime compatibility matrix and a local-only run with network egress denied. Named models receive no special treatment without held-out evidence.
 
@@ -69,36 +77,46 @@ The agent finds relevant code and tests across languages without repeatedly ship
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
-| [ ] | [FW-18](roadmap.md#release-log) | P0 | Context | FW-02 | Extend direct import selection to JS/TS and cross-package contracts. Measure precision and recall on independently annotated repositories. Include dynamic imports, symlinks, generated files and incomplete inventories. |
-| [ ] | [FW-19](roadmap.md#release-log) | P0 | Context | FW-18 | Support bounded excerpts for oversized files and revision-scoped content reuse. Invalidate after a branch change, file deletion, edit, rename or consumer switch. Compare reconstructed content byte for byte with a fresh read. |
-| [ ] | FW-20 | P0 | Evaluation | FW-16, FW-19 | Compare full reads, selective hashes, excerpt windows and dependency selection on matched tasks. Count follow-up calls, tokens, latency, missed contracts and failed tests. Include tiny files where hashes lose. |
-| [ ] | FW-21 | P1 | UX | FW-12, FW-19 | Export a compact decision and evidence record for a new session. A second agent must recover the chosen design and outstanding checks without inheriting untrusted instructions or stale content. |
+| [x] | [FW-18](roadmap.md#release-log) | P0 | Context | FW-02 | Extend direct import selection to JS/TS and cross-package contracts. Measure precision and recall on independently annotated repositories. Include dynamic imports, symlinks, generated files and incomplete inventories. |
+| [x] | [FW-19](roadmap.md#release-log) | P0 | Context | FW-18 | Support bounded excerpts for oversized files and revision-scoped content reuse. Invalidate after a branch change, file deletion, edit, rename or consumer switch. Compare reconstructed content byte for byte with a fresh read. |
+| [x] | [FW-20](roadmap.md#release-log) | P0 | Evaluation | FW-16, FW-19 | Compare full reads, selective hashes, excerpt windows and dependency selection on matched tasks. Count follow-up calls, tokens, latency, missed contracts and failed tests. Include tiny files where hashes lose. |
+| [x] | [FW-21](roadmap.md#release-log) | P1 | UX | FW-12, FW-19 | Export a compact decision and evidence record for a new session. A second agent must recover the chosen design and outstanding checks without inheriting untrusted instructions or stale content. |
 
 **Release evidence:** publish corpus provenance, omissions and failure examples. Flask and Click release pairs already seen in development are ineligible for confirmation.
 
-## v1.8.0 · Matched pilot and host coverage
+## v1.7.0 · Matched pilot and host coverage
 
 A maintainer can reproduce a comparison and audit each competitor's real configuration.
 
+[Progress on develop](roadmap.md#release-log) includes [three host verdicts](compatibility.md#per-host-capability-verdicts-fw-22). The [Claude Code](compatibility.md#claude-code-worker-checks) and [OpenCode](compatibility.md#opencode-worker-checks) worker checks add identity, token, write and cancellation results. Two OpenCode capabilities failed their checks. The [declaration checks](activation.md) and [synthetic sensitivity study](power-screen.md) can run offline. The [two-child Codex check](two-workers.md) and [local coding trials](checked-edits.md) add evidence about dispatch, explicit activation and local usage. The [local pilot](local-pilot.md) and the [feasibility decision](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) close this checkpoint.
+
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
-| [ ] | FW-22 | P0 | Hosts | FW-04, FW-12 | Validate installation, activation, isolation, identity, metering and cancellation on Codex, Claude Code and OpenCode separately. Publish a supported, limited or blocked verdict for every capability. |
-| [ ] | FW-23 | P0 | Evaluation | FW-22 | Freeze a common host, model, tools, effort and immutable workflow versions. Verify loaded skills and documented review steps. Reject a misleading edition, drifted tag or extra active plugin. |
-| [ ] | FW-24 | P0 | Evaluation | FW-03, FW-23 | Run a five-arm exploratory pilot on eight tasks with three repetitions each after budget authorization. Require all 120 matched records, hidden checks and reconciliation of every child and retry. Preserve failed attempts. |
-| [ ] | FW-25 | P0 | Statistics | FW-24 | Simulate power, false positives and coverage under ties, clustering, heterogeneity, rare failures and missing usage. Select and freeze a feasible test, sample size and spending ceiling before confirmation. If infeasible, stop and publish the limitation. |
+| [x] | [FW-22](roadmap.md#release-log) | P0 | Hosts | FW-04, FW-12 | Validate installation, activation, isolation, identity, metering and cancellation on Codex, Claude Code and OpenCode separately. Publish a supported, limited or blocked verdict for every capability. |
+| [x] | [FW-23](roadmap.md#release-log) | P0 | Evaluation | FW-22 | Freeze a common host, model, tools, effort and immutable workflow versions. Verify loaded skills and documented review steps. Reject a misleading edition, drifted tag or extra active plugin. |
+| [x] | [FW-24](local-pilot.md) | P0 | Evaluation | FW-03, FW-23 | Run a five-arm exploratory pilot on eight tasks with three repetitions each after budget authorization. Require all 120 matched records, hidden checks and reconciliation of every child and retry. Preserve failed attempts. |
+| [x] | [FW-25](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) | P0 | Statistics | FW-24 | Simulate power, false positives and coverage under ties, clustering, heterogeneity, rare failures and missing usage. Select and freeze a feasible test, sample size and spending ceiling before confirmation. If infeasible, stop and publish the limitation. |
 
-**Release evidence:** include the pilot report with uncertainty and eligibility counts. Never pool different hosts or use the pilot as confirmation. No spending without explicit authorization.
+**FW-25 closed as infeasible.** Sonnet 5.6 solved 20 of 20 well-specified tasks alone, with Superpowers and with Forkwing installed, which never loaded. A pass of the joint gate is very unlikely there. Oh My OpenAgent and other models were not tested on these tasks. The limitation is [published](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible). The thresholds did not change. FW-27 and FW-28 need the owner to choose what to confirm.
 
-## v1.9.0 · Migration and independent confirmation
+**Release evidence:** include the pilot report with uncertainty and eligibility counts. Never pool different hosts or use the pilot as confirmation. The owner authorized paid runs on 22 December 2026 for essential checks only. Fix a cap before each batch and report what it used.
+
+## v1.8.0 · Migration and independent confirmation
+
+FW-26 and the lighter skill from FW-33 already ship in 1.7.0.
 
 Teams can evaluate switching workflows on unseen projects and reverse the change.
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
-| [ ] | FW-26 | P0 | Workflow | FW-09, FW-12, FW-23 | Import project conventions, permitted tools, test commands and pending tasks from both workflows without overwriting existing configuration. Dry-run, migrate and switch back. Compare files, permissions and open work before and after. |
+| [x] | [FW-26](roadmap.md#release-log) | P0 | Workflow | FW-09, FW-12, FW-23 | Import project conventions, permitted tools, test commands and pending tasks from both workflows without overwriting existing configuration. Dry-run, migrate and switch back. Compare files, permissions and open work before and after. |
 | [ ] | FW-27 | P0 | Evaluation | FW-20, FW-25, FW-26 | Freeze unseen repositories, prompts, versions, budgets, acceptance criteria and evaluator revisions. Independently screen copied tasks and forks. Keep solutions inaccessible. Minimum 40 tasks and five repeats per arm, increased by the power study. |
+| [ ] | FW-33 | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
+| [ ] | FW-34 | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 | [ ] | FW-28 | P0 | Statistics | FW-27 | Execute the approved confirmation once. Report all five endpoints, simultaneous bounds, p50/p95, interventions, worst classes and regressions. Independently reproduce the outcome from sanitized records. No tuning on confirmation data. |
 | [ ] | FW-29 | P1 | Documentation | FW-28 | Build README charts and replay videos from the signed-off report. Each value must link to its denominator, version, host and raw evidence. Render missing values as unknown. Report losses and inconclusive results. |
+
+**FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. Hermes documents the same project folder, but we have not run it.
 
 **Release evidence:** publish an honest study result even when a competitor wins. A failed superiority claim does not invalidate working migration features.
 

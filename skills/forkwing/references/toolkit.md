@@ -1,6 +1,6 @@
 # Portable helpers
 
-Run from the target project root with Python 3.11+. Set FW to the installed script.
+The helpers are optional. Ask the user to add them with `npx forkwing@latest add-helpers`. Run from the target project root with Python 3.11+. Set FW to the installed script.
 
 ```sh
 FW=.agents/skills/forkwing/scripts/forkwing.py
@@ -77,3 +77,7 @@ the actual revision and scope and run local verification separately. Set
 assignment.schema_available true only when the child already has the contract.
 Use adapt with a runtime object and optional configuration, events or children.
 Fields are normalized caller inputs, distinct from native configuration files.
+
+## Plan and route
+
+Run `python3.11 "$FW" resolve < state.json` or `python3.11 "$FW" decide < state.json` with normalized input from the project root. Confirm host permissions and isolation before acting on a spawn suggestion. For a stalled search see [repository.focus](repository.md#find-a-file-when-search-stalls). Follow the [verification procedure](verification.md#keep-the-review-local) for a private review of committed changes.

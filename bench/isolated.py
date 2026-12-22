@@ -23,6 +23,7 @@ PROFILE = """(version 1)
 (allow sysctl-read)
 (allow file-read* file-map-executable (subpath "/System/Library") (subpath "/usr/lib")
     (literal "/dev/null") (literal "/dev/urandom")
+    (subpath "/usr/share/zoneinfo") (subpath "/private/var/db/timezone") (literal "/var")
     (subpath (param "RUNTIME")) (subpath (param "ROOT")))
 """
 LIMIT = 65536
