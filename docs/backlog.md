@@ -86,6 +86,8 @@ The agent finds relevant code and tests across languages without repeatedly ship
 
 A maintainer can reproduce a comparison and audit each competitor's real configuration.
 
+[Progress on develop](roadmap.md#release-log) includes [three host verdicts](compatibility.md#per-host-capability-verdicts-fw-22). Scripted activation leaves identity, metering and cancellation gaps. The [declaration checks](activation.md) and [synthetic sensitivity study](power-screen.md) can run offline. The common environment, live pilot and final design remain open.
+
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
 | [ ] | FW-22 | P0 | Hosts | FW-04, FW-12 | Validate installation, activation, isolation, identity, metering and cancellation on Codex, Claude Code and OpenCode separately. Publish a supported, limited or blocked verdict for every capability. |
