@@ -129,3 +129,14 @@ We repeated the two larger tasks three times per setup. If an agent stopped with
 **With an approval, Superpowers finished every run.** It used the most tokens and the highest price.
 
 **Forkwing missed its own 15% limit here**, with 28% more time and 35% more tokens than Claude Code alone, although it never loaded. In the earlier runs of the same tasks the token difference was 9%. Its description adds about 100 tokens per request and its files appear when the agent lists the project. That explains only a small part. A larger check of this single question follows.
+
+### Does an unused Forkwing cost anything?
+
+We ran the two larger tasks ten more times per setup and judged these 20 runs alone, as fixed beforehand. All passed and Forkwing never loaded. They reported $3.70.
+
+| Runs | Extra seconds | Extra tokens | Extra price |
+|---|---:|---:|---:|
+| 20 new runs | +8.9% (−8.7 to +28.2) | +6.6% (−13.1 to +27.8) | +11.9% (−4.4 to +29.8) |
+| All 40 runs with this text | +12.3% (0.0 to +26.5) | +15.1% (+1.0 to +30.9) | +15.5% (+3.7 to +28.3) |
+
+The ranges are 95% bootstrap intervals. **The new runs alone do not settle the question. All runs together suggest a small cost.** The second row includes the runs that made us ask, so it is not independent evidence. Until a better measurement exists, expect an unused Forkwing to add some tokens to larger tasks. We do not claim that it is free.
