@@ -71,6 +71,12 @@ class JointBoundTests(unittest.TestCase):
         bad = betting_bounds(study(1500, **dict(good, conflict=.1)), self.limits)
         self.assertFalse(bad['B']['meets']['conflicts'])
 
+    def test_missing_repository_is_an_error(self):
+        values = study(20)
+        values['B']['success'].pop()
+        with self.assertRaises(ValueError):
+            betting_bounds(values, self.limits)
+
     def test_edges_sit_on_the_margin(self):
         for name, margin in (('success_edge', .05), ('conflict_edge', 0), ('token_edge', .85)):
             truth = parameters(name)

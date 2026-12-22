@@ -31,7 +31,8 @@ def betting_bounds(values, limits):
 
     def difference(arm, field, bound):
         # Map a paired difference from [-1, 1] to [0, 1].
-        return 2 * bound([(e - b + 1) / 2 for e, b in zip(values['E'][field], values[arm][field])], alpha) - 1
+        pairs = zip(values['E'][field], values[arm][field], strict=True)
+        return 2 * bound([(e - b + 1) / 2 for e, b in pairs], alpha) - 1
 
     def scaled(arm, field):
         return [x / limits[field] for x in values[arm][field]]
