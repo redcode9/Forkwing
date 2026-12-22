@@ -9,8 +9,9 @@ sys.path.insert(0, str(SCRIPTS))
 from core.repository import python_imports
 
 EXPECTED = {
+    'core/recommend.py': 'models eligibility',
     'core/eligibility.py': 'local',
-    'forkwing.py': 'handoff engine models contracts adapters failures repository local ledger issue review',
+    'forkwing.py': 'handoff engine models contracts adapters failures repository local ledger issue review recommend',
     'core/review.py': 'contracts issue repository',
     'core/issue.py': 'contracts engine',
     'core/ledger.py': 'contracts coordinator',

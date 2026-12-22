@@ -5,16 +5,7 @@ sys.path.insert(0, 'skills/forkwing/scripts')
 from core.eligibility import eligible
 
 
-def fixture():
-    scope = dict(session='fresh', provider='llamacpp', model='tiny')
-    pin = 'sha256:' + 'a' * 64
-    policy = dict(**scope, local_only=True, egress_denied=True, policy_observed_at=100,
-                  remote_fallback=False, model_pin=pin, max_age_seconds=60,
-                  min_ram_bytes=1024, min_vram_bytes=512)
-    observed = dict(**scope, observed_at=100, egress_verified=True, available=True,
-                    loaded=True, permitted=True, identity=pin, runtime_local=True,
-                    loopback_proxy=False, ram_available_bytes=2048, vram_available_bytes=1024)
-    return policy, observed
+from bench.local_controls import fixture
 
 
 class EligibilityTests(unittest.TestCase):

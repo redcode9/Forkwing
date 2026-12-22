@@ -3,7 +3,7 @@ from pathlib import Path
 import socket
 
 from bench.isolated import child
-from tests.unit.test_eligibility import fixture
+from bench.local_controls import fixture
 
 
 def main():
