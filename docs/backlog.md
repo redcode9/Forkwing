@@ -4,9 +4,11 @@
 
 ## Release planning
 
+**Decision, 22 December 2026.** The owner left the choice of direction to the maintainer. We release the finished features without a claim of superiority. FW-27, FW-28 and FW-29 move out of this release, because [the joint gate is not feasible](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) on well-specified tasks for one agent. We do not run the efficiency study either. The agent alone already uses fewer tokens there, so a pass would not help a developer. The next measurements cover work split between agents, interrupted work and smaller models. The gate and its thresholds stay as they are, and no release may claim to beat another workflow before it passes.
+
 Versions through 1.6.0 are published. The remaining 1.x headings retain the original planning labels so links and experiment records stay stable. They identify development checkpoints. Several checkpoints contribute to one feature release under the [release policy](goal.md#group-features-into-substantial-releases).
 
-The next feature release should bring together context selection and handoff (FW-18–21), host validation (FW-22–25) and reversible workflow migration (FW-26–29). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates. The standalone 1.7.0 candidate was shelved before tagging. Its context changes are integrated on develop.
+The next feature release, 1.8.0, brings together context selection and handoff (FW-18–21), host validation (FW-22–25), reversible workflow migration (FW-26) and a lighter skill and installation (part of FW-33). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates. The standalone 1.7.0 candidate was shelved before tagging. Its context changes are integrated on develop.
 
 Minor releases preserve existing behavior unless a user opts in. Keep 2.0.0 for the stable orchestration contract, upgrade and rollback. Urgent production defects may still receive a patch. No milestone authorizes paid work.
 

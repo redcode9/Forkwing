@@ -10,7 +10,7 @@ Run the [Forkwing installer](https://www.npmjs.com/package/forkwing) with Node.j
 npx forkwing@latest
 ```
 
-For a reproducible installation, replace `@latest` with `@1.6.0`. To select another host, append `--agent claude-code` or `--agent opencode`.
+For a reproducible installation, replace `@latest` with `@1.8.0`. To select another host, append `--agent claude-code` or `--agent opencode`.
 
 The installer writes one project directory, leaves global settings alone and refuses to replace an existing installation.
 
@@ -22,7 +22,7 @@ The installer writes one project directory, leaves global settings alone and ref
 
 ### Optional helpers
 
-On develop the installer adds only `SKILL.md`, the guides and the notices. That is all an agent needs for normal work, and it keeps 31 files out of your project listing. Version 1.6.0 still installs everything.
+The installer adds only `SKILL.md`, the guides and the notices. That is all an agent needs for normal work, and it keeps 31 files out of your project listing. Versions through 1.6.0 installed everything.
 
 Some guides offer optional Python tools, for example to move from another workflow or to recover an interrupted integration. Add them to an existing installation when you want them.
 
@@ -30,24 +30,24 @@ Some guides offer optional Python tools, for example to move from another workfl
 npx forkwing@latest add-helpers
 ```
 
-This command needs the release after 1.6.0. Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
+This command needs version 1.8.0 or newer. Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
 
 ## Move from another workflow
 
-Already using Superpowers or Oh My OpenAgent? The [migration guide](../skills/forkwing/references/migration.md) records your open tasks, permissions and test commands without editing your files. You can preview it and undo it. This is on develop and not in 1.6.0.
+Already using Superpowers or Oh My OpenAgent? The [migration guide](../skills/forkwing/references/migration.md) records your open tasks, permissions and test commands without editing your files. You can preview it and undo it.
 
 ## Offline or Git installation
 
 For a local archive, use the absolute path to the downloaded file.
 
 ```sh
-npx --offline --yes --package=/path/to/forkwing-1.6.0.tgz -- forkwing install
+npx --offline --yes --package=/path/to/forkwing-1.8.0.tgz -- forkwing install
 ```
 
-Install the [v1.6.0 release](https://github.com/redcode9/Forkwing/releases/tag/v1.6.0) directly from its Git tag.
+Install the [v1.8.0 release](https://github.com/redcode9/Forkwing/releases/tag/v1.8.0) directly from its Git tag.
 
 ```sh
-npx redcode9/Forkwing#v1.6.0 install --agent claude-code
+npx redcode9/Forkwing#v1.8.0 install --agent claude-code
 ```
 
 ## Skills CLI
