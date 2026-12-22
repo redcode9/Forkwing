@@ -28,7 +28,7 @@
 
 ## First delivery slice
 
-FW-01, FW-02 and FW-05 passed on development branches. [Ledger v1](ledger.md) defines the replay format. Connect the first real host in FW-04 only after the broker rejects unmetered calls. A release must have a working demonstration and a reproducible failure test. See the [common gate](backlog.md#common-release-gate).
+FW-01–03 and FW-05 passed on development branches within their offline scope. [Ledger v1](ledger.md) defines the replay format. FW-04 still needs native worker evidence. A release must have a working demonstration and a reproducible failure test. See the [common gate](backlog.md#common-release-gate).
 
 ## Release log
 
@@ -36,6 +36,7 @@ FW-01, FW-02 and FW-05 passed on development branches. [Ledger v1](ledger.md) de
 |---|---|---|---|
 | Unreleased FW-01 | [ce24029](https://github.com/redcode9/Forkwing/commit/ce2402926f92265fc81886d93a97e79999e80910124803581e0ab4a2f2eb6032) | [CI](https://github.com/redcode9/Forkwing/actions/runs/51011181860) and [negative tests](../tests/unit/test_distribution.py) passed | [Three clean installs and archive parity](experiments.md#fw-01--public-release-check) on 1.2.0 |
 | Unreleased FW-02, FW-05 | [141a87b](https://github.com/redcode9/Forkwing/commit/141a87bd663f83472fa10ec0f2fc21c5a6028d13ee17d788580f632afe58f240) | [CI after import correction](https://github.com/redcode9/Forkwing/actions/runs/51011881612) and [replay tests](../tests/unit/test_ledger.py) passed | [Synthetic retry](ledger.md) counted 21 tokens. All seven event deletions returned unknown usage. No live billing evidence. |
+| Unreleased FW-03 | [4075be9](https://github.com/redcode9/Forkwing/commit/4075be9bdae0cc1322cb0708732a3e9709e57fef14a2b486301aa5d6e99af5de) | [CI](https://github.com/redcode9/Forkwing/actions/runs/51012489177) and [fault tests](../tests/unit/test_broker.py) passed | [Local response bytes only](experiments.md#fw-03--local-response-ceilings). No live provider enabled. |
 | [1.2.0](https://github.com/redcode9/Forkwing/releases/tag/v1.2.0) | [e018591](https://github.com/redcode9/Forkwing/commit/e018591e170629283bc05634c024926ddeaea1632fcf623c18130fd268669359) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51000927460) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51001063387) passed. 111 Python, 3 npm and 3 native checks passed locally. | [npm](https://www.npmjs.com/package/forkwing/v/1.2.0) and GitHub archives matched. Fresh npx install verified. Local models tested with stubs. |
 
 ## Comparing workflows
