@@ -9,8 +9,9 @@ class PowerScreenTest(unittest.TestCase):
         for name, result in report['scenarios'].items():
             self.assertEqual(result['studies'], 5)
             self.assertEqual(result['evaluated'] + result['missing_usage'], 5)
-            self.assertLessEqual(result['covered'], result['evaluated'])
-            self.assertLessEqual(result['gate_passed'], result['evaluated'])
+            for method in result['methods'].values():
+                self.assertLessEqual(method['covered'], result['evaluated'])
+                self.assertLessEqual(method['gate_passed'], result['evaluated'])
         self.assertEqual(report['scenarios']['missing_usage']['evaluated'], 0)
 
     def test_invalid_inputs(self):
