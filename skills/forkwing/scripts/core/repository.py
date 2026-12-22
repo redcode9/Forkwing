@@ -283,6 +283,8 @@ def window(args):
     if (type(offset) is not int or offset < 0 or type(limit) is not int
             or not 4 <= limit <= MAX_BYTES or not isinstance(consumer, str) or not consumer.strip()):
         raise ValueError("invalid window or consumer")
+    if offset and "snapshot" not in args:
+        raise ValueError("continuation requires original snapshot")
     path = _safe(root, name)
 
     def snapshot(stat):

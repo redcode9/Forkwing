@@ -67,3 +67,9 @@ class Window(unittest.TestCase):
             self.path.write_bytes(bad)
             with self.assertRaises(ValueError):
                 window(self.args)
+
+    def test_continuation_requires_original_snapshot(self):
+        first = window(dict(self.args, limit=16))
+        self.path.write_bytes(b"x" + self.path.read_bytes()[1:])
+        with self.assertRaises(ValueError):
+            window(dict(self.args, offset=first["next"]))
