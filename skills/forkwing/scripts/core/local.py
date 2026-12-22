@@ -76,7 +76,11 @@ def entries(provider, data, running=None):
                 add(item['id'], row.get('architecture'), item['config'].get('context_length'), True)
     else:
         for row in rows:
-            add(row['id'])
+            status = row.get('status', {})
+            require(isinstance(status, dict), 'invalid router status')
+            value = status.get('value')
+            require(value is None or isinstance(value, str), 'invalid load state')
+            add(row['id'], loaded={'loaded': True, 'unloaded': False}.get(value))
     require(len(models) <= 512, 'catalog too large')
     return list(models.values())
 
