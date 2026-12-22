@@ -100,4 +100,15 @@ Redacted observations from 22 December 2026 follow. Each call reserved 4,096 byt
 
 The first attempt used an unsupported shell tool. The test now requires an actual failed exec_command with permission errors. A normal child disappeared before inspection. The separately grouped Python fixture survived its parent's exit. The probe checked its PID, parent PID 1 and random marker before creating a cancellation file. It verified disappearance within five seconds of starting the probe, before the ten-second safety timeout. The response size varies with the Python executable path.
 
-**Release blocked.** This exercises a tool subprocess. It cannot verify native agent identity or host-driven cancellation of an agent tree. The probe disables subagents. A native worker trial requires a permitted model and independent observations of each descendant. The available worker versions did not match the project allowlist. Keep live execution disabled.
+### Native child follow-up
+
+The initial process-only probe left native agent cancellation open. On 22 December 2026 the expanded probe passed six disposable Git checkout cases with Codex CLI 0.179.0 on macOS. The extra workspace-write control changed the inside sentinel and left the outside file unchanged. The two native cases enabled subagents and ran a real spawn and close with a scripted loopback provider. Reproduce with `python3.11 -m bench.probe_codex`.
+
+| Observed child request | Effort | Responses | Prepared bytes | Meter bytes | Held |
+|---|---|---:|---:|---:|---:|
+| gpt-6-luna | low | 4 | 3,544 | 3,544 | 0 |
+| gpt-6.1-terra | medium | 4 | 3,562 | 3,562 | 0 |
+
+The [redacted traces](child-traces.json) show elapsed milliseconds from probe setup. The provider observed each requested profile on a distinct thread. The CLI's completed spawn and close events had matching sender and receiver IDs. Two tagged processes with a parent-child relationship remained alive across a 200 ms control interval. Closing the running agent removed both before its 15-second sleep ended. The probe checks disappearance before replying to the parent and fails at ten seconds overall. [Negative tests](../tests/unit/test_child_lifecycle.py) reject mismatched IDs, effort drift, incomplete closure and surviving processes.
+
+These results establish native thread identity and cancellation for this CLI fixture only. Request labels identify the routing request. No model ran behind those labels. The broker measures local response bytes. No billing coverage, model quality, general process containment or competitive result follows. Live campaigns remain disabled.
