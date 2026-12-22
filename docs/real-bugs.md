@@ -54,3 +54,14 @@ One run alone on 30986 also left a related wrong sign, which a hidden test caugh
 - Ten bugs from one project cannot support a general claim.
 
 Repeat it with [`bench/real_bugs.py`](../bench/real_bugs.py) and [`bench/real_bug_examples.py`](../bench/real_bug_examples.py), with a local SymPy clone.
+
+## Second set: rules fixed before any run
+
+The [second list](../bench/manifests/real-bugs-2.json) has 25 fixes from six other projects, merged after 1 November 2026.
+
+1. A reviewer who sees only the issue and the hidden tests marks each bug as fair or unfair. Fair means that every correct solution of the issue passes. Only fair bugs are used. The verdicts are published before the first run.
+2. Claude Code with Sonnet 5.6 tries every fair bug once, alone. The limit is $4 and 30 minutes per bug.
+3. If it fails at least three bugs and at least 20% of them, we compare it with Forkwing and Superpowers on the same bugs. Otherwise the set has no room for a difference. We publish that and stop looking for harder tasks of this kind.
+4. No score is changed after the runs. This set is used to improve Forkwing, so it cannot support a claim against another workflow.
+
+Shell commands cannot reach the web or read the folders that hold the fixes. We checked this with the real command line tool.

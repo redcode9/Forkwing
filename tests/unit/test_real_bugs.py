@@ -20,6 +20,12 @@ class RealBugTests(unittest.TestCase):
     def test_the_agent_cannot_look_up_the_fix(self):
         claude = agent_command('claude', 'x', None)
         self.assertEqual(claude[claude.index('--disallowedTools'):], ['--disallowedTools', 'WebFetch', 'WebSearch'])
+        claude = agent_command('claude', 'x', None, [Path('/clones')])
+        settings = json.loads(claude[claude.index('--settings') + 1])
+        self.assertEqual(settings['sandbox']['filesystem']['denyRead'], ['/clones'])
+        self.assertEqual(settings['sandbox']['network']['allowedDomains'], [])
+        self.assertTrue(settings['sandbox']['enabled'])
+        self.assertEqual(settings['permissions']['deny'], ['Read(//clones/**)'])
         codex = agent_command('codex', 'x', None)
         self.assertEqual(codex[:4], ['codex', 'exec', '-c', 'web_search="disabled"'])
         with tempfile.TemporaryDirectory() as name:
@@ -31,9 +37,10 @@ class RealBugTests(unittest.TestCase):
             self.assertEqual(list(target.iterdir()), [])
 
     def test_the_published_list_is_complete(self):
-        data = json.loads((ROOT / 'bench/manifests/real-bugs.json').read_text())
-        self.assertEqual(len(data['tasks']), 10)
-        for task in data['tasks']:
+        first, second = (json.loads((ROOT / f'bench/manifests/{n}.json').read_text())['tasks']
+                         for n in ('real-bugs', 'real-bugs-2'))
+        self.assertEqual((len(first), len(second)), (10, 25))
+        for task in first + second:
             self.assertTrue(task['fixed'] and task['tests'] and len(task['sources']) >= 2)
             self.assertEqual(len(task['prompt_sha256']), 64)
             self.assertNotIn('prompt', task)
