@@ -65,3 +65,16 @@ The same day we ran two tasks that change five to seven modules each, with a wri
 These tasks were clear and small enough for one session. A strong model does not need a coordinator there. We have not yet found a task where Forkwing helps a strong model. We wrote both tasks ourselves, with one run per cell. Repeat it with `python3.11 -m bench.hosted_check --suite large --output out/hosted-large`.
 
 We repeated both tasks twice on Claude Code with Haiku 5.5, a much cheaper model. All eight runs passed all ten checks again. Without Forkwing a run took 62.3 s, 379,807 tokens and $0.017 on average. Named, it took 74.5 s, 470,222 tokens and $0.019. A cheaper model alone does not make these tasks hard enough to compare workflows.
+
+### After making clear work skip the guides
+
+The named runs above read up to four guides, and one started a reviewer. We rewrote `SKILL.md` so that clear work needs no guide, plan or extra agent. Before the next runs we fixed a rule: every check passes and the mean extra time and tokens stay within 15% on each host. Each value below is the mean of four runs, two per task.
+
+| Host | Mode | Passed | Mean seconds | Mean tokens |
+|---|---|---:|---:|---:|
+| Claude Code | without | 4 of 4 | 47.2 | 197,177 |
+| Claude Code | named | 4 of 4 | 48.1 (+2%) | 222,943 (+13%) |
+| Codex | without | 4 of 4 | 40.1 | 100,049 |
+| Codex | named | 4 of 4 | 38.2 (−5%) | 86,883 (−13%) |
+
+The new text meets the rule. Single runs of the same cell differed by up to 67% in time, so four runs per cell cannot show that the cost is really this low. They do show that the large overhead is gone. Forkwing still improves nothing here: every run without it passed as well. The eight Claude runs reported $1.42.
