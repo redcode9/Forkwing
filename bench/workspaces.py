@@ -67,6 +67,12 @@ def create_workspace(repository, destination, commit, edits=()):
         raise
 
 
+def _check_owner(db, owner):
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='checkpoints'").fetchone():
+        if db.execute("SELECT 1 FROM checkpoints WHERE owner=?", (owner,)).fetchone():
+            raise PermissionError('owner reserved for checkpoint cleanup')
+
+
 def reserve(database, owner, paths=(), resources=()):
     """Atomically reserve all names or none; reservations persist until released."""
     if not isinstance(owner, str) or not owner:
@@ -78,6 +84,7 @@ def reserve(database, owner, paths=(), resources=()):
     paths = sorted(set(unicodedata.normalize('NFC', p).casefold() for p in paths))
     with transaction(database) as db:
         db.execute('CREATE TABLE IF NOT EXISTS reservations (kind TEXT, name TEXT, owner TEXT, PRIMARY KEY(kind, name))')
+        _check_owner(db, owner)
         rows = db.execute('SELECT kind, name FROM reservations').fetchall()
         for kind, name in rows:
             if kind == 'resource' and name in resources:
@@ -93,4 +100,5 @@ def release(database, owner):
     if not isinstance(owner, str) or not owner:
         raise ValueError('owner required')
     with transaction(database) as db:
+        _check_owner(db, owner)
         db.execute('DELETE FROM reservations WHERE owner = ?', (owner,))
