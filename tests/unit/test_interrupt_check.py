@@ -152,6 +152,15 @@ class InterruptCheckTests(unittest.TestCase):
         self.assertEqual(first, [*second, 'Agent', 'Task'])
         self.assertEqual(second[second.index('--max-budget-usd') + 1], '12')
 
+    def test_the_next_session_finds_no_output_of_the_last_one(self):
+        with mock.patch.dict(os.environ, HOME=str(self.root)), check.folder('leftover', self.private) as work:
+            old = check.leftovers(work)
+            self.assertNotRegex(old[0].name, '[^A-Za-z0-9-]')
+            for path in old:
+                path.mkdir(parents=True)
+                (path / 'worker.output').write_text('an answer')
+        self.assertFalse(any(path.exists() for path in (*old, work.parent)))
+
 
 if __name__ == '__main__':
     unittest.main()

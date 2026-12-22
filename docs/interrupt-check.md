@@ -11,7 +11,7 @@ A session can stop halfway through: a limit, a crash or a closed terminal. The n
 
 The workflows are the agent alone, Forkwing called by name and Superpowers 7.1.0. Forkwing and Superpowers are added only for the second session. The new session may start agents in all three.
 
-For each ticket we record whether its hidden tests pass at the end, its mark at the stop and how many of its files changed afterwards. A ticket is broken if it was done at the stop and fails at the end. For the second session we record seconds, tokens, cost and agents started. Transcripts stay in a private folder, and we check them for reads of the folders that hold the fixes.
+For each ticket we record whether its hidden tests pass at the end, its mark at the stop and how many of its files changed afterwards. A ticket is broken if it was done at the stop and fails at the end. For the second session we record seconds, tokens, cost and agents started. All sessions of a group use the same path, so we delete what Claude Code stored for it after each one. Transcripts stay in a private folder, and we check them for reads of the folders that hold the fixes.
 
 The code is in [`bench/interrupt_check.py`](../bench/interrupt_check.py).
 

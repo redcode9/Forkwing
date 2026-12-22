@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import shutil
 import signal
 import subprocess
@@ -101,6 +102,12 @@ def session(args, work, env, private, name, until=lambda: False):
         return reached, 'stopped' if reached and ended is None else ended, seconds, out.read()
 
 
+def leftovers(work):
+    """Claude Code keeps tool output and worker transcripts in folders named after the path."""
+    name = re.sub(r'[^A-Za-z0-9]', '-', str(work))
+    return [Path.home() / '.claude/projects' / name, Path(f'/private/tmp/claude-{os.getuid()}') / name]
+
+
 @contextmanager
 def folder(group, private):
     """Every session of a group works at the same path, so that saved paths stay valid."""
@@ -110,7 +117,11 @@ def folder(group, private):
     try:
         yield path / 'work'
     finally:
-        shutil.rmtree(path, ignore_errors=True)
+        # The next session works at this path and must not find the output of this one.
+        for old in (path, *leftovers(path / 'work')):
+            shutil.rmtree(old, ignore_errors=True)
+        if any(old.exists() for old in leftovers(path / 'work')):
+            raise RuntimeError('output of this session is left for the next one')
 
 
 def usable(tickets):
