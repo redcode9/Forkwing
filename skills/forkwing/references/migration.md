@@ -20,8 +20,8 @@ index and a `.gitignore` that keeps it out of commits.
 
 `undo` removes that directory if nobody touched it and lists the sources that
 changed since `apply`. Your later work stays. If the directory was edited, `undo`
-removes nothing. If `apply` was interrupted, run it again. You can delete a
-leftover `.forkwing/partial-*` directory.
+removes nothing. If either command was interrupted, run it again. You can delete
+a leftover `.forkwing/partial-*` directory.
 
 ## Use the index
 

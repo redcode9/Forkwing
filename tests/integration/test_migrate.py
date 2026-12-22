@@ -143,11 +143,46 @@ class MigrateTests(unittest.TestCase):
     def test_open_work_is_never_hidden(self):
         # No plan is ever called done. Every open box counts wherever it is.
         for box in ('  - [ ] a', '* [ ] a', '1. [ ] a', '- [ ]', '- [ ]a', '> - [ ] a', '- [~] a', '- [-] a',
+                    '- [  ] a', '- - [ ] a', '- **[ ] a**', '### [ ] a', '| [ ] | a |', '[ ] a', '\u2022 [ ] a',
                     '```\n- [ ] a', '<!-- x -->\n- [ ] a', '```x```\n- [ ] a'):
             write(self.root, {'docs/plans/a.md': '### Task 1: a\n- [x] s\n' + box + '\n'})
             entry, = self.run_cli('plan')['plans']
             self.assertEqual((entry['open_boxes']['count'], entry['ticked_boxes']), (1, 1), box)
         self.assertNotIn('done', json.dumps(entry))
+
+    def test_line_numbers_match_an_editor(self):
+        write(self.root, {'docs/plans/a.md': 'a\x0cb\u2028c\r\n- [ ] a\r\n'})
+        self.assertEqual(self.run_cli('plan')['plans'][0]['open_boxes']['lines'], [2])
+
+    def test_every_file_in_a_plan_folder_is_a_plan(self):
+        write(self.root, {'.omo/plans/A.MD': '- [ ] a\n', 'docs/plans/a.markdown': '- [ ] a\n',
+                          'docs/plans/wide.md': '- [ ] a\n'.encode('utf-16-le')})
+        plan = self.run_cli('plan')
+        self.assertEqual([p['open_boxes']['count'] for p in plan['plans']], [1, 1])
+        self.assertEqual(plan['skipped'][0]['path'], 'docs/plans/wide.md')
+
+    @unittest.skipUnless(os.getuid(), 'root can read everything')
+    def test_unreadable_parents_are_listed(self):
+        for name in ('.omo', 'docs', '.claude', '.superpowers'):
+            folder = self.root / name
+            folder.mkdir()
+            folder.chmod(0)
+            self.addCleanup(folder.chmod, 0o700)
+        skipped = {item['path'].split('/')[0] for item in self.run_cli('plan')['skipped']}
+        self.assertEqual(skipped, {'.omo', 'docs', '.claude', '.superpowers'})
+
+    def test_interrupted_undo_never_blocks_the_next_run(self):
+        write(self.root, OMO)
+        for kill in ('shutil.rmtree = lambda *a, **k: os._exit(9)',
+                     'os.rename = lambda *a: os._exit(9)'):
+            self.apply()
+            code = ('import os, runpy, shutil, sys\n%s\nsys.argv = sys.argv[1:]\n'
+                    'runpy.run_path(sys.argv[0], run_name="__main__")' % kill)
+            result = subprocess.run([sys.executable, '-B', '-c', code, SCRIPT, 'undo', self.root])
+            self.assertEqual(result.returncode, 9)
+            if self.home.exists():
+                self.run_cli('undo')
+        self.apply()
 
     def test_broken_inputs_are_listed(self):
         write(self.root, {'opencode.json': '{"plugin": [', '.opencode/opencode.json': '[' * 100000,

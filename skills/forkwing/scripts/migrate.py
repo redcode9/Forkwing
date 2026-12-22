@@ -17,6 +17,7 @@ import tempfile
 import tomllib
 
 LIMIT = 1_000_000  # bytes read per file
+TOML_LIMIT = 200_000  # dotted keys make larger files slow
 SHOWN = 100  # line numbers listed per file
 IGNORE = '*\n'
 CONFIGS = ('.claude/settings.json', '.claude/settings.local.json', 'opencode.json', 'opencode.jsonc',
@@ -33,6 +34,7 @@ MARKS = {'superpowers': ('superpowers',), 'oh-my-openagent': ('oh-my-openagent',
 HOMES = {'superpowers': ('.superpowers', 'docs/superpowers'), 'oh-my-openagent': ('.omo', '.sisyphus')}
 # Count anything that looks like a checkbox. A box in an example is reported too.
 BOX = re.compile(r'[\s>]*(?:[-*+]|\d+[.)])\s*\[([^\]]?)\]')
+EMPTY_BOX = re.compile(r'\[\s+\]')
 
 
 def encode(value):
@@ -45,6 +47,15 @@ def digest(data):
 
 def lines(numbers):
     return dict(count=len(numbers), lines=numbers[:SHOWN])
+
+
+def present(path):
+    """Unlike lexists, raise when a parent folder cannot be read."""
+    try:
+        path.lstat()
+        return True
+    except (FileNotFoundError, NotADirectoryError):
+        return False
 
 
 def loose_json(text):
@@ -84,7 +95,7 @@ class Index:
     def read(self, name):
         path = self.root / name
         try:
-            if not os.path.lexists(path):
+            if not present(path):
                 return None
             if not path.resolve().is_relative_to(self.root):
                 self.blocked.append(name)
@@ -97,14 +108,15 @@ class Index:
                                           mode=stat.S_IMODE(info.st_mode))
             if info.st_size > LIMIT:
                 return self.skip(name, 'larger than 1 MB')
-            return path.read_bytes().decode('utf-8-sig')
+            text = path.read_bytes().decode('utf-8-sig')
+            return text if '\0' not in text else self.skip(name, 'not UTF-8 text')
         except (OSError, RuntimeError, UnicodeError) as error:
             self.skip(name, 'unreadable: ' + type(error).__name__)
 
     def walk(self, folder):
         path = self.root / folder
         try:
-            if not os.path.lexists(path):
+            if not present(path):
                 return
             if not path.resolve().is_relative_to(self.root):
                 self.blocked.append(folder)
@@ -155,10 +167,13 @@ class Index:
                 continue
             try:
                 if pattern:
-                    found = [n for n, line in enumerate(text.splitlines(), 1) if re.match(pattern, line)]
+                    found = [n for n, line in enumerate(re.split(r'\r?\n', text), 1) if re.match(pattern, line)]
                     entry = lines(found) if found else None
                 elif name == 'package.json':
                     entry = dict(run='npm test') if 'test' in json.loads(text).get('scripts', {}) else None
+                elif len(text) > TOML_LIMIT:
+                    self.skip(name, 'larger than 200 kB')
+                    continue
                 else:
                     tool = tomllib.loads(text).get('tool', {})
                     entry = dict(tables=[t for t in ('pytest', 'poe', 'hatch', 'tox', 'pdm') if t in tool])
@@ -173,12 +188,12 @@ class Index:
         if text is None:
             return
         opened, ticked, tasks, runs = [], 0, [], []
-        for number, line in enumerate(text.splitlines(), 1):
+        for number, line in enumerate(re.split(r'\r?\n', text), 1):
             box = BOX.match(line)
-            if box and box[1] in ('x', 'X'):
-                ticked += 1
-            elif box:
+            if EMPTY_BOX.search(line) or box and box[1] not in ('x', 'X'):
                 opened.append(number)
+            elif box:
+                ticked += 1
             if re.match(r'\s*#{1,6}\s+Task\s+\d', line):
                 tasks.append(number)
             elif re.match(r'\s*Run:', line):
@@ -198,10 +213,10 @@ def scan(root):
     for kind, folders in FOLDERS.items():
         for folder in folders:
             for name in index.walk(folder):
-                if kind == 'plans' and name.endswith('.md'):
+                if kind == 'plans':
                     index.plan(name)
                 elif index.read(name) is not None:
-                    index.found['progress' if kind == 'plans' else kind].append(dict(path=name))
+                    index.found[kind].append(dict(path=name))
     if index.read('.omo/boulder.json') is not None:
         index.found['progress'].append(dict(path='.omo/boulder.json'))
     mentioned = {w for entry in index.found['settings'] for w in entry['mentions']}
@@ -270,9 +285,10 @@ def undo(root):
     if not record:
         raise ValueError('.forkwing/migration was edited or is not a complete record; nothing was removed')
     now, old = scan(root)['sources'], record['sources']
-    (folder / 'record.json').unlink()
-    (folder / '.gitignore').unlink()
-    folder.rmdir()
+    # Move it aside first. An interruption then leaves only partial-*.
+    partial = Path(tempfile.mkdtemp(prefix='partial-', dir=parent))
+    os.rename(folder, partial)
+    shutil.rmtree(partial)
     if record['created_parent'] and not any(parent.iterdir()):
         parent.rmdir()
     return dict(removed='.forkwing/migration',
