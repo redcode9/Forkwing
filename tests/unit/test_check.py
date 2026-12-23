@@ -65,16 +65,44 @@ class Check(unittest.TestCase):
 
     def test_quick_look_shows_the_failure_and_runs_no_base(self):
         self.commit(test_add=ADD.format('True'))
-        code, out = self.check('--now', UNITTEST)
+        code, out = self.check('--task', '1', UNITTEST)
         self.assertEqual(code, 1, out)
         self.assertIn('FAIL     [1]', out)
         self.assertIn('self.fail()', out)
         self.assertNotIn('Changed', out)
         self.assertEqual([p.name for p in self.tmp.rglob('*.log')], ['1-now.log'])
         self.write('test_add.py', CASE + '    def test_a(self): pass\n')
-        code, out = self.check('--now', UNITTEST)
+        code, out = self.check('--task', '1', UNITTEST)
         self.assertEqual(code, 0, out)
         self.assertIn('nothing fails', out)
+
+    def test_all_checks_the_last_command_of_every_task_against_the_base(self):
+        case = CASE + '    def test_a(self): self.assertTrue({})\n'
+        self.commit(a__test_a=case.format('False'), b__test_b=case.format('True'))
+        code, out = self.check('--all')
+        self.assertEqual(code, 2, out)
+        self.assertIn('no task has used --task', out)
+        self.write('b/test_b.py', case.format('False'))
+        self.check('--task', '01', 'false')
+        self.check('--task', '01', f'cd "{self.repo}/a" && {UNITTEST}')
+        self.check('--task', '02', '--env', 'MARK', 'x y', '--', 'test "$MARK" = "x y" && ' + UNITTEST, cwd=self.repo / 'b')
+        code, out = self.check('--all', '--allow', 'b')
+        self.assertEqual(code, 1, out)
+        self.assertIn('OLD FAIL [01]', out)
+        self.assertIn('NEW FAIL [02]', out)
+        self.assertNotIn('Outside', out)
+        # The next commit starts a new round.
+        self.git('commit', '-q', '-am', 'Next')
+        self.assertIn('no task has used --task', self.check('--all')[1])
+
+    def test_commands_left_by_somebody_else_do_not_run(self):
+        self.commit()
+        self.check('--task', '1', 'true')
+        folder = next(self.tmp.glob('fw-tasks-*'))
+        folder.chmod(0o777)
+        code, out = self.check('--all')
+        self.assertEqual(code, 1, out)
+        self.assertIn('not a private folder', out)
 
     def test_passing_command_and_new_import_error(self):
         self.commit(test_a=CASE + '    def test_ok(self): pass\n')
@@ -281,7 +309,7 @@ class Check(unittest.TestCase):
         code, out = self.check('--', UNITTEST)
         self.assertEqual(code, 0, out)
         self.assertIn('OK', out)
-        self.assertIn('[1] ran with a temporary one', out)
+        self.assertIn('1 ran with a temporary home', out)
         self.assertFalse((home / '.tool').exists())
 
     def test_submodules_are_named_when_the_base_runs(self):

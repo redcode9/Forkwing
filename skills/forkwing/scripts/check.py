@@ -1,26 +1,33 @@
 #!/usr/bin/env python3
 """Run test commands now and on the base commit, and say which failures are new.
 
-Examples: check.py --allow api --allow web -- "cd api && python3 -m pytest -q" "cd web && npm test"
-  While you work, look only at the present code and see the end of the output if it fails:
-  check.py --now "cd api && python3 -m pytest -q tests/test_a.py"
+Examples:
+  check.py "cd api && python3 -m pytest -q" "cd web && npm test"
+  Several agents: each one looks at its own work, sees the end of a failing run and leaves
+  its command behind. The lead then checks all of them against the base in one short call:
+  check.py --task 03 "cd api && python3 -m pytest -q tests/test_a.py"
+  check.py --all --allow api --allow web
   Set a variable without the sign "=", because Claude Code asks for approval if it sees one:
   check.py --env PYTHONPATH lib -- "python3 -m pytest -q tests"
 
 Give one check per command (cargo: add --no-fail-fast). The base commit is written and
 run only for commands that fail now. Commands run through the shell with your own rights,
-so this permits nothing that you could not run yourself. The script writes only to a new
+so this permits nothing that you could not run yourself. The script writes only below the
 temporary folder. Ignored files are not listed as changed. Exit status: 0 nothing new
 fails and every command ran, 1 otherwise, 2 wrong use. Python 3.9+, Linux or macOS.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatch
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -251,20 +258,33 @@ def moved(text, root, copy):
     return text
 
 
+def shared_folder(key):
+    """A private folder that all agents on the same checkout and commit find again."""
+    folder = Path(tempfile.gettempdir()) / f'fw-tasks-{os.getuid()}-{hashlib.sha256(key.encode()).hexdigest()[:16]}'
+    folder.mkdir(mode=0o700, exist_ok=True)
+    info = folder.lstat()  # the commands in it will run, so nobody else may write here
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
+        raise SystemExit(f'{folder} is not a private folder of yours')
+    return folder
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--base', default='HEAD', help='commit to compare with (default HEAD)')
     parser.add_argument('--allow', action='append', default=[], metavar='PATH',
                         help='only these files or folders may change (repeat; * matches)')
-    parser.add_argument('--now', action='store_true', help='do not run failing commands on the base')
+    parser.add_argument('--task', metavar='NAME', help='look only at the present code and keep the command for --all')
+    parser.add_argument('--all', action='store_true', help='check the last command of every task')
     parser.add_argument('--env', action='append', default=[], nargs=2, metavar=('NAME', 'VALUE'),
                         help='set a variable for every run')
     parser.add_argument('--serial', action='store_true', help='one run at a time, for shared ports or caches')
     parser.add_argument('--timeout', type=float, default=600, help='seconds for each run (default 600)')
-    parser.add_argument('commands', nargs='+', metavar='COMMAND', help='one quoted shell command per check')
+    parser.add_argument('commands', nargs='*', metavar='COMMAND', help='one quoted shell command per check')
     args = parser.parse_args()
     if os.name != 'posix':
         parser.error('check.py needs Linux or macOS. On Windows run it inside WSL.')
+    if args.all == bool(args.commands) or args.task and (args.all or not re.fullmatch(r'[\w.-]{1,40}', args.task)):
+        parser.error('give either commands or --all; a task name has letters, digits, "-", "_" and "."')
 
     cwd = Path.cwd().resolve()
     found = git(cwd, 'rev-parse', '--show-toplevel') if shutil.which('git') else None
@@ -272,6 +292,20 @@ def main():
     commit = found and (git(root, 'rev-parse', '--verify', '-q', args.base + '^{commit}') or '').strip()
     if found and not commit and (args.base != 'HEAD' or git(root, 'rev-parse', '--verify', '-q', 'HEAD')):
         parser.error(f'unknown base commit: {args.base}')
+    names = [str(i) for i in range(1, len(args.commands) + 1)]
+    if args.task or args.all:
+        kept = shared_folder(f'{root} {commit}')
+        if args.task:
+            lines = [f'export {k}={shlex.quote(v)}' for k, v in args.env] + [f'cd {shlex.quote(str(cwd))}']
+            text = json.dumps([' && '.join([*lines, '{ ' + c + '\n}']) for c in args.commands])
+            part = kept / f'{args.task}.{os.getpid()}.part'
+            part.write_text(text)
+            part.replace(kept / f'{args.task}.json')
+        else:
+            found_tasks = [(p.stem, c) for p in sorted(kept.glob('*.json')) for c in json.loads(p.read_text())]
+            if not found_tasks:
+                parser.error('no task has used --task here since the last commit; give the commands instead')
+            names, args.commands, cwd = [n for n, _ in found_tasks], [c for _, c in found_tasks], root
     changed, tracked, here = [], set(), set()
     if found:
         fields = git(root, 'diff', '--no-renames', '--name-status', '-z', commit, '--').split('\0') if commit else []
@@ -342,7 +376,7 @@ def main():
         now, old = run_all('now', range(len(args.commands))), {}
         # Without a base, a failure that the base could explain is UNKNOWN.
         failing = [i for i, result in now.items() if judge(result, None, lambda name: False)[0] == 'UNKNOWN']
-        if commit and failing and not args.now:
+        if commit and failing and not args.task:
             try:
                 notes = base_copy(root, commit, copy, temp)
             except OSError as error:  # no base runs, so nothing is called old or new
@@ -362,23 +396,26 @@ def main():
             if entry.name != 'logs':
                 shutil.rmtree(entry, ignore_errors=True) if entry.is_dir() else entry.unlink()
 
-    against = 'present code only' if args.now else f'base {commit[:7]}' if commit else 'no base: ' + ('no commit yet' if found else 'no Git repository')
+    against = ('present code only' if args.task else f'base {commit[:7]}' if commit else
+               'no base: ' + ('no commit yet' if found else 'no Git repository'))
     print(f'{len(args.commands)} command(s), {against}; logs: {logs}')
     verdicts = []
     for number, command in enumerate(args.commands, 1):
         verdict, detail = judge(now[number - 1], old.get(number - 1), lambda name: new_file(name, command))
-        if args.now and verdict in ('NEW FAIL', 'UNKNOWN'):
+        if args.task and verdict in ('NEW FAIL', 'UNKNOWN'):
             text = (logs / f'{number}-now.log').read_text('utf-8', 'replace').splitlines()
             verdict, detail = 'FAIL', text[-40:]
         verdicts.append(verdict)
-        print(f'{verdict:<8} [{number}] {cut(" ".join(command.split()), 100)}')
+        shown = ' '.join(command.split('&& { ')[-1].split()) if args.all else ' '.join(command.split())
+        print(f'{verdict:<8} [{names[number - 1]}] {cut(shown.removesuffix(" }") if args.all else shown, 100)}')
         print(''.join(f'    {cut(line, 200)}\n' for line in detail), end='')
     if moved_home:
-        print(f'Note: no permission to write to the home folder, so {sorted(moved_home)} ran with a temporary one')
+        print(f'Note: {", ".join(names[n - 1] for n in sorted(moved_home))} ran with a temporary home folder, '
+              'because the real one is not writable here')
     for note in notes[:5]:
         print(f'Note: {cut(note, 200)}')
     outside = []
-    if found and not args.now:
+    if found and not args.task:
         print(f'Changed ({len(changed)}): {some([f"{s} {n}" for s, n in changed]) or "nothing"}')
         allowed = [os.path.relpath(os.path.abspath(a), root) for a in args.allow]
         outside = [n for _, n in changed if allowed and not any(
@@ -389,7 +426,7 @@ def main():
         outside = ['unchecked']
         print('Outside --allow: cannot be checked without Git')
     bad = [v for v in verdicts if v not in ('OK', 'OLD FAIL')]
-    print('Result: ' + (f"nothing{' new' * (not args.now)} fails" if not bad else ', '.join(
+    print('Result: ' + (f"nothing{' new' * (not args.task)} fails" if not bad else ', '.join(
         f'{bad.count(v)} {v}' for v in dict.fromkeys(bad))) + (', files outside --allow' if outside else ''))
     return 1 if bad or outside else 0
 

@@ -34,25 +34,23 @@ each other's result. On a local model, or without agents, do them yourself in tu
    and they can get permission to run tests. Send only this brief, filled in:
 
    > Do [path of the task, or its exact words]. Change only [paths]. Temporary files
-   > go in [own folder]. Add focused tests. Run them only like this, as one plain
-   > command: `python3 [full path of this skill's folder]/scripts/check.py --now "cd [folder] && [test command]"`
-   > If it is refused, report "tests not run" and try no variants. Stop after three
-   > failed repairs. Others share this checkout: do not commit, start agents or run
-   > git stash, checkout, reset, restore or clean. Reply in five lines: files changed,
-   > command and result, what is open. End with this line, with your real test command:
-   > `NEXT, lead: check.py "cd [folder] && [test command]"`
+   > go in [own folder]. Add focused tests. Run tests only with this plain command:
+   > `python3 [full path of this skill's folder]/scripts/check.py --task [number] "cd [folder] && [test command]"`
+   > Finish with the tests around your change, because the lead repeats your last command.
+   > To learn if a failure is old, leave out `--task [number]`. If the command is refused,
+   > report "tests not run" and try no variants. Stop after three failed repairs. Others
+   > share this checkout: do not commit, start agents or run git stash, checkout, reset,
+   > restore or clean. Reply in five lines: files changed, test result, what is open.
 
    If they can only run in the background, they wake you. Set no timer, do not poll and
    check nothing until the last one has reported.
-3. Put these last lines together into one call. It checks everything, so run no other
-   tests before it and do not compare old and new code by hand:
+3. Then check everything with one call, and do not compare old and new code by hand:
 
-   `python3 [this skill's folder]/scripts/check.py --allow [path] --allow [path] -- "cd [folder] && [test command]" "[next test command]"`
+   `python3 [this skill's folder]/scripts/check.py --all --allow [path] --allow [path]`
 
-   Type it plainly, without variables, pipes or the sign =, or the host may refuse it.
-   Keep each command to the tests around its change. The script runs them side by side
-   and names the failures that the old code does not have. In the same turn read the
-   diffs and look for missing tasks. Without Python, run the tests yourself.
+   It repeats the last command of every task side by side and names the failures that the
+   old code does not have. In the same turn read the diffs and look for missing tasks.
+   Without Python, run the tests yourself.
 4. If nothing new fails and nothing is missing, you are done: report, and test no more.
    Old failures are only reported. Send new ones, with output, back to the agent that made
    the change, all at once. After this one round check again, fix small leftovers and
