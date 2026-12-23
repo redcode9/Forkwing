@@ -37,6 +37,9 @@ import time
 
 DEPENDENCIES = ('node_modules', '.venv', 'venv', 'vendor', 'bower_components')
 NOISE = re.compile(r'(^|/)(__pycache__|\.pytest_cache|node_modules|\.venv)(/|$)|\.pyc$')
+MISSING = re.compile(r'(?i)no such file|ENOENT|cannot find (module|package)|no module named|command not found|'
+                     r'could not (resolve|connect)|ECONNREFUSED|connection refused|does not exist')
+BASH = shutil.which('bash')
 running, stopping, lock = set(), threading.Event(), threading.Lock()
 
 
@@ -68,13 +71,27 @@ def read(text, command):
             broken.add(name)
 
     lines = text.splitlines()
-    summary, source, go, pending, groups = False, '', [], None, []
+    summary, source, go, groups, last = False, '', [], [], ''
+    pending, trace, repeats = None, False, False
     vitest = any(re.match(r'\s*Test Files\s', x) for x in lines)
     for line in lines:
-        if pending and not line.startswith(('=====', '-----', 'Traceback', ' ')) and line:
-            failed[pending], pending = line, None  # unittest: the error under the test name
+        before, last = last, line.strip() or last
+        if pending:  # unittest: the error is the first line after the last traceback of this test
+            if line.startswith(('=====', 'Ran ')):
+                pending = None
+            elif line.startswith('Traceback '):
+                trace = True
+            elif trace and line and not line.startswith(' '):
+                failed[pending], trace = line, False
         if line.strip() == '✖ failing tests:':
-            break  # node --test repeats the failures without their group
+            repeats = True  # node --test lists its failures again, without their group
+            continue
+        if repeats and re.match(r'(> |▶|✔|ℹ|# )', line):
+            repeats = False
+        elif repeats and (m := re.match(r'✖ (.+?)(?: \([\d.]+m?s\))?$', line)):
+            again = [n for n in failed if n.split(' > ')[-1] == m[1]]
+            if again or before.startswith('test at '):
+                continue
         summary = summary or 'short test summary info' in line
         if summary and (m := re.match(r'(FAILED|ERROR) (.+?)(?: - (.*))?$', line)):  # pytest
             add(m[2], m[3], '::' not in m[2])
@@ -87,7 +104,7 @@ def read(text, command):
             stopped = True
         elif m := re.match(r'(?:FAIL|ERROR): (\S+ \(.*?\)(?: [\[(].*)?)$', line):  # unittest
             add(m[1], whole='_FailedTest' in line or line.split()[1].startswith('setUp'))
-            pending = m[1]
+            pending, trace = m[1], False
         elif m := re.match(r'Ran (\d+) tests? in ', line):
             seen, ran = True, ran + int(m[1])
         elif m := re.match(r'(?:OK|FAILED|NO TESTS RAN) \((.*)\)', line):
@@ -149,7 +166,9 @@ def run(command, cwd, env, log, limit, root):
         with lock:
             if stopping.is_set():
                 return None
-            process = subprocess.Popen(command, shell=True, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+            # With pipefail, a failing test run stays visible behind "| tail".
+            shell = [BASH, '-o', 'pipefail', '-c', command] if BASH else ['/bin/sh', '-c', command]
+            process = subprocess.Popen(shell, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                                        stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
             running.add(process.pid)
         try:
@@ -168,7 +187,8 @@ def run(command, cwd, env, log, limit, root):
                        + r'/[^\s\'":,()]+)', text, re.M)
     why = re.search(r'^(?:E {3}|ERROR: |\w*Error: ).*', text, re.M)
     tail = [cut(x.strip()) for x in text.splitlines() if x.strip()][-3:]
-    return dict(read(text, command), status=status, tail=tail, why=why and cut(why[0]), denied=denied and denied[1])
+    missing = {plain(x.strip())[:300] for x in text.splitlines() if MISSING.search(x)}
+    return dict(read(text, command), status=status, tail=tail, missing=missing, why=why and cut(why[0]), denied=denied and denied[1])
 
 
 def kill(pid):
@@ -192,7 +212,7 @@ def judge(now, old, new_file, links=(), no_base=None):
     why = [f'no base run: {no_base}'] if no_base else [] if usable or not old else [
         'the base run did not work: ' + (old['why'] or (old['tail'] or ['no output'])[-1])]
     if status == 0 and not failed and not now['unnamed']:
-        if {';', '||'} & set(links) or '|' in links and (len(links) > 1 or not now['seen']):
+        if {';', '||'} & set(links) or '|' in links and not BASH:
             return 'UNKNOWN', ['the shell reports only the last part of this command: give one plain command per check']
         if not now['seen']:
             return 'OK', ['exit 0, test count unknown']
@@ -203,9 +223,11 @@ def judge(now, old, new_file, links=(), no_base=None):
         return 'UNKNOWN', [f'exit {status}, no failing test name was read, so old and new cannot be told apart',
                            *why, *now['tail']]
     new, unknown, before, other = [], [], [], []
+    # The copy may lack a local file or a service. Then a failure there says nothing about the old code.
+    lacks = sorted(old['missing'] - now['missing']) if usable else []
     for name in failed:
         if usable and name in old['failed']:
-            (before if same(failed[name], old['failed'][name]) else other).append(name)
+            (before if not lacks and plain(failed[name]) == plain(old['failed'][name]) else other).append(name)
         elif new_file(name) or (usable and not old['stopped'] and not old['unnamed'] and not any(
                 name.startswith(b.split(' (')[0]) or f"({b.split(' (')[0]}." in name for b in old['broken'])):
             new.append(name)
@@ -218,6 +240,8 @@ def judge(now, old, new_file, links=(), no_base=None):
         detail += [f'unknown whether new ({len(unknown)}): {some(unknown, 4)}', *why]
     detail += [f"failed before for another reason: {cut(n)} - now {cut(failed[n], 80)} - before {cut(old['failed'][n], 80)}"
                for n in other[:3]]
+    if other and lacks:
+        detail.append(f'only the base run said: {cut(lacks[0])}')
     if len(other) > 3:
         detail.append(f'failed before for another reason: {len(other)} in total')
     if before:
@@ -236,10 +260,9 @@ def judge(now, old, new_file, links=(), no_base=None):
     return 'OLD FAIL', detail
 
 
-def same(now, old):
-    """Compare two error messages without addresses, times and temporary paths."""
-    now, old = (re.sub(r'0x[0-9a-f]+|[\d.]+ ?m?s\b|/\S*fw-check-[^\s\'"]*', '', text) for text in (now, old))
-    return now == old
+def plain(text):
+    """Leave out what differs in every run: addresses, times and temporary paths."""
+    return re.sub(r'0x[0-9a-f]+|[\d.]+ ?m?s\b|/\S*fw-check-[^\s\'"]*', '', text)
 
 
 def operators(command):
@@ -256,15 +279,19 @@ def operators(command):
                 if links or first not in ('cd', 'export', 'source', '.') or link not in ('&&', ';'):
                     links.append(link if link in ('&&', '||', '|') else ';')
                 first = None
+        words = shlex.split(command)
     except ValueError:
         return [';']
+    for shell, flag, inner in zip(words, words[1:], words[2:]):
+        if re.search(r'(^|/)(ba|z|da|k)?sh$', shell) and re.match(r'-\w*c$', flag):
+            links += operators(inner)
     return links
 
 
 def reason_against_base(command, root, cwd, env):
     """Say why a run on the base copy could test the present code or change real files."""
-    if re.search(r'\b(npm|pnpm|yarn|bun|pip3?|uv|poetry|pipenv|bundle|composer)\s+(\S+\s+)*?'
-                 r'(ci|i|install|add|sync|update|upgrade)\b', command):
+    if re.search(r'\b(npm|pnpm|yarn|bun|pip[\d.]*|uv|poetry|pipenv|bundle|composer)\s+(-\S+\s+([^-\s]\S*\s+)?)*'
+                 r'(ci|i|install|add|sync|update|upgrade)(\s|$|[;&|)])', command):
         return 'the command installs packages'
     if re.search(r'~|`|\$\(|\$\{?(HOME|OLDPWD)\b', command):
         return 'the command finds its folder through the shell; give the path itself'
@@ -272,16 +299,21 @@ def reason_against_base(command, root, cwd, env):
         words = shlex.split(moved(command, root, Path('/copy')))
     except ValueError:
         return 'the command has an open quote'
+    def inside(path):
+        real = path.resolve()
+        return any(p.exists() and os.path.samefile(p, root) for p in [real, *real.parents])
+
+    folder = Path(os.path.normpath(cwd / words[1])) if words[:1] == ['cd'] and len(words) > 1 else cwd
     settings = [moved(v, root, Path('/copy')) for v in env.values()]
-    places = [part for word in [*words, *settings] for part in re.split(r'[=:]', word)]
-    outside = lambda path: path != root and root not in path.parents
-    for part in places:
-        path = Path(os.path.normpath(cwd / part))
-        if (part.startswith('/') or '..' in part and outside(path)) and not outside(path.resolve()):
-            return f'{cut(part, 80)} leads to the present code'
-    tools = [shutil.which(t, path=env.get('PATH')) for t in ('python3', 'python')] + [w for w in words if '/python' in w]
-    prefixes = {(cwd / t).parent.parent for t in tools if t} | {Path(env[k]) for k in ('VIRTUAL_ENV',) if env.get(k)}
-    if any(outside(p) and points_back(p, root) for p in prefixes):
+    for part in [part for word in [*words, *settings] for part in re.split(r'[=:]', word)]:
+        for start in {cwd, folder}:
+            path = Path(os.path.normpath(start / part))
+            if (part.startswith('/') or '..' in part and root not in [path, *path.parents]) and inside(path):
+                return f'{cut(part, 80)} leads to the present code'
+    tools = [shutil.which(t, path=env.get('PATH')) for t in ('python3', 'python')] + [w for w in words if '/bin/' in w]
+    prefixes = [Path(os.path.normpath(folder / t.split('/bin/')[0])) for t in tools if t and '/bin/' in t]
+    prefixes += [Path(env['VIRTUAL_ENV'])] if env.get('VIRTUAL_ENV') else []
+    if any(not inside(p) and points_back(p, root) for p in prefixes):
         return 'an editable install leads to the present code'
 
 
@@ -357,6 +389,8 @@ def main():
     if args.all == bool(args.commands) or args.task and (args.all or not re.fullmatch(r'[\w.-]{1,40}', args.task)):
         parser.error('give either commands or --all; a task name has letters, digits, "-", "_" and "."')
 
+    if args.all and args.env:
+        parser.error('--all uses the --env of each task')
     cwd = Path.cwd().resolve()
     found = git(cwd, 'rev-parse', '--show-toplevel') if shutil.which('git') else None
     root = Path(found.strip()).resolve() if found else cwd
@@ -371,8 +405,8 @@ def main():
             part.write_text(json.dumps([dict(c, name=args.task) for c in checks]))
             part.replace(kept / f'{args.task}.json')
         else:
-            files = [p for p in sorted(kept.glob('*.json')) if time.time() - p.stat().st_mtime < 43200]
-            checks = [dict(c, age=(time.time() - p.stat().st_mtime) // 60) for p in files for c in json.loads(p.read_text())]
+            files = {p: p.stat().st_mtime_ns for p in sorted(kept.glob('*.json'))}
+            checks = [dict(c, age=(time.time() - t / 1e9) // 60) for p, t in files.items() for c in json.loads(p.read_text())]
             if not checks:
                 parser.error('no --task since the last commit or the last clean --all; give the commands instead')
     changed, tracked, here = [], set(), set()
@@ -434,6 +468,8 @@ def main():
             command = moved(without_new(check), root, copy)
             if not folder.is_dir():
                 return None
+        elif not folder.is_dir() or check.get('age', 0) > 720:
+            command, folder = 'echo "left too long ago, or its folder is gone"; exit 127', root
         env['PWD'] = str(folder)
         log = logs / f'{number}-{side}.log'
         if number not in moved_home:
@@ -510,8 +546,9 @@ def main():
     print('Result: ' + (f"nothing{' new' * (not args.task)} fails" if not bad else ', '.join(
         f'{bad.count(v)} {v}' for v in dict.fromkeys(bad))) + (', files outside --allow' if outside else ''))
     if args.all and not bad and not outside:
-        for file in files:  # the round is over; the next one starts empty
-            file.unlink(missing_ok=True)
+        for file, written in files.items():  # the round is over; the next one starts empty
+            if file.exists() and file.stat().st_mtime_ns == written:
+                file.unlink()
     return 1 if bad or outside else 0
 
 

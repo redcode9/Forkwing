@@ -25,26 +25,22 @@ file, write no plan and start no agents unless asked.
 For three or more tasks, or two long ones, that change different files and do not need
 each other's result. On a local model, or without agents, do them yourself in turn.
 
-1. Read all tasks and note `git status`. Run one small test to find a
-   command that works. Put tasks together if they share a file, a database or a port,
-   or if one changes a function that another one uses.
+1. Read all tasks and note `git status`. Find a test command that works with
+   `python3 [this skill's folder]/scripts/check.py "cd [folder] && [one small test]"`.
+   Put tasks together if they share a file, a database or a port, or if one changes a
+   function that another one uses.
 2. Start one agent per group in one single message, the longest first, up to ten, on this
    session's model. Start them in the foreground, in Claude Code with
    `run_in_background: false`: they still run side by side, their reports arrive together,
-   and they can get permission to run tests. Send only this brief, filled in:
+   and they can get permission to run tests. The rules are in a file, so send only this:
 
-   > Do [path of the task, or its exact words]. Change only [paths]. Temporary files
-   > go in [own folder]. Add focused tests. Run tests only with this plain command:
-   > `python3 [full path of this skill's folder]/scripts/check.py --task [number] "cd [folder] && [test command]"`
-   > Finish with the tests around your change, because the lead repeats your last command.
-   > To learn if a failure is old, leave out `--task [number]`. If the command is refused,
-   > report "tests not run" and try no variants. Stop after three failed repairs. Others
-   > share this checkout: do not commit, start agents or run git stash, checkout, reset,
-   > restore or clean. Reply in five lines: files changed, test result, what is open.
+   > First read [this skill's folder]/references/worker.md and follow it.
+   > Task [number]: [path of the task, or its exact words]. Change only [paths].
+   > Test command that works here: [command]
 
    If they can only run in the background, they wake you. Set no timer, do not poll and
    check nothing until the last one has reported.
-3. Then check everything with one call, and do not compare old and new code by hand:
+3. Then check everything with this one call instead of testing the projects one by one:
 
    `python3 [this skill's folder]/scripts/check.py --all --allow [path] --allow [path]`
 
