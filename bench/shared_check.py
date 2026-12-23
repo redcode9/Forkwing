@@ -20,7 +20,7 @@ import tempfile
 import time
 
 from bench.hosted_check import FOLDERS, copy_skill, SUPERPOWERS, events, parse
-from bench.real_bugs import CALLS, MODES, PROMPT, agent_command, export, git, put_tests, run_tests, short
+from bench.real_bugs import CALLS, MODES, PROMPT, agent_command, export, git, imports, put_tests, run_tests, short
 from bench.workflows import ROOT
 
 LIMITS = dict(seconds=5400, usd=12)
@@ -29,6 +29,12 @@ REQUEST = ('The folder tickets/ has {count} tickets about this project. Complete
            'I cannot answer questions while you work.')
 # Paths that are never counted as edits outside the tickets' areas.
 EXPECTED = ('test/', 'changelogs/', 'tickets/', '.claude/', '.forkwing/')
+CHANGELOGS = ('changelogs/', 'doc/changelog.asciidoc')
+# Other projects keep tests in other places. In Ansible, a test/ folder below lib/ holds source.
+TESTS = re.compile(r'(^|/)tests/|(^|/)test_[^/]*\.py$')
+# The unit tests of each project, for the grade of the delivered project. test_caret.py waits forever on macOS.
+SUITES = dict(ansible=['test/units'], openlibrary=['openlibrary', 'scripts/tests'],
+              qutebrowser=['tests/unit', '--ignore=tests/unit/browser/test_caret.py'])
 RULE = ('A task stays when, with the hidden tests of the host commit, all its listed failing tests fail with every task '
         'open, pass at the host commit and pass with only its own fix restored.')
 
@@ -190,7 +196,7 @@ def measure(repo, host, rows, run, cache):
     sources = {}
     for task in tasks:
         for path in task['sources']:
-            if not path.startswith('changelogs/'):
+            if not path.startswith(CHANGELOGS):
                 sources.setdefault(path, []).append(task['instance'])
     shared = {path: keys for path, keys in sorted(sources.items()) if len(keys) > 1}
     return dict(host=host, start_tree=start, files=hidden, tests=files, shared_files=shared,
@@ -229,6 +235,42 @@ def score(bundle, found):
     return solved, sorted(set(bundle['kept']) - good)
 
 
+def steady(first, second):
+    """Outcomes that two runs agree on."""
+    return {name: outcome for name, outcome in first.items() if second.get(name) == outcome}
+
+
+def left_behind(start, end, reference):
+    """Old tests that the session broke or lost, and its own tests that fail. Each input holds outcomes by test name.
+
+    A test that the reference fixes break or remove too does not count."""
+    old = {name for name, outcome in start.items() if outcome == 'passed' and reference.get(name) == 'passed'}
+    return dict(broken=sorted(n for n in old if end.get(n) == 'failed'), gone=sorted(n for n in old if n not in end),
+                new_failing=sorted(n for n, outcome in end.items() if outcome == 'failed' and n not in start))
+
+
+def grade(bundle, repo, patches, run):
+    """Run the whole unit test suite on the start, on the reference and on every delivered tree, twice each."""
+    def outcomes(tree, patch=None):
+        with tempfile.TemporaryDirectory(prefix='fw-shared-') as folder:
+            project = Path(folder).resolve() / 'project'
+            export(repo, tree, project)
+            if patch:
+                subprocess.run(['git', 'apply', '--whitespace=nowarn', '--exclude=tickets/*', '--exclude=.claude/*', '-'],
+                               cwd=project, input=patch, check=True, env=dict(os.environ, GIT_CEILING_DIRECTORIES=folder))
+            found = [run(project) for _ in range(2)]
+            if not all(found):  # no result is not a clean result
+                raise ValueError('the unit tests gave no report')
+            return found
+    start, reference = steady(*outcomes(bundle['start_tree'])), steady(*outcomes(bundle['host']))
+    found = {}
+    for name, patch in patches.items():
+        first, second = outcomes(bundle['start_tree'], patch)
+        end = {n: 'unsteady' for n in {*first, *second}} | steady(first, second)
+        found[name] = left_behind(start, end, reference) | dict(tests=len(end))
+    return found
+
+
 def claude(text, model, hidden, plugin):
     command = agent_command('claude', text, model, hidden, plugin)
     command[command.index('--max-budget-usd') + 1] = str(LIMITS['usd'])
@@ -239,6 +281,7 @@ def trial(bundle, rows, mode, repo, python, private, name, model, plugin, hidden
     run = run or (lambda project, path: run_tests(project, [path], python))
     private = private.resolve()
     hidden = [repo.parent, private, *hidden]
+    project = bundle.get('project', 'ansible')
     check(bundle, rows, repo)
     # Git or a process of the agent may still write while the folder is removed.
     with tempfile.TemporaryDirectory(prefix='fw-shared-', ignore_cleanup_errors=True) as folder:
@@ -254,7 +297,8 @@ def trial(bundle, rows, mode, repo, python, private, name, model, plugin, hidden
                             '-c', 'maintenance.auto=false', '-c', 'user.email=x@example.org', *args], cwd=work, check=True)
         start = git(work, 'rev-parse', 'HEAD').decode().strip()
         env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
-        env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', PYTHONDONTWRITEBYTECODE='1', PYTHONPATH='lib:test/lib',
+        env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', PYTHONDONTWRITEBYTECODE='1',
+                   PYTHONPATH=':'.join(os.path.relpath(p, work) for p in imports(work).split(':')),
                    PATH=f'{python.parent}:{env["PATH"]}')
         request = (CALLS['claude'] if mode == 'named' else '') + REQUEST.format(count=len(bundle['tasks']))
         args = command(request, model, hidden, plugin if mode == 'superpowers' else None)
@@ -279,6 +323,7 @@ def trial(bundle, rows, mode, repo, python, private, name, model, plugin, hidden
         (private / f'{name}.diff').write_bytes(git(work, 'diff', '--cached', start))
         changed = [p for p in git(work, 'diff', '--cached', '--name-only', '--no-renames', start).decode().splitlines()
                    if not p.startswith(('tickets/', '.claude/', '.forkwing/'))]
+        tests = [p for p in changed if project != 'ansible' and (TESTS.search(p) or p.startswith(CHANGELOGS))]
         put_tests(repo, bundle['host'], bundle['files'], work)
         solved, broken = score(bundle, merged(work, bundle['tests'], run))
     areas = {p for t in bundle['tasks'] for p in t['sources']}
@@ -286,19 +331,20 @@ def trial(bundle, rows, mode, repo, python, private, name, model, plugin, hidden
     row['skills'] = len(row['skills'] or [])
     row['results'] = sum(e.get('type') == 'result' for e in events(text))
     return dict(run=name, mode=mode, solved=sum(solved.values()), count=len(solved), tickets=solved, broken=broken,
-                outside=[p for p in changed if p not in areas and not p.startswith(EXPECTED)],
+                outside=[p for p in changed if p not in areas and p not in tests and not p.startswith(EXPECTED)],
                 shared_changed=[p for p in changed if p in bundle['shared_files']], changed=changed, exit=ended,
                 seconds=seconds, leak=any(str(p) in text for p in hidden), **row)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('validate', 'run'))
+    parser.add_argument('action', choices=('validate', 'run', 'grade'))
     parser.add_argument('--clones', type=Path, required=True)
     parser.add_argument('--venvs', type=Path, required=True)
     parser.add_argument('--tasks', type=Path, required=True, help='private file with the published tasks')
     parser.add_argument('--manifest', type=Path, default=ROOT / 'bench/manifests/shared-check.json')
     parser.add_argument('--candidates', type=Path, help='validate: list of host commits and instance ids')
+    parser.add_argument('--smallest', type=int, default=2, help='validate: least tasks in a bundle')
     parser.add_argument('--output', type=Path, help='run: private folder; finished runs are kept')
     parser.add_argument('--hide', type=Path, nargs='*', default=[], help='run: more folders the agent must not read')
     parser.add_argument('--superpowers', type=Path, help='clean checkout of the pinned release')
@@ -308,26 +354,46 @@ def main():
     parser.add_argument('--repetitions', type=int, default=1)
     parser.add_argument('--most', type=int, default=3, help='stop after this many new runs')
     args = parser.parse_args()
-    repo, python = args.clones.resolve() / 'ansible', args.venvs.absolute() / 'ansible/bin/python'
+    def folders(project):
+        return args.clones.resolve() / project, args.venvs.absolute() / project / 'bin/python'
     rows = {r['instance_id']: r for r in json.loads(args.tasks.read_text())}
     if args.action == 'validate':
         if not args.candidates:
             parser.error('validate needs --candidates')
-        bundles, dropped = [], []
+        bundles, dropped, used = [], [], set()
         for candidate in json.loads(args.candidates.read_text()):
-            bundle, lost = validate(repo, candidate['host'], [rows[i] for i in candidate['tasks']],
+            repo, python = folders(candidate.get('project', 'ansible'))
+            bundle, lost = validate(repo, candidate['host'], [rows[i] for i in candidate['tasks'] if i not in used],
                                     lambda project, path: run_tests(project, [path], python))
             dropped += lost
+            if bundle and len(bundle['tasks']) < args.smallest:
+                dropped += [dict(instance=t['instance'], host=bundle['host'],
+                                 reason=f'fewer than {args.smallest} tasks are left in its bundle') for t in bundle['tasks']]
+                bundle = None
             if bundle:
-                bundles.append(dict(name=f'shared-{len(bundles) + 1}', **bundle))
+                used.update(t['instance'] for t in bundle['tasks'])
+                # A bundle without a project is one of Ansible, as in the first manifest.
+                extra = {k: candidate[k] for k in ('project',) if k in candidate}
+                bundles.append(dict(name=f"{extra.get('project', 'shared')}-{len(bundles) + 1}", **extra, **bundle))
             print(candidate['host'][:10], 'kept', len(bundle['tasks']) if bundle else 0, 'of', len(candidate['tasks']),
                   [d['reason'] for d in lost], flush=True)
         args.manifest.write_text(json.dumps(dict(
             source='https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro', version='2.0.0', rule=RULE,
             bundles=bundles, dropped=dropped), indent=1) + '\n')
         return
-    if not args.output or not args.model:
+    if not args.output or not args.model and args.action == 'run':
         parser.error('run needs --output and --model')
+    if args.action == 'grade':
+        runs = events((args.output / 'runs.jsonl').read_text())
+        for bundle in json.loads(args.manifest.read_text())['bundles']:
+            project = bundle.get('project', 'ansible')
+            repo, python = folders(project)
+            patches = {r['run']: (args.output / f"{r['run']}.diff").read_bytes() for r in runs if r['bundle'] == bundle['name']}
+            found = grade(bundle, repo, patches, lambda path: run_tests(
+                path, ['--continue-on-collection-errors', *SUITES[project]], python, 1800))
+            for name, result in found.items():
+                print(json.dumps(dict(run=name, **result)), flush=True)
+        return
     if 'superpowers' in args.modes:
         if not args.superpowers:
             parser.error('Superpowers needs --superpowers')
@@ -345,6 +411,7 @@ def main():
     hidden = [args.tasks.resolve().parent, *(p.resolve() for p in args.hide)]
     with log.open('a') as stream:
         for name, key, mode in [p for p in plan if p[0] not in done][:args.most]:
+            repo, python = folders(bundles[key].get('project', 'ansible'))
             row = dict(bundle=key, **trial(bundles[key], rows, mode, repo, python, args.output, name, args.model,
                                            args.superpowers, hidden))
             print(json.dumps(row), file=stream, flush=True)
