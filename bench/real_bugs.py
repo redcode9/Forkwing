@@ -69,7 +69,7 @@ def run_tests(project, tests, python, seconds=900):
         args = [str(python), '-B', '-m', 'pytest', '-q', '-p', 'no:cacheprovider', '--timeout=300',
                 f'--junitxml={report}', *tests]
         env = dict(HOME=str(home), TMPDIR=str(home), PATH='/usr/bin:/bin', PYTHONHASHSEED='0', LC_ALL='C.UTF-8',
-                   PYTHONPATH=imports(project))
+                   PYTHONPATH=imports(project), QTWEBENGINE_DISABLE_SANDBOX='1')  # it cannot start inside ours
         try:
             subprocess.run(['/usr/bin/sandbox-exec', '-p', profile, *args], cwd=project, env=env,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=seconds)

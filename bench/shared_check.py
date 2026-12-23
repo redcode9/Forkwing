@@ -8,6 +8,7 @@ validate: check candidate bundles with tests, without a model, and write the man
 run: give one agent session all tickets of a bundle in one repository.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -32,9 +33,8 @@ EXPECTED = ('test/', 'changelogs/', 'tickets/', '.claude/', '.forkwing/')
 CHANGELOGS = ('changelogs/', 'doc/changelog.asciidoc')
 # Other projects keep tests in other places. In Ansible, a test/ folder below lib/ holds source.
 TESTS = re.compile(r'(^|/)tests/|(^|/)test_[^/]*\.py$')
-# The unit tests of each project, for the grade of the delivered project. test_caret.py waits forever on macOS.
-SUITES = dict(ansible=['test/units'], openlibrary=['openlibrary', 'scripts/tests'],
-              qutebrowser=['tests/unit', '--ignore=tests/unit/browser/test_caret.py'])
+# The unit tests of each project, for the grade of the delivered project.
+SUITES = dict(ansible=['test/units'], openlibrary=['openlibrary', 'scripts/tests'], qutebrowser=['tests/unit'])
 RULE = ('A task stays when, with the hidden tests of the host commit, all its listed failing tests fail with every task '
         'open, pass at the host commit and pass with only its own fix restored.')
 
@@ -235,6 +235,14 @@ def score(bundle, found):
     return solved, sorted(set(bundle['kept']) - good)
 
 
+def suite(project, roots, run, workers=5):
+    """Run every unit test file on its own, so that one that hangs or crashes does not stop the others."""
+    files = sorted({p.relative_to(project).as_posix() for root in roots for p in (project / root).rglob('*.py')
+                    if re.fullmatch(r'test_.*|.*_test', p.stem)})
+    with ThreadPoolExecutor(workers) as pool:
+        return {name: outcome for found in pool.map(lambda path: run(project, path), files) for name, outcome in found.items()}
+
+
 def steady(first, second):
     """Outcomes that two runs agree on."""
     return {name: outcome for name, outcome in first.items() if second.get(name) == outcome}
@@ -297,7 +305,7 @@ def trial(bundle, rows, mode, repo, python, private, name, model, plugin, hidden
                             '-c', 'maintenance.auto=false', '-c', 'user.email=x@example.org', *args], cwd=work, check=True)
         start = git(work, 'rev-parse', 'HEAD').decode().strip()
         env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
-        env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', PYTHONDONTWRITEBYTECODE='1',
+        env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', PYTHONDONTWRITEBYTECODE='1', QTWEBENGINE_DISABLE_SANDBOX='1',
                    PYTHONPATH=':'.join(os.path.relpath(p, work) for p in imports(work).split(':')),
                    PATH=f'{python.parent}:{env["PATH"]}')
         request = (CALLS['claude'] if mode == 'named' else '') + REQUEST.format(count=len(bundle['tasks']))
@@ -389,8 +397,8 @@ def main():
             project = bundle.get('project', 'ansible')
             repo, python = folders(project)
             patches = {r['run']: (args.output / f"{r['run']}.diff").read_bytes() for r in runs if r['bundle'] == bundle['name']}
-            found = grade(bundle, repo, patches, lambda path: run_tests(
-                path, ['--continue-on-collection-errors', *SUITES[project]], python, 1800))
+            found = grade(bundle, repo, patches, lambda path: suite(
+                path, SUITES[project], lambda place, file: run_tests(place, [file], python, 300)))
             for name, result in found.items():
                 print(json.dumps(dict(run=name, **result)), flush=True)
         return

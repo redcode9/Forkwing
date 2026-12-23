@@ -266,6 +266,13 @@ diff --git a/tickets/01.md b/tickets/01.md
         self.assertEqual(found['one']['new_failing'], [])
         self.assertEqual(len(count), 8)
 
+    def test_the_suite_runs_every_test_file_on_its_own(self):
+        for name in ('t/test_a.py', 't/sub/b_test.py', 't/helper.py', 'other/test_c.py'):
+            (self.folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.folder / name).write_text('')
+        found = shared_check.suite(self.folder, ['t'], lambda project, path: {} if 'sub' in path else {path: 'passed'})
+        self.assertEqual(found, {'t/test_a.py': 'passed'})
+
     def test_a_suite_without_a_report_is_never_clean(self):
         bundle, _ = self.bundle()
         with self.assertRaisesRegex(ValueError, 'no report'):
