@@ -34,7 +34,8 @@ each other's result. On a local model, or without agents, do them yourself in tu
    and they can get permission to run tests. Send only this brief, filled in:
 
    > Do [path of the task, or its exact words]. Change only [paths]. Temporary files
-   > go in [own folder]. Add focused tests. Run [test command] as one plain command.
+   > go in [own folder]. Add focused tests. Run them only like this, as one plain
+   > command: `python3 [full path of this skill's folder]/scripts/check.py --now "cd [folder] && [test command]"`
    > If it is refused, report "tests not run" and try no variants. Stop after three
    > failed repairs. Others share this checkout: do not commit, start agents or run
    > git stash, checkout, reset, restore or clean. Reply in five lines: files changed,
@@ -50,7 +51,8 @@ each other's result. On a local model, or without agents, do them yourself in tu
 
    Type it plainly, without variables, pipes or the sign =, or the host may refuse it.
    Keep each command to the tests around its change. The script runs them side by side
-   and names the failures that the old code does not have. In the same turn read the diffs and look for missing tasks. Without Python, run the tests yourself.
+   and names the failures that the old code does not have. In the same turn read the
+   diffs and look for missing tasks. Without Python, run the tests yourself.
 4. Old failures are only reported. Send new ones, with output, back to the agent that made
    the change, all at once. After this one round check again, fix small leftovers and
    report the rest.

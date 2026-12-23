@@ -2,6 +2,8 @@
 """Run test commands now and on the base commit, and say which failures are new.
 
 Examples: check.py --allow api --allow web -- "cd api && python3 -m pytest -q" "cd web && npm test"
+  While you work, look only at the present code and see the end of the output if it fails:
+  check.py --now "cd api && python3 -m pytest -q tests/test_a.py"
   Set a variable without the sign "=", because Claude Code asks for approval if it sees one:
   check.py --env PYTHONPATH lib -- "python3 -m pytest -q tests"
 
@@ -254,6 +256,7 @@ def main():
     parser.add_argument('--base', default='HEAD', help='commit to compare with (default HEAD)')
     parser.add_argument('--allow', action='append', default=[], metavar='PATH',
                         help='only these files or folders may change (repeat; * matches)')
+    parser.add_argument('--now', action='store_true', help='do not run failing commands on the base')
     parser.add_argument('--env', action='append', default=[], nargs=2, metavar=('NAME', 'VALUE'),
                         help='set a variable for every run')
     parser.add_argument('--serial', action='store_true', help='one run at a time, for shared ports or caches')
@@ -339,7 +342,7 @@ def main():
         now, old = run_all('now', range(len(args.commands))), {}
         # Without a base, a failure that the base could explain is UNKNOWN.
         failing = [i for i, result in now.items() if judge(result, None, lambda name: False)[0] == 'UNKNOWN']
-        if commit and failing:
+        if commit and failing and not args.now:
             try:
                 notes = base_copy(root, commit, copy, temp)
             except OSError as error:  # no base runs, so nothing is called old or new
@@ -359,11 +362,14 @@ def main():
             if entry.name != 'logs':
                 shutil.rmtree(entry, ignore_errors=True) if entry.is_dir() else entry.unlink()
 
-    against = f'base {commit[:7]}' if commit else 'no base: ' + ('no commit yet' if found else 'no Git repository')
+    against = 'present code only' if args.now else f'base {commit[:7]}' if commit else 'no base: ' + ('no commit yet' if found else 'no Git repository')
     print(f'{len(args.commands)} command(s), {against}; logs: {logs}')
     verdicts = []
     for number, command in enumerate(args.commands, 1):
         verdict, detail = judge(now[number - 1], old.get(number - 1), lambda name: new_file(name, command))
+        if args.now and verdict in ('NEW FAIL', 'UNKNOWN'):
+            text = (logs / f'{number}-now.log').read_text('utf-8', 'replace').splitlines()
+            verdict, detail = 'FAIL', text[-40:]
         verdicts.append(verdict)
         print(f'{verdict:<8} [{number}] {cut(" ".join(command.split()), 100)}')
         print(''.join(f'    {cut(line, 200)}\n' for line in detail), end='')
@@ -372,7 +378,7 @@ def main():
     for note in notes[:5]:
         print(f'Note: {cut(note, 200)}')
     outside = []
-    if found:
+    if found and not args.now:
         print(f'Changed ({len(changed)}): {some([f"{s} {n}" for s, n in changed]) or "nothing"}')
         allowed = [os.path.relpath(os.path.abspath(a), root) for a in args.allow]
         outside = [n for _, n in changed if allowed and not any(
@@ -383,7 +389,7 @@ def main():
         outside = ['unchecked']
         print('Outside --allow: cannot be checked without Git')
     bad = [v for v in verdicts if v not in ('OK', 'OLD FAIL')]
-    print('Result: ' + ('nothing new fails' if not bad else ', '.join(
+    print('Result: ' + (f"nothing{' new' * (not args.now)} fails" if not bad else ', '.join(
         f'{bad.count(v)} {v}' for v in dict.fromkeys(bad))) + (', files outside --allow' if outside else ''))
     return 1 if bad or outside else 0
 

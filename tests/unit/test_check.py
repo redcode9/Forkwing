@@ -63,6 +63,19 @@ class Check(unittest.TestCase):
         self.assertRegex(out, r'new: test_new')
         self.assertNotRegex(out, r'new: test_old')
 
+    def test_quick_look_shows_the_failure_and_runs_no_base(self):
+        self.commit(test_add=ADD.format('True'))
+        code, out = self.check('--now', UNITTEST)
+        self.assertEqual(code, 1, out)
+        self.assertIn('FAIL     [1]', out)
+        self.assertIn('self.fail()', out)
+        self.assertNotIn('Changed', out)
+        self.assertEqual([p.name for p in self.tmp.rglob('*.log')], ['1-now.log'])
+        self.write('test_add.py', CASE + '    def test_a(self): pass\n')
+        code, out = self.check('--now', UNITTEST)
+        self.assertEqual(code, 0, out)
+        self.assertIn('nothing fails', out)
+
     def test_passing_command_and_new_import_error(self):
         self.commit(test_a=CASE + '    def test_ok(self): pass\n')
         code, out = self.check('--', UNITTEST)
