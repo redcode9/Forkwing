@@ -753,11 +753,13 @@ FAILED (errors=1)
                 self.assertFalse(plan.covers(self.repo / name))
                 self.assertEqual(plan.swap([self.repo / name]), wanted)
                 self.assertTrue(plan.runs(self.repo / name, []))
-        for more in ('--junitxml report.xml', '--junit-xml r.xml', '-q &> out.log', '-q > out.log', '-q # quick', '--maxfail $(echo 3)', '--unknown'):
+        for more in ('--junitxml report.xml', '--junit-xml r.xml', '-q &> out.log', '-q > out.log', '-q # quick', '--maxfail $(echo 3)', '--unknown', '--unknown=1',
+                     "-m 'not aws'", '--ignore tests/aws', "-k 'not slow'"):
             plan = CHECK.Plan(dict(command=f'cd a && pytest tests/test_x.py {more}', folder=str(self.repo)))
             self.assertFalse(plan.runs(self.repo / 'a/tests/test_y.py', []), more)
         for command in ('npx jest src/x.test.ts --outputFile out.json', 'node --test src/x.test.ts --test-reporter-destination out.tap',
-                        'node --test --env-file .env src/x.test.ts', 'uv run --with pytest npx jest src/x.test.ts'):
+                        'node --test --env-file .env src/x.test.ts', 'uv run --with pytest npx jest src/x.test.ts', 'npm run test:e2e -- src/x.test.ts',
+                        'node --test --experimental-loader ./loader.mjs src/x.test.ts'):
             plan = CHECK.Plan(dict(command=f'cd a && {command}', folder=str(self.repo)))
             self.assertFalse(plan.runs(self.repo / 'a/src/y.test.ts', []), command)
         self.write('a/tests/test_z.py', 'pytestmark = pytest.mark.integration')
@@ -765,13 +767,20 @@ FAILED (errors=1)
         plan = CHECK.Plan(dict(command='cd a && pytest tests/test_x.py', folder=str(self.repo)))
         for name in ('test_z.py', 'Integration/test_y.py'):
             self.assertFalse(plan.runs(self.repo / 'a/tests' / name, []), name)
+        self.write('a/tests/e2e/test_e.py', '')
+        plan = CHECK.Plan(dict(command='cd a && pytest tests/Integration/test_y.py', folder=str(self.repo)))
+        self.assertFalse(plan.runs(self.repo / 'a/tests/e2e/test_e.py', []))
+        plan = CHECK.Plan(dict(command='cd a && npx jest --color src/x.test.ts', folder=str(self.repo)))
+        self.assertTrue(plan.covers(self.repo / 'a/src/x.test.ts'))
         plan = CHECK.Plan(dict(command='cd a && npx vitest run src/x.test.ts', folder=str(self.repo)))
         self.assertFalse(plan.runs(self.repo / 'a/src/y.test.ts', ['a/e2e/src/y.test.ts']))  # the path is a pattern
         for command in ('cd a && pytest tests', 'cd a && npm test', 'pytest', 'cd a && npx jest src', 'make test', 'python3 -m unittest discover',
-                        'python3 -m unittest discover -s a/tests -v', 'cd a && python3 -c "run([\'tests/test_y.py\'])"', 'cd a && pytest tests; true'):
+                        'python3 -m unittest discover -s a/tests -v', 'cd a && jest --color src'):
             plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
             self.assertTrue(plan.covers(self.repo / ('a/src/y.test.ts' if 'jest' in command else 'a/tests/test_y.py')), command)
-        for command in ('ls .', 'export X=1 && cd a && pytest', 'sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py'):
+        for command in ('ls .', 'export X=1 && cd a && pytest', 'sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py',
+                        'python3 -m unittest discover -s a/tests -k test_a', 'ruff check .', 'python3 -m compileall a/tests', 'make -C web test',
+                        'uv run --directory b python3 -m pytest', "bash -c 'cd web && make test'", 'pytest --unknown=1', 'cd a && pytest tests; true'):
             plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
             self.assertFalse(plan.covers(self.repo / 'a/tests/test_y.py'), command)
 
@@ -798,6 +807,19 @@ FAILED (errors=1)
         self.assertIn('but the old code did', out.getvalue())
         self.assertEqual(end.exception.code, 1)
 
+    def test_a_crash_after_an_old_failure_is_not_fine(self):
+        code, out = self.related(test_b=CASE + '    def test_a(self):\n        import m, os\n        os._exit(3) if m.one() == 2 else self.fail()\n')
+        self.assertNotIn('nothing new fails. ', out)
+        self.assertEqual(code, 1, out)
+
+    def test_a_test_that_reads_tags_is_compared_with_the_same_tags(self):
+        body = '    def test_a(self):\n        import subprocess, m\n        self.assertEqual(subprocess.check_output(["git", "tag"], text=True)[:-1] * m.one(), "v1")\n'
+        self.commit(m='def one():\n    return 1\n', test_a=CASE + body)
+        self.git('tag', 'v1')
+        self.write('m.py', 'def one():\n    return 0\n')
+        code, out = self.check(f'{UNITTEST} test_a')
+        self.assertIn('NEW FAIL', out)
+
     def test_an_index_file_and_a_search_with_submodules_are_found(self):
         self.commit()
         self.git('config', 'submodule.recurse', 'true')
@@ -807,7 +829,7 @@ FAILED (errors=1)
 
     def test_long_words_and_blank_lines_are_read_quickly(self):
         start = time.monotonic()
-        CHECK.uses('a.py', 'a' * 300_000 + '\n' * 50_000 + '.a' * 50_000, {'m'})
+        CHECK.uses('a.py', 'a' * 300_000 + '\n' * 50_000 + '/' * 50_000 + ' ' + '.a' * 50_000, {'m'})
         self.assertLess(time.monotonic() - start, 3)
 
     def test_the_real_repository_keeps_its_settings_when_a_hook_sets_git_dir(self):
