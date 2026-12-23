@@ -127,14 +127,56 @@ class Check(unittest.TestCase):
             self.assertNotIn('OLD FAIL', out)
 
     def test_the_same_test_with_another_reason_is_not_an_old_failure(self):
-        case = CASE + '    def test_a(self):\n        import pathlib, m\n        pathlib.Path("local.cfg").read_text()\n        self.assertTrue(m.ok)\n'
+        case = CASE + '    def test_a(self):\n        import pathlib, m\n        pathlib.Path("data.txt").read_text()\n        self.assertTrue(m.ok)\n'
         self.commit(test_a=case, m='ok = True\n')
-        self.write('.gitignore', 'local.cfg\n')
-        self.write('local.cfg', '')
+        self.write('.gitignore', 'data.txt\n')
+        self.write('data.txt', '')
         self.write('m.py', 'ok = False\n')
         code, out = self.check(UNITTEST)
         self.assertEqual(code, 1, out)
         self.assertIn('another reason', out)
+
+    def test_ignored_settings_are_on_the_base_too(self):
+        case = CASE + '    def test_a(self):\n        import pathlib, m\n        self.assertTrue(pathlib.Path(".env").exists() and m.ok)\n'
+        self.commit(test_a=case, m='ok = True\n')
+        self.write('.gitignore', '.env\n')
+        self.write('.env', 'KEY=1')
+        self.write('m.py', 'ok = False\n')
+        code, out = self.check(UNITTEST)
+        self.assertIn('NEW FAIL', out)
+
+    def test_an_npm_script_with_several_commands_may_hide_one(self):
+        self.commit()
+        self.write('package.json', '{"name": "a", "version": "1.0.0", "scripts": {"test": "sh t.sh && sh lint.sh"}}')
+        self.write('t.sh', 'printf "not ok 1 - adds\\n  error: 1\\n# tests 1\\n# fail 1\\n"; exit 1')
+        self.write('lint.sh', 'exit 0')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Base')
+        self.write('lint.sh', 'exit 1')
+        self.assertEqual(self.check('npm test')[0], 1)
+        self.assertEqual(self.check('sh t.sh')[0], 0)
+
+    def test_errors_of_every_runner_are_compared(self):
+        reports = dict(
+            node="not ok 1 - adds\n  ---\n  error: '{} == 2'\n# tests 1\n# fail 1\n",
+            node_spec='✖ adds (1.2ms)\n  AssertionError [ERR_ASSERTION]: {} == 2\nℹ tests 1\nℹ fail 1\n',
+            pytest='____ adds ____\nE   assert {} == 2\n=== short test summary info ===\nFAILED t.py::adds\n=== 1 failed in 1.00s ===\n',
+            jest='FAIL a.test.js\n  ● m › adds\n\n    Expected: 2\n    Received: {}\nTests:       1 failed, 1 total\n',
+            vitest=' FAIL  a.test.ts > adds\nAssertionError: expected {} to be 2\n Test Files  1 failed (1)\n      Tests  1 failed (1)\n',
+            go='--- FAIL: TestAdd (0.00s)\n    a_test.go:5: got {}\nFAIL\nFAIL\texample.com/m\t0.2s\n',
+            cargo="test adds ... FAILED\n---- adds stdout ----\nthread 'adds' panicked at a.rs:5:9:\n  left: {}\n right: 2\ntest result: FAILED. 0 passed; 1 failed\n")
+        self.commit()
+        for runner, text in reports.items():
+            with self.subTest(runner):
+                command = self.output(text.format(1))
+                self.git('add', '-A')
+                self.git('commit', '-q', '-m', 'Report')
+                code, out = self.check(command)
+                self.assertEqual(code, 0, out)
+                self.output(text.format(3))
+                code, out = self.check(command)
+                self.assertEqual(code, 1, out)
+                self.assertIn('another reason', out)
 
     def test_an_old_failure_does_not_hide_a_later_command(self):
         case = CASE + '    def test_a(self): self.assertTrue({})\n'
@@ -190,11 +232,11 @@ class Check(unittest.TestCase):
 
     def test_a_missing_local_file_on_the_base_is_another_reason_for_every_runner(self):
         self.commit()
-        self.write('.gitignore', 'local.cfg\n')
-        self.write('local.cfg', '')
+        self.write('.gitignore', 'data.txt\n')
+        self.write('data.txt', '')
         self.write('state', 'ok')
-        self.write('run.sh', """cat local.cfg && grep -q ok state && exit 0
-printf 'not ok 1 - adds\\n# tests 1\\n# fail 1\\n'; exit 1""")
+        self.write('run.sh', """cat data.txt && grep -q ok state && exit 0
+printf 'not ok 1 - adds\\n  error: 1\\n# tests 1\\n# fail 1\\n'; exit 1""")
         self.git('add', '-A')
         self.git('commit', '-q', '-m', 'Base')
         self.write('state', 'bad')
@@ -536,7 +578,7 @@ FAILED (errors=1)
                 self.assertEqual(code, 1)
 
     def test_old_failures_from_saved_reports(self):
-        text = ' FAIL  a.test.ts > adds\n Test Files  1 failed (1)\n      Tests  1 failed | 2 passed (3)\n'
+        text = ' FAIL  a.test.ts > adds\nError: no\n Test Files  1 failed (1)\n      Tests  1 failed | 2 passed (3)\n'
         self.commit()
         command = self.output(text)
         self.git('add', '-A')
@@ -547,7 +589,7 @@ FAILED (errors=1)
 
     def test_old_failure_that_stops_the_run_is_not_fine(self):
         self.commit()
-        command = self.output('=== short test summary info ===\nERROR t/test_y.py\n'
+        command = self.output('___ ERROR collecting t/test_y.py ___\nE   no\n=== short test summary info ===\nERROR t/test_y.py\n'
                               '!!!!!! Interrupted: 1 error during collection !!!!!!\n1 error in 0.04s\n', 2)
         self.git('add', '-A')
         self.git('commit', '-q', '-m', 'Report')

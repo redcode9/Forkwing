@@ -38,7 +38,8 @@ import time
 DEPENDENCIES = ('node_modules', '.venv', 'venv', 'vendor', 'bower_components')
 NOISE = re.compile(r'(^|/)(__pycache__|\.pytest_cache|node_modules|\.venv)(/|$)|\.pyc$')
 MISSING = re.compile(r'(?i)no such file|ENOENT|cannot find (module|package)|no module named|command not found|'
-                     r'could not (resolve|connect)|ECONNREFUSED|connection refused|does not exist')
+                     r'could not (resolve|connect)|ECONNREFUSED|connection refused|does not exist|not a git repo')
+REASON = re.compile(r'^E  |^\s*\S*(Error|Exception)\b.*:|^\s*error: |^\s*(Expected|Received|left|right)\b|panicked at|^\s+\S+\.go:\d+: ')
 BASH = shutil.which('bash')
 running, stopping, lock = set(), threading.Event(), threading.Lock()
 
@@ -156,8 +157,25 @@ def read(text, command):
             stopped = True
     if groups:  # a group fails with its test, so only the test counts
         failed = {n: x for n, x in failed.items() if not any(o.startswith(n + ' > ') for o in failed)}
+    for name in list(failed)[:500]:
+        failed[name] = ' '.join([failed[name], *reasons(name, lines)]).strip()
     return dict(failed=failed, broken=broken, seen=seen, ran=ran, unnamed=max(0, claimed - len(failed)),
                 stopped=stopped)
+
+
+def reasons(name, lines):
+    """Find the error lines that a runner prints below the name of a failing test."""
+    if re.match(r'\S+ \(\S+\)', name):
+        return []  # unittest, already read
+    leaf, found = re.split(r'::| > |(?<=\S) (?=\S+$)', name)[-1], []
+    for i, line in enumerate(lines):
+        if leaf in line:
+            for below in lines[i + 1:i + 400]:
+                if re.match(r'___|\s*(✖|●|---- |--- FAIL|not ok|FAILED? |ERROR |=====)', below):
+                    break
+                if REASON.search(below) and below.strip() not in found:
+                    found.append(below.strip())
+    return found[:6]
 
 
 def run(command, cwd, env, log, limit, root):
@@ -188,7 +206,9 @@ def run(command, cwd, env, log, limit, root):
     why = re.search(r'^(?:E {3}|ERROR: |\w*Error: ).*', text, re.M)
     tail = [cut(x.strip()) for x in text.splitlines() if x.strip()][-3:]
     missing = {plain(x.strip())[:300] for x in text.splitlines() if MISSING.search(x)}
-    return dict(read(text, command), status=status, tail=tail, missing=missing, why=why and cut(why[0]), denied=denied and denied[1])
+    # npm and yarn print the script they run. It may join several commands.
+    links = [x for script in re.findall(r'^> \S+@\S+.*\n> (.+)$|^\$ (.+)$', text, re.M) for x in operators(script[0] or script[1])]
+    return dict(read(text, command), links=links, status=status, tail=tail, missing=missing, why=why and cut(why[0]), denied=denied and denied[1])
 
 
 def kill(pid):
@@ -201,6 +221,7 @@ def kill(pid):
 def judge(now, old, new_file, links=(), no_base=None):
     """Return the verdict for one command and the lines that explain it."""
     status, failed = now['status'], now['failed']
+    links = [*links, *now['links']]
     if status is None:
         return 'NOT RUN', ['stopped at the time limit (--timeout)', *now['tail']]
     if status in (126, 127) and not failed:
@@ -227,7 +248,7 @@ def judge(now, old, new_file, links=(), no_base=None):
     lacks = sorted(old['missing'] - now['missing']) if usable else []
     for name in failed:
         if usable and name in old['failed']:
-            (before if not lacks and plain(failed[name]) == plain(old['failed'][name]) else other).append(name)
+            (before if not lacks and failed[name] and plain(failed[name]) == plain(old['failed'][name]) else other).append(name)
         elif new_file(name) or (usable and not old['stopped'] and not old['unnamed'] and not any(
                 name.startswith(b.split(' (')[0]) or f"({b.split(' (')[0]}." in name for b in old['broken'])):
             new.append(name)
@@ -238,12 +259,13 @@ def judge(now, old, new_file, links=(), no_base=None):
         detail.append(f'new: {len(new) - 5} more, {len(new)} in total')
     if unknown:
         detail += [f'unknown whether new ({len(unknown)}): {some(unknown, 4)}', *why]
-    detail += [f"failed before for another reason: {cut(n)} - now {cut(failed[n], 80)} - before {cut(old['failed'][n], 80)}"
-               for n in other[:3]]
+    for n in other[:3]:
+        detail.append(f"failed before for another reason: {cut(n)} - now {cut(failed[n], 80)} - before {cut(old['failed'][n], 80)}"
+                      if failed[n] else f'failed before too, but its error was not read: {cut(n)}')
     if other and lacks:
         detail.append(f'only the base run said: {cut(lacks[0])}')
     if len(other) > 3:
-        detail.append(f'failed before for another reason: {len(other)} in total')
+        detail.append(f'{len(other)} of this kind in total')
     if before:
         detail.append(f'failed before too ({len(before)}): {some(before, 3)}')
     if now['unnamed']:
@@ -262,7 +284,7 @@ def judge(now, old, new_file, links=(), no_base=None):
 
 def plain(text):
     """Leave out what differs in every run: addresses, times and temporary paths."""
-    return re.sub(r'0x[0-9a-f]+|[\d.]+ ?m?s\b|/\S*fw-check-[^\s\'"]*', '', text)
+    return re.sub(r'0x[0-9a-f]+|:\d+(?=[:)]|$)|[\d.]+ ?m?s\b|/\S*fw-check-[^\s\'"]*', '', text)
 
 
 def operators(command):
@@ -284,7 +306,7 @@ def operators(command):
         return [';']
     for shell, flag, inner in zip(words, words[1:], words[2:]):
         if re.search(r'(^|/)(ba|z|da|k)?sh$', shell) and re.match(r'-\w*c$', flag):
-            links += operators(inner)
+            links += [';' if link == '|' else link for link in operators(inner)]
     return links
 
 
@@ -326,6 +348,12 @@ def base_copy(root, commit, target, scratch):
         if git(root, *parallel, *args, GIT_INDEX_FILE=index) is None:
             raise OSError(f'git {args[0]} failed')
     notes = ['submodules are not in the base copy'] if (root / '.gitmodules').is_file() else []
+    # Tests may need local settings that Git ignores.
+    for name in git(root, 'ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory').split('\0'):
+        source = root / name
+        if re.search(r'(^|/)(\.env[^/]*|[^/]*\.(cfg|ini|conf|toml|properties|json|ya?ml))$', name) and source.is_file() \
+                and not source.is_symlink() and source.stat().st_size < 1_000_000 and (target / name).parent.is_dir():
+            shutil.copy(source, target / name)
     # Ignored dependency folders are copied, so that no command can change the real ones. APFS and Btrfs share the data.
     for name in git(root, 'ls-files', '-z', '--others', '--directory').split('\0'):
         source, link = root / name, target / name.rstrip('/')

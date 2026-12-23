@@ -63,6 +63,7 @@ Between the second and the third check the skill changed. We tried each version 
 - Agents start in the foreground, so their reports arrive together. In the background the lead commented on each report, lost count and once stopped without a final check.
 - [`check.py`](../skills/forkwing/scripts/check.py) runs the tests of all tasks in one call and names only the failures that the old code does not have. The lead had spent more than three minutes on that question by hand.
 - Each agent runs its own tests through the same script, which keeps the command for the final call. Before, most agents gave up because the sandbox refuses writes to the home folder.
+- The rules for the agents are in a file that each one reads. When the lead had to copy them, it once rewrote them and dropped the script, and no agent used it.
 - If nothing new fails, the lead reports and stops.
 
 **Tasks.** Twenty of the 26 Ansible tasks of SWE-bench Pro that work on our computer and that no earlier run used, drawn with a fixed seed and split into two groups of ten.
