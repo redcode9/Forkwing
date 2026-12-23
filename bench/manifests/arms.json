@@ -1,0 +1,77 @@
+{
+ "superpowers": {
+  "source": "https://github.com/obra/superpowers",
+  "ref": "v7.1.0",
+  "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+  "licence": "MIT",
+  "folder": "sp",
+  "load": "plugin",
+  "plugin": "superpowers",
+  "prefix": "",
+  "prefix_source": "https://github.com/obra/superpowers/blob/v7.1.0/README.md",
+  "env": {}
+ },
+ "oh-my-claudecode": {
+  "source": "https://github.com/Yeachan-Heo/oh-my-claudecode",
+  "ref": "v5.29.0",
+  "commit": "f4b71cba07a4265be68f762125b4614cb93f5f62",
+  "licence": "MIT",
+  "folder": "oh-my-claudecode",
+  "load": "plugin",
+  "plugin": "oh-my-claudecode",
+  "prefix": "/oh-my-claudecode:team ",
+  "prefix_source": "https://github.com/Yeachan-Heo/oh-my-claudecode/blob/v5.29.0/README.md#team-mode-for-parallel-work",
+  "env": {
+   "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+   "OMC_UPDATE_REGISTRY_BASE": "http://127.0.0.1:9"
+  }
+ },
+ "compound-engineering": {
+  "source": "https://github.com/EveryInc/compound-engineering-plugin",
+  "ref": "compound-engineering-v3.41.0",
+  "commit": "6ac8fc35e542f97f803031191513d17d99ba4999",
+  "licence": "MIT",
+  "folder": "compound-engineering",
+  "load": "plugin",
+  "plugin": "compound-engineering",
+  "prefix": "/compound-engineering:lfg ",
+  "prefix_source": "https://github.com/EveryInc/compound-engineering-plugin/blob/compound-engineering-v3.41.0/docs/guides/lfg.md",
+  "env": {}
+ },
+ "ecc": {
+  "source": "https://github.com/affaan-m/ECC",
+  "ref": "v2.2.3",
+  "commit": "c05b2d6614f62f6db0047669aa4eefb223d478f9",
+  "licence": "MIT",
+  "folder": "ecc",
+  "load": "plugin",
+  "plugin": "ecc",
+  "prefix": "",
+  "prefix_source": "https://github.com/affaan-m/ECC/blob/v2.2.3/README.md",
+  "env": {"ECC_AGENT_DATA_HOME": "{state}"}
+ },
+ "mattpocock-skills": {
+  "source": "https://github.com/mattpocock/skills",
+  "ref": "v1.3.2",
+  "commit": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
+  "licence": "MIT",
+  "folder": "mattpocock-skills",
+  "load": "plugin",
+  "plugin": "mattpocock-skills",
+  "prefix": "/mattpocock-skills:implement ",
+  "prefix_source": "https://github.com/mattpocock/skills/blob/v1.3.2/skills/engineering/implement/SKILL.md",
+  "env": {}
+ },
+ "agent-skills": {
+  "source": "https://github.com/addyosmani/agent-skills",
+  "ref": "0.6.21",
+  "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+  "licence": "MIT",
+  "folder": "agent-skills",
+  "load": "plugin",
+  "plugin": "agent-skills",
+  "prefix": "",
+  "prefix_source": "https://github.com/addyosmani/agent-skills/blob/0.6.21/README.md#commands",
+  "env": {}
+ }
+}

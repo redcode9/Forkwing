@@ -1,5 +1,10 @@
+import json
+import tempfile
+from pathlib import Path
 import unittest
+from unittest.mock import patch
 
+from bench import backlog_check
 from bench.backlog_check import REQUEST, bundles, ticket
 from bench.real_bugs import PROMPT
 
@@ -20,6 +25,33 @@ class BacklogCheckTests(unittest.TestCase):
     def test_the_request_names_no_workflow(self):
         for word in ('agent', 'parallel', 'orkwing', 'uperpowers'):
             self.assertNotIn(word, REQUEST)
+
+    def test_idle_counts_only_time_in_which_nothing_runs(self):
+        def at(minute, kind='assistant', **more):
+            return dict(type=kind, timestamp=f'2026-12-23T00:{minute:02}:00.000Z', **more)
+
+        def message(*content):
+            return dict(message=dict(content=list(content)))
+
+        lines = [at(0, **message(dict(type='tool_use', id='a', name='Bash', input={}))),
+                 at(5, 'user', **message(dict(type='tool_result', tool_use_id='a', content=''))),  # a slow tool
+                 dict(type='system', subtype='task_started', task_id='t'),
+                 at(15, **message(dict(type='text', text='An agent works'))),
+                 dict(type='system', subtype='task_notification', task_id='t'),
+                 at(16, **message(dict(type='text', text='Done'))),
+                 at(26, 'user', message=dict(content='The timer rang'))]
+        self.assertEqual(backlog_check.idle('\n'.join(map(json.dumps, lines))), 600)
+
+    def test_trial_copy_of_the_skill_has_the_check_script_and_no_other_helper(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root, work = Path(folder) / 'root', Path(folder) / 'work'
+            (root / 'skills/forkwing/scripts').mkdir(parents=True)
+            for name in ('SKILL.md', 'scripts/check.py', 'scripts/other.py'):
+                (root / 'skills/forkwing' / name).write_text('x')
+            with patch.object(backlog_check, 'ROOT', root):
+                backlog_check.add_skill(work)
+            found = sorted(p.name for p in work.rglob('*') if p.is_file())
+            self.assertEqual(found, ['SKILL.md', 'check.py'])
 
 
 if __name__ == '__main__':
