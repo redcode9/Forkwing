@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+**Several tasks at once.** Hand over a list of tickets. The skill starts one agent per separate task, gives tasks that share a file to one agent, and checks everything with one command.
+
+- The new script `check.py` runs your test commands now and, for those that fail, on the last commit. It names the failures that are new and those your old code already had. When it cannot tell, it says UNKNOWN. The npm installer adds it. It needs Python 3.9 or newer on Linux or macOS.
+- With `check.py --task` each agent leaves its test command behind, and `check.py --all` repeats all of them side by side.
+- In Claude Code, agents start in the foreground. Their reports arrive together and they can get permission to run tests.
+- The rules for the agents are in one file, `references/worker.md`, so a model cannot shorten them on the way.
+- For work that outlasts a session, the skill asks for one short note and checks it against the code before it goes on.
+- The guides for planning and verification are much shorter. `references/delegation.md` is gone. Its rules are in `SKILL.md` and `references/worker.md`.
+
+<!-- results -->
+
+Back up the installed skill before upgrading and restore the backup to roll back. No data migration is needed.
+
 ## v1.7.0 · 2026-12-23
 
 **Changed default.** The npm installer now adds 14 files instead of 41: `SKILL.md`, the guides and the notices. If you use the Python helpers, run `npx forkwing@latest add-helpers` after installing. The ZIP archive and the Skills CLI still include everything.
