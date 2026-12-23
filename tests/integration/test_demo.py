@@ -1,5 +1,5 @@
 """Public controls validate the demo scorer. No agent runs or performance claims."""
-from bench.demo.review import BASE, CSV, cases, review_case
+from bench.demo.review import BASE, CSV, cases, review_case, summary
 import subprocess
 import sys
 import tempfile
@@ -38,3 +38,13 @@ class Demo(unittest.TestCase):
                 self.assertIn(len(case['base']), (40, 64))
                 self.assertIn(len(case['candidate']), (40, 64))
                 self.assertEqual(subprocess.check_output(['git', 'status', '--porcelain'], cwd=case['root']), b'')
+
+    def test_summary_names_the_reason(self):
+        with cases() as examples:
+            lines = [summary(case, review_case(case)["passed"]).splitlines() for case in examples]
+        self.assertEqual([line[1:] for line in lines], [
+            ["  quick check passed, review approved"],
+            ["  quick check passed, review approved"],
+            ["  quick check passed, review blocked", "  because a regular user got the orders"],
+            ["  quick check passed, review blocked", "  because the columns are wrong"],
+            ["  quick check passed, review blocked", "  because a file outside the task changed"]])

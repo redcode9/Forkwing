@@ -1,4 +1,4 @@
-# Replay the three README examples
+# Replay the README examples
 
 Run from this checkout with Git and Python 3.11. The original cases also run on [1.4.0](https://github.com/redcode9/Forkwing/tree/v1.4.0). The public examples were recorded on 22 December 2026 on macOS with Git 2.54.0 and Python 3.11.18. Use the same input files on another machine to check the decisions and responses.
 
@@ -7,7 +7,22 @@ python3.11 -m bench.demo.readme
 python3.11 -m unittest discover -s tests -p test_readme.py -v
 ```
 
+The README animations are [tickets.svg](tickets.svg) and [refused.svg](refused.svg). `python3.11 -m bench.demo.visuals` [draws both](../../bench/demo/visuals.py) from the replay. They play three times and stop on the complete result. With reduced motion they show that result at once.
+
 The [replay](../../bench/demo/readme.py) prints the data behind each visual. The [checks](../../tests/integration/test_readme.py) fail if those results change. These silent, captioned illustrations use fixed synthetic inputs. They reconstruct the CLI outputs and application responses. There is no live agent footage, model ranking or measured speedup. Display durations give readers time to inspect the results. The labels below identify the reproducible cases in the JSON output.
+
+## Six tickets
+
+[Animation](tickets.svg) · Run `python3.11 -m bench.demo.tickets`
+
+[The script](../../bench/demo/tickets.py) builds a small shop in a temporary Git repository. It gives an agent's name to each ticket with its own file and one more to the two tickets for `orders.py`. Then it applies six prepared edits, runs nine real tests, applies one prepared fix and runs them again.
+
+| Step | Tests |
+|---|---|
+| Six edits applied | 8 of 9 pass. A regular user can download the export |
+| Export fixed | 9 of 9 pass, one diff over five files |
+
+No agent or model runs. The names show the split that the skill asks for. The replay cannot show that a real agent splits the work this way or finds the mistake.
 
 ## File ownership
 
@@ -26,7 +41,7 @@ The animated branches show the lead assigning work under the proposed plan. The 
 
 ## Direct request
 
-[19-second video](direct-request.mp4) · [Still](direct-request.png) · Runs `access.authorization bypass` and `access.csv`
+[Animation](refused.svg) · [19-second video](direct-request.mp4) · [Still](direct-request.png) · Runs `access.authorization bypass` and `access.csv`
 
 Use the [CSV request and base](../../bench/demo/README.md). Select the two controls that differ only in the authorization guard. Each includes the same download link for admins. The displayed code is shortened pseudocode. The responses come from calling the WSGI app directly. The dashboard illustrations reproduce its content and link visibility.
 
