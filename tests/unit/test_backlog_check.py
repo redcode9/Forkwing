@@ -48,7 +48,7 @@ class BacklogCheckTests(unittest.TestCase):
             (root / 'skills/forkwing/scripts').mkdir(parents=True)
             for name in ('SKILL.md', 'scripts/check.py', 'scripts/other.py'):
                 (root / 'skills/forkwing' / name).write_text('x')
-            with patch.object(backlog_check, 'ROOT', root):
+            with patch('bench.hosted_check.ROOT', root):
                 backlog_check.add_skill(work)
             found = sorted(p.name for p in work.rglob('*') if p.is_file())
             self.assertEqual(found, ['SKILL.md', 'check.py'])

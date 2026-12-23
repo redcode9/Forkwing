@@ -14,13 +14,12 @@ import os
 from pathlib import Path
 import random
 import re
-import shutil
 import signal
 import subprocess
 import tempfile
 import time
 
-from bench.hosted_check import FOLDERS, HELPERS, SUPERPOWERS, events, parse
+from bench.hosted_check import FOLDERS, copy_skill, SUPERPOWERS, events, parse
 from bench.real_bugs import CALLS, MODES, PROMPT, agent_command, export, git, put_tests, run_tests, short
 from bench.workflows import ROOT
 
@@ -249,8 +248,7 @@ def trial(bundle, rows, mode, repo, python, private, name, model, plugin, hidden
         for number, task in enumerate(bundle['tasks'], 1):
             (work / f'tickets/{number:02}.md').write_text(ticket(number, rows[task['instance']]))
         if mode in ('installed', 'named'):
-            shutil.copytree(ROOT / 'skills/forkwing', work / FOLDERS['claude'],
-                            ignore=shutil.ignore_patterns('__pycache__', *HELPERS))
+            copy_skill(work / FOLDERS['claude'])
         for args in (['init', '-q'], ['add', '-A', '-f'], ['commit', '-q', '-m', 'Start']):
             subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x', '-c', 'gc.auto=0',
                             '-c', 'maintenance.auto=false', '-c', 'user.email=x@example.org', *args], cwd=work, check=True)

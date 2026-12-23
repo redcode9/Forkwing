@@ -22,7 +22,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-from bench.hosted_check import FOLDERS, HELPERS, SETTINGS, command, converse, events, parse
+from bench.hosted_check import FOLDERS, copy_skill, SETTINGS, command, converse, events, parse
 from bench.workflows import ROOT
 
 LIMITS = dict(seconds=1800, usd=4)
@@ -202,8 +202,7 @@ def trial(task, host, mode, rep, repo, python, private, model=None, plugin=None,
         project = Path(name).resolve() / 'project'
         export(repo, task['base'], project)
         if mode in ('installed', 'named'):
-            shutil.copytree(ROOT / 'skills/forkwing', project / FOLDERS[host],
-                            ignore=shutil.ignore_patterns('__pycache__', *HELPERS))
+            copy_skill(project / FOLDERS[host])
         for args in (['init', '-q'], ['add', '-A', '-f'], ['commit', '-q', '-m', 'Start']):
             subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x', '-c', 'gc.auto=0',
                             '-c', 'user.email=x@example.org', *args], cwd=project, check=True)

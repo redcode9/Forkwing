@@ -9,14 +9,13 @@ import json
 import os
 from pathlib import Path
 import random
-import shutil
 import signal
 import subprocess
 import tempfile
 import time
 
 from bench import arms, real_bugs
-from bench.hosted_check import FOLDERS, HELPERS, events, parse
+from bench.hosted_check import FOLDERS, copy_skill, events, parse
 from bench.real_bugs import CALLS, MODES, PROMPT, agent_command, export, put_tests, run_tests, verdict
 from bench.workflows import ROOT
 
@@ -48,12 +47,7 @@ def prepare(work, ids, tasks, clones):
 
 
 def add_skill(work):
-    """Copy what the installer adds by default: the guides and, if it exists, check.py."""
-    source, target = ROOT / 'skills/forkwing', work / FOLDERS['claude']
-    shutil.copytree(source, target, ignore=shutil.ignore_patterns('__pycache__', *HELPERS))
-    if (source / 'scripts/check.py').exists():
-        (target / 'scripts').mkdir()
-        shutil.copy(source / 'scripts/check.py', target / 'scripts')
+    copy_skill(work / FOLDERS['claude'])
 
 
 def idle(text):
