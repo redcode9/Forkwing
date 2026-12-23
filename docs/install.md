@@ -10,7 +10,7 @@ Run the [Forkwing installer](https://www.npmjs.com/package/forkwing) with Node.j
 npx forkwing@latest
 ```
 
-The badge in the [README](../README.md) shows the version on npm. Before npm has 1.8.0, use the [Git tag](#offline-or-git-installation).
+The badge in the [README](../README.md) shows the version on npm.
 
 For a reproducible installation, replace `@latest` with `@1.8.0`. To select another host, append `--agent claude-code` or `--agent opencode`.
 
@@ -34,7 +34,7 @@ Some guides offer optional Python tools, for example to move from another workfl
 npx forkwing@latest add-helpers
 ```
 
-Use the version that you installed. Before npm has 1.8.0, that is `npx redcode9/Forkwing#v1.8.0 add-helpers`. Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
+Use the version that you installed. For 1.8.0 that is `npx forkwing@1.8.0 add-helpers`. Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
 
 ## Move from another workflow
 
