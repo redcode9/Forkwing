@@ -105,7 +105,7 @@ All 14 runs are in the [records](backlog-check-3.jsonl). They cost $12.87 togeth
 
 **What changed in Forkwing.** After the last agent the lead needed two calls in each group, against 77 and 39 in the second check. In both groups one command repeated the tests of ten tasks in less than 40 seconds and separated the old failures from the new ones. Most of the remaining time goes to the slowest agent.
 
-**Changed after the check.** `check.py` no longer lists its own folder as an unexpected change when the skill is installed but not committed. In the check the skill was committed, so this does not affect the runs.
+**Changed after the check.** `check.py` no longer lists its own folder as an unexpected change when the skill is installed but not committed. In the check the skill was committed, so this does not affect the runs. The skill also got one sentence for hosts without agents, and two guides say where the helpers are.
 
 **A false alarm.** The record of one mattpocock/skills session says `"leak": true`. It never read a hidden folder. Claude Code itself had listed the forbidden paths in a review instruction. We count the session as valid.
 
