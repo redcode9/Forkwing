@@ -22,7 +22,9 @@ The installer writes one project directory, leaves global settings alone and ref
 
 ### Optional helpers
 
-The installer adds only `SKILL.md`, the guides and the notices. That is all an agent needs for normal work, and it keeps 31 files out of your project listing. Versions through 1.6.0 installed everything.
+The installer adds only `SKILL.md`, the guides, the notices and one script, `scripts/check.py`. That is all an agent needs for normal work, and it keeps 31 files out of your project listing. Versions through 1.6.0 installed everything.
+
+`check.py` runs your test commands now and on the last commit and says which failures are new. It needs Python 3.9 or newer on Linux or macOS. Run it with `--help` for the options.
 
 Some guides offer optional Python tools, for example to move from another workflow or to recover an interrupted integration. Add them to an existing installation when you want them.
 
