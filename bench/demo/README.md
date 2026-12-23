@@ -38,6 +38,10 @@ Record the first pair passing setup checks for each request, even if a run times
 
 Label the panels “Native agent” and “Same agent with Forkwing”. Show independent elapsed clocks, both diffs and the external checks. Include the admin download and regular user's direct request for CSV. Include first edit and worker starts for the typo. Preserve failures, interventions and retries. Record host, environment, revisions, limits, run IDs and commands beside each captioned video. Disclose every cut. Never substitute the controls above for agent footage.
 
+## Redraw the README animations
+
+Run `python3.11 -m bench.demo.visuals` after changing the example. It writes [two SVG files](../../docs/assets/replay.md) from the replay results. A test fails if they no longer match.
+
 ## Inspect a local review packet
 
 Run `python3.11 -m bench.demo.review` from the project root for the five public controls. To read the complete successful CSV example locally, use this command in the same checkout.
@@ -51,4 +55,4 @@ with cases() as examples:
 PY
 ```
 
-The packet contains a diff, command, result, risks and rollback. The demonstration uses scripted checks. Read the [separate review findings](../../docs/experiments.md#fw-0609--review-a-change-from-the-issue-to-the-diff) and the [private review procedure](../../skills/forkwing/references/verification.md#keep-the-review-local) before applying it to your own code.
+The packet contains a diff, command, result, risks and rollback. The demonstration uses scripted checks. Read the [separate review findings](../../docs/experiments.md#fw-0609--review-a-change-from-the-issue-to-the-diff) and the [private review procedure](../../skills/forkwing/references/review-helpers.md#keep-the-review-local) before applying it to your own code.

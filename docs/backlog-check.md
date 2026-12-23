@@ -1,0 +1,114 @@
+# One session, ten tickets
+
+One agent solved every [single task](real-bugs.md#third-set-swe-bench-pro) we took from SWE-bench Pro. This check gives it ten of them at once. It may forget a ticket, run out of attention or take long. Splitting the work could help here.
+
+The 20 Ansible tasks form two random groups of ten. Each ticket has its own copy of Ansible at the right revision, so the tickets are independent. This setup is artificial. The descriptions and hidden tests are real.
+
+## Rules, fixed before any run
+
+1. Haiku 5.5 in Claude Code works on both groups alone, with Forkwing called by name and with Superpowers 7.1.0. That is six runs in one shuffled order. The request is the same. It does not mention agents or parallel work, and it says that nobody can answer questions.
+2. A ticket counts only if all its published tests pass. The limit is 90 minutes and $12 per run.
+3. We follow up with new groups and Sonnet 5.6 only if Forkwing solves at least three of the 20 tickets more than the agent alone, or solves no fewer than one less in at least 25% less time.
+4. Otherwise we publish the result and look for the cause.
+5. Six runs cannot prove an advantage. We report all of them and change no score.
+
+## First result: Forkwing was slower
+
+| Workflow | Tickets solved | Seconds per group | Seconds in total | Tokens | Cost | Agents started |
+|---|---|---|---|---|---|---|
+| Agent alone | 20/20 | 464 and 171 | 635 | 16,564,878 | $0.91 | 0 and 10 |
+| Forkwing | 20/20 | 490 and 721 | 1210 | 32,582,221 | $2.18 | 0 and 0 |
+| Superpowers | 19/20 | 154 and 896 | 1050 | 14,453,955 | $2.31 | 10 and 10 |
+
+All six runs are in the [records](backlog-check.jsonl). Forkwing solved as many tickets as the agent alone and took almost twice as long. By rule 3 there is no follow-up of this version.
+
+**Cause.** Forkwing never split the work. In the first group the agent wrote that it would go "one at a time in this session, since agents would need separate checkouts to write in parallel". That is our own rule. It makes sense when agents edit the same files, but these tickets had separate folders. The agent alone split the second group into ten agents and finished it in 171 seconds.
+
+**Correction, 23 December 2026.** The total for Superpowers overstates its work. In its second group the final table was ready after 224 seconds. The session then stayed open because a ten-minute timer, set earlier to wait for an agent, was still running. Until the final table was ready both groups took about 380 seconds. With a last check after the timer it was about 426 seconds. Superpowers was then faster than the agent alone, and Forkwing took about three times as long. The table keeps the measured times.
+
+**Limits.** Two groups per workflow are few, and times vary a lot. In one Superpowers run the agents used Sonnet 5.6 instead of Haiku, which explains most of its cost.
+
+## Second check: may separate tasks run at the same time?
+
+We changed the rule. For three or more tasks with separate files, the skill now starts one agent per task, up to ten. For parts of one task the limits stay the same.
+
+Rules, fixed before any run:
+
+1. We take the next 20 valid Ansible tasks of the same random order. None was used before. They form two new groups of ten.
+2. Haiku 5.5 works on each group alone, with Forkwing called by name and with Superpowers 7.1.0. The request, limits and scoring stay the same.
+3. The change worked if Forkwing solves no fewer than one ticket less than the agent alone and takes at least 25% less time over both groups.
+4. If Forkwing solves at least two tickets less than the agent alone, we take the change back.
+5. Six runs cannot prove an advantage. We report all of them and change no score.
+
+## Second result: the change did not work yet
+
+| Workflow | Tickets solved | Seconds per group | Seconds in total | Tokens | Cost | Agents started | Tool calls of the lead afterwards |
+|---|---|---|---|---|---|---|---|
+| Agent alone | 19/20 | 179 and 158 | 337 | 11,782,585 | $0.38 | 10 and 10 | 0 and 4 |
+| Forkwing | 19/20 | 495 and 456 | 951 | 19,907,082 | $0.87 | 10 and 10 | 77 and 39 |
+| Superpowers | 19/20 | 473 and 140 | 614 | 20,674,983 | $0.62 | 10 and 10 | 1 and 3 |
+
+All six runs are in the [records](backlog-check-2.jsonl). Forkwing now starts ten agents and solves as many tickets as the others. It still took almost three times as long as the agent alone, so rule 3 is not met.
+
+**Cause.** The ten agents of Forkwing were done after 182 and 134 seconds, about as fast as the others. Then the lead checked the results by itself for five more minutes, one project after the other. In the first group it used 77 tool calls. It looked for a test command that the sandbox accepts, extracted the original files to see which failures were old, and repaired tests in five projects.
+
+The hidden tests do not reward that work, because they replace the test files of the agent. Most agents had reported that the sandbox refused their test command. The other workflows often ended there. We still have to measure in what state each workflow leaves the project.
+
+**Limits.** Two groups per workflow are few. Other work ran on the same computer during the last sessions, which includes both Forkwing runs, and may have slowed them. It does not explain the extra tool calls.
+
+## Third check: rules, fixed before any run
+
+Between the second and the third check the skill changed. We tried each version on the two groups of the second check. Those tries served to find faults and count for nothing here. We found and changed this:
+
+- Agents start in the foreground, so their reports arrive together. In the background the lead commented on each report, lost count and once stopped without a final check.
+- [`check.py`](../skills/forkwing/scripts/check.py) runs the tests of all tasks in one call and names only the failures that the old code does not have. The lead had spent more than three minutes on that question by hand.
+- Each agent runs its own tests through the same script, which keeps the command for the final call. Before, most agents gave up because the sandbox refuses writes to the home folder.
+- The rules for the agents are in a file that each one reads. When the lead had to copy them, it once rewrote them and dropped the script, and no agent used it.
+- If nothing new fails, the lead reports and stops.
+
+**Tasks.** Twenty of the 26 Ansible tasks of SWE-bench Pro that work on our computer and that no earlier run used, drawn with a fixed seed and split into two groups of ten.
+
+**Workflows.** The agent alone, this Forkwing, Forkwing 1.7.0, Superpowers 7.1.0, compound-engineering 3.41.0, mattpocock/skills 1.3.2 and agent-skills 0.6.21. All use Claude Haiku 5.5 in Claude Code, once per group, in one shuffled order. [How we chose them](workflows-compared.md). Two popular tools are missing because they run commands outside the sandbox: ECC and oh-my-claudecode.
+
+**What we compare.** Tickets solved, by the hidden tests. Tickets left clean, by the rules in [result-quality.md](result-quality.md). Seconds without idle time, tokens and price of the whole session.
+
+**Rules.**
+
+1. A workflow gives worse results than another if it solves or leaves clean at least two tickets fewer over both groups.
+2. The new Forkwing is better than 1.7.0 only if its results are not worse and it takes at least 25% less time and costs less.
+3. We say "as good with fewer tokens" about a competitor only if Forkwing's results are not worse, it uses at least 15% fewer tokens over both groups, and it uses fewer in each group.
+4. A session that reads a hidden folder counts as failed. We publish every run. The first start was stopped in the first minute, during a session of agent-skills, to fix a crash of `check.py` on Linux. It produced no result.
+5. Two groups cannot prove an advantage. They can only show whether these numbers point one way.
+
+## Third result: much faster than 1.7.0, level with Superpowers
+
+| Workflow | Tickets solved | Left clean | Seconds per group | Seconds in total | Tokens | Cost | Agents started |
+|---|---|---|---|---|---|---|---|
+| Agent alone | 20/20 | 15/20 | 249 and 307 | 556 | 18,514,386 | $0.61 | 10 and 10 |
+| **Forkwing, this version** | 20/20 | 18/20 | 379 and 365 | 744 | 20,092,005 | $0.61 | 10 and 10 |
+| Forkwing 1.7.0 | 20/20 | 19/20 | 952 and 1338 | 2290 | 38,063,542 | $4.13 | 0 and 6 |
+| Superpowers | 20/20 | 19/20 | 265 and 422 | 687 | 20,105,145 | $0.65 | 10 and 10 |
+| compound-engineering | 19/20 | 19/20 | 978 and 410 | 1388 | 19,402,501 | $3.21 | 10 and 10 |
+| mattpocock/skills | 19/20 | 19/20 | 1953 and 1262 | 3214 | 49,616,718 | $2.61 | 10 and 12 |
+| agent-skills | 19/20 | 18/20 | 219 and 450 | 670 | 28,907,685 | $1.05 | 10 and 10 |
+
+All 14 runs are in the [records](backlog-check-3.jsonl). They cost $12.87 together. Seconds leave out idle time: one session of agent-skills was open for 1,063 seconds more, waiting for a timer. "Left clean" means that the test files that the agent or the original fix touched load and pass on the code as delivered, apart from old failures. No workflow broke a test elsewhere in the area of a change.
+
+**What the rules say.**
+
+- **Forkwing 1.7.0: better.** The results are not worse, the time falls by 67% and the cost by 85%. In 1.7.0 the lead did most tickets itself, one after the other. In one group it also used Sonnet for its agents, which explains part of the cost.
+- **mattpocock/skills: as good with fewer tokens.** Forkwing used 60% fewer.
+- **Superpowers: no difference that we could show.** Tokens are equal. Superpowers took 8% less time, Forkwing cost 6% less.
+- **compound-engineering: rule 3 not met.** Forkwing used 4% more tokens. It took 46% less time and cost 81% less, mostly because one session of compound-engineering used Sonnet.
+- **agent-skills: rule 3 not met.** Forkwing used 30% fewer tokens in total, but more in one of the two groups.
+- **The agent alone** was the fastest and solved every ticket too. It left 15 tickets clean, Forkwing 18. By rule 1 that is a worse result.
+
+**What changed in Forkwing.** After the last agent the lead needed two calls in each group, against 77 and 39 in the second check. In both groups one command repeated the tests of ten tasks in less than 40 seconds and separated the old failures from the new ones. Most of the remaining time goes to the slowest agent.
+
+**Changed after the check.** `check.py` no longer lists its own folder as an unexpected change when the skill is installed but not committed. In the check the skill was committed, so this does not affect the runs. The skill also got one sentence for hosts without agents, and two guides say where the helpers are.
+
+**A false alarm.** The record of one mattpocock/skills session says `"leak": true`. It never read a hidden folder. Claude Code itself had listed the forbidden paths in a review instruction. We count the session as valid.
+
+**Limits.** Forkwing was called by name. Superpowers and agent-skills start by themselves, and their four sessions show no call of a skill. Two groups per workflow are few, and times vary a lot: Superpowers needed 265 seconds for one group and 422 for the other. The model is Haiku 5.5 and all tasks come from Ansible.
+
+In Claude Code, agents can run in the foreground in `claude -p`, which we use here. According to its documentation, interactive sessions keep them in the background by default. So the times here do not carry over to interactive use without a check of their own.

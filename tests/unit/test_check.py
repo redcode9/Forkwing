@@ -1,0 +1,636 @@
+import importlib.util
+import os
+from pathlib import Path
+import re
+import shlex
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+SCRIPT = Path(__file__).resolve().parents[2] / 'skills/forkwing/scripts/check.py'
+SPEC = importlib.util.spec_from_file_location('check', SCRIPT)
+CHECK = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(CHECK)
+PYTHON = shlex.quote(sys.executable)
+UNITTEST = f'{PYTHON} -m unittest'
+CASE = 'import unittest\nclass T(unittest.TestCase):\n'
+ADD = CASE + '    def test_old(self): self.fail()\n    def test_new(self): self.assertTrue({})\n'
+
+
+class Check(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        base = Path(folder.name).resolve()
+        self.repo, self.tmp = base / 'my project', base / 'temporary files'
+        self.repo.mkdir()
+        self.tmp.mkdir()
+
+    def write(self, name, text):
+        path = self.repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def git(self, *args):
+        subprocess.run(['git', '-c', 'user.name=x', '-c', 'user.email=x@example.org', '-c', 'core.hooksPath=/dev/null',
+                        *args], cwd=self.repo, check=True, stdout=subprocess.DEVNULL)
+
+    def commit(self, **files):
+        self.git('init', '-q')
+        for name, text in files.items():
+            self.write(name.replace('__', '/') + '.py', text)
+        self.git('add', '-A')
+        self.git('commit', '-q', '--allow-empty', '-m', 'Start')
+
+    def check(self, *args, cwd=None):
+        env = dict(os.environ, TMPDIR=str(self.tmp))
+        done = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=cwd or self.repo, env=env,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, timeout=60)
+        return done.returncode, done.stdout
+
+    def output(self, text, code=1):
+        """A command that prints a saved runner report."""
+        self.write('report.txt', text)
+        self.write('report.sh', f'cat report.txt; exit {code}')
+        return 'sh report.sh'
+
+    def test_old_failure_stays_old_and_new_failure_is_named(self):
+        self.commit(test_add=ADD.format('True'))
+        code, out = self.check('--', UNITTEST)
+        self.assertEqual(code, 0, out)
+        self.assertIn('OLD', out)
+        self.write('test_add.py', ADD.format('False'))
+        code, out = self.check('--', UNITTEST)
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r'new: test_new')
+        self.assertNotRegex(out, r'new: test_old')
+
+    def test_quick_look_shows_the_failure_and_runs_no_base(self):
+        self.commit(test_add=ADD.format('True'))
+        code, out = self.check('--task', '1', UNITTEST)
+        self.assertEqual(code, 1, out)
+        self.assertIn('FAIL     [1]', out)
+        self.assertIn('self.fail()', out)
+        self.assertNotIn('Changed', out)
+        self.assertEqual([p.name for p in self.tmp.rglob('*.log')], ['1-now.log'])
+        self.write('test_add.py', CASE + '    def test_a(self): pass\n')
+        code, out = self.check('--task', '1', UNITTEST)
+        self.assertEqual(code, 0, out)
+        self.assertIn('nothing fails', out)
+
+    def test_all_checks_the_last_command_of_every_task_against_the_base(self):
+        case = CASE + '    def test_a(self): self.assertTrue({})\n'
+        self.commit(a__test_a=case.format('False'), b__test_b=case.format('True'))
+        code, out = self.check('--all')
+        self.assertEqual(code, 2, out)
+        self.assertIn('no --task since the last commit', out)
+        self.write('b/test_b.py', case.format('False'))
+        self.check('--task', '01', 'false')
+        self.check('--task', '01', f'cd "{self.repo}/a" && {UNITTEST}')
+        self.check('--task', '02', '--env', 'MARK', 'x y', '--', 'test "$MARK" = "x y" && ' + UNITTEST, cwd=self.repo / 'b')
+        code, out = self.check('--all', '--allow', 'b')
+        self.assertEqual(code, 1, out)
+        self.assertIn('OLD FAIL [01]', out)
+        self.assertIn('NEW FAIL [02]', out)
+        self.assertNotIn('Outside', out)
+        # The next commit starts a new round.
+        self.git('commit', '-q', '-am', 'Next')
+        self.assertIn('no --task since the last commit', self.check('--all')[1])
+
+    def test_commands_left_by_somebody_else_do_not_run(self):
+        self.commit()
+        self.check('--task', '1', 'true')
+        folder = next(self.tmp.glob('fw-tasks-*'))
+        folder.chmod(0o777)
+        code, out = self.check('--all')
+        self.assertEqual(code, 1, out)
+        self.assertIn('not a private folder', out)
+
+    def broken_now(self):
+        """A test that passes on the base and fails now."""
+        case = CASE + '    def test_a(self): self.assertTrue({})\n'
+        self.commit(a__test_a=case.format('True'))
+        self.write('a/test_a.py', case.format('False'))
+
+    def test_a_path_that_reaches_the_present_code_is_never_an_old_failure(self):
+        self.broken_now()
+        link = self.repo.parent / 'link'
+        link.symlink_to(self.repo)
+        for folder in (f'{link}/a', '~/a', '$HOME/a', str(self.repo / 'a').replace(' ', '\\ ')):
+            with patch.dict(os.environ, HOME=str(self.repo)):
+                code, out = self.check(f'cd {folder} && {UNITTEST}')
+            self.assertEqual(code, 1, folder + out)
+            self.assertNotIn('OLD FAIL', out)
+
+    def test_the_same_test_with_another_reason_is_not_an_old_failure(self):
+        case = CASE + '    def test_a(self):\n        import pathlib, m\n        pathlib.Path("data.txt").read_text()\n        self.assertTrue(m.ok)\n'
+        self.commit(test_a=case, m='ok = True\n')
+        self.write('.gitignore', 'data.txt\n')
+        self.write('data.txt', '')
+        self.write('m.py', 'ok = False\n')
+        code, out = self.check(UNITTEST)
+        self.assertEqual(code, 1, out)
+        self.assertIn('another reason', out)
+
+    def test_ignored_settings_are_on_the_base_too(self):
+        case = CASE + '    def test_a(self):\n        import pathlib, m\n        self.assertTrue(pathlib.Path(".env").exists() and m.ok)\n'
+        self.commit(test_a=case, m='ok = True\n')
+        self.write('.gitignore', '.env\n')
+        self.write('.env', 'KEY=1')
+        self.write('m.py', 'ok = False\n')
+        code, out = self.check(UNITTEST)
+        self.assertIn('NEW FAIL', out)
+
+    def test_an_npm_script_with_several_commands_may_hide_one(self):
+        self.commit()
+        self.write('package.json', '{"scripts": {"test": "sh t.sh && sh lint.sh"}}')
+        self.write('t.sh', 'printf "not ok 1 - adds\\n  error: 1\\n# tests 1\\n# fail 1\\n"; exit 1')
+        self.write('lint.sh', 'exit 0')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Base')
+        self.write('lint.sh', 'exit 1')
+        self.assertEqual(self.check('npm test')[0], 1)
+        self.assertEqual(self.check('npm test --silent')[0], 1)
+        self.assertEqual(self.check('sh t.sh')[0], 0)
+
+    def test_errors_of_every_runner_are_compared(self):
+        reports = dict(
+            node="not ok 1 - adds\n  ---\n  error: '{} == 2'\n# tests 1\n# fail 1\n",
+            node_spec='✖ adds (1.2ms)\n  AssertionError [ERR_ASSERTION]: {} == 2\nℹ tests 1\nℹ fail 1\n',
+            pytest='____ adds ____\nE   assert {} == 2\n=== short test summary info ===\nFAILED t.py::adds\n=== 1 failed in 1.00s ===\n',
+            jest='FAIL a.test.js\n  ● m › adds\n\n    Expected: 2\n    Received: {}\nTests:       1 failed, 1 total\n',
+            vitest=' FAIL  a.test.ts > adds\nAssertionError: expected {} to be 2\n Test Files  1 failed (1)\n      Tests  1 failed (1)\n',
+            go='--- FAIL: TestAdd (0.00s)\n    a_test.go:5: got {}\nFAIL\nFAIL\texample.com/m\t0.2s\n',
+            cargo="test adds ... FAILED\n---- adds stdout ----\nthread 'adds' panicked at a.rs:5:9:\n  left: {}\n right: 2\ntest result: FAILED. 0 passed; 1 failed\n")
+        self.commit()
+        for runner, text in reports.items():
+            with self.subTest(runner):
+                command = self.output(text.format(1))
+                self.git('add', '-A')
+                self.git('commit', '-q', '-m', 'Report')
+                code, out = self.check(command)
+                self.assertEqual(code, 0, out)
+                self.output(text.format(3))
+                code, out = self.check(command)
+                self.assertEqual(code, 1, out)
+                self.assertIn('another reason', out)
+
+    def test_an_old_failure_does_not_hide_a_later_command(self):
+        case = CASE + '    def test_a(self): self.assertTrue({})\n'
+        self.commit(test_a=case.format('False'), test_b=case.format('True'))
+        self.write('test_b.py', case.format('False'))
+        for form in ('{0} test_a && {0} test_b', '{0} test_a; {0} test_b', '{0} test_a || {0} test_b', 'sh -c "{0} test_a; {0} test_b"'):
+            code, out = self.check(form.format(f'{sys.executable} -m unittest'))
+            self.assertEqual(code, 1, out)
+        self.assertIn('OLD FAIL', self.check(f'cd . && {sys.executable} -m unittest test_a')[1])
+
+    def test_a_lost_exit_status_is_not_ok(self):
+        self.commit()
+        for command in ('false | tail -5', 'false || true', 'false; true', 'sh -c "exit 1" | cat'):
+            code, out = self.check(command)
+            self.assertEqual(code, 1, command + out)
+            self.assertIn('UNKNOWN', out)
+        self.assertEqual(self.check('echo "a | b; c"')[0], 0)
+
+    def test_the_base_run_cannot_change_real_dependencies(self):
+        self.commit()
+        self.write('.gitignore', 'node_modules/\n')
+        self.write('node_modules/dep/index.js', 'x')
+        self.check('rm -rf node_modules/dep; rm -f node_modules/*; false')
+        self.write('node_modules/dep/index.js', 'x')
+        self.check('test -d .git || rm -rf node_modules/dep; false')
+        self.assertTrue((self.repo / 'node_modules/dep/index.js').exists())
+
+    def test_an_install_command_never_runs_on_the_base(self):
+        self.commit()
+        code, out = self.check('npm ci --offline --ignore-scripts && false')
+        self.assertEqual(code, 1, out)
+        self.assertIn('installs', out)
+
+    def test_an_editable_install_elsewhere_makes_the_base_useless(self):
+        self.broken_now()
+        site = self.repo.parent / 'venv/lib/python3.11/site-packages'
+        site.mkdir(parents=True)
+        (site / 'project.pth').write_text(str(self.repo) + '\n')
+        with patch.dict(os.environ, VIRTUAL_ENV=str(self.repo.parent / 'venv')):
+            code, out = self.check(f'cd a && {UNITTEST}')
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+
+    def test_node_names_keep_their_group(self):
+        report = '▶ {0}\n  ✖ empty (1ms)\n✖ {0} (2ms)\nℹ tests 1\nℹ fail {1}\n\n✖ failing tests:\n\ntest at a.js:1:1\n✖ empty (1ms)\n  Error\n'
+        self.commit(report__txt=report.format('add', 1))
+        old = CHECK.read(report.format('add', 1), 'node --test')
+        new = CHECK.read(report.format('sub', 1), 'node --test')
+        self.assertEqual([list(r['failed']) for r in (old, new)], [['add > empty'], ['sub > empty']])
+        self.assertEqual(new['unnamed'], 0)
+        both = CHECK.read(report.format('add', 1) + '\n> b@1 test\n' + report.format('sub', 1), 'npm test --workspaces')
+        self.assertEqual(list(both['failed']), ['add > empty', 'sub > empty'])
+
+    def test_a_missing_local_file_on_the_base_is_another_reason_for_every_runner(self):
+        self.commit()
+        self.write('.gitignore', 'data.txt\n')
+        self.write('data.txt', '')
+        self.write('state', 'ok')
+        self.write('run.sh', """cat data.txt && grep -q ok state && exit 0
+printf 'not ok 1 - adds\\n  error: 1\\n# tests 1\\n# fail 1\\n'; exit 1""")
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Base')
+        self.write('state', 'bad')
+        code, out = self.check('sh run.sh')
+        self.assertEqual(code, 1, out)
+        self.assertIn('only the base run said', out)
+
+    def test_unittest_messages_come_from_the_traceback(self):
+        text = """======
+ERROR: test_a (t.T.test_a)
+Adds two numbers.
+------
+Traceback (most recent call last):
+  File "t.py", line 3, in test_a
+KeyError: 'x'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "t.py", line 5, in test_a
+ValueError: no
+more text
+
+------
+Ran 1 test in 0.1s
+
+FAILED (errors=1)
+"""
+        self.assertEqual(CHECK.read(text, '')['failed'], {'test_a (t.T.test_a)': 'ValueError: no'})
+
+    def test_a_long_log_is_read_quickly(self):
+        text = ''.join(f'log line of adds{n % 60}\n' for n in range(60000))
+        text += ''.join(f"not ok {n} - adds{n}\n  error: 'no {n}'\n" for n in range(60)) + '# tests 60\n# fail 60\n'
+        started = time.time()
+        self.assertEqual(CHECK.read(text, '')['failed']['adds59'], "error: 'no 59'")
+        self.assertLess(time.time() - started, 10)
+
+    def test_a_pipe_keeps_the_failure(self):
+        self.commit()
+        self.write('all.sh', 'printf "# tests 1\\n# fail 0\\n"; exit 1')
+        self.assertEqual(self.check('sh all.sh | tail -20')[0], 1)
+        self.assertEqual(self.check('printf "# tests 1\\n# fail 0\\n" | tail -20')[0], 0)
+
+    def test_an_editable_install_behind_a_tool_path(self):
+        self.broken_now()
+        venv = self.repo.parent / 'venv'
+        site = venv / 'lib/python3.11/site-packages'
+        site.mkdir(parents=True)
+        (site / 'project.pth').write_text(str(self.repo) + '\n')
+        (venv / 'bin').mkdir()
+        (venv / 'bin/activate').write_text('')
+        (venv / 'bin/tool').symlink_to(sys.executable)
+        for command in (f'"{venv}/bin/tool" -m unittest', f'. "{venv}/bin/activate" && {UNITTEST}'):
+            code, out = self.check(f'cd a && {command}')
+            self.assertEqual(code, 1, out)
+            self.assertIn('editable install', out)
+
+    def test_ordinary_commands_run_on_the_base(self):
+        for command in ('npm test', 'npm run ci', 'npm test -- add.test.js', 'cd api && python3 -m pytest -q t.py 2>&1 | tail -20',
+                        'PYTHONPATH=lib python3 -m pytest -q', 'cd web && npx vitest run', 'cargo test', 'go test ./...'):
+            self.assertIsNone(CHECK.reason_against_base(command, self.repo, self.repo, {'PATH': '/nowhere'}), command)
+            self.assertLessEqual(set(CHECK.operators(command)), {'|'}, command)
+        for command in ('npm ci', 'cd web && npm install x', 'pip3 install -e .', 'uv sync', 'npm --prefix web ci'):
+            self.assertIn('installs', CHECK.reason_against_base(command, self.repo, self.repo, {'PATH': '/nowhere'}))
+
+    def test_folders_that_cannot_be_read_do_no_harm(self):
+        self.commit()
+        closed = self.repo.parent / 'closed'
+        (closed / 'a').mkdir(parents=True)
+        closed.chmod(0)
+        self.addCleanup(closed.chmod, 0o700)
+        with patch.dict(os.environ, SOME_PATH=f'{closed}/a/b', VIRTUAL_ENV=f'{closed}/a'):
+            code, out = self.check('exit 3')
+        self.assertIn('UNKNOWN', out)
+        self.assertNotIn('Traceback', out)
+
+    def test_a_fresh_installation_of_the_skill_is_no_change(self):
+        self.commit()
+        own = self.repo / '.agents/skills/forkwing/scripts/check.py'
+        self.write('.agents/skills/forkwing/SKILL.md', 'x')
+        self.write('.agents/other.md', 'x')
+        self.write('.agents/skills/forkwing/scripts/check.py', SCRIPT.read_text())
+        done = subprocess.run([sys.executable, str(own), '--allow', 'src', 'true'], cwd=self.repo, text=True,
+                              stdout=subprocess.PIPE, env=dict(os.environ, TMPDIR=str(self.tmp)))
+        self.assertIn('Outside --allow (1): .agents/other.md\n', done.stdout)
+
+    def test_a_task_whose_folder_is_gone_did_not_run(self):
+        self.commit()
+        folder = self.repo / 'gone'
+        folder.mkdir()
+        self.check('--task', '1', 'true', cwd=folder)
+        folder.rmdir()
+        code, out = self.check('--all')
+        self.assertEqual(code, 1, out)
+        self.assertIn('NOT RUN', out)
+
+    def test_a_finished_round_is_forgotten(self):
+        self.commit()
+        self.check('--task', '1', 'true')
+        code, out = self.check('--all')
+        self.assertEqual(code, 0, out)
+        self.assertIn('ago', out)
+        self.assertEqual(self.check('--all')[0], 2)
+
+    def test_folder_with_a_quote_works_for_tasks(self):
+        self.commit()
+        folder = self.repo / "it's"
+        folder.mkdir()
+        self.check('--task', '1', 'test "$(basename "$PWD")" = "it\'s"', cwd=folder)
+        self.assertEqual(self.check('--all')[0], 0)
+
+    def test_passing_command_and_new_import_error(self):
+        self.commit(test_a=CASE + '    def test_ok(self): pass\n')
+        code, out = self.check('--', UNITTEST)
+        self.assertEqual((code, 'OK' in out, '1 test' in out), (0, True, True), out)
+        self.write('test_b.py', 'import nothing_here\n')
+        code, out = self.check('--', UNITTEST)
+        self.assertEqual(code, 1, out)
+        self.assertIn('NEW', out)
+        self.assertIn('test_b', out)
+
+    def test_zero_tests_is_not_fine(self):
+        self.commit()
+        code, out = self.check('--', UNITTEST)
+        self.assertEqual(code, 1, out)
+        self.assertIn('no tests', out)
+
+    def test_unknown_runner_uses_the_exit_status(self):
+        self.commit(state='')
+        code, out = self.check('--', 'true', 'echo broken; exit 3')
+        self.assertEqual(code, 1, out)
+        self.assertIn('test count unknown', out)
+        self.assertIn('UNKNOWN', out)  # fails here and before: nothing to compare
+        self.assertIn('broken', out)
+        self.write('flag', 'x')
+        code, out = self.check('--', 'test ! -e flag')
+        self.assertEqual(code, 1, out)
+        self.assertIn('NEW', out)
+
+    def test_command_that_cannot_run(self):
+        self.commit()
+        code, out = self.check('--', 'no-such-program-here')
+        self.assertEqual(code, 1, out)
+        self.assertIn('NOT RUN', out)
+
+    def test_timeout_kills_child_processes(self):
+        self.commit()
+        start = time.monotonic()
+        code, out = self.check('--timeout', '1', '--', 'sleep 30 & echo $! > child.pid; wait')
+        self.assertEqual(code, 1, out)
+        self.assertIn('time limit', out)
+        self.assertLess(time.monotonic() - start, 20)
+        self.assertGone(int((self.repo / 'child.pid').read_text()))
+
+    def assertGone(self, pid):
+        for _ in range(50):
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return
+            time.sleep(0.1)
+        self.fail('process still runs')
+
+    def test_interruption_cleans_up(self):
+        self.commit()
+        process = subprocess.Popen([sys.executable, str(SCRIPT), '--', 'sleep 30 & echo $! > child.pid; wait'],
+                                   cwd=self.repo, env=dict(os.environ, TMPDIR=str(self.tmp)),
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(process.kill)
+        pid = self.repo / 'child.pid'
+        for _ in range(100):
+            if pid.exists() and pid.read_text().strip():
+                break
+            time.sleep(0.1)
+        process.send_signal(signal.SIGTERM)
+        self.assertNotEqual(process.wait(20), 0)
+        self.assertGone(int(pid.read_text()))
+        self.assertEqual([p.name for p in self.tmp.glob('*/*')], ['logs'])
+
+    def test_temporary_copy_goes_and_logs_stay(self):
+        self.commit()
+        _, out = self.check('--', 'echo hello; false', 'echo "$TMPDIR"; false')
+        logs = Path(re.search(r'logs: (.+)', out).group(1))
+        self.assertEqual([p.name for p in logs.parent.iterdir()], ['logs'])
+        texts = [p.read_text() for p in sorted(logs.iterdir())]
+        self.assertEqual(len(texts), 4)
+        self.assertEqual(len(set(texts)), 3)  # hello twice, a separate TMPDIR for each of the other runs
+        self.assertIn('hello\n', texts)
+
+    def test_base_that_cannot_run_leaves_it_unknown(self):
+        self.commit(test_a=CASE + '    def test_a(self): import local\n')
+        self.write('.gitignore', 'local.py\n')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Ignore')
+        self.write('local.py', '')
+        self.write('test_a.py', CASE + '    def test_a(self): import local; self.fail()\n')
+        # In the base copy the ignored module is missing, so the same test fails there for another reason.
+        code, out = self.check('--', f'test -e local.py || exit 7; {UNITTEST}')
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+
+    def test_absolute_project_paths_point_into_the_base_copy(self):
+        self.commit(test_a=CASE + '    def test_a(self): pass\n')
+        self.write('test_a.py', CASE + '    def test_a(self): self.fail()\n')
+        code, out = self.check('--', f'cd {shlex.quote(str(self.repo))} && {UNITTEST}')
+        self.assertEqual(code, 1, out)
+        self.assertIn('new: test_a', out)
+
+    def test_subfolder_env_and_ignored_dependencies(self):
+        self.commit(web__keep='')
+        self.write('.gitignore', 'node_modules/\n')
+        self.write('web/node_modules/dep', 'x')
+        code, out = self.check('--env', 'MARK', 'x y', '--', 'test -e node_modules/dep && test "$MARK" = "x y"',
+                               cwd=self.repo / 'web')
+        self.assertEqual(code, 0, out)
+        self.assertTrue((self.repo / 'web/node_modules/dep').exists())
+
+    def test_dependencies_that_point_back_are_not_linked(self):
+        self.commit(pkg__keep='')
+        self.write('.gitignore', 'node_modules/\n.venv/\n')
+        (self.repo / 'node_modules').mkdir()
+        (self.repo / 'node_modules/pkg').symlink_to('../pkg')
+        self.write('.venv/lib/python3.11/site-packages/me.pth', f'{self.repo}/pkg\n')
+        _, out = self.check('--', 'ls -d node_modules .venv; false')
+        self.assertIn('node_modules/ is not in the base copy', out)
+        self.assertIn('.venv/ is not in the base copy', out)
+
+    def test_changed_and_untracked_files_and_allowed_paths(self):
+        self.commit(src__a='x = 1\n', docs__b='x = 1\n')
+        self.write('src/a.py', 'x = 2\n')
+        self.write('docs/b.py', 'x = 2\n')
+        self.write('src/new file.py', '')
+        self.write('other.txt', '')
+        code, out = self.check('--allow', 'src', '--', 'true')
+        self.assertEqual(code, 1, out)
+        self.assertIn('Changed (4)', out)
+        outside = out.split('Outside --allow')[1]
+        self.assertIn('other.txt', outside)
+        self.assertIn('docs/b.py', outside)
+        self.assertNotIn('src/', outside)
+        code, out = self.check('--allow', '.', '--', 'true')
+        self.assertEqual(code, 0, out)
+
+    def test_nothing_is_written_to_the_project(self):
+        self.commit(test_a=CASE + '    def test_a(self): pass\n')
+        before = sorted(p for p in self.repo.rglob('*'))
+        self.check('--', UNITTEST)
+        self.assertEqual(sorted(self.repo.rglob('*')), before)
+
+    def test_without_git_or_without_commits(self):
+        code, out = self.check('--', 'true')
+        self.assertEqual(code, 0, out)
+        self.assertIn('no Git', out)
+        code, out = self.check('--', 'false')
+        self.assertIn('UNKNOWN', out)
+        self.git('init', '-q')
+        self.write('a.txt', '')
+        code, out = self.check('--', 'true')
+        self.assertEqual(code, 0, out)
+        self.assertIn('no commit', out)
+        self.assertIn('a.txt', out)
+
+    def test_wrong_base_is_an_error(self):
+        self.commit()
+        code, out = self.check('--base', 'nothing', '--', 'true')
+        self.assertEqual(code, 2, out)
+
+    def logs(self, out):
+        return sorted(p.name for p in Path(re.search(r'logs: (.+)', out).group(1)).iterdir())
+
+    def test_passing_commands_write_no_base_copy(self):
+        self.commit()
+        code, out = self.check('--', 'true', 'true')
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.logs(out), ['1-now.log', '2-now.log'])
+
+    def test_only_failing_commands_run_on_the_base(self):
+        self.commit()
+        _, out = self.check('--', 'true', 'false')
+        self.assertEqual(self.logs(out), ['1-now.log', '2-base.log', '2-now.log'])
+
+    def test_new_test_files_do_not_spoil_the_base_run(self):
+        report = 'echo "=== short test summary info ==="; echo "FAILED tests/old_test.py::a - x"; echo "1 failed in 1.0s"'
+        script = f'for f in "$@"; do test -e "$f" || {{ echo "ERROR: file not found: $f"; exit 4; }}; done; {report}; exit 1'
+        self.commit()
+        # Another project has a file of the same name, which must not count.
+        for name, text in {'a/run.sh': script, 'a/tests/old_test.py': '', 'b/tests/new_test.py': ''}.items():
+            self.write(name, text)
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Tests')
+        self.write('a/tests/new_test.py', '')
+        code, out = self.check('--', 'cd a && sh run.sh tests/old_test.py tests/new_test.py')
+        self.assertEqual(code, 0, out)
+        self.assertIn('OLD', out)
+
+    def test_new_test_file_that_cannot_load_is_new(self):
+        self.commit()
+        self.write('tests/new_test.py', '')
+        report = '=== short test summary info ===\nERROR tests/new_test.py\n1 error in 0.1s\n'
+        code, out = self.check('--', self.output(report, 2))
+        self.assertEqual(code, 1, out)
+        self.assertIn('NEW FAIL', out)
+
+    def test_refused_write_below_home_runs_again_with_a_temporary_home(self):
+        home = Path.home()
+        body = ("    def test_a(self):\n        import os, pathlib\n        home = os.environ['HOME']\n"
+                f"        if home == {str(home)!r}: raise PermissionError(1, 'Operation not permitted', home + '/.tool')\n"
+                "        (pathlib.Path(home) / '.tool').mkdir()\n        self.assertTrue({})\n")
+        self.commit(test_a=CASE + body.format('False'))
+        code, out = self.check('--', UNITTEST)
+        self.assertEqual(code, 0, out)  # it fails for the same reason on the base, which gets a home too
+        self.assertIn('OLD FAIL', out)
+        self.write('test_a.py', CASE + body.format('True'))
+        code, out = self.check('--', UNITTEST)
+        self.assertEqual(code, 0, out)
+        self.assertIn('OK', out)
+        self.assertIn('1 ran with a temporary home', out)
+        self.assertFalse((home / '.tool').exists())
+
+    def test_submodules_are_named_when_the_base_runs(self):
+        self.commit()
+        self.write('.gitmodules', '')
+        _, out = self.check('--', 'false')
+        self.assertIn('submodules are not in the base copy', out)
+
+    def test_output_is_bounded(self):
+        names = ''.join(f'    def test_{i:03}(self): self.fail("y" * 999)\n' for i in range(200))
+        self.commit()
+        self.write('test_many.py', CASE + names)
+        for i in range(100):
+            self.write(f'f{i}', '')
+        code, out = self.check('--', UNITTEST)
+        self.assertEqual(code, 1)
+        self.assertLess(len(out), 2500, out)
+        self.assertIn('200', out)
+
+    def test_pytest_report(self):
+        self.commit()
+        command = self.output(
+            '=========================== short test summary info ============================\n'
+            'FAILED t/test_x.py::test_d[a b] - assert 0\n'
+            'ERROR t/test_x.py::test_c - ValueError: x\n'
+            '2 failed, 1 passed, 1 error in 0.02s\n')
+        code, out = self.check('--', command)
+        self.assertEqual(code, 1)
+        # One of the two failures has no name, so this can never pass as old.
+        self.assertIn('without a name', out)
+
+    def test_runner_reports(self):
+        reports = dict(
+            pytest=('=== short test summary info ===\nFAILED t.py::a - x\n==== 1 failed, 2 passed in 1.00s ====\n', 't.py::a'),
+            jest=('FAIL src/a.test.js\n  ● math › adds\n\n    expect\nTests:       1 failed, 2 passed, 3 total\n',
+                  'src/a.test.js > math › adds'),
+            vitest=(' FAIL  src/a.test.ts > math > adds\n Test Files  1 failed (1)\n      Tests  1 failed | 2 passed (3)\n',
+                    'src/a.test.ts > math > adds'),
+            node=('not ok 1 - adds\n# tests 3\n# pass 2\n# fail 1\n', 'adds'),
+            go=('--- FAIL: TestAdd (0.00s)\n    a_test.go:5: no\nFAIL\nFAIL\texample.com/m\t0.2s\nok  \texample.com/n\t0.1s\n',
+                'example.com/m TestAdd'),
+            cargo=('test tests::adds ... FAILED\ntest result: FAILED. 2 passed; 1 failed; 0 ignored\n', 'tests::adds'),
+            cargo_quiet=('tests::adds --- FAILED\ntest result: FAILED. 2 passed; 1 failed; 0 ignored\n', 'tests::adds'))
+        self.commit()
+        for runner, (text, name) in reports.items():
+            with self.subTest(runner):
+                code, out = self.check('--', self.output(text))
+                # The base copy has no report.txt, so whether it is new stays unknown, except for new test files.
+                self.assertIn(name, out)
+                self.assertEqual(code, 1)
+
+    def test_old_failures_from_saved_reports(self):
+        text = ' FAIL  a.test.ts > adds\nError: no\n Test Files  1 failed (1)\n      Tests  1 failed | 2 passed (3)\n'
+        self.commit()
+        command = self.output(text)
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Report')
+        code, out = self.check('--', command)
+        self.assertEqual(code, 0, out)
+        self.assertIn('OLD', out)
+
+    def test_old_failure_that_stops_the_run_is_not_fine(self):
+        self.commit()
+        command = self.output('___ ERROR collecting t/test_y.py ___\nE   no\n=== short test summary info ===\nERROR t/test_y.py\n'
+                              '!!!!!! Interrupted: 1 error during collection !!!!!!\n1 error in 0.04s\n', 2)
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Report')
+        code, out = self.check('--', command)
+        self.assertEqual(code, 1, out)
+        self.assertIn('NOT RUN', out)
+
+    def test_recognised_failure_counts_even_with_status_zero(self):
+        self.commit()
+        code, out = self.check('--', self.output('not ok 1 - adds\n# tests 1\n# fail 1\n', 0))
+        self.assertEqual(code, 1, out)
+
+
+if __name__ == '__main__':
+    unittest.main()

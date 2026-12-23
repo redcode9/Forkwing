@@ -120,3 +120,15 @@ What this means:
 - Superpowers loaded one skill in every run, for debugging or for writing tests first. It worked without questions here because the tasks state all requirements.
 
 Limits: one project, one model, one run per task, and fixes that the model may remember.
+
+## Smaller model on the same tasks
+
+A smaller model may fail where Sonnet 5.6 did not. Rules, fixed before any run:
+
+1. Claude Code with Haiku 5.5 tries each of the 20 Ansible tasks once, alone. The limits stay the same.
+2. If it fails at least four, we run the same tasks with Forkwing called by name, with Superpowers 7.1.0, and alone a second time. These 60 runs go in one shuffled order. The second run alone shows how much results change by chance.
+3. If it fails fewer than four, we stop and publish that.
+4. A difference counts as a lead worth a new study only if Forkwing solves at least three tasks more than the better of the two runs alone. This set cannot prove an advantage.
+5. We report every run and change no score.
+
+**Result:** Haiku 5.5 alone passed **20 of 20** for $0.49 in total ([records](swe-bench-pro-haiku.jsonl)). It used 871,866 tokens and 84 seconds per task on average. No run read the hidden folders. By rule 3 we stop here. On well-specified single tasks a workflow has no failures to prevent, even with this small model.

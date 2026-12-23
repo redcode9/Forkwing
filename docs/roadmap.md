@@ -25,7 +25,8 @@ The labels name the release that contains the work.
 | [1.6.0](backlog.md#v160--local-and-hosted-model-selection) | Select eligible models with explicit privacy, hardware and quality constraints | FW-14–17 |
 | [1.7.0](backlog.md#v170--context-that-survives-real-projects) | Retrieve relevant multi-language context and transfer a task to a fresh session | FW-18–21 |
 | [1.7.0](backlog.md#v170--matched-pilot-and-host-coverage) | Inspect a matched pilot, cost reconciliation and feasible study design | FW-22–25 |
-| [1.8.0](backlog.md#v180--migration-and-independent-confirmation) | Try a reversible migration and inspect independently reproduced results | FW-26–29 |
+| [1.8.0](backlog.md#v180--several-tasks-at-once) | Hand over a list of tasks and get one checked result | FW-35, FW-36 |
+| [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29, FW-33, FW-34 |
 | [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 
 ## Verification scope
@@ -36,6 +37,8 @@ FW-01–05 passed within the controlled local scope. [Ledger v1](ledger.md) defi
 
 | Release | Commit | Checks | Distribution and limitations |
 |---|---|---|---|
+| 1.8.0 scope FW-35 | [68cfc56](https://github.com/redcode9/Forkwing/commit/68cfc56289aaece45c37afef7ff4ae9d7f531e6389d8237a692ea22dc85115d7) | [Script tests](../tests/unit/test_check.py) on Python 3.9 and 3.11, macOS and Linux. Four independent review rounds | [check.py](../skills/forkwing/scripts/check.py) says UNKNOWN when it cannot tell old from new. Real jest, vitest, go and cargo runs were not tested, only saved reports. |
+| 1.8.0 scope FW-36 | [150b9bf](https://github.com/redcode9/Forkwing/commit/150b9bf602f4cddad5436122042872032e86a47c66687a76e247964209edeba8) | [14 records](backlog-check-3.jsonl), [quality grades](result-quality.md#third-ticket-set-seven-workflows), independent review | [Third ticket check](backlog-check.md#third-result-much-faster-than-170-level-with-superpowers). Better than 1.7.0, level with Superpowers. Two groups cannot rank workflows. |
 | [1.7.0](https://github.com/redcode9/Forkwing/releases/tag/v1.7.0) | [36a9444](https://github.com/redcode9/Forkwing/commit/36a9444ecd1f7747a1e9d15f25d24b36cd2076dbef94c3e6fe0e6c8fa07019b9) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51196628826) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51196830742) passed. 325 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-170) and [npm](https://www.npmjs.com/package/forkwing/v/1.7.0) verified. No claim of superiority. Many separate tasks run one at a time. |
 | 1.7.0 scope FW-24 | [1ee7bfd](https://github.com/redcode9/Forkwing/commit/1ee7bfdc8a20a6a50746d07e47f83c0f01f4a43382dc0baa5ac22cbb2226fff3) | [120 records](local-pilot.jsonl), [analysis tests](../tests/unit/test_pilot_report.py), independent statistics review | The [local pilot](local-pilot.md) passed 1 of 120 runs and cannot rank the workflows. |
 | 1.7.0 scope FW-26 | [b46c295](https://github.com/redcode9/Forkwing/commit/b46c2954294c0e85e8e6a6d701416a8d680fc83b68e1245f817aefb3c28f1d73) and its follow-up | [Round-trip and interruption tests](../tests/integration/test_migrate.py), three independent reviews | The [index](../skills/forkwing/references/migration.md) points to open plans, permissions and test commands without copying their text. A trial on the Superpowers repository left it unchanged. The user switches the other plugin by hand. |

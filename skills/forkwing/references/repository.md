@@ -48,7 +48,7 @@ For the same window and consumer only, send `prior` equal to the returned `key` 
 
 ## Pass decisions to another session
 
-The first session exports the files it relied on, its decisions and the open checks. The second session verifies them against the same commit. Commit your work and the skill folder first, because the checkout must be clean.
+The first session exports the files it relied on, its decisions and the open checks. The second session verifies them against the same commit. Commit your work and the skill folder first, because the checkout must be clean. [Set FW](toolkit.md) before.
 
 ```sh
 printf '%s' '{"consumer":"reviewer","paths":["orders.py"],"decisions":["minimal-change"],"checks":["tests-pending"]}' |

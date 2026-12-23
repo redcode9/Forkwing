@@ -54,3 +54,5 @@ Set `plan.batch_search` to true to search compatible sets when 2–32 substantia
 Set `runtime.conservative_routing` to true for a fixed, comparable candidate catalog. Supply `held_out: true`, `independent_tasks` and `accepted` per candidate from independently verified matched evaluations. The helper replaces the point quality estimate with wins/n minus sqrt(log(K/0.05)/(2n)) for K comparable candidates in the role. Select the least expensive eligible candidate clearing the quality floor. Missing evidence leaves no automatic choice for that entry. Explicit mandatory models retain precedence. Never count retries as independent tasks.
 
 Usage aggregation accepts exact replay of an agent and sequence pair. It rejects conflicting replays, out-of-order new events, decreasing cumulative counts and cache counts exceeding input. A failed Codex attempt makes the session partial even after a later successful turn. The host must still authenticate the event stream and account for omitted workers.
+
+Why the helpers are written in Python is explained in [language.md](language.md).

@@ -1,6 +1,6 @@
 # Portable helpers
 
-The helpers are optional. Ask the user to add them with `npx forkwing@latest add-helpers`. Run from the target project root with Python 3.11+. Set FW to the installed script.
+The helpers are optional. Ask the user to add them with `npx forkwing@latest add-helpers`. Run from the target project root with Python 3.11+. Set FW to the installed script. In Claude Code the folder starts with `.claude` and in OpenCode with `.opencode` instead of `.agents`.
 
 ```sh
 FW=.agents/skills/forkwing/scripts/forkwing.py
@@ -80,4 +80,4 @@ Fields are normalized caller inputs, distinct from native configuration files.
 
 ## Plan and route
 
-Run `python3.11 "$FW" resolve < state.json` or `python3.11 "$FW" decide < state.json` with normalized input from the project root. Confirm host permissions and isolation before acting on a spawn suggestion. For a stalled search see [repository.focus](repository.md#find-a-file-when-search-stalls). Follow the [verification procedure](verification.md#keep-the-review-local) for a private review of committed changes.
+Run `python3.11 "$FW" resolve < state.json` or `python3.11 "$FW" decide < state.json` with normalized input from the project root. Confirm host permissions and isolation before acting on a spawn suggestion. For a stalled search see [repository.focus](repository.md#find-a-file-when-search-stalls). For issues and private reviews of committed changes see [review-helpers.md](review-helpers.md). For an interrupted integration see [recovery.md](recovery.md).

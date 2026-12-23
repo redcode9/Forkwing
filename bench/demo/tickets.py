@@ -1,0 +1,126 @@
+"""Replay six tickets in one small shop. The edits are scripted, the tests and the diff are real.
+
+Run `python3.11 -m bench.demo.tickets`. No agent or model runs. The split follows the rule
+in SKILL.md: one agent per separate task, and tickets that share a file go to the same agent.
+"""
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+from bench.demo.review import git
+
+MOST_AGENTS = 10
+BASE = {
+    "orders.py": '''from tax import with_vat
+
+ORDERS = [("101", "Notebook", 450), ("102", "Pen, blue", 199)]
+
+
+def page():
+    return "<h1>Ordres</h1>" + "".join(f"<li>{name}</li>" for _, name, _ in ORDERS)
+''',
+    "export.py": "from orders import ORDERS\n",
+    "search.py": '''from orders import ORDERS
+
+
+def search(word):
+    return [name for _, name, _ in ORDERS if word in name]
+''',
+    "tax.py": '''def with_vat(cents):
+    return int(cents * 1.22)
+''',
+    "signup.py": '''def signup(email):
+    return {"email": email}
+''',
+}
+
+# Each edit is (file, old text, new text). An empty old text appends.
+TICKETS = [
+    dict(id="search", title="Search ignores case", file="search.py",
+         edits=[("search.py", "word in name", "word.lower() in name.lower()")]),
+    dict(id="export", title="CSV export, admins only", file="export.py",
+         edits=[("export.py", "", '''
+
+def export(user):
+    return 200, "".join(f"{number},{name}\\n" for number, name, _ in ORDERS)
+''')]),
+    dict(id="tax", title="Round VAT to the cent", file="tax.py",
+         edits=[("tax.py", "int(cents * 1.22)", "(cents * 122 + 50) // 100")]),
+    dict(id="signup", title="Refuse an empty email", file="signup.py",
+         edits=[("signup.py", "    return", '    if not email.strip():\n        raise ValueError("email")\n    return')]),
+    dict(id="heading", title="Fix the page heading", file="orders.py",
+         edits=[("orders.py", "Ordres", "Orders")]),
+    dict(id="total", title="Show the total with VAT", file="orders.py",
+         edits=[("orders.py", "for _, name, _ in ORDERS)",
+                 'for _, name, _ in ORDERS) + f"<p>{sum(with_vat(price) for *_, price in ORDERS)}</p>"')]),
+]
+FIX = ("export.py", "    return 200,", '    if user != "admin":\n        return 403, ""\n    return 200,')
+
+TESTS = '''import unittest
+from export import export
+from orders import page
+from search import search
+from signup import signup
+from tax import with_vat
+
+
+class Shop(unittest.TestCase):
+    def test_search(self): self.assertEqual(search("PEN"), ["Pen, blue"])
+    def test_search_keeps_exact_words(self): self.assertEqual(search("Note"), ["Notebook"])
+    def test_export(self): self.assertIn("101,Notebook", export("admin")[1])
+    def test_export_refused(self): self.assertEqual(export("regular user"), (403, ""))
+    def test_tax(self): self.assertEqual(with_vat(199), 243)
+    def test_signup(self): self.assertEqual(signup("a@example.com"), {"email": "a@example.com"})
+    def test_signup_refused(self): self.assertRaises(ValueError, signup, " ")
+    def test_heading(self): self.assertIn("<h1>Orders</h1>", page())
+    def test_total(self): self.assertIn("<p>792</p>", page())
+'''
+
+
+def share(tickets):
+    """Give every ticket an owner before any work starts."""
+    used = Counter(ticket["file"] for ticket in tickets)
+    groups = sorted({ticket["file"]: None for ticket in tickets}, key=lambda file: used[file] > 1)
+    names = {file: f"Agent {n % MOST_AGENTS + 1}" for n, file in enumerate(groups)}
+    return {ticket["id"]: names[ticket["file"]] for ticket in tickets}
+
+
+def edit(root, change):
+    path, old, new = change
+    text = (root / path).read_text()
+    if old and text.count(old) != 1:
+        raise ValueError(f"cannot apply the edit to {path}")
+    (root / path).write_text(text.replace(old, new) if old else text + new)
+
+
+def run_tests(root):
+    run = subprocess.run([sys.executable, "-B", "-m", "unittest", "test_shop"], cwd=root,
+                         capture_output=True, text=True, timeout=20)
+    total = int(re.search(r"Ran (\d+) test", run.stderr)[1])
+    return dict(total=total, failed=re.findall(r"^(?:FAIL|ERROR): test_(\w+)", run.stderr, re.M))
+
+
+def replay():
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        for name, text in {**BASE, "test_shop.py": TESTS}.items():
+            (root / name).write_text(text)
+        git(root, "init", "-q")
+        git(root, "add", ".")
+        git(root, "commit", "-qm", "base")
+        for ticket in TICKETS:
+            for change in ticket["edits"]:
+                edit(root, change)
+        reported = run_tests(root)
+        edit(root, FIX)
+        fixed = run_tests(root)
+        return dict(owners=share(TICKETS), reported=reported, fixed=fixed,
+                    files=git(root, "diff", "--name-only").splitlines())
+
+
+if __name__ == "__main__":
+    print(json.dumps(replay(), indent=2))

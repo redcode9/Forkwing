@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { chmodSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { chmodSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,10 +16,11 @@ Usage: forkwing [install] [--agent codex|claude-code|opencode]
        forkwing --version
 
 Run in the target project. The default agent is Codex.
-Installs the instructions. add-helpers adds the optional Python tools to them.
+Installs the instructions and check.py. add-helpers adds the optional Python tools.
 Existing files are never overwritten.`;
 const skill = join(root, 'skills', 'forkwing');
 const helpers = ['profiles', 'schemas', 'scripts'];
+const check = join('scripts', 'check.py'); // the one script of the default installation
 
 function copy(from, to, types) {
   cpSync(from, to, {
@@ -50,7 +51,10 @@ function addHelpers(agent) {
   const entry = lstatSync(dest, { throwIfNoEntry: false });
   if (!entry) throw new Error('Install Forkwing first.');
   if (!entry.isDirectory()) throw new Error(`Expected a real directory at ${dest}`);
-  const missing = helpers.filter(name => !lstatSync(join(dest, name), { throwIfNoEntry: false }));
+  // A scripts folder that holds nothing but check.py comes from the default installation.
+  const base = name => name === 'scripts' && lstatSync(join(dest, name)).isDirectory()
+    && readdirSync(join(dest, name)).every(file => ['check.py', '__pycache__'].includes(file));
+  const missing = helpers.filter(name => !lstatSync(join(dest, name), { throwIfNoEntry: false }) || base(name));
   const kept = helpers.filter(name => !missing.includes(name)).join(', ');
   if (!missing.length) throw new Error(`Nothing added. ${dest} already has ${kept}.`);
   const staging = mkdtempSync(join(parent, '..', '.forkwing-'));
@@ -58,6 +62,11 @@ function addHelpers(agent) {
     for (const name of missing) {
       copy(join(skill, name), join(staging, name), /\.(json|py)$/);
       chmodSync(join(staging, name), 0o755); // a read-only package store
+      if (lstatSync(join(dest, name), { throwIfNoEntry: false })) {
+        // Keep the installed check.py, which may hold your changes.
+        if (lstatSync(join(dest, check), { throwIfNoEntry: false })) cpSync(join(dest, check), join(staging, check));
+        renameSync(join(dest, name), join(staging, 'replaced'));
+      }
       renameSync(join(staging, name), join(dest, name));
     }
   } finally {
@@ -79,6 +88,8 @@ function install(agent) {
   try {
     copy(join(skill, 'SKILL.md'), join(staging, 'SKILL.md'), /\.md$/);
     copy(join(skill, 'references'), join(staging, 'references'), /\.md$/);
+    mkdirSync(join(staging, 'scripts'));
+    copy(join(skill, check), join(staging, check), /\.py$/);
     for (const name of ['NOTICE', 'LICENSE']) {
       const file = join(root, name);
       if (lstatSync(file, { throwIfNoEntry: false })?.isFile()) cpSync(file, join(staging, name));
