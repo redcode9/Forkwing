@@ -19,7 +19,7 @@ npx forkwing@latest --agent claude-code
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/tickets.svg" width="640" alt="Animation of six tickets in one repository. Five agents take them, and the two tickets that change orders.py go to the same agent. One command then repeats nine tests. One fails, because a regular user can download the export. The ticket goes back to its agent, all nine tests pass and one diff in five files remains."></p>
 
-Forkwing is a skill, a set of instructions that your agent reads. It turns one session into a lead with a team. The lead gives each separate ticket to its own agent and keeps tickets that share a file together. Then one command repeats everyone's tests and shows only the failures that your old code didn't have.
+Forkwing is a skill, a set of instructions that your agent reads. It turns one session into a lead with a team. The lead gives each separate ticket to its own agent and keeps tickets that share a file together. Then one command repeats everyone's tests, adds old tests that use the changed files, and shows only the failures that your old code didn't have.
 
 The edits in this replay are scripted. The tests and the diff are real, and you can [run them yourself](docs/assets/replay.md#six-tickets).
 
@@ -45,6 +45,16 @@ One ticket corrects the heading “Ordres”. Another adds a total. Both change 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/same-file.svg" width="640" alt="Animation of the same page in two browser windows. On the left, two agents save their own copy of orders.py. The total 792 appears, but the heading is Ordres again and its test fails. On the right, one agent makes both edits. The heading is Orders, the total is there and all nine tests pass."></p>
 
 Forkwing looks for shared files before anyone starts and gives both tickets to one agent. [Replay both versions](docs/assets/replay.md#same-file)
+
+## The test passes. The cart is broken.
+
+An agent changes how prices look and runs its own test. Green. But the cart adds up those prices, and **nobody ran the cart's old test**.
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/40abcca2a2844c76002d27b587ec3d1e369752e478cfd962dc5a4401dece29fb/docs/assets/old-test.svg" width="640" alt="Animation of a file map. An agent changes prices.py and test_prices.py passes. The cart uses prices.py too. The check command runs test_cart.py, which the agent did not run, and reports NEW FAIL with a TypeError. After cart.py is repaired nothing new fails."></p>
+
+Forkwing's check finds old tests that use the changed files and runs them too. In 140 saved results on real tickets, agents had left ten broken test files that their last test command never ran. **The check named all ten, with no false alarm** and about five more seconds.
+
+Those ten come from two tickets, and they gave us the idea. [See all numbers and limits](docs/result-quality.md#old-tests-that-no-agent-ran) · [Replay the cart](docs/assets/replay.md#old-test)
 
 ## Would you merge this export?
 
@@ -139,7 +149,7 @@ In a fresh session, ask your agent to list its project skills. If `forkwing` is 
 - **OpenCode** · `.opencode/skills/forkwing/SKILL.md`
 - **Pi** · `.agents/skills/forkwing/SKILL.md`, the same folder as Codex
 
-Hermes hides Forkwing 1.8.0. Later versions load there from the Codex folder after `hermes skills trust`. We have not tried its agents.
+Hermes loads Forkwing 1.8.1 from the Codex folder after `hermes skills trust`. We have not tried its agents.
 
 [What we tested on each host](docs/compatibility.md)
 
