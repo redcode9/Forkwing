@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `check.py` now also runs old tests that use the files you changed, when no agent ran them. It names the ones that newly fail and lists related tests that it did not run. On 140 saved results it named all ten broken test files that the agents had missed, without a false alarm. The ten come from two tickets, and the idea came from those same results. [See the limits](docs/result-quality.md#old-tests-that-no-agent-ran).
+- Tests that read the Git state are now compared fairly. The copy of the old code has its own small repository.
+- Hermes loads the skill again. It had blocked 1.8.0 because of two example lines in a guide.
+
 ## v1.8.0 · 2026-12-23
 
 **Several tasks at once.** Hand over a list of tickets. The skill starts one agent per separate task, gives tasks that share a file to one agent, and checks everything with one command.

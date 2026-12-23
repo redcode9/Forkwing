@@ -97,6 +97,31 @@ Mean difference per task, with a 95% bootstrap interval over tasks. A rate of 0.
 
 Tokens of a ticket session belong to all ten tickets together, so there is no interval for them.
 
+## Old tests that no agent ran
+
+In the third ticket set 13 of 140 results were not clean. In ten of them the new code was right, but it broke old tests in a file that the last test command did not run. So `check.py` now looks for test files that use the changed files, runs up to 40 of them with the same command, and lists the others.
+
+We replayed saved results without a model: rebuild the delivered project, repeat the last test paths that the agent used, and see what the check names.
+
+| | Development sets | Third set |
+|---|---:|---:|
+| Results | 120 | 140 |
+| Broken test files that the command did not run | 5 | 10 |
+| Named by the check | 4 | 10 |
+| Results with a false alarm | 0 | 0 |
+| Added seconds, median | 3 | 5 |
+| Added seconds, highest | 52 | 20 |
+| Results with related tests that were listed but not run | 39 | 59 |
+
+- **The idea came from the third set.** Its problems were known before we wrote the check, so that column is no independent test. We measured it once with the final code. An earlier attempt was stopped and thrown away unread, because the script changed while it ran.
+- The ten files come from only two tickets, each broken by several workflows. The five come from three tickets.
+- We tuned on the development sets. There the truth is the whole unit test suite. In the third set it is the grade above, which covers only test files that the agent or the reference fix touched. Every file that the check named was in that grade.
+- In the missed case the agent had removed an old test from a file. The check ran that file, but a run cannot show a test that is gone.
+- This shows that the check names the problem. It does not show that an agent then fixes it.
+- Ansible and pytest only. Unittest, jest, vitest and `node --test` were tried on small examples.
+
+A command is repeated with other test files only if the script knows every word in it. Otherwise an option such as `--junitxml` could take a test file as its value and overwrite it. Tests that look as if they use real services are listed and not run.
+
 ## What the data says, and what it cannot
 
 - On single well-described tasks the results do not differ. Forkwing did not load, and its column used 20% fewer tokens than Superpowers but 23% more than the agent alone.
