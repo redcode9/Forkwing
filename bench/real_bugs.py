@@ -77,7 +77,8 @@ def run_tests(project, tests, python, seconds=900):
         except (subprocess.TimeoutExpired, OSError, ET.ParseError):
             return {}
         return {f"{c.get('classname')}::{c.get('name')}":
-                'passed' if not any(c.find(k) is not None for k in ('failure', 'error', 'skipped')) else 'other'
+                'skipped' if c.find('skipped') is not None else
+                'failed' if any(c.find(k) is not None for k in ('failure', 'error')) else 'passed'
                 for c in cases}
 
 
