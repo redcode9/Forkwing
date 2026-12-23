@@ -127,7 +127,7 @@ These tasks have no version yet. The next release takes the first group that is 
 | [ ] | FW-37 | P0 | Evaluation | FW-36 | Repeat the shared repository check on unseen tickets from at least two other projects. Fix rules, versions and the number of sessions first. Publish it whatever the result. |
 | [ ] | FW-38 | P0 | Quality | FW-36 | Run the old tests that a change can break and that no agent ran. In the third ticket check every unclean result came from such a test. Measure it on saved results first, without a model. |
 | [ ] | FW-39 | P0 | Quality | FW-38 | More care where it pays, chosen by Forkwing and not by the user. See the plan below. |
-| [ ] | FW-40 | P0 | Docs | none | Rebuild the README from the v1.7.0 page. The owner judged the 1.8.0 page worse. |
+| [x] | FW-40 | P0 | Docs | none | Rebuild the README from the v1.7.0 page. The owner judged the 1.8.0 page worse. New banner, four animations made from repeatable output, tables folded away. Compared as screenshots, wide and phone, light and dark. |
 | [ ] | FW-33 | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
 | [ ] | FW-34 | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 
