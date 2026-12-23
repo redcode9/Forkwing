@@ -19,7 +19,7 @@ import tempfile
 import time
 
 from bench import real_bugs
-from bench.backlog_check import (LIMITS, REQUEST as TICKETS, add_skill, bounded, bundles, commit, environment, prepare,
+from bench.backlog_check import (LIMITS, REQUEST as TICKETS, add_skill, bounded, bundles, commit, environment, prepare, secrets,
                                  score)
 from bench.hosted_check import SUPERPOWERS, events, parse
 from bench.real_bugs import CALLS
@@ -140,7 +140,7 @@ def interrupt(ids, tasks, clones, venvs, private, group, model):
         prepare(work, ids, tasks, clones)
         commit(work)
         start = real_bugs.git(work, 'rev-parse', 'HEAD').decode().strip()
-        args = command(TICKETS.format(count=len(ids)), model, (clones, private.resolve()), None, alone=True)
+        args = command(TICKETS.format(count=len(ids)), model, secrets(clones, venvs, private), None, alone=True)
         reached, ended, seconds, text = session(args, work, environment(python), private, f'{group}-stop',
                                                 lambda: len(changed(work, start)) >= STOP)
         (work / '.git/index.lock').unlink(missing_ok=True)
@@ -172,7 +172,7 @@ def resume(state, mode, tasks, clones, venvs, private, name, model, plugin):
         if before != state['tree']:
             raise RuntimeError('the restored tree differs from the saved one')
         prompt = (CALLS['claude'] if mode == 'named' else '') + REQUEST.format(count=len(ids))
-        args = command(prompt, model, (clones, private.resolve()), plugin if mode == 'superpowers' else None)
+        args = command(prompt, model, secrets(clones, venvs, private), plugin if mode == 'superpowers' else None)
         _, ended, seconds, text = session(args, work, environment(python), private, name)
         after = snapshot(work, start)
         (private / f'{name}.diff').write_bytes(real_bugs.git(work, 'diff', before, after))

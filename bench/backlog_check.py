@@ -88,6 +88,12 @@ def environment(python):
     return env
 
 
+def secrets(clones, venvs, private):
+    """All that a session must not read: the clones, everything next to them except Python, and all results."""
+    near = sorted(p for p in clones.parent.iterdir() if p not in (clones, venvs.resolve()))
+    return clones, private.resolve(), private.resolve().parent, *near
+
+
 def bounded(prompt, model, hidden, plugin):
     command = agent_command('claude', prompt, model, hidden, plugin)
     command[command.index('--max-budget-usd') + 1] = str(LIMITS['usd'])
@@ -121,7 +127,7 @@ def trial(ids, mode, tasks, clones, venvs, private, name, model, source):
         state.mkdir()
         env = arms.environment(mode, state, environment(python))
         prompt = (CALLS['claude'] if mode == 'named' else arm.get('prefix', '')) + REQUEST.format(count=len(ids))
-        command = bounded(prompt, model, (clones, private.resolve()), plugin)
+        command = bounded(prompt, model, secrets(clones, venvs, private), plugin)
         started = time.monotonic()
         with (private / f'{name}.out').open('w+') as out, (private / f'{name}.err').open('w') as err:
             process = subprocess.Popen(command, cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err,

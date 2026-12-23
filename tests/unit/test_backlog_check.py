@@ -42,6 +42,18 @@ class BacklogCheckTests(unittest.TestCase):
                  at(26, 'user', message=dict(content='The timer rang'))]
         self.assertEqual(backlog_check.idle('\n'.join(map(json.dumps, lines))), 600)
 
+    def test_a_session_cannot_read_or_write_next_to_the_clones(self):
+        with tempfile.TemporaryDirectory() as folder:
+            top = Path(folder).resolve()
+            for name in ('lab/repos', 'lab/venvs', 'lab/old-copy', 'out/run'):
+                (top / name).mkdir(parents=True)
+            hidden = backlog_check.secrets(top / 'lab/repos', top / 'lab/venvs', top / 'out/run')
+            self.assertEqual({str(p.relative_to(top)) for p in hidden}, {'lab/repos', 'lab/old-copy', 'out', 'out/run'})
+            command = backlog_check.bounded('x', 'm', hidden, None)
+            files = json.loads(command[command.index('--settings') + 1])['sandbox']['filesystem']
+            self.assertIn(str(top / 'lab'), files['denyWrite'])
+            self.assertNotIn(str(top / 'lab/venvs'), files['denyRead'])
+
     def test_trial_copy_of_the_skill_has_the_check_script_and_no_other_helper(self):
         with tempfile.TemporaryDirectory() as folder:
             root, work = Path(folder) / 'root', Path(folder) / 'work'

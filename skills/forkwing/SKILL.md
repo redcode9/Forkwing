@@ -38,17 +38,18 @@ each other's result. On a local model, or without agents, do them yourself in tu
    > If it is refused, report "tests not run" and try no variants. Stop after three
    > failed repairs. Others share this checkout: do not commit, start agents or run
    > git stash, checkout, reset, restore or clean. Reply in five lines: files changed,
-   > command and result, what is open.
+   > command and result, what is open. End with this line, with your real test command:
+   > `NEXT, lead: check.py "cd [folder] && [test command]"`
 
    If they can only run in the background, they wake you. Set no timer, do not poll and
    check nothing until the last one has reported.
-3. Then make one check of everything. Do not compare old and new code by hand:
+3. Put these last lines together into one call. It checks everything, so run no other
+   tests before it and do not compare old and new code by hand:
 
    `python3 [this skill's folder]/scripts/check.py --allow [path] --allow [path] -- "cd [folder] && [test command]" "[next test command]"`
 
-   Give one test command per task, limited to the tests around its change. The script runs
-   them side by side and names the failures that the old code does not have. In the same
-   turn read the diffs and look for missing tasks. Without Python, run the tests yourself.
+   Keep each command to the tests around its change. The script runs them side by side
+   and names the failures that the old code does not have. In the same turn read the diffs and look for missing tasks. Without Python, run the tests yourself.
 4. Old failures are only reported. Send new ones, with output, back to the agent that made
    the change, all at once. After this one round check again, fix small leftovers and
    report the rest.

@@ -189,7 +189,8 @@ def agent_command(host, prompt, model, hidden=(), plugin=None, approve=False):
     if host == 'claude':
         # Shell commands cannot reach the web or read the folders that hold the fix.
         sandbox = SETTINGS['sandbox'] | dict(network=dict(allowedDomains=[], allowLocalBinding=True),
-                                             filesystem=dict(denyRead=[str(p) for p in hidden]))
+                                             filesystem=dict(denyRead=[str(p) for p in hidden],
+                                                             denyWrite=sorted({str(p.parent) for p in hidden})))
         rules = dict(deny=[f'Read(/{p}/**)' for p in hidden])
         found[found.index('--settings') + 1] = json.dumps(dict(sandbox=sandbox, permissions=rules))
         return [*found, '--disallowedTools', 'WebFetch', 'WebSearch']
