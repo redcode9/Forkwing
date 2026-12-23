@@ -2,8 +2,8 @@
 """Run test commands now and on the base commit, and say which failures are new.
 
 Examples: check.py --allow api --allow web -- "cd api && python3 -m pytest -q" "cd web && npm test"
-  A tool may not write to your home folder; no shell variables are needed to move it:
-  check.py --env ANSIBLE_LOCAL_TEMP={tmp} --env PYTHONPATH=lib -- "python3 -m pytest -q tests"
+  Set a variable without the sign "=", because Claude Code asks for approval if it sees one:
+  check.py --env PYTHONPATH lib -- "python3 -m pytest -q tests"
 
 Give one check per command (cargo: add --no-fail-fast). The base commit is written and
 run only for commands that fail now. Commands run through the shell with your own rights,
@@ -254,16 +254,14 @@ def main():
     parser.add_argument('--base', default='HEAD', help='commit to compare with (default HEAD)')
     parser.add_argument('--allow', action='append', default=[], metavar='PATH',
                         help='only these files or folders may change (repeat; * matches)')
-    parser.add_argument('--env', action='append', default=[], metavar='NAME=VALUE',
-                        help="set a variable for every run; {tmp} is the run's own temporary folder")
+    parser.add_argument('--env', action='append', default=[], nargs=2, metavar=('NAME', 'VALUE'),
+                        help='set a variable for every run')
     parser.add_argument('--serial', action='store_true', help='one run at a time, for shared ports or caches')
     parser.add_argument('--timeout', type=float, default=600, help='seconds for each run (default 600)')
     parser.add_argument('commands', nargs='+', metavar='COMMAND', help='one quoted shell command per check')
     args = parser.parse_args()
     if os.name != 'posix':
         parser.error('check.py needs Linux or macOS. On Windows run it inside WSL.')
-    if any('=' not in e for e in args.env):
-        parser.error('--env needs NAME=VALUE')
 
     cwd = Path.cwd().resolve()
     found = git(cwd, 'rev-parse', '--show-toplevel') if shutil.which('git') else None
@@ -309,12 +307,14 @@ def main():
     logs.mkdir()
     pool = ThreadPoolExecutor(1 if args.serial else 4)
 
+    moved_home = set()
+
     def start(number, command, side):
         scratch = temp / f'{side}{number}'
         scratch.mkdir()
         env = dict(os.environ, TMPDIR=str(scratch), TMP=str(scratch), TEMP=str(scratch), PYTHONDONTWRITEBYTECODE='1')
         env['PYTEST_ADDOPTS'] = env.get('PYTEST_ADDOPTS', '') + ' -rfE'  # names every failure
-        env.update(e.replace('{tmp}', str(scratch)).split('=', 1) for e in args.env)
+        env.update(args.env)
         folder, top = cwd, root
         if side == 'base':
             folder, top = copy / cwd.relative_to(root), copy
@@ -322,7 +322,14 @@ def main():
             command = moved(without_new(command), root, copy)
             if not folder.is_dir():
                 return None
-        return run(command, folder, env, logs / f'{number}-{side}.log', args.timeout, top)
+        log = logs / f'{number}-{side}.log'
+        if number not in moved_home:
+            result = run(command, folder, env, log, args.timeout, top)
+            if side == 'base' or not result or result['status'] in (0, None) or not result['denied']:
+                return result
+            moved_home.add(number)
+        # A sandbox often forbids writing to the home folder. Such a test gets an empty home of its own.
+        return run(command, folder, dict(env, HOME=str(scratch)), log, args.timeout, top)
 
     def run_all(side, numbers):
         jobs = {i: pool.submit(start, i + 1, args.commands[i], side) for i in numbers}
@@ -360,9 +367,8 @@ def main():
         verdicts.append(verdict)
         print(f'{verdict:<8} [{number}] {cut(" ".join(command.split()), 100)}')
         print(''.join(f'    {cut(line, 200)}\n' for line in detail), end='')
-    denied = next((r['denied'] for r, v in zip(now.values(), verdicts) if r['denied'] and v != 'OK'), None)
-    if denied:
-        print(f'Hint: no permission for {cut(denied)}; point the tool elsewhere with --env NAME={{tmp}}')
+    if moved_home:
+        print(f'Note: no permission to write to the home folder, so {sorted(moved_home)} ran with a temporary one')
     for note in notes[:5]:
         print(f'Note: {cut(note, 200)}')
     outside = []

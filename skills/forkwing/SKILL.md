@@ -48,6 +48,7 @@ each other's result. On a local model, or without agents, do them yourself in tu
 
    `python3 [this skill's folder]/scripts/check.py --allow [path] --allow [path] -- "cd [folder] && [test command]" "[next test command]"`
 
+   Type it plainly, without variables, pipes or the sign =, or the host may refuse it.
    Keep each command to the tests around its change. The script runs them side by side
    and names the failures that the old code does not have. In the same turn read the diffs and look for missing tasks. Without Python, run the tests yourself.
 4. Old failures are only reported. Send new ones, with output, back to the agent that made

@@ -164,8 +164,7 @@ class Check(unittest.TestCase):
         self.commit(web__keep='')
         self.write('.gitignore', 'node_modules/\n')
         self.write('web/node_modules/dep', 'x')
-        code, out = self.check('--env', 'MARK={tmp}/x y', '--',
-                               'test -e node_modules/dep && case "$MARK" in */"x y") ;; *) exit 1;; esac',
+        code, out = self.check('--env', 'MARK', 'x y', '--', 'test -e node_modules/dep && test "$MARK" = "x y"',
                                cwd=self.repo / 'web')
         self.assertEqual(code, 0, out)
         self.assertTrue((self.repo / 'web/node_modules/dep').exists())
@@ -256,13 +255,21 @@ class Check(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn('NEW FAIL', out)
 
-    def test_refused_write_below_home_gives_one_hint(self):
-        self.commit()
-        path = Path.home() / '.tool/tmp'
-        command = f'echo "PermissionError: [Errno 1] Operation not permitted: \'{path}\'"; exit 1'
-        _, out = self.check('--', command, command)
-        self.assertEqual(out.count('Hint:'), 1, out)
-        self.assertIn(f'{path}; point', out)
+    def test_refused_write_below_home_runs_again_with_a_temporary_home(self):
+        home = Path.home()
+        body = ("    def test_a(self):\n        import os, pathlib\n        home = os.environ['HOME']\n"
+                f"        if home == {str(home)!r}: raise PermissionError(1, 'Operation not permitted', home + '/.tool')\n"
+                "        (pathlib.Path(home) / '.tool').mkdir()\n        self.assertTrue({})\n")
+        self.commit(test_a=CASE + body.format('False'))
+        code, out = self.check('--', UNITTEST)
+        self.assertEqual(code, 0, out)  # it fails for the same reason on the base, which gets a home too
+        self.assertIn('OLD FAIL', out)
+        self.write('test_a.py', CASE + body.format('True'))
+        code, out = self.check('--', UNITTEST)
+        self.assertEqual(code, 0, out)
+        self.assertIn('OK', out)
+        self.assertIn('[1] ran with a temporary one', out)
+        self.assertFalse((home / '.tool').exists())
 
     def test_submodules_are_named_when_the_base_runs(self):
         self.commit()
