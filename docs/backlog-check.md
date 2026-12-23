@@ -55,3 +55,28 @@ All six runs are in the [records](backlog-check-2.jsonl). Forkwing now starts te
 The hidden tests do not reward that work, because they replace the test files of the agent. Most agents had reported that the sandbox refused their test command. The other workflows often ended there. We still have to measure in what state each workflow leaves the project.
 
 **Limits.** Two groups per workflow are few. Other work ran on the same computer during the last sessions, which includes both Forkwing runs, and may have slowed them. It does not explain the extra tool calls.
+
+## Third check: rules, fixed before any run
+
+Between the second and the third check the skill changed. We tried each version on the two groups of the second check. Those tries served to find faults and count for nothing here. We found and changed this:
+
+- Agents start in the foreground, so their reports arrive together. In the background the lead commented on each report, lost count and once stopped without a final check.
+- [`check.py`](../skills/forkwing/scripts/check.py) runs the tests of all tasks in one call and names only the failures that the old code does not have. The lead had spent more than three minutes on that question by hand.
+- Each agent runs its own tests through the same script. Before, most agents gave up because the sandbox refuses writes to the home folder.
+- If nothing new fails, the lead reports and stops.
+
+**Tasks.** Twenty of the 26 Ansible tasks of SWE-bench Pro that work on our computer and that no earlier run used, drawn with a fixed seed and split into two groups of ten.
+
+**Workflows.** The agent alone, this Forkwing, Forkwing 1.7.0, Superpowers 7.1.0, compound-engineering 3.41.0, mattpocock/skills 1.3.2 and agent-skills 0.6.21. All use Claude Haiku 5.5 in Claude Code, once per group, in one shuffled order. [How we chose them](workflows-compared.md). Two popular tools are missing because they run commands outside the sandbox: ECC and oh-my-claudecode.
+
+**What we compare.** Tickets solved, by the hidden tests. Tickets left clean, by the rules in [result-quality.md](result-quality.md). Seconds without idle time, tokens and price of the whole session.
+
+**Rules.**
+
+1. A workflow gives worse results than another if it solves or leaves clean at least two tickets fewer over both groups.
+2. The new Forkwing is better than 1.7.0 only if its results are not worse and it takes at least 25% less time and costs less.
+3. We say "as good with fewer tokens" about a competitor only if Forkwing's results are not worse, it uses at least 15% fewer tokens over both groups, and it uses fewer in each group.
+4. A session that reads a hidden folder counts as failed. We publish every run.
+5. Two groups cannot prove an advantage. They can only show whether these numbers point one way.
+
+In Claude Code, agents can run in the foreground in `claude -p`, which we use here. According to its documentation, interactive sessions keep them in the background by default. So the times here do not carry over to interactive use without a check of their own.

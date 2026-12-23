@@ -37,12 +37,13 @@ SUPERPOWERS = '522986dabe61efd8bee711a6ffe30df679cf6195'  # v7.1.0
 SETTINGS = dict(sandbox=dict(enabled=True, autoAllowBashIfSandboxed=True, allowUnsandboxedCommands=False))
 
 
-def copy_skill(target):
+def copy_skill(target, source=None):
     """Copy what the installer adds by default: the guides and check.py."""
-    source = ROOT / 'skills/forkwing'
+    source = source or ROOT / 'skills/forkwing'
     shutil.copytree(source, target, ignore=shutil.ignore_patterns('__pycache__', *HELPERS))
-    (target / 'scripts').mkdir()
-    shutil.copy(source / 'scripts/check.py', target / 'scripts')
+    if (source / 'scripts/check.py').exists():  # new in 1.8.0
+        (target / 'scripts').mkdir()
+        shutil.copy(source / 'scripts/check.py', target / 'scripts')
 
 
 def sources(folder):

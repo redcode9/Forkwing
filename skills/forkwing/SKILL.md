@@ -53,7 +53,8 @@ each other's result. On a local model, or without agents, do them yourself in tu
    Keep each command to the tests around its change. The script runs them side by side
    and names the failures that the old code does not have. In the same turn read the
    diffs and look for missing tasks. Without Python, run the tests yourself.
-4. Old failures are only reported. Send new ones, with output, back to the agent that made
+4. If nothing new fails and nothing is missing, you are done: report, and test no more.
+   Old failures are only reported. Send new ones, with output, back to the agent that made
    the change, all at once. After this one round check again, fix small leftovers and
    report the rest.
 

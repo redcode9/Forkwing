@@ -19,7 +19,7 @@ from bench.hosted_check import FOLDERS, copy_skill, events, parse
 from bench.real_bugs import CALLS, MODES, PROMPT, agent_command, export, put_tests, run_tests, verdict
 from bench.workflows import ROOT
 
-CHOICES = tuple(dict.fromkeys([*MODES, *arms.ARMS]))
+CHOICES = tuple(dict.fromkeys([*MODES, 'previous', *arms.ARMS]))
 LIMITS = dict(seconds=5400, usd=12)
 REQUEST = ('The folder tickets/ has {count} tickets. Each one names a project folder and describes one task for it. '
            'Complete all {count} tickets. The projects are independent of each other. Add or update tests. '
@@ -46,8 +46,8 @@ def prepare(work, ids, tasks, clones):
         (work / f'tickets/{number:02}.md').write_text(ticket(number, tasks[key]))
 
 
-def add_skill(work):
-    copy_skill(work / FOLDERS['claude'])
+def add_skill(work, source=None):
+    copy_skill(work / FOLDERS['claude'], source)
 
 
 def idle(text):
@@ -112,13 +112,13 @@ def score(work, ids, tasks, clones, python):
 
 
 def trial(ids, mode, tasks, clones, venvs, private, name, model, source):
-    """source is the checkout of a compared workflow; None for the agent alone and for Forkwing."""
+    """source is the checkout of a compared workflow or the skill folder of an earlier Forkwing."""
     python = venvs / 'ansible/bin/python'
     with tempfile.TemporaryDirectory(prefix='fw-backlog-') as folder:
         work = Path(folder).resolve() / 'work'
         prepare(work, ids, tasks, clones)
-        if mode in ('installed', 'named'):
-            add_skill(work)
+        if mode in ('installed', 'named', 'previous'):
+            add_skill(work, source if mode == 'previous' else None)
         commit(work)
         start = real_bugs.git(work, 'rev-parse', 'HEAD').decode().strip()
         arm = arms.ARMS.get(mode, {})
@@ -126,7 +126,7 @@ def trial(ids, mode, tasks, clones, venvs, private, name, model, source):
         state = Path(folder).resolve() / 'state'
         state.mkdir()
         env = arms.environment(mode, state, environment(python))
-        prompt = (CALLS['claude'] if mode == 'named' else arm.get('prefix', '')) + REQUEST.format(count=len(ids))
+        prompt = (CALLS['claude'] if mode in ('named', 'previous') else arm.get('prefix', '')) + REQUEST.format(count=len(ids))
         command = bounded(prompt, model, secrets(clones, venvs, private), plugin)
         started = time.monotonic()
         with (private / f'{name}.out').open('w+') as out, (private / f'{name}.err').open('w') as err:
@@ -166,6 +166,7 @@ def main():
     parser.add_argument('--tasks', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True, help='private folder')
     parser.add_argument('--superpowers', type=Path)
+    parser.add_argument('--previous', type=Path, help='skills/forkwing of an earlier release, for the mode of that name')
     parser.add_argument('--arms', type=Path, help='folder with one checkout per arm of manifests/arms.json')
     parser.add_argument('--modes', nargs='+', choices=CHOICES, default=['without'])
     parser.add_argument('--model', required=True)
@@ -176,7 +177,11 @@ def main():
     sources = {m: args.arms.resolve() / arms.ARMS[m]['folder'] for m in args.modes if args.arms and m in arms.ARMS}
     if args.superpowers:
         sources['superpowers'] = args.superpowers.resolve()
+    if args.previous:
+        sources['previous'] = args.previous.resolve()
     for mode in args.modes:
+        if mode == 'previous' and not args.previous:
+            parser.error('previous needs --previous')
         if mode in arms.ARMS:
             if mode not in sources:
                 parser.error(f'{mode} needs --arms')
