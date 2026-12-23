@@ -557,6 +557,27 @@ FAILED (errors=1)
         self.assertIn('1 ran with a temporary home', out)
         self.assertFalse((home / '.tool').exists())
 
+    def test_a_test_that_reads_git_sees_a_repository_on_the_base_too(self):
+        body = ('    def test_a(self):\n        import subprocess\n        def git(*a): return subprocess.check_output(["git", *a], text=True)\n'
+                '        self.fail(git("log", "-1", "--format=%s") + git("branch", "--show-current") + git("status", "--short"))\n')
+        self.commit(test_a=CASE + body)
+        self.git('checkout', '-q', '-b', 'work')
+        code, out = self.check('--', f'{UNITTEST} test_a')
+        self.assertEqual(code, 0, out)
+        self.assertIn('OLD FAIL', out)
+        self.assertNotIn('another reason', out)
+        base = next(self.tmp.glob('fw-check-*/logs/1-base.log')).read_text()
+        self.assertRegex(base, r'AssertionError: Start\nwork\n\n')
+
+    def test_git_commands_of_the_base_run_leave_the_project_alone(self):
+        body = ('    def test_a(self):\n        import subprocess\n'
+                '        subprocess.check_call(["git", "tag", "from-" + ("base" if "fw-check" in __file__ else "now")])\n        self.fail()\n')
+        self.commit(test_a=CASE + body)
+        code, out = self.check('--', f'{UNITTEST} test_a')
+        self.assertIn('OLD FAIL', out)
+        tags = subprocess.check_output(['git', 'tag'], cwd=self.repo, text=True).split()
+        self.assertEqual(tags, ['from-now'])
+
     def test_submodules_are_named_when_the_base_runs(self):
         self.commit()
         self.write('.gitmodules', '')
@@ -630,6 +651,116 @@ FAILED (errors=1)
         self.commit()
         code, out = self.check('--', self.output('not ok 1 - adds\n# tests 1\n# fail 1\n', 0))
         self.assertEqual(code, 1, out)
+
+    USER = CASE + '    def test_a(self):\n        import m\n        self.assertEqual(m.one(), {})\n'
+
+    def related(self, *command, **files):
+        """Change m.py from 1 to 2 and check with a command that runs test_a only."""
+        self.commit(m='def one():\n    return 1\n', test_a=CASE + '    def test_a(self): pass\n', **files)
+        self.write('m.py', 'def one():\n    return 2\n')
+        return self.check(*(command or (f'{UNITTEST} test_a',)))
+
+    def test_a_test_of_the_changed_file_that_nobody_ran_is_found(self):
+        code, out = self.related(test_b=self.USER.format(1), test_c=CASE + '    def test_c(self): self.fail()\n')
+        self.assertEqual(code, 1, out)
+        self.assertIn('OK       [1]', out)
+        self.assertRegex(out, r'NEW FAIL \[related\]')
+        self.assertIn('new: test_a (test_b.T', out)
+        self.assertNotIn('test_c', out)  # it does not use the changed file
+        self.assertIn('Result: 1 NEW FAIL', out)
+
+    def test_related_tests_that_pass_or_failed_before_take_one_line(self):
+        code, out = self.related(test_b=self.USER.format(2).replace('m.one()', 'max(2, m.one())'), test_c=self.USER.format(3).replace('m.one()', 'min(0, m.one())'))
+        self.assertEqual(code, 0, out)
+        self.assertIn('Related: ran 2 more test file(s) that use the changed code, nothing new fails. Failed before too', out)
+        self.assertNotIn('[related]', out)
+
+    def test_related_tests_are_found_through_one_other_file(self):
+        code, out = self.related(n='from m import one\n', test_b=self.USER.format(1).replace('import m', 'import n as m'))
+        self.assertEqual(code, 1, out)
+        self.assertIn('test_b.T', out)
+
+    def test_a_whole_suite_needs_no_related_tests(self):
+        code, out = self.related(UNITTEST, test_b=self.USER.format(2))
+        self.assertEqual(self.logs(out), ['1-now.log'])
+        self.assertNotIn('Related', out)
+        code, out = self.check('--task', '1', f'{UNITTEST} test_a')
+        self.assertNotIn('Related', out)
+
+    def test_related_tests_without_a_known_runner_are_only_named(self):
+        code, out = self.related('true', test_b=self.USER.format(1))
+        self.assertEqual(code, 0, out)
+        self.assertIn('Related, not run (1): test_b.py', out)
+
+    def test_related_tests_that_cannot_run_here_are_only_named(self):
+        code, out = self.related(test_b='import m, os\nos._exit(3)\n')
+        self.assertEqual(code, 0, out)
+        self.assertIn('Related, not run (1): test_b.py', out)
+
+    def test_tests_that_may_touch_real_services_are_only_named(self):
+        code, out = self.related(integration__test_b=self.USER.format(1), test_c=self.USER.format(2))
+        self.assertEqual(code, 0, out)
+        self.assertIn('Related: ran 1 more', out)
+        self.assertIn('Related, not run (1): integration/test_b.py', out)
+
+    def test_projects_in_one_repository_stay_apart(self):
+        files = {f'{p}/{n}': text for p in 'ab' for n, text in {
+            'm.py': 'def one():\n    return 1\n', 'test_a.py': CASE + '    def test_a(self): pass\n', 'test_b.py': self.USER.format(1)}.items()}
+        self.commit()
+        for name, text in files.items():
+            self.write(name, text)
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Two')
+        self.write('a/m.py', 'def one():\n    return 2\n')
+        code, out = self.check(f'cd a && {UNITTEST} test_a', f'cd b && {UNITTEST} test_a')
+        self.assertEqual(code, 1, out)
+        self.assertIn('Related: ran 1 more', out)
+        self.assertRegex(out, r'NEW FAIL \[related\] cd a ')
+
+    def test_related_command_keeps_the_runner_and_drops_paths_and_filters(self):
+        self.commit()
+        for name in ('a/tests/test_x.py', 'a/tests/test_y.py', 'a/src/x.test.ts', 'a/src/y.test.ts'):
+            self.write(name, '')
+        for command, wanted in {
+                'cd a && X="$HOME/x" python3 -m pytest -q -p no:x tests/test_x.py 2>&1 | tail -5':
+                    'cd a && X="$HOME/x" python3 -m pytest --continue-on-collection-errors -q -p no:x tests/test_y.py',
+                'cd a && pytest tests/test_x.py::test_b -k "b or c" -x': 'cd a && pytest --continue-on-collection-errors tests/test_y.py',
+                'cd a && python3 -m unittest -v tests.test_x.T': 'cd a && python3 -m unittest -v tests/test_y.py',
+                'cd a; python3 -m unittest discover -s tests -p "test_x*"': 'cd a; python3 -m unittest tests/test_y.py',
+                'cd a && . env/activate && pytest --cov src tests/test_x.py': 'cd a && . env/activate && pytest --continue-on-collection-errors --cov src tests/test_y.py',
+                'cd a && npx vitest run src/x.test.ts': 'cd a && npx vitest run src/y.test.ts',
+                'cd a && npx jest src/x.test.ts -t adds': 'cd a && npx jest src/y.test.ts',
+                'cd a && npm test -- src/x.test.ts': 'cd a && npm test -- src/y.test.ts',
+                'cd a && node --test --import tsx src/x.test.ts': 'cd a && node --test --import tsx src/y.test.ts',
+        }.items():
+            with self.subTest(command):
+                plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
+                name = 'a/tests/test_y.py' if 'py' in command else 'a/src/y.test.ts'
+                self.assertFalse(plan.covers(self.repo / name))
+                self.assertEqual(plan.swap([self.repo / name]), wanted)
+        for command in ('cd a && pytest tests', 'cd a && npm test', 'pytest', 'cd a && npx jest src', 'make test', 'python3 -m unittest discover',
+                        'python3 -m unittest discover -s a/tests -v', 'cd a && python3 -c "run([\'tests/test_y.py\'])"', 'cd a && pytest tests; true'):
+            plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
+            self.assertTrue(plan.covers(self.repo / ('a/src/y.test.ts' if 'jest' in command else 'a/tests/test_y.py')), command)
+        for command in ('sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py'):
+            plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
+            self.assertFalse(plan.covers(self.repo / 'a/tests/test_y.py'), command)
+
+    def test_uses_of_a_file_are_read_from_imports_and_strings(self):
+        for path, text, target, wanted in (
+                ('t/test_a.py', 'from lib.core import (one,\n    basic)', 'lib/core/basic.py', True),
+                ('t/test_a.py', 'from lib.core import (one,\n    basic)', 'lib/other/basic.py', False),
+                ('t/test_a.py', "patch('lib.core.basic.Name')", 'src/lib/core/basic.py', True),
+                ('t/test_a.py', "open('core/basic.py')", 'lib/core/basic.py', True),
+                ('t/test_a.py', 'from ..core.basic import x', 'core/basic.py', True),
+                ('t/test_a.py', 'import lib.core', 'lib/core/__init__.py', True),
+                ('t/test_a.py', 'x = "basic"', 'lib/core/basic.py', False),
+                ('src/a.test.ts', "import { x } from './b.js'", 'src/b.ts', True),
+                ('src/t/a.test.ts', "vi.mock('../b')", 'src/b/index.ts', True),
+                ('src/a.test.ts', "import x from '@/c/b'", 'src/c/b.ts', True),
+                ('src/a.test.ts', "import x from './b'", 'lib/b.ts', False)):
+            with self.subTest(text + target):
+                self.assertEqual(CHECK.uses(path, text, {CHECK.key(target)}), wanted)
 
 
 if __name__ == '__main__':
