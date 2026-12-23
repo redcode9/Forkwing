@@ -1,80 +1,115 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 472" width="640" height="472" role="img" aria-labelledby="t d">
-<title id="t">Six tickets, one repository</title>
-<desc id="d">Illustration of a scripted replay. Four agents take one ticket each. A fifth agent takes the two tickets that share orders.py. The lead then runs the tests and one fails, because a regular user can download the export. After the fix, 9 of 9 tests pass and one diff remains.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 484" width="640" height="484" role="img" aria-labelledby="t d">
+<title id="t">Six tickets, one checked diff</title>
+<desc id="d">Scripted replay. Six tickets go to five agents. The two tickets for orders.py go to the same agent. One command repeats nine tests and one fails, because a regular user can download the export. The ticket goes back to its agent. Then all 9 tests pass and one diff remains.</desc>
 <style>
 text{font:400 21px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f4f3ee}
-.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
-.s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.h{font-size:24px;font-weight:500}
-path.i{fill:none;stroke:#b9b7cb;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:20px}
+.s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.p{fill:#1b1830}.h{font-size:28px;font-weight:500}.b{font-size:26px;font-weight:600}
+path.i{fill:none;stroke:#b9b7cb;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
-@media (prefers-reduced-motion:no-preference){.a{animation-duration:17s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}}
-@keyframes k0{0%,4.71%{opacity:1}6.47%,100%{opacity:0}}
-@keyframes k1{0%,4.71%{opacity:0}7.06%,25.88%{opacity:1}27.65%,100%{opacity:0}}
-@keyframes k2{0%,25.88%{opacity:0}28.24%,35.29%{opacity:1}37.06%,100%{opacity:0}}
-@keyframes k3{0%,35.88%{opacity:0}38.24%,100%{opacity:1}}
-@keyframes k4{0%,5.59%{opacity:1}7.35%,100%{opacity:0}}
-@keyframes k5{0%,5.59%{opacity:0}7.94%,25.88%{opacity:1}27.65%,100%{opacity:0}}
-@keyframes k6{0%,25.88%{opacity:0}28.24%,47.06%{opacity:1}48.82%,100%{opacity:0}}
-@keyframes k7{0%,47.06%{opacity:0}49.41%,68.24%{opacity:1}70.00%,100%{opacity:0}}
-@keyframes k8{0%,69.41%{opacity:0}71.76%,100%{opacity:1}}
-@keyframes k9{0%,6.47%{opacity:1}8.24%,100%{opacity:0}}
-@keyframes k10{0%,6.47%{opacity:0}8.82%,25.88%{opacity:1}27.65%,100%{opacity:0}}
-@keyframes k11{0%,25.88%{opacity:0}28.24%,37.06%{opacity:1}38.82%,100%{opacity:0}}
-@keyframes k12{0%,37.65%{opacity:0}40.00%,100%{opacity:1}}
-@keyframes k13{0%,7.35%{opacity:1}9.12%,100%{opacity:0}}
-@keyframes k14{0%,7.35%{opacity:0}9.71%,25.88%{opacity:1}27.65%,100%{opacity:0}}
-@keyframes k15{0%,25.88%{opacity:0}28.24%,37.94%{opacity:1}39.71%,100%{opacity:0}}
-@keyframes k16{0%,38.53%{opacity:0}40.88%,100%{opacity:1}}
-@keyframes k17{0%,8.24%{opacity:1}10.00%,100%{opacity:0}}
-@keyframes k18{0%,8.24%{opacity:0}10.59%,25.88%{opacity:1}27.65%,100%{opacity:0}}
-@keyframes k19{0%,25.88%{opacity:0}28.24%,38.82%{opacity:1}40.59%,100%{opacity:0}}
-@keyframes k20{0%,39.41%{opacity:0}41.76%,100%{opacity:1}}
-@keyframes k21{0%,9.12%{opacity:1}10.88%,100%{opacity:0}}
-@keyframes k22{0%,9.12%{opacity:0}11.47%,25.88%{opacity:1}27.65%,100%{opacity:0}}
-@keyframes k23{0%,25.88%{opacity:0}28.24%,39.71%{opacity:1}41.47%,100%{opacity:0}}
-@keyframes k24{0%,40.29%{opacity:0}42.65%,100%{opacity:1}}
-@keyframes k25{0%,24.71%{opacity:1}26.47%,100%{opacity:0}}
-@keyframes k26{0%,25.88%{opacity:0}28.24%,45.88%{opacity:1}47.65%,100%{opacity:0}}
-@keyframes k27{0%,47.06%{opacity:0}49.41%,67.06%{opacity:1}68.82%,100%{opacity:0}}
-@keyframes k28{0%,68.24%{opacity:0}70.59%,100%{opacity:1}}</style>
-<rect x=".5" y=".5" width="639" height="471" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
-<text x="32" y="48" class="h">Six tickets, one repository</text>
-<path d="M20 72H620" stroke="#f4f3ee" stroke-opacity=".12"/>
-<rect x="20" y="244" width="600" height="88" rx="8" fill="#1c1a34"/>
-<text x="64" y="112" class="">Search ignores case</text><text x="332" y="112" class="m s">search.py</text><text x="608" y="112" class="" text-anchor="end">Agent 1</text>
-<g class="a" style="animation-name:k0" opacity="0"><circle cx="40" cy="105" r="5" fill="none" stroke="#9c9ab3" stroke-width="2"/></g>
-<g class="a" style="animation-name:k1" opacity="0"><circle cx="40" cy="105" r="5" fill="#ccff4f"/></g>
-<g class="a" style="animation-name:k2" opacity="0"><circle cx="40" cy="105" r="5" fill="#9c9ab3"/></g>
-<g class="a" style="animation-name:k3"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 98)"/></g>
-<text x="64" y="152" class="">CSV export, admins only</text><text x="332" y="152" class="m s">export.py</text><text x="608" y="152" class="" text-anchor="end">Agent 2</text>
-<g class="a" style="animation-name:k4" opacity="0"><circle cx="40" cy="145" r="5" fill="none" stroke="#9c9ab3" stroke-width="2"/></g>
-<g class="a" style="animation-name:k5" opacity="0"><circle cx="40" cy="145" r="5" fill="#ccff4f"/></g>
-<g class="a" style="animation-name:k6" opacity="0"><circle cx="40" cy="145" r="5" fill="#9c9ab3"/></g>
-<g class="a" style="animation-name:k7" opacity="0"><path class="i r" d="M1 1 13 13M13 1 1 13" transform="translate(32 138)"/></g>
-<g class="a" style="animation-name:k8"><path class="i l" d="M0 7 5 12 15 1" transform="translate(32 138)"/></g>
-<text x="64" y="192" class="">Round VAT to the cent</text><text x="332" y="192" class="m s">tax.py</text><text x="608" y="192" class="" text-anchor="end">Agent 3</text>
-<g class="a" style="animation-name:k9" opacity="0"><circle cx="40" cy="185" r="5" fill="none" stroke="#9c9ab3" stroke-width="2"/></g>
-<g class="a" style="animation-name:k10" opacity="0"><circle cx="40" cy="185" r="5" fill="#ccff4f"/></g>
-<g class="a" style="animation-name:k11" opacity="0"><circle cx="40" cy="185" r="5" fill="#9c9ab3"/></g>
-<g class="a" style="animation-name:k12"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 178)"/></g>
-<text x="64" y="232" class="">Refuse an empty email</text><text x="332" y="232" class="m s">signup.py</text><text x="608" y="232" class="" text-anchor="end">Agent 4</text>
-<g class="a" style="animation-name:k13" opacity="0"><circle cx="40" cy="225" r="5" fill="none" stroke="#9c9ab3" stroke-width="2"/></g>
-<g class="a" style="animation-name:k14" opacity="0"><circle cx="40" cy="225" r="5" fill="#ccff4f"/></g>
-<g class="a" style="animation-name:k15" opacity="0"><circle cx="40" cy="225" r="5" fill="#9c9ab3"/></g>
-<g class="a" style="animation-name:k16"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 218)"/></g>
-<text x="64" y="280" class="">Fix the page heading</text><text x="332" y="280" class="m s">orders.py</text><text x="608" y="280" class="" text-anchor="end">Agent 5</text>
-<g class="a" style="animation-name:k17" opacity="0"><circle cx="40" cy="273" r="5" fill="none" stroke="#9c9ab3" stroke-width="2"/></g>
-<g class="a" style="animation-name:k18" opacity="0"><circle cx="40" cy="273" r="5" fill="#ccff4f"/></g>
-<g class="a" style="animation-name:k19" opacity="0"><circle cx="40" cy="273" r="5" fill="#9c9ab3"/></g>
-<g class="a" style="animation-name:k20"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 266)"/></g>
-<text x="64" y="320" class="">Show the total with VAT</text><text x="332" y="320" class="m s">orders.py</text><text x="608" y="320" class="" text-anchor="end">Agent 5</text>
-<g class="a" style="animation-name:k21" opacity="0"><circle cx="40" cy="313" r="5" fill="none" stroke="#9c9ab3" stroke-width="2"/></g>
-<g class="a" style="animation-name:k22" opacity="0"><circle cx="40" cy="313" r="5" fill="#ccff4f"/></g>
-<g class="a" style="animation-name:k23" opacity="0"><circle cx="40" cy="313" r="5" fill="#9c9ab3"/></g>
-<g class="a" style="animation-name:k24"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 306)"/></g>
-<g class="a" style="animation-name:k25" opacity="0"><rect x="20" y="344" width="600" height="80" rx="8" fill="#1c1a34"/><text x="32" y="376" class="">One agent for each group of tickets</text><text x="32" y="408" class="s">Tickets that share a file go to the same agent</text></g>
-<g class="a" style="animation-name:k26" opacity="0"><rect x="20" y="344" width="600" height="80" rx="8" fill="#1c1a34"/><path d="M579 255.9L375 284.7L367 286.7L357 290.9L349 295.9L341.7 302L331.8 314L323.9 330L285.3 449L266.7 504L266.5 509L267.8 512L271 514.4L275 515.2L299 515.1L306 513.1L310.4 509L324.8 481L330.8 472L340 463.5L349 458.6L362 454.7L427 447.2L437 444.3L446 439.5L451.9 435L458.3 428L473.6 406L473 405L424 410.6L347 420.7L340 422.8L334 426.6L333.6 426L335.6 421L339.8 414L345.9 407L351 402.8L360 397.7L370 394.9L478 381.3L491 378.2L502 372.3L509.1 366L513.4 361L522.3 348L529.1 338L529.1 337L460 345.6L371 357.7L364 359.6L354 364.5L357.8 355L363.7 347L370 341.6L375 338.5L381 335.7L388 333.7L527 314.1L532 313.1L542 309.4L548 306.3L553.8 302L559.2 297L563.2 292L585.6 256L585 255.2Z" fill="#ccff4f" transform="translate(13.3 342) scale(.07)"/><text x="64" y="376" class="">Agent reports are claims</text><text x="608" y="376" class="m u" text-anchor="end">SKILL.md</text><text x="64" y="408" class="s">One command repeats the tests of all agents</text></g>
-<g class="a" style="animation-name:k27" opacity="0"><rect x="20" y="344" width="600" height="80" rx="8" fill="#35172a"/><text x="32" y="376" class="r">1 of 9 tests failed</text><text x="32" y="408" class="">A regular user can download the export</text></g>
-<g class="a" style="animation-name:k28"><rect x="20" y="344" width="600" height="80" rx="8" fill="#1c1a34"/><text x="32" y="376" class="">Agent 2 closed the open export</text><text x="32" y="408" class="l">9 of 9 tests pass</text><text x="608" y="408" class="m s" text-anchor="end">1 diff, 5 files</text></g>
-<text x="32" y="452" class="u">Illustration of a scripted replay</text>
+@media (prefers-reduced-motion:no-preference){.a{animation-duration:18s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}.n{animation-timing-function:linear}}
+@keyframes k0{0%{opacity:1}8.056%{opacity:1}9.167%{opacity:0}100%{opacity:0}}
+@keyframes k1{0%{opacity:0}8.889%{opacity:0}10.83%{opacity:1}21.39%{opacity:1}22.5%{opacity:0}100%{opacity:0}}
+@keyframes k2{0%{opacity:0}22.22%{opacity:0}24.17%{opacity:1}41.39%{opacity:1}42.5%{opacity:0}100%{opacity:0}}
+@keyframes k3{0%{opacity:0}42.22%{opacity:0}44.17%{opacity:1}54.72%{opacity:1}55.83%{opacity:0}100%{opacity:0}}
+@keyframes k4{0%{opacity:0}55.56%{opacity:0}57.5%{opacity:1}68.06%{opacity:1}69.17%{opacity:0}100%{opacity:0}}
+@keyframes k5{0%{opacity:0}68.89%{opacity:0}70.83%{opacity:1}81.39%{opacity:1}82.5%{opacity:0}100%{opacity:0}}
+@keyframes k6{0%{opacity:0}82.22%{opacity:0}84.17%{opacity:1}100%{opacity:1}}
+@keyframes k7{0%{opacity:0}12.22%{opacity:0}14.17%{opacity:1}100%{opacity:1}}
+@keyframes k8{0%{opacity:0}12.22%{opacity:0}14.17%{opacity:1}100%{opacity:1}}
+@keyframes k9{0%{opacity:0}12.22%{opacity:0}14.17%{opacity:1}100%{opacity:1}}
+@keyframes k10{0%{opacity:0}12.22%{opacity:0}14.17%{opacity:1}100%{opacity:1}}
+@keyframes k11{0%{opacity:0}12.22%{opacity:0}14.17%{opacity:1}100%{opacity:1}}
+@keyframes k12{0%{opacity:0}14.44%{opacity:0}16.39%{opacity:1}100%{opacity:1}}
+@keyframes k13{0%{stroke-dashoffset:1;opacity:0}9.444%{stroke-dashoffset:1;opacity:0}10%{stroke-dashoffset:.9;opacity:1}15%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+@keyframes k14{0%{opacity:0}7.778%{opacity:0}9.722%{opacity:1}100%{opacity:1}}
+@keyframes k15{0%{transform:scaleX(0)}22.78%{transform:scaleX(0)}28.89%{transform:scaleX(1);opacity:1}30.56%{transform:scaleX(1);opacity:0}100%{transform:scaleX(1);opacity:0}}
+@keyframes k16{0%{opacity:0}28.89%{opacity:0}30.83%{opacity:1}100%{opacity:1}}
+@keyframes k17{0%{transform:translate(-92px,0px)}9.444%{transform:translate(-92px,0px)}15%{transform:none}100%{transform:none}}
+@keyframes k18{0%{transform:scaleX(0)}22.78%{transform:scaleX(0)}37.22%{transform:scaleX(1);opacity:1}38.89%{transform:scaleX(1);opacity:0}100%{transform:scaleX(1);opacity:0}}
+@keyframes k19{0%{opacity:0}37.22%{opacity:0}39.17%{opacity:1}100%{opacity:1}}
+@keyframes k20{0%{transform:translate(-92px,-144px)}10%{transform:translate(-92px,-144px)}15.56%{transform:none}100%{transform:none}}
+@keyframes k21{0%{opacity:0}55.56%{opacity:0}57.5%{opacity:1}81.11%{opacity:1}82.22%{opacity:0}100%{opacity:0}}
+@keyframes k22{0%{transform:scaleX(0)}22.78%{transform:scaleX(0)}35.56%{transform:scaleX(1);opacity:1}37.22%{transform:scaleX(1);opacity:0}100%{transform:scaleX(1);opacity:0}}
+@keyframes k23{0%{transform:scaleX(0)}69.44%{transform:scaleX(0)}78.89%{transform:scaleX(1);opacity:1}80.56%{transform:scaleX(1);opacity:0}100%{transform:scaleX(1);opacity:0}}
+@keyframes k24{0%{opacity:0}35.56%{opacity:0}37.5%{opacity:1}54.44%{opacity:1}55.56%{opacity:0}100%{opacity:0}}
+@keyframes k25{0%{opacity:0}55.56%{opacity:0}57.5%{opacity:1}78.89%{opacity:1}80%{opacity:0}100%{opacity:0}}
+@keyframes k26{0%{opacity:0}80.56%{opacity:0}82.5%{opacity:1}100%{opacity:1}}
+@keyframes k27{0%{transform:translate(-92px,48px)}10.56%{transform:translate(-92px,48px)}16.11%{transform:none}100%{transform:none}}
+@keyframes k28{0%{transform:scaleX(0)}22.78%{transform:scaleX(0)}33.89%{transform:scaleX(1);opacity:1}35.56%{transform:scaleX(1);opacity:0}100%{transform:scaleX(1);opacity:0}}
+@keyframes k29{0%{opacity:0}33.89%{opacity:0}35.83%{opacity:1}100%{opacity:1}}
+@keyframes k30{0%{transform:translate(-92px,48px)}11.11%{transform:translate(-92px,48px)}16.67%{transform:none}100%{transform:none}}
+@keyframes k31{0%{transform:scaleX(0)}22.78%{transform:scaleX(0)}32.22%{transform:scaleX(1);opacity:1}33.89%{transform:scaleX(1);opacity:0}100%{transform:scaleX(1);opacity:0}}
+@keyframes k32{0%{opacity:0}32.22%{opacity:0}34.17%{opacity:1}100%{opacity:1}}
+@keyframes k33{0%{transform:translate(-92px,-48px)}11.67%{transform:translate(-92px,-48px)}17.22%{transform:none}100%{transform:none}}
+@keyframes k34{0%{transform:scaleX(0)}22.78%{transform:scaleX(0)}30.56%{transform:scaleX(1);opacity:1}32.22%{transform:scaleX(1);opacity:0}100%{transform:scaleX(1);opacity:0}}
+@keyframes k35{0%{opacity:0}30.56%{opacity:0}32.5%{opacity:1}100%{opacity:1}}
+@keyframes k36{0%{transform:translate(-92px,96px)}12.22%{transform:translate(-92px,96px)}17.78%{transform:none}100%{transform:none}}
+@keyframes k37{0%{opacity:0}43.89%{opacity:0}45.83%{opacity:1}100%{opacity:1}}
+@keyframes k38{0%{opacity:0}44.89%{opacity:0}46.83%{opacity:1}100%{opacity:1}}
+@keyframes k39{0%{opacity:0}45.89%{opacity:0}47.83%{opacity:1}100%{opacity:1}}
+@keyframes k40{0%{opacity:0}46.89%{opacity:0}48.83%{opacity:1}80%{opacity:1}81.11%{opacity:0}100%{opacity:0}}
+@keyframes k41{0%{opacity:0}81.11%{opacity:0}83.06%{opacity:1}100%{opacity:1}}
+@keyframes k42{0%{opacity:0}47.89%{opacity:0}49.83%{opacity:1}100%{opacity:1}}
+@keyframes k43{0%{opacity:0}48.89%{opacity:0}50.83%{opacity:1}100%{opacity:1}}
+@keyframes k44{0%{opacity:0}49.89%{opacity:0}51.83%{opacity:1}100%{opacity:1}}
+@keyframes k45{0%{opacity:0}50.89%{opacity:0}52.83%{opacity:1}100%{opacity:1}}
+@keyframes k46{0%{opacity:0}51.89%{opacity:0}53.83%{opacity:1}100%{opacity:1}}
+@keyframes k47{0%{opacity:1}7.778%{opacity:1}8.889%{opacity:0}100%{opacity:0}}
+@keyframes k48{0%{opacity:0}8.889%{opacity:0}10.83%{opacity:1}21.11%{opacity:1}22.22%{opacity:0}100%{opacity:0}}
+@keyframes k49{0%{opacity:0}22.22%{opacity:0}24.17%{opacity:1}41.11%{opacity:1}42.22%{opacity:0}100%{opacity:0}}
+@keyframes k50{0%{opacity:0}42.22%{opacity:0}44.17%{opacity:1}54.44%{opacity:1}55.56%{opacity:0}100%{opacity:0}}
+@keyframes k51{0%{opacity:0}55.56%{opacity:0}57.5%{opacity:1}67.78%{opacity:1}68.89%{opacity:0}100%{opacity:0}}
+@keyframes k52{0%{opacity:0}68.89%{opacity:0}70.83%{opacity:1}81.11%{opacity:1}82.22%{opacity:0}100%{opacity:0}}
+@keyframes k53{0%{opacity:0}82.22%{opacity:0}84.17%{opacity:1}100%{opacity:1}}</style>
+<rect x=".5" y=".5" width="639" height="483" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
+<g class="a" style="animation-name:k0" opacity="0"><text x="32" y="50" class="h">Six tickets, one repository</text></g>
+<g class="a" style="animation-name:k1" opacity="0"><text x="32" y="50" class="h">Same file, same agent</text></g>
+<g class="a" style="animation-name:k2" opacity="0"><text x="32" y="50" class="h">Five agents, side by side</text></g>
+<g class="a" style="animation-name:k3" opacity="0"><text x="32" y="50" class="h">One command repeats every test</text></g>
+<g class="a" style="animation-name:k4" opacity="0"><text x="32" y="50" class="h r">1 of 9 tests failed</text></g>
+<g class="a" style="animation-name:k5" opacity="0"><text x="32" y="50" class="h">Back to the agent that wrote it</text></g>
+<g class="a" style="animation-name:k6"><text x="32" y="50" class="h l">One diff, all 9 tests pass</text></g>
+<g class="a" style="animation-name:k7"><text x="118" y="103.0">Agent 1</text></g>
+<g class="a" style="animation-name:k8"><text x="118" y="151.0">Agent 2</text></g>
+<g class="a" style="animation-name:k9"><text x="118" y="199.0">Agent 3</text></g>
+<g class="a" style="animation-name:k10"><text x="118" y="247.0">Agent 4</text></g>
+<g class="a" style="animation-name:k11"><text x="118" y="319.0">Agent 5</text></g>
+<g class="a" style="animation-name:k12"><rect x="200" y="264" width="424" height="96" rx="12" fill="none" stroke="#ccff4f" stroke-width="2"/></g>
+<g class="a" style="animation-name:k13"><path d="M76 216C100 216 90 96.0 110 96.0" fill="none" stroke="#ccff4f" stroke-width="2.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/><path d="M76 216C100 216 90 144.0 110 144.0" fill="none" stroke="#ccff4f" stroke-width="2.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/><path d="M76 216C100 216 90 192.0 110 192.0" fill="none" stroke="#ccff4f" stroke-width="2.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/><path d="M76 216C100 216 90 240.0 110 240.0" fill="none" stroke="#ccff4f" stroke-width="2.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/><path d="M76 216C100 216 90 312.0 110 312.0" fill="none" stroke="#ccff4f" stroke-width="2.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/></g>
+<g class="a" style="animation-name:k14"><path d="M579 255.9L375 284.7L367 286.7L357 290.9L349 295.9L341.7 302L331.8 314L323.9 330L285.3 449L266.7 504L266.5 509L267.8 512L271 514.4L275 515.2L299 515.1L306 513.1L310.4 509L324.8 481L330.8 472L340 463.5L349 458.6L362 454.7L427 447.2L437 444.3L446 439.5L451.9 435L458.3 428L473.6 406L473 405L424 410.6L347 420.7L340 422.8L334 426.6L333.6 426L335.6 421L339.8 414L345.9 407L351 402.8L360 397.7L370 394.9L478 381.3L491 378.2L502 372.3L509.1 366L513.4 361L522.3 348L529.1 338L529.1 337L460 345.6L371 357.7L364 359.6L354 364.5L357.8 355L363.7 347L370 341.6L375 338.5L381 335.7L388 333.7L527 314.1L532 313.1L542 309.4L548 306.3L553.8 302L559.2 297L563.2 292L585.6 256L585 255.2Z" fill="#ccff4f" transform="translate(-15.9 157.8) scale(0.15)"/></g>
+<g class="a" style="animation-name:k17"><rect x="204" y="76" width="416" height="40" rx="8" fill="#1c1a34"/><g class="a n" style="transform-origin:212px 0;animation-name:k15" opacity="0"><rect x="212" y="112" width="400" height="3" rx="1.5" fill="#ccff4f"/></g><text x="244" y="103">Search ignores case</text><text x="608" y="103" class="m s" text-anchor="end">search.py</text><g class="a" style="animation-name:k16"><path class="i l" d="M0 7 5 12 15 1" transform="translate(216 89)"/></g></g>
+<g class="a" style="animation-name:k20"><rect x="204" y="268" width="416" height="40" rx="8" fill="#1c1a34"/><g class="a n" style="transform-origin:212px 0;animation-name:k18" opacity="0"><rect x="212" y="304" width="400" height="3" rx="1.5" fill="#ccff4f"/></g><text x="244" y="295">Fix the page heading</text><text x="608" y="295" class="m s" text-anchor="end">orders.py</text><g class="a" style="animation-name:k19"><path class="i l" d="M0 7 5 12 15 1" transform="translate(216 281)"/></g></g>
+<g class="a" style="animation-name:k27"><rect x="204" y="124" width="416" height="40" rx="8" fill="#1c1a34"/><g class="a" style="animation-name:k21" opacity="0"><rect x="204" y="124" width="416" height="40" rx="8" fill="#35172a"/></g><g class="a n" style="transform-origin:212px 0;animation-name:k22" opacity="0"><rect x="212" y="160" width="400" height="3" rx="1.5" fill="#ccff4f"/></g><g class="a n" style="transform-origin:212px 0;animation-name:k23" opacity="0"><rect x="212" y="160" width="400" height="3" rx="1.5" fill="#ccff4f"/></g><text x="244" y="151">CSV export, admins only</text><text x="608" y="151" class="m s" text-anchor="end">export.py</text><g class="a" style="animation-name:k24" opacity="0"><path class="i " d="M0 7 5 12 15 1" transform="translate(216 137)"/></g><g class="a" style="animation-name:k25" opacity="0"><path class="i r" d="M1 1 13 13M13 1 1 13" transform="translate(216 137)"/></g><g class="a" style="animation-name:k26"><path class="i l" d="M0 7 5 12 15 1" transform="translate(216 137)"/></g></g>
+<g class="a" style="animation-name:k30"><rect x="204" y="172" width="416" height="40" rx="8" fill="#1c1a34"/><g class="a n" style="transform-origin:212px 0;animation-name:k28" opacity="0"><rect x="212" y="208" width="400" height="3" rx="1.5" fill="#ccff4f"/></g><text x="244" y="199">Round VAT to the cent</text><text x="608" y="199" class="m s" text-anchor="end">tax.py</text><g class="a" style="animation-name:k29"><path class="i l" d="M0 7 5 12 15 1" transform="translate(216 185)"/></g></g>
+<g class="a" style="animation-name:k33"><rect x="204" y="316" width="416" height="40" rx="8" fill="#1c1a34"/><g class="a n" style="transform-origin:212px 0;animation-name:k31" opacity="0"><rect x="212" y="352" width="400" height="3" rx="1.5" fill="#ccff4f"/></g><text x="244" y="343">Show the total with VAT</text><text x="608" y="343" class="m s" text-anchor="end">orders.py</text><g class="a" style="animation-name:k32"><path class="i l" d="M0 7 5 12 15 1" transform="translate(216 329)"/></g></g>
+<g class="a" style="animation-name:k36"><rect x="204" y="220" width="416" height="40" rx="8" fill="#1c1a34"/><g class="a n" style="transform-origin:212px 0;animation-name:k34" opacity="0"><rect x="212" y="256" width="400" height="3" rx="1.5" fill="#ccff4f"/></g><text x="244" y="247">Refuse an empty email</text><text x="608" y="247" class="m s" text-anchor="end">signup.py</text><g class="a" style="animation-name:k35"><path class="i l" d="M0 7 5 12 15 1" transform="translate(216 233)"/></g></g>
+<rect x="20" y="376" width="600" height="88" rx="8" fill="#1c1a34"/>
+<rect x="32.0" y="436" width="58" height="12" rx="4" fill="#2c2948"/>
+<g class="a" style="animation-name:k37"><rect x="32.0" y="436" width="58" height="12" rx="4" fill="#ccff4f"/></g>
+<rect x="96.75" y="436" width="58" height="12" rx="4" fill="#2c2948"/>
+<g class="a" style="animation-name:k38"><rect x="96.75" y="436" width="58" height="12" rx="4" fill="#ccff4f"/></g>
+<rect x="161.5" y="436" width="58" height="12" rx="4" fill="#2c2948"/>
+<g class="a" style="animation-name:k39"><rect x="161.5" y="436" width="58" height="12" rx="4" fill="#ccff4f"/></g>
+<rect x="226.25" y="436" width="58" height="12" rx="4" fill="#2c2948"/>
+<g class="a" style="animation-name:k40" opacity="0"><rect x="226.25" y="436" width="58" height="12" rx="4" fill="#ff9a94"/></g>
+<g class="a" style="animation-name:k41"><rect x="226.25" y="436" width="58" height="12" rx="4" fill="#ccff4f"/></g>
+<rect x="291.0" y="436" width="58" height="12" rx="4" fill="#2c2948"/>
+<g class="a" style="animation-name:k42"><rect x="291.0" y="436" width="58" height="12" rx="4" fill="#ccff4f"/></g>
+<rect x="355.75" y="436" width="58" height="12" rx="4" fill="#2c2948"/>
+<g class="a" style="animation-name:k43"><rect x="355.75" y="436" width="58" height="12" rx="4" fill="#ccff4f"/></g>
+<rect x="420.5" y="436" width="58" height="12" rx="4" fill="#2c2948"/>
+<g class="a" style="animation-name:k44"><rect x="420.5" y="436" width="58" height="12" rx="4" fill="#ccff4f"/></g>
+<rect x="485.25" y="436" width="58" height="12" rx="4" fill="#2c2948"/>
+<g class="a" style="animation-name:k45"><rect x="485.25" y="436" width="58" height="12" rx="4" fill="#ccff4f"/></g>
+<rect x="550.0" y="436" width="58" height="12" rx="4" fill="#2c2948"/>
+<g class="a" style="animation-name:k46"><rect x="550.0" y="436" width="58" height="12" rx="4" fill="#ccff4f"/></g>
+<g class="a" style="animation-name:k47" opacity="0"><text x="32" y="411" class="s">You hand over the list</text></g>
+<g class="a" style="animation-name:k48" opacity="0"><text x="32" y="411" class="s">The lead splits it by file</text></g>
+<g class="a" style="animation-name:k49" opacity="0"><text x="32" y="411" class="s">Every agent tests its own ticket</text></g>
+<g class="a" style="animation-name:k50" opacity="0"><text x="32" y="411" class="s">Agent reports are claims, so test again</text></g>
+<g class="a" style="animation-name:k51" opacity="0"><text x="32" y="411" class="s">A regular user can download the export</text></g>
+<g class="a" style="animation-name:k52" opacity="0"><text x="32" y="411" class="s">Agent 2 closes the open export</text></g>
+<g class="a" style="animation-name:k53"><text x="32" y="411">5 files to review</text></g>
+<text x="608" y="411" class="m u" text-anchor="end">9 tests</text>
 </svg>

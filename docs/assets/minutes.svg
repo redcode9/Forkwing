@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 372" width="640" height="372" role="img" aria-labelledby="t d">
+<title id="t">The same 13 tickets, three ways</title>
+<desc id="d">Bar chart. All three solved 13 of 13 tickets. Forkwing 9 minutes and 4.7 million tokens, Agent alone 21 minutes and 7.8 million tokens, Superpowers 7.1.0 26 minutes and 9.2 million tokens.</desc>
+<style>
+text{font:400 21px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f4f3ee}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:20px}
+.s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.p{fill:#1b1830}.h{font-size:28px;font-weight:500}.b{font-size:26px;font-weight:600}
+path.i{fill:none;stroke:#b9b7cb;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
+@media (prefers-reduced-motion:no-preference){.a{animation-duration:9s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}.n{animation-timing-function:linear}}
+@keyframes k0{0%{transform:scaleX(0)}6.667%{transform:scaleX(0)}29.16%{transform:none}100%{transform:none}}
+@keyframes k1{0%{opacity:0}29.16%{opacity:0}33.05%{opacity:1}100%{opacity:1}}
+@keyframes k2{0%{transform:scaleX(0)}6.667%{transform:scaleX(0)}60.56%{transform:none}100%{transform:none}}
+@keyframes k3{0%{opacity:0}60.56%{opacity:0}64.45%{opacity:1}100%{opacity:1}}
+@keyframes k4{0%{transform:scaleX(0)}6.667%{transform:scaleX(0)}73.33%{transform:none}100%{transform:none}}
+@keyframes k5{0%{opacity:0}73.33%{opacity:0}77.22%{opacity:1}100%{opacity:1}}</style>
+<rect x=".5" y=".5" width="639" height="371" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
+<text x="32" y="50" class="h">The same 13 tickets, three ways</text>
+<text x="32" y="104">Forkwing</text>
+<text x="608" y="104" text-anchor="end">4.7M tokens</text>
+<g class="a n" style="transform-origin:32px 0;animation-name:k0"><rect x="32" y="116" width="148.5" height="20" rx="4" fill="#ccff4f"/></g>
+<g class="a" style="animation-name:k1"><text x="192.5" y="134" class="b">9 min</text></g>
+<text x="32" y="184" class="s">Agent alone</text>
+<text x="608" y="184" class="u" text-anchor="end">7.8M tokens</text>
+<g class="a n" style="transform-origin:32px 0;animation-name:k2"><rect x="32" y="196" width="355.7" height="20" rx="4" fill="#6f6b92"/></g>
+<g class="a" style="animation-name:k3"><text x="399.7" y="214" class="b">21 min</text></g>
+<text x="32" y="264" class="s">Superpowers 7.1.0</text>
+<text x="608" y="264" class="u" text-anchor="end">9.2M tokens</text>
+<g class="a n" style="transform-origin:32px 0;animation-name:k4"><rect x="32" y="276" width="440.0" height="20" rx="4" fill="#6f6b92"/></g>
+<g class="a" style="animation-name:k5"><text x="484.0" y="294" class="b">26 min</text></g>
+<text x="32" y="344" class="s">Each solved 13 of 13 and broke no test</text>
+</svg>

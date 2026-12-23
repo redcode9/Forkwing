@@ -42,6 +42,8 @@ def search(word):
 TICKETS = [
     dict(id="search", title="Search ignores case", file="search.py",
          edits=[("search.py", "word in name", "word.lower() in name.lower()")]),
+    dict(id="heading", title="Fix the page heading", file="orders.py",
+         edits=[("orders.py", "Ordres", "Orders")]),
     dict(id="export", title="CSV export, admins only", file="export.py",
          edits=[("export.py", "", '''
 
@@ -50,13 +52,11 @@ def export(user):
 ''')]),
     dict(id="tax", title="Round VAT to the cent", file="tax.py",
          edits=[("tax.py", "int(cents * 1.22)", "(cents * 122 + 50) // 100")]),
-    dict(id="signup", title="Refuse an empty email", file="signup.py",
-         edits=[("signup.py", "    return", '    if not email.strip():\n        raise ValueError("email")\n    return')]),
-    dict(id="heading", title="Fix the page heading", file="orders.py",
-         edits=[("orders.py", "Ordres", "Orders")]),
     dict(id="total", title="Show the total with VAT", file="orders.py",
          edits=[("orders.py", "for _, name, _ in ORDERS)",
                  'for _, name, _ in ORDERS) + f"<p>{sum(with_vat(price) for *_, price in ORDERS)}</p>"')]),
+    dict(id="signup", title="Refuse an empty email", file="signup.py",
+         edits=[("signup.py", "    return", '    if not email.strip():\n        raise ValueError("email")\n    return')]),
 ]
 FIX = ("export.py", "    return 200,", '    if user != "admin":\n        return 403, ""\n    return 200,')
 
@@ -104,6 +104,44 @@ def run_tests(root):
     return dict(total=total, failed=re.findall(r"^(?:FAIL|ERROR): test_(\w+)", run.stderr, re.M))
 
 
+def same_file():
+    """Save both orders.py tickets twice: from two copies of the old file, then one after the other."""
+    heading, total = [next(ticket for ticket in TICKETS if ticket["id"] == name) for name in ("heading", "total")]
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+
+        def reset():
+            for name, text in {**BASE, "test_shop.py": TESTS}.items():
+                (root / name).write_text(text)
+            for ticket in TICKETS:  # the other four tickets are done
+                for change in ticket["edits"] if ticket["file"] != "orders.py" else []:
+                    edit(root, change)
+            edit(root, FIX)
+
+        def state():
+            page = subprocess.check_output([sys.executable, "-B", "-c", "import orders; print(orders.page())"],
+                                           cwd=root, text=True).strip()
+            return dict(page=page, **run_tests(root))
+
+        saved = []
+        for ticket in (heading, total):  # each agent edits its own copy of the old file
+            reset()
+            for change in ticket["edits"]:
+                edit(root, change)
+            saved.append((root / "orders.py").read_text())
+        reset()
+        before, two, one = state(), [], []
+        for text in saved:
+            (root / "orders.py").write_text(text)
+            two.append(state())
+        reset()
+        for ticket in (heading, total):
+            for change in ticket["edits"]:
+                edit(root, change)
+            one.append(state())
+        return dict(before=before, two_agents=two, one_agent=one)
+
+
 def replay():
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
@@ -123,4 +161,4 @@ def replay():
 
 
 if __name__ == "__main__":
-    print(json.dumps(replay(), indent=2))
+    print(json.dumps(dict(replay(), same_file=same_file()), indent=2))

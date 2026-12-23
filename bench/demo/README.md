@@ -40,7 +40,7 @@ Label the panels “Native agent” and “Same agent with Forkwing”. Show ind
 
 ## Redraw the README animations
 
-Run `python3.11 -m bench.demo.visuals` after changing the example. It writes [two SVG files](../../docs/assets/replay.md) from the replay results. A test fails if they no longer match.
+Run `python3.11 -m bench.demo.visuals` after changing the example. It writes [four SVG files](../../docs/assets/replay.md) from the replay results and the published records. A test fails if they no longer match.
 
 ## Inspect a local review packet
 
