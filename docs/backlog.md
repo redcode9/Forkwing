@@ -124,6 +124,7 @@ These tasks have no version yet. The next release takes the first group that is 
 | [ ] | FW-27 | P0 | Evaluation | FW-20, FW-25, FW-26 | Freeze unseen repositories, prompts, versions, budgets, acceptance criteria and evaluator revisions. Independently screen copied tasks and forks. Keep solutions inaccessible. Minimum 40 tasks and five repeats per arm, increased by the power study. |
 | [ ] | FW-28 | P0 | Statistics | FW-27 | Execute the approved confirmation once. Report all five endpoints, simultaneous bounds, p50/p95, interventions, worst classes and regressions. Independently reproduce the outcome from sanitized records. No tuning on confirmation data. |
 | [ ] | FW-29 | P1 | Documentation | FW-28 | Build README charts and replay videos from the signed-off report. Each value must link to its denominator, version, host and raw evidence. Render missing values as unknown. Report losses and inconclusive results. |
+| [ ] | FW-37 | P0 | Evaluation | FW-36 | Repeat the shared repository check on unseen tickets from at least two other projects. Fix rules, versions and the number of sessions first. Publish it whatever the result. |
 | [ ] | FW-33 | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
 | [ ] | FW-34 | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 
@@ -131,7 +132,7 @@ These tasks have no version yet. The next release takes the first group that is 
 
 **FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. Hermes documents the same project folder, but we have not run it.
 
-**Ready checks without paid runs:** [several tasks in one repository](shared-check.md) and [interrupted work](interrupt-check.md). The second one needs twenty tasks that no run has used.
+**Next evidence.** [Several tasks in one repository](shared-check.md#result-forkwing-was-faster-and-used-fewer-tokens) favored Forkwing with Sonnet 5.6. Repeat it on tasks that no run has used, from another project than Ansible. The [interrupted work check](interrupt-check.md) is ready and needs twenty unused tasks.
 
 **Release evidence:** publish an honest study result even when a competitor wins. A failed superiority claim does not invalidate working features.
 

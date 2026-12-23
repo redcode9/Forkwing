@@ -101,6 +101,16 @@ We wrote these five changes, three of them wrong on purpose. The quick check onl
 
 "Left clean" means that the touched tests pass on the code as the agent left it. One session of Forkwing 1.7.0 and one of compound-engineering also used Sonnet 5.6, which raised their cost. We called Forkwing by name. Superpowers and agent-skills had to start by themselves, as they are meant to. This version takes a third of the time of 1.7.0. It is level with Superpowers, and two groups are too few to rank anyone. [Rules, limits and every run](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers)
 
+**Three or four tickets in one repository.** With Sonnet 5.6 all three workflows solved 13 of 13 tickets in four sessions and broke no test. Only Forkwing started agents.
+
+| Workflow | Minutes | Tokens | Cost |
+|---|---:|---:|---:|
+| **Forkwing** | **9** | **4.7M** | **$3.22** |
+| Agent alone | 21 | 7.8M | $3.47 |
+| Superpowers 7.1.0 | 26 | 9.2M | $3.69 |
+
+We called Forkwing by name and ran each group of tickets once, in Ansible only. Most of these tickets appeared in our earlier checks, so this needs a repeat on new ones. [Rules, limits and every run](docs/shared-check.md#result-forkwing-was-faster-and-used-fewer-tokens)
+
 **For one clear task, your agent alone is enough.** The skill says so too. It tells the agent to make the change, test it and stop. Sonnet 5.6 solved 20 of 20 single tasks alone, with Superpowers and with Forkwing installed, which never loaded. Alone it used the fewest tokens. [Every run](docs/real-bugs.md#third-set-swe-bench-pro)
 
 It didn't rescue a small local model either. Asked for the export, Qwen3 4B changed nothing on its own and broke the file with Forkwing. [Watch both runs, 68 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/4f7065fbad5f406540f3c1c18d0634d8d62a90d12bbb6ad224f5c8eb810da13c/docs/assets/local-pair.mp4) · [Read the records](docs/local-pair.md)
