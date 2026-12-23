@@ -1,3 +1,4 @@
+import importlib.util
 import os
 from pathlib import Path
 import re
@@ -8,8 +9,12 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[2] / 'skills/forkwing/scripts/check.py'
+SPEC = importlib.util.spec_from_file_location('check', SCRIPT)
+CHECK = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(CHECK)
 PYTHON = shlex.quote(sys.executable)
 UNITTEST = f'{PYTHON} -m unittest'
 CASE = 'import unittest\nclass T(unittest.TestCase):\n'
@@ -50,7 +55,7 @@ class Check(unittest.TestCase):
     def output(self, text, code=1):
         """A command that prints a saved runner report."""
         self.write('report.txt', text)
-        return f'cat report.txt; exit {code}'
+        return f'sh -c "cat report.txt; exit {code}"'
 
     def test_old_failure_stays_old_and_new_failure_is_named(self):
         self.commit(test_add=ADD.format('True'))
@@ -81,7 +86,7 @@ class Check(unittest.TestCase):
         self.commit(a__test_a=case.format('False'), b__test_b=case.format('True'))
         code, out = self.check('--all')
         self.assertEqual(code, 2, out)
-        self.assertIn('no task has used --task', out)
+        self.assertIn('no --task since the last commit', out)
         self.write('b/test_b.py', case.format('False'))
         self.check('--task', '01', 'false')
         self.check('--task', '01', f'cd "{self.repo}/a" && {UNITTEST}')
@@ -93,7 +98,7 @@ class Check(unittest.TestCase):
         self.assertNotIn('Outside', out)
         # The next commit starts a new round.
         self.git('commit', '-q', '-am', 'Next')
-        self.assertIn('no task has used --task', self.check('--all')[1])
+        self.assertIn('no --task since the last commit', self.check('--all')[1])
 
     def test_commands_left_by_somebody_else_do_not_run(self):
         self.commit()
@@ -103,6 +108,97 @@ class Check(unittest.TestCase):
         code, out = self.check('--all')
         self.assertEqual(code, 1, out)
         self.assertIn('not a private folder', out)
+
+    def broken_now(self):
+        """A test that passes on the base and fails now."""
+        case = CASE + '    def test_a(self): self.assertTrue({})\n'
+        self.commit(a__test_a=case.format('True'))
+        self.write('a/test_a.py', case.format('False'))
+
+    def test_a_path_that_reaches_the_present_code_is_never_an_old_failure(self):
+        self.broken_now()
+        link = self.repo.parent / 'link'
+        link.symlink_to(self.repo)
+        for folder in (f'{link}/a', '~/a', '$HOME/a', str(self.repo / 'a').replace(' ', '\\ ')):
+            with patch.dict(os.environ, HOME=str(self.repo)):
+                code, out = self.check(f'cd {folder} && {UNITTEST}')
+            self.assertEqual(code, 1, folder + out)
+            self.assertNotIn('OLD FAIL', out)
+
+    def test_the_same_test_with_another_reason_is_not_an_old_failure(self):
+        case = CASE + '    def test_a(self):\n        import pathlib, m\n        pathlib.Path("local.cfg").read_text()\n        self.assertTrue(m.ok)\n'
+        self.commit(test_a=case, m='ok = True\n')
+        self.write('.gitignore', 'local.cfg\n')
+        self.write('local.cfg', '')
+        self.write('m.py', 'ok = False\n')
+        code, out = self.check(UNITTEST)
+        self.assertEqual(code, 1, out)
+        self.assertIn('another reason', out)
+
+    def test_an_old_failure_does_not_hide_a_later_command(self):
+        case = CASE + '    def test_a(self): self.assertTrue({})\n'
+        self.commit(test_a=case.format('False'), test_b=case.format('True'))
+        self.write('test_b.py', case.format('False'))
+        for link in ('&&', ';', '||'):
+            code, out = self.check(f'{sys.executable} -m unittest test_a {link} {sys.executable} -m unittest test_b')
+            self.assertEqual(code, 1, out)
+        self.assertIn('OLD FAIL', self.check(f'cd . && {sys.executable} -m unittest test_a')[1])
+
+    def test_a_lost_exit_status_is_not_ok(self):
+        self.commit()
+        for command in ('false | tail -5', 'false || true', 'false; true', 'sh -c "exit 1" | cat'):
+            code, out = self.check(command)
+            self.assertEqual(code, 1, command + out)
+            self.assertIn('UNKNOWN', out)
+        self.assertEqual(self.check('echo "a | b; c"')[0], 0)
+
+    def test_the_base_run_cannot_change_real_dependencies(self):
+        self.commit()
+        self.write('.gitignore', 'node_modules/\n')
+        self.write('node_modules/dep/index.js', 'x')
+        self.check('rm -rf node_modules/dep; rm -f node_modules/*; false')
+        self.write('node_modules/dep/index.js', 'x')
+        self.check('test -d .git || rm -rf node_modules/dep; false')
+        self.assertTrue((self.repo / 'node_modules/dep/index.js').exists())
+
+    def test_an_install_command_never_runs_on_the_base(self):
+        self.commit()
+        code, out = self.check('npm ci --offline --ignore-scripts && false')
+        self.assertEqual(code, 1, out)
+        self.assertIn('installs', out)
+
+    def test_an_editable_install_elsewhere_makes_the_base_useless(self):
+        self.broken_now()
+        site = self.repo.parent / 'venv/lib/python3.11/site-packages'
+        site.mkdir(parents=True)
+        (site / 'project.pth').write_text(str(self.repo) + '\n')
+        with patch.dict(os.environ, VIRTUAL_ENV=str(self.repo.parent / 'venv')):
+            code, out = self.check(f'cd a && {UNITTEST}')
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+
+    def test_node_names_keep_their_group(self):
+        report = '▶ {0}\n  ✖ empty (1ms)\n✖ {0} (2ms)\nℹ tests 2\nℹ fail {1}\n\n✖ failing tests:\n\n✖ empty (1ms)\n'
+        self.commit(report__txt=report.format('add', 1))
+        old = CHECK.read(report.format('add', 1), 'node --test')
+        new = CHECK.read(report.format('sub', 1), 'node --test')
+        self.assertEqual([list(r['failed']) for r in (old, new)], [['add > empty'], ['sub > empty']])
+        self.assertEqual(new['unnamed'], 0)
+
+    def test_a_finished_round_is_forgotten(self):
+        self.commit()
+        self.check('--task', '1', 'true')
+        code, out = self.check('--all')
+        self.assertEqual(code, 0, out)
+        self.assertIn('ago', out)
+        self.assertEqual(self.check('--all')[0], 2)
+
+    def test_folder_with_a_quote_works_for_tasks(self):
+        self.commit()
+        folder = self.repo / "it's"
+        folder.mkdir()
+        self.check('--task', '1', 'test "$(basename "$PWD")" = "it\'s"', cwd=folder)
+        self.assertEqual(self.check('--all')[0], 0)
 
     def test_passing_command_and_new_import_error(self):
         self.commit(test_a=CASE + '    def test_ok(self): pass\n')
@@ -217,8 +313,8 @@ class Check(unittest.TestCase):
         (self.repo / 'node_modules/pkg').symlink_to('../pkg')
         self.write('.venv/lib/python3.11/site-packages/me.pth', f'{self.repo}/pkg\n')
         _, out = self.check('--', 'ls -d node_modules .venv; false')
-        self.assertIn('node_modules/ not linked', out)
-        self.assertIn('.venv/ not linked', out)
+        self.assertIn('node_modules/ is not in the base copy', out)
+        self.assertIn('.venv/ is not in the base copy', out)
 
     def test_changed_and_untracked_files_and_allowed_paths(self):
         self.commit(src__a='x = 1\n', docs__b='x = 1\n')
