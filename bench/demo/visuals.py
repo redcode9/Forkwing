@@ -1,6 +1,6 @@
 """Draw the README animations from the results of the replays and the published records.
 
-Run `python3.11 -m bench.demo.visuals` to rewrite the four files in docs/assets.
+Run `python3.11 -m bench.demo.visuals` to rewrite the five files in docs/assets.
 Owners, files, tests, pages and responses come from bench.demo.tickets and bench.demo.readme.
 The minutes and tokens come from docs/shared-check.jsonl.
 """
@@ -11,7 +11,7 @@ import re
 from html import escape
 
 from bench.demo.readme import ROOT, access
-from bench.demo.tickets import TESTS, TICKETS, replay, same_file
+from bench.demo.tickets import ONLY_PRICES, TESTS, TICKETS, old_test, replay, same_file
 
 ASSETS = ROOT / "docs/assets"
 CLAIMS = "Agent reports are claims"
@@ -255,6 +255,47 @@ def refused():
     return card
 
 
+def forgotten():
+    """One changed file, the test that the agent ran and the old test that nobody ran."""
+    run = old_test()
+    broken, repaired = run["broken"]["output"], run["repaired"]["output"]
+    if not re.search(r"^OK .*test_prices$", broken, re.M) or not re.search(r"^NEW FAIL .*test_cart\.py$", broken, re.M) \
+            or "nothing new fails" not in repaired:
+        raise SystemExit("The replay changed. Draw it again.")
+    error = re.search(r"new: (\w+) .* - (\w+):", broken)
+    card = Card("The old test that nobody ran",
+                "Scripted replay. An agent changes prices.py and its own test passes. The cart uses prices.py too, and its "
+                "old test was not run. The check command finds that test, runs it and names the new failure. After the "
+                "cart is repaired nothing new fails.", 444, 14)
+    card.titles((0, "“Show prices in EUR”", ""), (2, "The agent’s test passes. Done?", ""),
+                (4.6, "The cart uses that file too", ""), (7, "It just broke the cart", "r"),
+                (10.8, "Repaired before you merge", "l"))
+    link = f'fill="none" stroke="{MUTED}" stroke-width="2.5" stroke-linecap="round"'
+
+    def file(x, y, width, name, note):
+        return box(x, y, width, 44, RAISED) + text(x + 16, y + 29, name, "m") + text(x, y + 70, note, "s")
+
+    card.add(f'<path d="M184 164C216 164 200 110 384 110" {link}/>')
+    card.add(file(32, 142, 152, "prices.py", "Changed"))
+    card.add(file(384, 88, 224, "test_prices.py", "The agent ran it"))
+    card.add(icon(580, 117, CHECK, "l"), 2.2)
+    card.add(f'<path d="M184 164C212 164 200 216 224 216M344 216H384" {link}/>', 4.6)
+    card.add(file(224, 194, 120, "cart.py", "Not touched"), 4.8, 10.8)
+    card.add(file(224, 194, 120, "cart.py", "Repaired"), 11)
+    card.add(file(384, 194, 224, "test_cart.py", "Nobody ran it"), 5.2, 6.9)
+    card.add(box(384, 194, 224, 44, LEAK) + text(400, 223, "test_cart.py", "m") + icon(580, 223, CROSS, "r")
+             + text(384, 264, "The check ran it", "s"), 7, 10.8)
+    card.add(file(384, 194, 224, "test_cart.py", "The check ran it") + icon(580, 223, CHECK, "l"), 11.2)
+    card.add(box(20, 292, 600, 132, RAISED))
+    card.add(text(36, 326, "$ check.py", "m u") + text(168, 326, f'"{ONLY_PRICES}"', "m"), 6)
+    card.add(text(36, 362, "OK", "m l") + text(168, 362, "test_prices", "m"), 6.6)
+    card.add(text(36, 398, "NEW FAIL", "m r") + text(168, 398, "test_cart.py", "m") + text(604, 398, error[2], "m r", "end"),
+             7, 10.8)
+    card.add(text(36, 398, "OK", "m l") + text(168, 398, "test_cart.py", "m")
+             + text(604, 398, "nothing new fails", "m l", "end"), 11.2)
+    return card
+
+
 def finished():
     """Time and tokens of the check with several tickets in one repository."""
     names = dict(named="Forkwing", without="Agent alone", superpowers="Superpowers 7.1.0")
@@ -285,7 +326,7 @@ def finished():
     return card
 
 
-VISUALS = {"tickets.svg": shared, "same-file.svg": samefile, "refused.svg": refused, "minutes.svg": finished}
+VISUALS = {"tickets.svg": shared, "same-file.svg": samefile, "refused.svg": refused, "old-test.svg": forgotten, "minutes.svg": finished}
 
 if __name__ == "__main__":
     for name, draw in VISUALS.items():
