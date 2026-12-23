@@ -127,7 +127,7 @@ These tasks have no version yet. The next release takes the first group that is 
 | [ ] | FW-33 | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
 | [ ] | FW-34 | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 
-**FW-33 is half done.** The lighter skill ships since 1.7.0. In 20 clear tasks it never loaded without being named, and that is intended. We have not measured whether it loads by itself for a list of tasks.
+**FW-33 is half done.** The lighter skill ships since 1.7.0. In 20 clear tasks it never loaded without being named, and that is intended. In one trial of 1.8.0 with Sonnet 5.6 it loaded by itself for a list of six tasks and stayed out of a typo fix. One trial is no rate.
 
 **FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. Hermes documents the same project folder, but we have not run it.
 

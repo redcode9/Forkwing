@@ -314,6 +314,16 @@ FAILED (errors=1)
         self.assertIn('UNKNOWN', out)
         self.assertNotIn('Traceback', out)
 
+    def test_a_fresh_installation_of_the_skill_is_no_change(self):
+        self.commit()
+        own = self.repo / '.agents/skills/forkwing/scripts/check.py'
+        self.write('.agents/skills/forkwing/SKILL.md', 'x')
+        self.write('.agents/other.md', 'x')
+        self.write('.agents/skills/forkwing/scripts/check.py', SCRIPT.read_text())
+        done = subprocess.run([sys.executable, str(own), '--allow', 'src', 'true'], cwd=self.repo, text=True,
+                              stdout=subprocess.PIPE, env=dict(os.environ, TMPDIR=str(self.tmp)))
+        self.assertIn('Outside --allow (1): .agents/other.md\n', done.stdout)
+
     def test_a_task_whose_folder_is_gone_did_not_run(self):
         self.commit()
         folder = self.repo / 'gone'

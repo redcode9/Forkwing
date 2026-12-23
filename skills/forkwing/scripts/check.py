@@ -454,7 +454,8 @@ def main():
         fields = git(root, 'diff', '--no-renames', '--name-status', '-z', commit, '--').split('\0') if commit else []
         changed = list(zip(fields[::2], fields[1::2]))
         extra = ('ls-files', '-z', '--others', '--exclude-standard') + (() if commit else ('--cached',))
-        changed += [('new', n) for n in git(root, *extra).split('\0') if n and not NOISE.search(n)]
+        own = os.path.relpath(Path(__file__).resolve().parents[1], root) + '/'  # a fresh installation of this skill
+        changed += [('new', n) for n in git(root, *extra).split('\0') if n and not NOISE.search(n) and not n.startswith(own)]
         tracked = set(git(root, 'ls-tree', '-r', '--name-only', '-z', commit).split('\0')) if commit else set()
         here = {n for _, n in changed}
 

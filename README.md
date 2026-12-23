@@ -27,7 +27,7 @@ This page describes version 1.8.0. If the npm badge above still shows an older o
 <details>
 <summary>What does it add?</summary>
 
-One folder with 15 text files and one short script that runs your tests. It leaves global settings alone and refuses to overwrite an existing copy. In a fresh session your agent should list `forkwing` among its project skills. If it doesn't, check that this file exists.
+One folder with 15 text files and one script that runs your tests. It leaves global settings alone and refuses to overwrite an existing copy. In a fresh session your agent should list `forkwing` among its project skills. If it doesn't, check that this file exists.
 
 - **Claude Code** · `.claude/skills/forkwing/SKILL.md`
 - **Codex** · `.agents/skills/forkwing/SKILL.md`
@@ -99,9 +99,9 @@ We wrote these five changes, three of them wrong on purpose. The quick check onl
 | Forkwing 1.7.0 | 20 of 20 | 19 of 20 | 38 | 38.1M | $4.13 |
 | mattpocock/skills 1.3.2 | 19 of 20 | 19 of 20 | 54 | 49.6M | $2.61 |
 
-"Left clean" means that the touched tests pass on the code as the agent left it. This version takes a third of the time of 1.7.0. It is level with Superpowers, and two groups are too few to rank anyone. [Rules, limits and every run](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers)
+"Left clean" means that the touched tests pass on the code as the agent left it. One session of Forkwing 1.7.0 and one of compound-engineering also used Sonnet 5.6, which raised their cost. We called Forkwing by name. Superpowers and agent-skills had to start by themselves, as they are meant to. This version takes a third of the time of 1.7.0. It is level with Superpowers, and two groups are too few to rank anyone. [Rules, limits and every run](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers)
 
-**For one clear task, your agent alone is enough.** The skill says so too. It tells the agent to make the change, test it and stop. Sonnet 5.6 solved 20 of 20 single tasks alone, with Forkwing installed and with Superpowers, and used the fewest tokens alone. [Every run](docs/real-bugs.md#third-set-swe-bench-pro)
+**For one clear task, your agent alone is enough.** The skill says so too. It tells the agent to make the change, test it and stop. Sonnet 5.6 solved 20 of 20 single tasks alone, with Superpowers and with Forkwing installed, which never loaded. Alone it used the fewest tokens. [Every run](docs/real-bugs.md#third-set-swe-bench-pro)
 
 It didn't rescue a small local model either. Asked for the export, Qwen3 4B changed nothing on its own and broke the file with Forkwing. [Watch both runs, 68 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/4f7065fbad5f406540f3c1c18d0634d8d62a90d12bbb6ad224f5c8eb810da13c/docs/assets/local-pair.mp4) · [Read the records](docs/local-pair.md)
 

@@ -34,7 +34,7 @@ Some guides offer optional Python tools, for example to move from another workfl
 npx forkwing@latest add-helpers
 ```
 
-This command needs version 1.7.0 or newer. Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
+Use the version that you installed. Before npm has 1.8.0, that is `npx redcode9/Forkwing#v1.8.0 add-helpers`. Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
 
 ## Move from another workflow
 

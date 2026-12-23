@@ -46,7 +46,8 @@ each other's result. On a local model, or without agents, do them yourself in tu
 
    It repeats the last command of every task side by side and names the failures that the
    old code does not have. In the same turn read the diffs and look for missing tasks.
-   Without Python, run the tests yourself.
+   Without agents, give the test commands instead of `--all`. Without Python, run the
+   tests yourself.
 4. If nothing new fails and nothing is missing, you are done: report, and test no more.
    Old failures are only reported. For UNKNOWN or NOT RUN, follow the reason that the
    script gives and repeat that one command. Send new failures, with output, back to the agent that made

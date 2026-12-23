@@ -11,7 +11,7 @@
 - For work that outlasts a session, the skill asks for one short note and checks it against the code before it goes on.
 - The guides for planning and verification are much shorter. `references/delegation.md` is gone. Its rules are in `SKILL.md` and `references/worker.md`.
 
-We [measured this version](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers) on two groups of ten tickets that no earlier run had used. It solved 20 of 20, like 1.7.0, in 67% less time and for 85% less money. It was level with Superpowers in time, tokens and cost. In these runs the agent alone was faster, but left fewer tickets clean. We make no claim that Forkwing beats Superpowers.
+We [measured this version](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers) on two groups of ten tickets that no earlier run had used. It solved 20 of 20, like 1.7.0, in 67% less time and for 85% less money. It was level with Superpowers in time, tokens and cost. It left 18 of 20 tickets clean, 1.7.0 and Superpowers 19. The agent alone was faster and left 15 clean. We make no claim that Forkwing beats Superpowers.
 
 Back up the installed skill before upgrading and restore the backup to roll back. No data migration is needed.
 
