@@ -87,9 +87,24 @@ Tokens of a ticket session belong to all ten tickets together, so there is no in
 - On the second ticket set, Forkwing left 1 ticket broken or failing, Superpowers 2 and the agent alone 4. The interval against Superpowers includes zero. The interval against the agent alone starts at zero. Two sessions per workflow are not enough to say that Forkwing causes this.
 - Forkwing was not cheaper on tickets. It used more tokens and time than the agent alone in both sets, and more than Superpowers in the first. In the second set its lead edited tests after its agents finished.
 - Forkwing also shows worse numbers: two files beyond the reference fix in one ticket, and new tests that the reference fails in more tickets than Superpowers in the second set.
-- No grade tells which patch a reader would prefer. A blind review is prepared but not done.
+- A blind review of the single tasks found no preference. See below.
 - Zero events in 20 tasks still allows a true rate of up to about 14%.
 - Tasks in one session share a lead, so they are not independent. The intervals treat them as if they were and are too narrow for tickets.
+
+## Blind review
+
+A separate agent (Sonnet) read the three patches of each single task under shuffled letters. It did not know which setups wrote them, and it ran nothing. It gave 0 to 2 points for each question. The most a setup could reach is 40 points per question.
+
+| | Alone | Forkwing installed | Superpowers |
+|---|---:|---:|---:|
+| Correct | 36 | 36 | 34 |
+| Scope | 39 | 39 | 39 |
+| Tests | 39 | 40 | 38 |
+| Readable | 40 | 39 | 40 |
+| Named best | 1 | 2 | 1 |
+| Named worst | 2 | 2 | 4 |
+
+It named no best patch in 16 of 20 tasks. We read this as a tie. Forkwing did not load in these runs, so any difference is chance. The reviewer is a model of the same family as the authors and may miss the same mistakes.
 
 ## Hand checks
 
