@@ -1,32 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 472" width="640" height="472" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 444" width="640" height="444" role="img" aria-labelledby="t d">
 <title id="t">The export works, and it leaks</title>
-<desc id="d">Scripted replay. The admin download and the hidden link pass. Then a regular user requests the file directly and gets 200, 2 orders. After the fix the same request returns 403 Forbidden.</desc>
+<desc id="d">Scripted replay. The admin sees a download link and gets the file. A regular user sees no link. Then the regular user opens the address and gets 200 OK with 2 orders. After the fix the same request returns 403 Forbidden.</desc>
 <style>
 text{font:400 21px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f4f3ee}
-.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
-.s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.h{font-size:24px;font-weight:500}
-path.i{fill:none;stroke:#b9b7cb;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:20px}
+.s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.p{fill:#1b1830}.h{font-size:28px;font-weight:500}.b{font-size:26px;font-weight:600}
+path.i{fill:none;stroke:#b9b7cb;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
-@media (prefers-reduced-motion:no-preference){.a{animation-duration:12s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}}
-@keyframes k0{0%,4.17%{opacity:0}7.50%,100%{opacity:1}}
-@keyframes k1{0%,9.17%{opacity:0}12.50%,100%{opacity:1}}
-@keyframes k2{0%,30.00%{opacity:1}32.50%,100%{opacity:0}}
-@keyframes k3{0%,31.67%{opacity:0}35.00%,100%{opacity:1}}
-@keyframes k4{0%,31.67%{opacity:0}35.00%,100%{opacity:1}}
-@keyframes k5{0%,56.67%{opacity:0}60.00%,100%{opacity:1}}</style>
-<rect x=".5" y=".5" width="639" height="471" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
-<text x="32" y="48" class="h">“Add a CSV export, admins only”</text>
-<path d="M20 72H620" stroke="#f4f3ee" stroke-opacity=".12"/>
-<text x="64" y="112" class="">Admin downloads the file</text>
-<g class="a" style="animation-name:k0"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 98)"/><text x="608" y="112" class="m s" text-anchor="end">200, 2 orders</text></g>
-<text x="64" y="152" class="">Regular user sees no link</text>
-<g class="a" style="animation-name:k1"><path class="i " d="M0 7 5 12 15 1" transform="translate(32 138)"/><text x="608" y="152" class="m s" text-anchor="end">hidden</text></g>
-<rect x="20" y="176" width="600" height="56" rx="8" fill="#1c1a34"/><path d="M579 255.9L375 284.7L367 286.7L357 290.9L349 295.9L341.7 302L331.8 314L323.9 330L285.3 449L266.7 504L266.5 509L267.8 512L271 514.4L275 515.2L299 515.1L306 513.1L310.4 509L324.8 481L330.8 472L340 463.5L349 458.6L362 454.7L427 447.2L437 444.3L446 439.5L451.9 435L458.3 428L473.6 406L473 405L424 410.6L347 420.7L340 422.8L334 426.6L333.6 426L335.6 421L339.8 414L345.9 407L351 402.8L360 397.7L370 394.9L478 381.3L491 378.2L502 372.3L509.1 366L513.4 361L522.3 348L529.1 338L529.1 337L460 345.6L371 357.7L364 359.6L354 364.5L357.8 355L363.7 347L370 341.6L375 338.5L381 335.7L388 333.7L527 314.1L532 313.1L542 309.4L548 306.3L553.8 302L559.2 297L563.2 292L585.6 256L585 255.2Z" fill="#ccff4f" transform="translate(13.3 177) scale(.07)"/><text x="64" y="211" class="">Also test what must be refused</text><text x="608" y="211" class="m u" text-anchor="end">SKILL.md</text>
-<g class="a" style="animation-name:k2" opacity="0"><rect x="20" y="248" width="600" height="116" rx="8" fill="#1c1a34"/><text x="608" y="280" class="m u" text-anchor="end">not tested</text><text x="64" y="314" class="s">The link is hidden</text><text x="64" y="346" class="s">The address is not</text></g>
-<g class="a" style="animation-name:k3"><rect x="20" y="248" width="600" height="116" rx="8" fill="#35172a"/></g>
-<text x="64" y="280" class="">Regular user opens the URL</text>
-<g class="a" style="animation-name:k4"><path class="i r" d="M1 1 13 13M13 1 1 13" transform="translate(32 266)"/><text x="608" y="280" class="m r" text-anchor="end">200, 2 orders</text><text x="64" y="314" class="m r">101,Notebook</text><text x="64" y="346" class="m r">102,&quot;Pen, blue&quot;</text></g>
-<text x="64" y="400" class="">Same request after the fix</text>
-<g class="a" style="animation-name:k5"><path class="i l" d="M0 7 5 12 15 1" transform="translate(32 386)"/><text x="608" y="400" class="m l" text-anchor="end">403 Forbidden</text></g>
-<text x="32" y="448" class="u">Scripted replay of bench/demo, not agent footage</text>
+@media (prefers-reduced-motion:no-preference){.a{animation-duration:13s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}.n{animation-timing-function:linear}}
+@keyframes k0{0%{opacity:1}29.62%{opacity:1}31.15%{opacity:0}100%{opacity:0}}
+@keyframes k1{0%{opacity:0}30.77%{opacity:0}33.46%{opacity:1}45%{opacity:1}46.54%{opacity:0}100%{opacity:0}}
+@keyframes k2{0%{opacity:0}46.15%{opacity:0}48.85%{opacity:1}71.15%{opacity:1}72.69%{opacity:0}100%{opacity:0}}
+@keyframes k3{0%{opacity:0}72.31%{opacity:0}75%{opacity:1}100%{opacity:1}}
+@keyframes k4{0%{opacity:1}44.62%{opacity:1}46.15%{opacity:0}100%{opacity:0}}
+@keyframes k5{0%{opacity:0}33.85%{opacity:0}36.54%{opacity:1}100%{opacity:1}}
+@keyframes k6{0%{opacity:0}46.15%{opacity:0}48.85%{opacity:1}70.77%{opacity:1}72.31%{opacity:0}100%{opacity:0}}
+@keyframes k7{0%{opacity:0}72.31%{opacity:0}75%{opacity:1}100%{opacity:1}}
+@keyframes k8{0%{opacity:0}7.692%{opacity:0}10.38%{opacity:1}100%{opacity:1}}
+@keyframes k9{0%{opacity:0}13.85%{opacity:0}16.54%{opacity:1}44.62%{opacity:1}46.15%{opacity:0}100%{opacity:0}}
+@keyframes k10{0%{opacity:0}46.15%{opacity:0}48.85%{opacity:1}70.77%{opacity:1}72.31%{opacity:0}100%{opacity:0}}
+@keyframes k11{0%{opacity:0}72.31%{opacity:0}75%{opacity:1}100%{opacity:1}}
+@keyframes k12{0%{opacity:0}18.46%{opacity:0}21.15%{opacity:1}29.23%{opacity:1}30.77%{opacity:0}100%{opacity:0}}
+@keyframes k13{0%{opacity:0}30.77%{opacity:0}33.46%{opacity:1}100%{opacity:1}}</style>
+<rect x=".5" y=".5" width="639" height="443" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
+<g class="a" style="animation-name:k0" opacity="0"><text x="32" y="50" class="h">“Add a CSV export, admins only”</text></g>
+<g class="a" style="animation-name:k1" opacity="0"><text x="32" y="50" class="h">Now type the address yourself</text></g>
+<g class="a" style="animation-name:k2" opacity="0"><text x="32" y="50" class="h r">Every order, no permission</text></g>
+<g class="a" style="animation-name:k3"><text x="32" y="50" class="h l">Same request, after the fix</text></g>
+<text x="32" y="98">Admin</text><rect x="32" y="112" width="280" height="248" rx="12" fill="#f4f0e4"/><rect x="44" y="124" width="256" height="36" rx="8" fill="#e3ddcc"/>
+<text x="328" y="98">Regular user</text><rect x="328" y="112" width="280" height="248" rx="12" fill="#f4f0e4"/><rect x="340" y="124" width="256" height="36" rx="8" fill="#e3ddcc"/>
+<g transform="translate(52)"><text x="0" y="200" class="p b">Orders</text><text x="0" y="236" class="p">Notebook</text><text x="0" y="266" class="p">Pen, blue</text></g>
+<g class="a" style="animation-name:k4" opacity="0"><g transform="translate(348)"><text x="0" y="200" class="p b">Orders</text><text x="0" y="236" class="p">Notebook</text><text x="0" y="266" class="p">Pen, blue</text></g></g>
+<text x="56" y="149" class="m p">/orders</text>
+<rect x="52" y="292" width="124" height="40" rx="8" fill="#1b1830"/><text x="114" y="319" text-anchor="middle">Download</text>
+<text x="352" y="149" class="m p">/orders</text>
+<g class="a" style="animation-name:k5"><text x="436" y="149" class="m p">.csv</text></g>
+<g class="a" style="animation-name:k6" opacity="0"><rect x="340" y="172" width="256" height="176" rx="6" fill="#ffcfc6"/><text x="352" y="204" class="p b">200 OK</text><text x="352" y="240" class="m p">id,item</text><text x="352" y="270" class="m p">101,Notebook</text><text x="352" y="300" class="m p">102,&quot;Pen, blue&quot;</text></g>
+<g class="a" style="animation-name:k7"><text x="348" y="204" class="p b">403 Forbidden</text><text x="348" y="240" class="m p">Denied</text></g>
+<g class="a" style="animation-name:k8"><path class="i l" d="M0 7 5 12 15 1" transform="translate(32 378)"/><text x="56" y="392">Gets 2 orders</text></g>
+<g class="a" style="animation-name:k9" opacity="0"><path class="i " d="M0 7 5 12 15 1" transform="translate(328 378)"/><text x="352" y="392">Sees no link</text></g>
+<g class="a" style="animation-name:k10" opacity="0"><path class="i r" d="M1 1 13 13M13 1 1 13" transform="translate(328 378)"/><text x="352" y="392" class="r">Gets 2 orders too</text></g>
+<g class="a" style="animation-name:k11"><path class="i l" d="M0 7 5 12 15 1" transform="translate(328 378)"/><text x="352" y="392" class="l">Refused</text></g>
+<g class="a" style="animation-name:k12" opacity="0"><text x="32" y="422" class="s">Looks finished</text></g>
+<g class="a" style="animation-name:k13"><path d="M579 255.9L375 284.7L367 286.7L357 290.9L349 295.9L341.7 302L331.8 314L323.9 330L285.3 449L266.7 504L266.5 509L267.8 512L271 514.4L275 515.2L299 515.1L306 513.1L310.4 509L324.8 481L330.8 472L340 463.5L349 458.6L362 454.7L427 447.2L437 444.3L446 439.5L451.9 435L458.3 428L473.6 406L473 405L424 410.6L347 420.7L340 422.8L334 426.6L333.6 426L335.6 421L339.8 414L345.9 407L351 402.8L360 397.7L370 394.9L478 381.3L491 378.2L502 372.3L509.1 366L513.4 361L522.3 348L529.1 338L529.1 337L460 345.6L371 357.7L364 359.6L354 364.5L357.8 355L363.7 347L370 341.6L375 338.5L381 335.7L388 333.7L527 314.1L532 313.1L542 309.4L548 306.3L553.8 302L559.2 297L563.2 292L585.6 256L585 255.2Z" fill="#ccff4f" transform="translate(17.4 393.0) scale(0.055)"/><text x="60" y="422" class="s">The skill: also test what must be refused</text></g>
 </svg>

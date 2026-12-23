@@ -6,7 +6,7 @@ import unittest
 from xml.etree import ElementTree
 
 from bench.demo.readme import ROOT, access, decisions, retry
-from bench.demo.tickets import TICKETS, replay, share
+from bench.demo.tickets import TICKETS, replay, same_file, share
 from bench.demo.visuals import ASSETS, QUOTES, VISUALS
 
 README = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -47,6 +47,16 @@ class Walkthrough(unittest.TestCase):
         self.assertEqual([len(names) for names in files.values()], [1, 1, 1, 1])
         self.assertEqual(run["owners"]["export"], "Agent 2")
 
+    def test_same_file(self):
+        run = same_file()
+        lost, kept = run["two_agents"][1], run["one_agent"][1]
+        self.assertEqual((lost["total"], lost["failed"]), (9, ["heading"]))
+        self.assertIn("<h1>Ordres</h1>", lost["page"])
+        self.assertIn("<h1>Orders</h1>", run["two_agents"][0]["page"])
+        self.assertEqual((kept["total"], kept["failed"]), (9, []))
+        for state in (lost, kept):
+            self.assertIn("<p>792</p>", state["page"])
+
     def test_at_most_ten_agents(self):
         owners = share([dict(id=n, file=f"{n}.py") for n in range(12)])
         self.assertEqual(len(set(owners.values())), 10)
@@ -66,11 +76,14 @@ class Page(unittest.TestCase):
 
     def test_images_are_small_and_described(self):
         images = re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', README)
-        self.assertEqual(len(images), README.count("<img "))
-        self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS, "logo.svg"})
+        badges = re.findall(r'<img src="https://img.shields.io/[^"]+" alt="[^"]+">', README)
+        self.assertEqual(len(images) + len(badges), README.count("<img "))
+        self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS, "banner.webp"})
         for source, alt in images:
-            self.assertGreater(len(alt), 80 if not source.endswith("logo.svg") else 0)
-            self.assertLess((ASSETS / source.rsplit("/", 1)[1]).stat().st_size, 20_000)
+            # A full commit id, so that npm and old releases keep showing the same picture.
+            self.assertRegex(source, r"^https://raw\.githubusercontent\.com/redcode9/Forkwing/[0-9a-f]{40,64}/docs/assets/")
+            self.assertGreater(len(alt), 80 if not source.endswith("banner.webp") else 0)
+            self.assertLess((ASSETS / source.rsplit("/", 1)[1]).stat().st_size, 40_000)
 
     def test_printed_output_is_real(self):
         output = subprocess.check_output([sys.executable, "-m", "bench.demo.review"], cwd=ROOT, text=True)

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 444" width="640" height="444" role="img" aria-labelledby="t d">
+<title id="t">Two tickets for orders.py</title>
+<desc id="d">Scripted replay. Two agents each edit their own copy of orders.py. The second save brings the old heading Ordres back. One agent that does both tickets keeps the heading Orders and the total 792.</desc>
+<style>
+text{font:400 21px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f4f3ee}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:20px}
+.s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.p{fill:#1b1830}.h{font-size:28px;font-weight:500}.b{font-size:26px;font-weight:600}
+path.i{fill:none;stroke:#b9b7cb;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
+@media (prefers-reduced-motion:no-preference){.a{animation-duration:12s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}.n{animation-timing-function:linear}}
+@keyframes k0{0%{opacity:1}37.08%{opacity:1}38.75%{opacity:0}100%{opacity:0}}
+@keyframes k1{0%{opacity:0}38.33%{opacity:0}41.25%{opacity:1}65.42%{opacity:1}67.08%{opacity:0}100%{opacity:0}}
+@keyframes k2{0%{opacity:0}66.67%{opacity:0}69.58%{opacity:1}100%{opacity:1}}
+@keyframes k3{0%{opacity:1}17.5%{opacity:1}19.17%{opacity:0}100%{opacity:0}}
+@keyframes k4{0%{opacity:0}18.33%{opacity:0}21.25%{opacity:1}37.5%{opacity:1}39.17%{opacity:0}100%{opacity:0}}
+@keyframes k5{0%{opacity:0}38.33%{opacity:0}41.25%{opacity:1}100%{opacity:1}}
+@keyframes k6{0%{opacity:1}47.5%{opacity:1}49.17%{opacity:0}100%{opacity:0}}
+@keyframes k7{0%{opacity:0}48.33%{opacity:0}51.25%{opacity:1}60.83%{opacity:1}62.5%{opacity:0}100%{opacity:0}}
+@keyframes k8{0%{opacity:0}61.67%{opacity:0}64.58%{opacity:1}100%{opacity:1}}
+@keyframes k9{0%{opacity:0}38.33%{opacity:0}41.25%{opacity:1}100%{opacity:1}}
+@keyframes k10{0%{opacity:0}18.33%{opacity:0}21.25%{opacity:1}36.67%{opacity:1}38.33%{opacity:0}100%{opacity:0}}
+@keyframes k11{0%{opacity:0}48.33%{opacity:0}51.25%{opacity:1}60%{opacity:1}61.67%{opacity:0}100%{opacity:0}}
+@keyframes k12{0%{opacity:0}40%{opacity:0}42.92%{opacity:1}100%{opacity:1}}
+@keyframes k13{0%{opacity:0}40%{opacity:0}42.92%{opacity:1}100%{opacity:1}}
+@keyframes k14{0%{opacity:0}65%{opacity:0}67.92%{opacity:1}100%{opacity:1}}
+@keyframes k15{0%{opacity:0}65%{opacity:0}67.92%{opacity:1}100%{opacity:1}}</style>
+<rect x=".5" y=".5" width="639" height="443" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
+<g class="a" style="animation-name:k0" opacity="0"><text x="32" y="50" class="h">Two tickets want orders.py</text></g>
+<g class="a" style="animation-name:k1" opacity="0"><text x="32" y="50" class="h r">The second save undid the first</text></g>
+<g class="a" style="animation-name:k2"><text x="32" y="50" class="h l">One agent keeps both fixes</text></g>
+<text x="32" y="98">Two agents</text><rect x="32" y="112" width="280" height="248" rx="12" fill="#f4f0e4"/><rect x="44" y="124" width="256" height="36" rx="8" fill="#e3ddcc"/>
+<text x="328" y="98">One agent for both</text><rect x="328" y="112" width="280" height="248" rx="12" fill="#f4f0e4"/><rect x="340" y="124" width="256" height="36" rx="8" fill="#e3ddcc"/>
+<text x="56" y="149" class="m p">/orders</text>
+<text x="352" y="149" class="m p">/orders</text>
+<g class="a" style="animation-name:k9"><rect x="44" y="172" width="256" height="40" rx="6" fill="#ffcfc6"/></g>
+<g class="a" style="animation-name:k3" opacity="0"><text x="52" y="200" class="p b">Ordres</text><text x="52" y="236" class="p">Notebook</text><text x="52" y="266" class="p">Pen, blue</text></g>
+<g class="a" style="animation-name:k4" opacity="0"><text x="52" y="200" class="p b">Orders</text><text x="52" y="236" class="p">Notebook</text><text x="52" y="266" class="p">Pen, blue</text></g>
+<g class="a" style="animation-name:k5"><text x="52" y="200" class="p b">Ordres</text><text x="52" y="236" class="p">Notebook</text><text x="52" y="266" class="p">Pen, blue</text><text x="52" y="304" class="p b">792</text></g>
+<g class="a" style="animation-name:k6" opacity="0"><text x="348" y="200" class="p b">Ordres</text><text x="348" y="236" class="p">Notebook</text><text x="348" y="266" class="p">Pen, blue</text></g>
+<g class="a" style="animation-name:k7" opacity="0"><text x="348" y="200" class="p b">Orders</text><text x="348" y="236" class="p">Notebook</text><text x="348" y="266" class="p">Pen, blue</text></g>
+<g class="a" style="animation-name:k8"><text x="348" y="200" class="p b">Orders</text><text x="348" y="236" class="p">Notebook</text><text x="348" y="266" class="p">Pen, blue</text><text x="348" y="304" class="p b">792</text></g>
+<g class="a" style="animation-name:k10" opacity="0"><text x="32" y="392" class="s">Agent 1 fixes the heading</text></g>
+<g class="a" style="animation-name:k11" opacity="0"><text x="328" y="392" class="s">First the heading</text></g>
+<g class="a" style="animation-name:k12"><path class="i r" d="M1 1 13 13M13 1 1 13" transform="translate(32 378)"/><text x="56" y="392" class="r">Heading test fails</text></g>
+<g class="a" style="animation-name:k13"><text x="32" y="422" class="s">Agent 2 saved an old copy</text></g>
+<g class="a" style="animation-name:k14"><path class="i l" d="M0 7 5 12 15 1" transform="translate(328 378)"/><text x="352" y="392" class="l">All 9 tests pass</text></g>
+<g class="a" style="animation-name:k15"><text x="328" y="422" class="s">One edit after the other</text></g>
+</svg>

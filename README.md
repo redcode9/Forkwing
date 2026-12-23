@@ -1,65 +1,65 @@
-<h1><img src="https://raw.githubusercontent.com/redcode9/Forkwing/0c5d76603846144780a04404375233f09d2f9d120e249b34026f81a5cb2a4b93/docs/assets/logo.svg" width="640" alt="Forkwing"></h1>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/banner.webp" width="900" alt="Forkwing. Six paper birds fly behind a lime lead bird."></p>
 
-[![npm version](https://img.shields.io/npm/v/forkwing?logo=npm&label=npm&color=555)](https://www.npmjs.com/package/forkwing) [![Tests on main](https://img.shields.io/github/actions/workflow/status/redcode9/Forkwing/offline.yml?branch=main&label=tests&color=555)](https://github.com/redcode9/Forkwing/actions/workflows/offline.yml?query=branch%3Amain)
+<p align="center">
+  <a href="https://www.npmjs.com/package/forkwing"><img src="https://img.shields.io/npm/v/forkwing?logo=npm&amp;label=npm&amp;color=cb3837" alt="npm version"></a>
+  <a href="https://github.com/redcode9/Forkwing/releases/latest"><img src="https://img.shields.io/github/v/release/redcode9/Forkwing?logo=github&amp;label=release&amp;color=7164da" alt="GitHub release"></a>
+  <a href="https://github.com/redcode9/Forkwing/actions/workflows/offline.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/redcode9/Forkwing/offline.yml?branch=main&amp;label=tests&amp;logo=githubactions&amp;logoColor=white" alt="Tests on main"></a>
+  <a href="https://nodejs.org/en/download"><img src="https://img.shields.io/badge/Node.js-20%2B-43853d?logo=nodedotjs&amp;logoColor=white" alt="The installer needs Node.js 20+"></a>
+  <a href="https://github.com/redcode9/Forkwing/blob/main/docs/install.md"><img src="https://img.shields.io/badge/Python-3.9%2B-306998?logo=python&amp;logoColor=white" alt="The check command needs Python 3.9+"></a>
+  <a href="https://buymeacoffee.com/redcode9"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
+</p>
 
-**Several agents, one repository. Who edits which file, and is the work really done?**
+<h3 align="center">Give your coding agent the whole ticket list. Get one tested diff back.</h3>
 
-Forkwing is a skill for Codex, Claude Code, OpenCode and Pi. Hand your agent a list of tasks. The skill tells it to start one agent per separate task and to give tasks that share a file to the same agent. Then one command repeats all their tests and names only the failures that your old code didn't have.
-
-<img src="https://raw.githubusercontent.com/redcode9/Forkwing/0c5d76603846144780a04404375233f09d2f9d120e249b34026f81a5cb2a4b93/docs/assets/tickets.svg" width="640" alt="Illustration of six tickets in one repository. Four agents take one ticket each, in separate files. A fifth agent takes the two tickets that change orders.py. When the agents report, the lead runs the tests. One of nine fails, because a regular user can download the export. After the fix, all nine pass and one diff in five files remains.">
-
-The edits in this illustration are prepared. The tests and the diff are real, and you can [run them](docs/assets/replay.md#six-tickets).
-
-## Install
-
-Run the line for your agent in your project. You need Node.js 20+.
-
-This page describes version 1.8.0. If the npm badge above still shows an older one, write `npx redcode9/Forkwing#v1.8.0` instead of `npx forkwing@latest`.
-
-**Claude Code** · `npx forkwing@latest --agent claude-code`
-
-**Codex** · `npx forkwing@latest`
-
-**OpenCode** · `npx forkwing@latest --agent opencode`
-
-**Pi** · `npx forkwing@latest`, then trust the project
-
-<details>
-<summary>What does it add?</summary>
-
-One folder with 15 text files and one script that runs your tests. It leaves global settings alone and refuses to overwrite an existing copy. In a fresh session your agent should list `forkwing` among its project skills. If it doesn't, check that this file exists.
-
-- **Claude Code** · `.claude/skills/forkwing/SKILL.md`
-- **Codex** · `.agents/skills/forkwing/SKILL.md`
-- **OpenCode** · `.opencode/skills/forkwing/SKILL.md`
-- **Pi** · `.agents/skills/forkwing/SKILL.md`, the same folder as Codex
-
-[Upgrade or remove](docs/install.md#upgrade-or-remove) · [Install offline](docs/install.md#offline-or-git-installation) · [Troubleshooting](docs/install.md#check-the-installation)
-
-</details>
-
-## Try it on your last commit
-
-Start a fresh session and paste this.
-
-```text
-Use Forkwing to check my last commit.
-Don't change any files.
-What must this change refuse?
-Try it and show me the result.
-List the commands you ran and
-anything you couldn't verify.
+```sh
+npx forkwing@latest --agent claude-code
 ```
 
-Look for a request or input that should fail, the command that tried it and the actual result. Your model does the work, so trust the output of the commands over the summary.
+<p align="center">Also for <a href="#install">Codex, OpenCode and Pi</a></p>
 
-## The export worked, and it leaked
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/tickets.svg" width="640" alt="Animation of six tickets in one repository. Five agents take them, and the two tickets that change orders.py go to the same agent. One command then repeats nine tests. One fails, because a regular user can download the export. The ticket goes back to its agent, all nine tests pass and one diff in five files remains."></p>
 
-Take the export ticket. An admin gets the file and a regular user sees no link, so it looks finished. When a change touches access, money or stored data, the skill asks for one more test.
+Forkwing is a skill, a set of instructions that your agent reads. It turns one session into a lead with a team. The lead gives each separate ticket to its own agent and keeps tickets that share a file together. Then one command repeats everyone's tests and shows only the failures that your old code didn't have.
 
-<img src="https://raw.githubusercontent.com/redcode9/Forkwing/0c5d76603846144780a04404375233f09d2f9d120e249b34026f81a5cb2a4b93/docs/assets/refused.svg" width="640" alt="Animated replay. An admin downloads the CSV export and a regular user sees no link, so both checks pass. Forkwing's instruction reads: also test what must be refused. A regular user then opens the URL and gets 200 with two orders. After the fix, the same request returns 403 Forbidden.">
+The edits in this replay are scripted. The tests and the diff are real, and you can [run them yourself](docs/assets/replay.md#six-tickets).
 
-**Check it without a model.** You need Git and Python 3.11+.
+## Try it now
+
+Install it in your project, start a fresh session and paste this.
+
+```text
+Use Forkwing for three small tasks.
+Find three separate bugs or missing
+tests in this repository and fix them.
+Don't commit. Show me the diff, the
+test results and anything you
+couldn't verify.
+```
+
+Already have a list? Write `Use Forkwing for the tasks in TODO.md`, or paste your tickets.
+
+## Two agents, one file, one lost fix
+
+One ticket corrects the heading “Ordres”. Another adds a total. Both change `orders.py`. Give them to two agents that each work on a copy, and **the second save brings the typo back**.
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/same-file.svg" width="640" alt="Animation of the same page in two browser windows. On the left, two agents save their own copy of orders.py. The total 792 appears, but the heading is Ordres again and its test fails. On the right, one agent makes both edits. The heading is Orders, the total is there and all nine tests pass."></p>
+
+Forkwing looks for shared files before anyone starts and gives both tickets to one agent. [Replay both versions](docs/assets/replay.md#same-file)
+
+## Would you merge this export?
+
+The admin gets the file. A regular user sees no download button. It looks finished, until **a regular user types the address**.
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/refused.svg" width="640" alt="Animation with two browser windows. The admin sees a Download button and gets two orders. The regular user sees no button, opens /orders.csv directly and gets 200 OK with the same two orders. After the fix, the same request returns 403 Forbidden."></p>
+
+When a change touches access, money or stored data, the skill tells the agent to test what must be refused too.
+
+[▶ Watch the same check as a video, 19 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/direct-request.mp4) · [Read the patch and its tests](bench/demo/README.md#inspect-a-local-review-packet)
+
+<details>
+<summary>Catch three wrong changes on your machine, without a model</summary>
+
+You need Git and Python 3.11+.
 
 ```sh
 git clone https://github.com/redcode9/Forkwing
@@ -83,48 +83,82 @@ CSV export plus an unrelated file
   because a file outside the task changed
 ```
 
-We wrote these five changes, three of them wrong on purpose. The quick check only looks at the heading or the admin's download. The review adds [four outside checks](bench/demo/check.py) and compares the changed files with the task. [Read the code](bench/demo/review.py)
+We wrote these five changes, three of them wrong on purpose. The review adds [four outside checks](bench/demo/check.py) and compares the changed files with the task. [Read the code](bench/demo/review.py)
 
-## When it helps, and when it doesn't
+</details>
 
-**Ten tickets in one session.** We gave Claude Code with Haiku 5.5 two groups of ten real Ansible tickets. No version of Forkwing had seen them. Hidden tests scored the result.
+## 13 real tickets in 9 minutes
+
+We gave Claude Code with Sonnet 5.6 real tickets from Ansible, three or four at a time in one repository. Hidden tests scored the result. **Forkwing finished in less than half the time of the other two, with about half the tokens of Superpowers.**
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/minutes.svg" width="640" alt="Bar chart of the time for the same 13 tickets. Forkwing took 9 minutes and 4.7 million tokens, the agent alone 21 minutes and 7.8 million, Superpowers 7.1.0 26 minutes and 9.2 million. Each solved 13 of 13 tickets and broke no test."></p>
+
+Most of these tickets were known from our earlier checks, we called Forkwing by name and each group ran once. [Rules and every run](docs/shared-check.md#result-forkwing-was-faster-and-used-fewer-tokens)
+
+In another check, with ten tickets per session and the smaller Haiku 5.5, Forkwing was [level with Superpowers](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers).
+
+<details>
+<summary>Compare all seven workflows on ten tickets per session</summary>
+
+Two sessions for each workflow, 20 tickets in total.
 
 | Workflow | Solved | Left clean | Minutes | Tokens | Cost |
 |---|---:|---:|---:|---:|---:|
-| Agent alone | 20 of 20 | 15 of 20 | 9 | 18.5M | $0.61 |
-| **Forkwing** | **20 of 20** | **18 of 20** | **12** | **20.1M** | **$0.61** |
-| Superpowers 7.1.0 | 20 of 20 | 19 of 20 | 11 | 20.1M | $0.65 |
-| agent-skills 0.6.21 | 19 of 20 | 18 of 20 | 11 | 28.9M | $1.05 |
-| compound-engineering 3.41.0 | 19 of 20 | 19 of 20 | 23 | 19.4M | $3.21 |
-| Forkwing 1.7.0 | 20 of 20 | 19 of 20 | 38 | 38.1M | $4.13 |
-| mattpocock/skills 1.3.2 | 19 of 20 | 19 of 20 | 54 | 49.6M | $2.61 |
+| Agent alone | 20 | 15 | 9 | 18.5M | $0.61 |
+| Superpowers 7.1.0 | 20 | 19 | 11 | 20.1M | $0.65 |
+| agent-skills 0.6.21 | 19 | 18 | 11 | 28.9M | $1.05 |
+| **Forkwing 1.8.0** | **20** | **18** | **12** | **20.1M** | **$0.61** |
+| compound-engineering 3.41.0 | 19 | 19 | 23 | 19.4M | $3.21 |
+| Forkwing 1.7.0 | 20 | 19 | 38 | 38.1M | $4.13 |
+| mattpocock/skills 1.3.2 | 19 | 19 | 54 | 49.6M | $2.61 |
 
-"Left clean" means that the touched tests pass on the code as the agent left it. One session of Forkwing 1.7.0 and one of compound-engineering also used Sonnet 5.6, which raised their cost. We called Forkwing by name. Superpowers and agent-skills had to start by themselves, as they are meant to. This version takes a third of the time of 1.7.0. It is level with Superpowers, and two groups are too few to rank anyone. [Rules, limits and every run](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers)
+"Left clean" counts the tickets whose touched tests pass on the code as the agent left it. One session of Forkwing 1.7.0 and one of compound-engineering also used Sonnet 5.6, which raised their cost. We called Forkwing by name, while Superpowers and agent-skills had to start by themselves. Two sessions are too few to rank anyone.
 
-**Three or four tickets in one repository.** With Sonnet 5.6 all three workflows solved 13 of 13 tickets in four sessions and broke no test. Only Forkwing started agents.
+We have not compared Oh My OpenAgent with a paid model. [What we must show before we claim more](docs/comparison.md)
 
-| Workflow | Minutes | Tokens | Cost |
-|---|---:|---:|---:|
-| **Forkwing** | **9** | **4.7M** | **$3.22** |
-| Agent alone | 21 | 7.8M | $3.47 |
-| Superpowers 7.1.0 | 26 | 9.2M | $3.69 |
+</details>
 
-We called Forkwing by name and ran each group of tickets once, in Ansible only. Most of these tickets appeared in our earlier checks, so this needs a repeat on new ones. [Rules, limits and every run](docs/shared-check.md#result-forkwing-was-faster-and-used-fewer-tokens)
+## Install
 
-**For one clear task, your agent alone is enough.** The skill says so too. It tells the agent to make the change, test it and stop. Sonnet 5.6 solved 20 of 20 single tasks alone, with Superpowers and with Forkwing installed, which never loaded. Alone it used the fewest tokens. [Every run](docs/real-bugs.md#third-set-swe-bench-pro)
+Run one line in your project. You need Node.js 20+.
 
-It didn't rescue a small local model either. Asked for the export, Qwen3 4B changed nothing on its own and broke the file with Forkwing. [Watch both runs, 68 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/4f7065fbad5f406540f3c1c18d0634d8d62a90d12bbb6ad224f5c8eb810da13c/docs/assets/local-pair.mp4) · [Read the records](docs/local-pair.md)
+- **Claude Code** · `npx forkwing@latest --agent claude-code`
+- **Codex** · `npx forkwing@latest`
+- **OpenCode** · `npx forkwing@latest --agent opencode`
+- **Pi** · `npx forkwing@latest`, then trust the project. Pi has no built-in agents, so the tasks run one after the other.
 
-We have not shown that Forkwing beats Superpowers or Oh My OpenAgent. [What we must show first](docs/comparison.md)
+You get one folder with 15 text files and one script that runs your tests. Global settings stay as they are, and the installer never overwrites an existing copy. Agents start only if your host supports them and you allow it, at most ten at once.
 
-Agents start only if your host supports them and you allow it, and at most ten run at once. Pi has none built in, so there the tasks run one after the other. [What was tested on each host](docs/compatibility.md)
+<details>
+<summary>Where is it, and does my agent see it?</summary>
+
+In a fresh session, ask your agent to list its project skills. If `forkwing` is missing, look for this file.
+
+- **Claude Code** · `.claude/skills/forkwing/SKILL.md`
+- **Codex** · `.agents/skills/forkwing/SKILL.md`
+- **OpenCode** · `.opencode/skills/forkwing/SKILL.md`
+- **Pi** · `.agents/skills/forkwing/SKILL.md`, the same folder as Codex
+
+Hermes hides Forkwing 1.8.0. Later versions load there from the Codex folder after `hermes skills trust`. We have not tried its agents.
+
+[What we tested on each host](docs/compatibility.md)
+
+</details>
+
+[Upgrade or remove](docs/install.md#upgrade-or-remove) · [Install offline](docs/install.md#offline-or-git-installation) · [Troubleshooting](docs/install.md#check-the-installation)
+
+## Only one small task?
+
+Then you don't need a team, and the skill says so. It tells your agent to make the change, test it and stop. In [20 single tasks](docs/real-bugs.md#third-set-swe-bench-pro), Sonnet 5.6 solved all of them without any workflow.
+
+It can't rescue a very small model either. Qwen3 4B changed nothing on its own when we asked for the export. With Forkwing it broke the file. [▶ Watch it go wrong, 68 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/4f7065fbad5f406540f3c1c18d0634d8d62a90d12bbb6ad224f5c8eb810da13c/docs/assets/local-pair.mp4) · [Read the records](docs/local-pair.md)
 
 ## Go further
 
-- [Read the whole skill](skills/forkwing/SKILL.md)
+- [Read the whole skill](skills/forkwing/SKILL.md), it is short
 - [Resume interrupted work](skills/forkwing/references/recovery.md)
-- [Move from Superpowers or Oh My OpenAgent](skills/forkwing/references/migration.md)
+- [Move from Superpowers or Oh My OpenAgent](skills/forkwing/references/migration.md), with a preview and an undo
 - [Use local models](skills/forkwing/references/local-models.md)
 - [Add the optional Python helpers](docs/install.md#optional-helpers)
 
-[Measurements](docs/experiments.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Attribution](NOTICE) · [Buy me a coffee](https://buymeacoffee.com/redcode9)
+[Measurements](docs/experiments.md) · [Comparison protocol](docs/comparison.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Attribution](NOTICE) · [Buy me a coffee](https://buymeacoffee.com/redcode9)
