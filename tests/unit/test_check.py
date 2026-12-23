@@ -147,13 +147,14 @@ class Check(unittest.TestCase):
 
     def test_an_npm_script_with_several_commands_may_hide_one(self):
         self.commit()
-        self.write('package.json', '{"name": "a", "version": "1.0.0", "scripts": {"test": "sh t.sh && sh lint.sh"}}')
+        self.write('package.json', '{"scripts": {"test": "sh t.sh && sh lint.sh"}}')
         self.write('t.sh', 'printf "not ok 1 - adds\\n  error: 1\\n# tests 1\\n# fail 1\\n"; exit 1')
         self.write('lint.sh', 'exit 0')
         self.git('add', '-A')
         self.git('commit', '-q', '-m', 'Base')
         self.write('lint.sh', 'exit 1')
         self.assertEqual(self.check('npm test')[0], 1)
+        self.assertEqual(self.check('npm test --silent')[0], 1)
         self.assertEqual(self.check('sh t.sh')[0], 0)
 
     def test_errors_of_every_runner_are_compared(self):
@@ -266,6 +267,13 @@ Ran 1 test in 0.1s
 FAILED (errors=1)
 """
         self.assertEqual(CHECK.read(text, '')['failed'], {'test_a (t.T.test_a)': 'ValueError: no'})
+
+    def test_a_long_log_is_read_quickly(self):
+        text = ''.join(f'log line of adds{n % 60}\n' for n in range(60000))
+        text += ''.join(f"not ok {n} - adds{n}\n  error: 'no {n}'\n" for n in range(60)) + '# tests 60\n# fail 60\n'
+        started = time.time()
+        self.assertEqual(CHECK.read(text, '')['failed']['adds59'], "error: 'no 59'")
+        self.assertLess(time.time() - started, 10)
 
     def test_a_pipe_keeps_the_failure(self):
         self.commit()

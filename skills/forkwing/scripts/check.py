@@ -40,6 +40,7 @@ NOISE = re.compile(r'(^|/)(__pycache__|\.pytest_cache|node_modules|\.venv)(/|$)|
 MISSING = re.compile(r'(?i)no such file|ENOENT|cannot find (module|package)|no module named|command not found|'
                      r'could not (resolve|connect)|ECONNREFUSED|connection refused|does not exist|not a git repo')
 REASON = re.compile(r'^E  |^\s*\S*(Error|Exception)\b.*:|^\s*error: |^\s*(Expected|Received|left|right)\b|panicked at|^\s+\S+\.go:\d+: ')
+HEADER = re.compile(r'___|\s*(✖|●|---- |--- FAIL|not ok|FAILED? |ERROR |=====)')
 BASH = shutil.which('bash')
 running, stopping, lock = set(), threading.Event(), threading.Lock()
 
@@ -168,13 +169,17 @@ def reasons(name, lines):
     if re.match(r'\S+ \(\S+\)', name):
         return []  # unittest, already read
     leaf, found = re.split(r'::| > |(?<=\S) (?=\S+$)', name)[-1], []
-    for i, line in enumerate(lines):
-        if leaf in line:
-            for below in lines[i + 1:i + 400]:
-                if re.match(r'___|\s*(✖|●|---- |--- FAIL|not ok|FAILED? |ERROR |=====)', below):
-                    break
-                if REASON.search(below) and below.strip() not in found:
-                    found.append(below.strip())
+    places = [i for i, line in enumerate(lines) if leaf in line]
+    if len(places) > 40:  # a talkative log
+        places = [i for i in places if HEADER.match(lines[i])][:20] + places[-20:]
+    for i in places:
+        for below in lines[i + 1:i + 400]:
+            if HEADER.match(below):
+                break
+            if REASON.search(below) and below.strip() not in found:
+                found.append(below.strip())
+        if len(found) > 5:
+            break
     return found[:6]
 
 
@@ -207,7 +212,9 @@ def run(command, cwd, env, log, limit, root):
     tail = [cut(x.strip()) for x in text.splitlines() if x.strip()][-3:]
     missing = {plain(x.strip())[:300] for x in text.splitlines() if MISSING.search(x)}
     # npm and yarn print the script they run. It may join several commands.
-    links = [x for script in re.findall(r'^> \S+@\S+.*\n> (.+)$|^\$ (.+)$', text, re.M) for x in operators(script[0] or script[1])]
+    links = [x for script in re.findall(r'^(?:> \S+(?: \S+)?\n> |\$ )(.+)$', text, re.M) for x in operators(script)]
+    if re.search(r'\b(npm|pnpm|yarn|bun)\b.*\s(-s|--silent)\b', command):
+        links.append(';')  # the script is not printed
     return dict(read(text, command), links=links, status=status, tail=tail, missing=missing, why=why and cut(why[0]), denied=denied and denied[1])
 
 
