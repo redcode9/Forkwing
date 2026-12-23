@@ -51,4 +51,4 @@ with cases() as examples:
 PY
 ```
 
-The packet contains a diff, command, result, risks and rollback. The demonstration uses scripted checks. Read the [separate review findings](../../docs/experiments.md#fw-0609--review-a-change-from-the-issue-to-the-diff) and the [private review procedure](../../skills/forkwing/references/verification.md#keep-the-review-local) before applying it to your own code.
+The packet contains a diff, command, result, risks and rollback. The demonstration uses scripted checks. Read the [separate review findings](../../docs/experiments.md#fw-0609--review-a-change-from-the-issue-to-the-diff) and the [private review procedure](../../skills/forkwing/references/review-helpers.md#keep-the-review-local) before applying it to your own code.

@@ -22,7 +22,7 @@ Request: Add an orders CSV endpoint and a dashboard link. Start with [the planni
 | Mark API running | Wait |
 | Mark API verified | Handle UI locally |
 
-The animated branches show the lead assigning work under the proposed plan. The host must support and authorize delegation. A planning call never starts a worker. For a single typo, [intake](../../skills/forkwing/references/planning.md#from-an-issue-to-a-check) can skip the worker plan entirely.
+The animated branches show the lead assigning work under the proposed plan. The host must support and authorize delegation. A planning call never starts a worker. For a single typo, [intake](../../skills/forkwing/references/review-helpers.md#issue-intake) can skip the worker plan entirely.
 
 ## Direct request
 

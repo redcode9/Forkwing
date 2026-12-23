@@ -212,8 +212,9 @@ def base_copy(root, commit, target, scratch):
     """Write the base commit to target, without touching the repository. Return notes."""
     target.mkdir()
     index = str(scratch / 'index')
+    parallel = '-c', f'checkout.workers={min(os.cpu_count() or 1, 8)}'  # halves the time for many files
     for args in (['read-tree', commit], ['checkout-index', '-a', '-f', f'--prefix={target}/']):
-        if git(root, *args, GIT_INDEX_FILE=index) is None:
+        if git(root, *parallel, *args, GIT_INDEX_FILE=index) is None:
             raise OSError(f'git {args[0]} failed')
     notes = ['submodules are not in the base copy'] if (root / '.gitmodules').is_file() else []
     # Ignored dependency folders are linked, unless they lead back to the present code.

@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from bench.activation_sandbox import MAX_REQUEST, parse_request, run_host, sandbox
 
 ROOT = Path(__file__).resolve().parents[1]
-MARKER = 'Use only for software work. Preserve local changes and follow the host and project rules.'
+MARKER = 'Size and risk decide, not the number of files.'
 INERT_MARKER = "FORKWING_INERT_CONTROL_7391"
 
 

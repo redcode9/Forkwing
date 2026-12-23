@@ -45,7 +45,7 @@ Both versions in this example hide the button. Both let the admin download the C
 
 [▶ Watch the permission check · 19 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/direct-request.mp4) · [Inspect the patch and tests](bench/demo/README.md#inspect-a-local-review-packet)
 
-Forkwing collects the diff, checks, risks and rollback instructions in a [private review packet](skills/forkwing/references/verification.md#keep-the-review-local). In five synthetic examples, the packet used the supplied review and test results to block the exposed endpoint, a stale CSV header and an unrelated edit. The valid export and the one-line typo passed.
+Forkwing collects the diff, checks, risks and rollback instructions in a [private review packet](skills/forkwing/references/review-helpers.md#keep-the-review-local). In five synthetic examples, the packet used the supplied review and test results to block the exposed endpoint, a stale CSV header and an unrelated edit. The valid export and the one-line typo passed.
 
 ## What happened with a local coding model?
 

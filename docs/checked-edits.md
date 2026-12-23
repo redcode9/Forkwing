@@ -8,7 +8,7 @@ We replayed the same export and heading requests after the original model repeat
 
 [Yang et al.](https://arxiv.org/abs/2405.15793) studied how the interface an agent uses affects software engineering tasks. We tested one narrow prediction here. Would the same candidate skill with an explicit target fix more headings than the candidate alone? We also checked for regressions in the export task. Neither task is hidden.
 
-The [review command](../skills/forkwing/references/verification.md#keep-the-review-local) can check the committed Python source separately. With `python_syntax` enabled and `python_keep` set to `{"orders.py":["app"]}`, an invalid module or missing definition blocks approval. The check runs after editing. It cannot prevent an editor from writing a file. Work in a disposable checkout, inspect the diff and run the external tests before accepting anything.
+The [review command](../skills/forkwing/references/review-helpers.md#keep-the-review-local) can check the committed Python source separately. With `python_syntax` enabled and `python_keep` set to `{"orders.py":["app"]}`, an invalid module or missing definition blocks approval. The check runs after editing. It cannot prevent an editor from writing a file. Work in a disposable checkout, inspect the diff and run the external tests before accepting anything.
 
 ## Results
 
