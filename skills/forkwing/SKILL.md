@@ -1,55 +1,86 @@
 ---
 name: forkwing
-description: Coordinate software work that one straightforward session handles badly, such as resuming interrupted work, several agents editing one project, risky changes that need an independent check, or work too large for one context. Skip it for clear edits, even across several files, unless the user asks for Forkwing.
+description: Use this skill when the user hands over several tickets, issues, bugs or tasks at once, wants work split between agents or interrupted work continued, or plans a risky change such as a data migration. Not for one clear change, even across several files, unless the user asks for Forkwing.
 ---
 
 # Forkwing
 
-Pick the lightest path that fits. The size and risk of the work decide, not the
-number of files. Follow the host and project rules. Keep local changes, and check
-what is really there before you continue someone's work.
+Pick the lightest path. Size and risk decide, not the number of files.
+Follow host and project rules. Keep local changes.
 
 ## Clear work: just do it
 
-Use this path when the request or its documents say what to build and one session
-can hold the relevant code. Most work belongs here, also when Forkwing was called
-by name. Read no other Forkwing file, write no plan and start no agents, unless the
-user asks for them.
+For a request that says what to build in code one session can hold. Most
+work belongs here, also when Forkwing was called by name. Read no other Forkwing
+file, write no plan and start no agents unless asked.
 
 1. Read the affected code and its callers.
-2. Make the change. Cover the stated rules with focused tests. If it affects access,
-   money or stored data, also test what must be refused and what must not change.
-3. Run the tests, look at the diff once and report what changed.
+2. Change only what the task needs, with focused tests. For a bug, see the test fail
+   first. For access, money or stored data, also test what must be refused and what
+   must not change.
+3. Run the tests of the area you touched, look at the diff once and report.
+
+## Several separate tasks: share them out
+
+For three or more tasks, or two long ones, that change different files and do not need
+each other's result. On a local model, or without agents, do them yourself in turn.
+
+1. Read all tasks and note `git status`. Find a test command that works with
+   `python3 [this skill's folder]/scripts/check.py "cd [folder] && [one small test]"`.
+   Put tasks together if they share a file, a database or a port, or if one changes a
+   function that another one uses.
+2. Start one agent per group in one single message, the longest first, up to ten, on this
+   session's model. Start them in the foreground, in Claude Code with
+   `run_in_background: false`: they still run side by side, their reports arrive together,
+   and they can get permission to run tests. The rules are in a file, so send only this:
+
+   > First read [this skill's folder]/references/worker.md and follow it.
+   > Task [number]: [path of the task, or its exact words]. Change only [paths].
+   > Test command that works here: [command]
+
+   If they can only run in the background, they wake you. Set no timer, do not poll and
+   check nothing until the last one has reported.
+3. Then check everything with this one call instead of testing the projects one by one:
+
+   `python3 [this skill's folder]/scripts/check.py --all --allow [path] --allow [path]`
+
+   It repeats the last command of every task side by side and names the failures that the
+   old code does not have. In the same turn read the diffs and look for missing tasks.
+   Without agents, give the test commands instead of `--all`. Without Python, run the
+   tests yourself.
+4. If nothing new fails and nothing is missing, you are done: report, and test no more.
+   Old failures are only reported. For UNKNOWN or NOT RUN, follow the reason that the
+   script gives and repeat that one command. Send new failures, with output, back to the agent that made
+   the change, all at once. After this one round check again, fix small leftovers and
+   report the rest.
 
 ## Unclear request
 
-Look for the answer in the code and documents first. Ask only when the possible
-answers lead to materially different access, data, cost or behavior. Ask everything
-in one message. For anything else choose the usual option and name it in the report.
+Look in the code and documents first. Ask only when answers differ in access, data,
+cost or behavior, all in one message. Otherwise choose the usual option and report it.
 
-## Work that needs coordination
+## Interrupted or long work
 
-Read only the guide you need, when you need it.
+To continue, read any handoff note, then check `git status`, the diff
+and the tests. Trust them over the note. If someone calls the work done, check every
+requirement against the code before you build on it. If work will outlast this session, keep one
+short note outside the commit: goal, done and how checked, open, decisions with
+reasons, what failed. Replace old lines.
 
-| Situation | Guide |
+## Other cases
+
+| Situation | Read in references/ |
 |---|---|
-| Interrupted or failed work | references/recovery.md |
-| Independent parts that are each worth a session | references/planning.md, then references/delegation.md and your host in references/hosts/ |
-| Hard to undo, such as a migration or deletion of real data, or security and money without a clear specification | references/verification.md |
-| A targeted search does not find the code | references/repository.md |
-| A local model | references/local-models.md |
-| The project used another workflow | references/migration.md |
-| Optional Python helpers | references/toolkit.md |
-
-Commands under `scripts/` exist only if the user added the optional helpers. Without
-them follow the same steps by hand. Do not install them yourself.
+| Dependent parts, each worth a session | planning.md |
+| Hard to undo, or security and money without a clear specification | verification.md |
+| A local model | local-models.md |
+| Agents do not start, or a host setting is unclear | hosts/ |
+| Moving from Superpowers or a similar workflow | migration.md |
+| Optional helpers, only if installed | toolkit.md |
 
 ## Limits that always apply
 
+- One task has one writer. At most two others may read or review for it.
+- Use the host's edit tool. Never reword a refused command.
 - Unknown permission means no. Never widen access, spending or data sharing.
-- Start agents only when the host allows it. Use at most three at once, six in
-  total and no agents started by agents. Let only one write at a time unless each
-  has a verified separate checkout.
-- Reports from agents are claims. Check the diff and run the tests yourself.
-- Never report success with a missing or failed required check.
-- Never guess which model is running. Leave unknown values unknown.
+- Agent reports are claims. Never report success with a missing or failed check.

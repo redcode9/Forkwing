@@ -1,0 +1,67 @@
+# Several tickets, one repository
+
+The [ten-ticket check](backlog-check.md) gives every ticket its own copy of the project. That is artificial. A team has one checkout: two tickets may need the same file, a test run sees another ticket's half-finished edit, and there is one test cache. This check gives one agent session several real tickets in one repository. It has not run yet.
+
+## Setup
+
+[`bench/shared_check.py`](../bench/shared_check.py) takes a later commit of Ansible that contains several fixes of SWE-bench Pro tasks. It undoes those fixes and their tests. The agent gets this state as a new repository with one commit, so the history shows no fix. The tickets are in `tickets/`. The request says how many there are and that nobody can answer questions. It does not mention agents, parallel work or a workflow.
+
+The modes are the same as in the ten-ticket check: the agent alone, Forkwing installed, Forkwing called by name and Superpowers 7.1.0. The agent cannot use the web, and it cannot read the Ansible clone, the task file or the results.
+
+## How the bundles were chosen and validated
+
+For each commit that a task starts from, and the newest commit of the clone, we undid all earlier tasks, newest first, and kept each one that undoes without a conflict, with a three-way merge where later changes are close by. We picked the commit with the most tasks, removed those tasks and repeated while a commit had at least three.
+
+Then tests decided, without any model. The hidden tests are the task's test files as they are at the later commit. A task stays only if all of this holds:
+
+1. All its published failing tests fail with every task of the bundle open.
+2. They pass at the later commit, with all fixes.
+3. They pass when only its own fix is restored. So no ticket depends on another one.
+
+When a task is dropped, the rest of the bundle is tested again. Each test file runs on its own. The [manifest](../bench/manifests/shared-check.json) lists the commits, the task ids, hashes of the task data and of the starting state, the test names, the source files that several fixes change and the dropped tasks with their reasons. It holds no task text and no patch.
+
+**What came out.** Four bundles with 13 tickets:
+
+| Bundle | Tickets | Source files that several fixes change |
+|---|---|---|
+| shared-1 | 4 | none |
+| shared-2 | 3 | none |
+| shared-3 | 3 | none |
+| shared-4 | 3 | `lib/ansible/vars/manager.py` (two tickets) |
+
+The search first gave sets of 7, 3, 3, 3 and 3. Three tasks of the first set failed validation, and one set of three lost all its tasks. The other set without shared files was replaced by shared-4: the same later state holds the only two tasks we found that change the same source file and can be undone together. 60 of the 82 Ansible tasks share a source file with some other task, but later changes to the same lines mostly prevent undoing both.
+
+Without any model, a session that changes nothing scores no ticket on any bundle, and one that writes the reference source files scores all 13 and breaks no test.
+
+## Rules, fixed before any run
+
+1. Sonnet 5.6 in Claude Code works on every bundle alone, with Forkwing called by name and with Superpowers, once each, in one shuffled order. The limit is 90 minutes and $12 per run.
+2. A ticket counts only if all its published tests pass with the hidden test files.
+3. We also count the tests that fail although they passed at the start and pass after all reference fixes. They come from every hidden test file of the bundle. A test that fails when only one fix is restored is not counted, because a partial solution may break it.
+4. We report edits outside the tickets' areas: files that no reference fix changes, apart from tests and changelogs. This is a rough sign, since a good solution may differ from the reference.
+5. We report seconds, tokens, cost and agents started for every run.
+6. Forkwing is better on this check only if it solves at least as many tickets as each other mode over all bundles, breaks no more tests, and solves at least two tickets more or takes at least 25% less time than the agent alone.
+7. We report every run and change no score.
+
+## Run it
+
+Keep the task file and the results in private folders. Name every other folder with a copy of Ansible after `--hide`.
+
+```sh
+python3.11 -m bench.shared_check run --clones CLONES --venvs VENVS --tasks TASKS/all.json \
+  --output PRIVATE --superpowers SUPERPOWERS --modes without named superpowers \
+  --model claude-sonnet-5-6 --most 12
+```
+
+To check the bundles again, use `validate` with `--candidates`, a list of commits and task ids, and `--manifest` for the new file. Tests run in the macOS sandbox, with Python 3.11.
+
+## Limits
+
+- Only one bundle has two fixes in the same source file. The other three share the checkout and the test runs, not code.
+- Few bundles and few tickets. Times vary a lot. These runs cannot prove an advantage.
+- Ansible only, one language, one kind of test.
+- The tickets were not filed together. Their fixes were made at different times and are put back into one later state, so they overlap less than the work of a team may.
+- The hidden tests come from the later commit, not from the day of the fix.
+- A model may know these public fixes from training. A copy of Ansible elsewhere on the machine would not be hidden from it.
+- Some of these tasks were used in our earlier checks.
+- Tests that need the network or Linux do not run, so some regressions can go unseen.

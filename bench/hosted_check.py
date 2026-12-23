@@ -37,6 +37,15 @@ SUPERPOWERS = '522986dabe61efd8bee711a6ffe30df679cf6195'  # v7.1.0
 SETTINGS = dict(sandbox=dict(enabled=True, autoAllowBashIfSandboxed=True, allowUnsandboxedCommands=False))
 
 
+def copy_skill(target, source=None):
+    """Copy what the installer adds by default: the guides and check.py."""
+    source = source or ROOT / 'skills/forkwing'
+    shutil.copytree(source, target, ignore=shutil.ignore_patterns('__pycache__', *HELPERS))
+    if (source / 'scripts/check.py').exists():  # new in 1.8.0
+        (target / 'scripts').mkdir()
+        shutil.copy(source / 'scripts/check.py', target / 'scripts')
+
+
 def sources(folder):
     if not folder.is_dir():
         return {}
@@ -166,8 +175,7 @@ def trial(task, host, mode, rep, private, model=None, plugin=None, approve=False
             (project / path).parent.mkdir(parents=True, exist_ok=True)
             (project / path).write_text(text)
         if mode in ('installed', 'named'):
-            shutil.copytree(ROOT / 'skills/forkwing', project / FOLDERS[host],
-                            ignore=shutil.ignore_patterns('__pycache__', *HELPERS))
+            copy_skill(project / FOLDERS[host])
         for args in (['init', '-q'], ['add', '-A'], ['commit', '-q', '-m', 'Start']):
             subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x',
                             '-c', 'user.email=x@example.org', *args], cwd=project, check=True)

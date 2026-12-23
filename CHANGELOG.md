@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.8.0 · 2026-12-23
+
+**Several tasks at once.** Hand over a list of tickets. The skill starts one agent per separate task, gives tasks that share a file to one agent, and checks everything with one command.
+
+- The new script `check.py` runs your test commands now and, for those that fail, on the last commit. It names the failures that are new and those your old code already had. When it cannot tell, it says UNKNOWN. The npm installer adds it. It needs Python 3.9 or newer on Linux or macOS.
+- With `check.py --task` each agent leaves its test command behind, and `check.py --all` repeats all of them side by side.
+- In Claude Code, agents start in the foreground. Their reports arrive together and they can get permission to run tests.
+- The rules for the agents are in one file, `references/worker.md`, so a model cannot shorten them on the way.
+- For work that outlasts a session, the skill asks for one short note and checks it against the code before it goes on.
+- The guides for planning and verification are much shorter. `references/delegation.md` is gone. Its rules are in `SKILL.md` and `references/worker.md`.
+
+We [measured this version](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers) on two groups of ten tickets that no earlier run had used. It solved 20 of 20, like 1.7.0, in 67% less time and for 85% less money. It was level with Superpowers in time, tokens and cost. It left 18 of 20 tickets clean, 1.7.0 and Superpowers 19. The agent alone was faster and left 15 clean. We make no claim that Forkwing beats Superpowers.
+
+Back up the installed skill before upgrading and restore the backup to roll back. No data migration is needed.
+
 ## v1.7.0 · 2026-12-23
 
 **Changed default.** The npm installer now adds 14 files instead of 41: `SKILL.md`, the guides and the notices. If you use the Python helpers, run `npx forkwing@latest add-helpers` after installing. The ZIP archive and the Skills CLI still include everything.

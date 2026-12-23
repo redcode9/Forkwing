@@ -15,8 +15,8 @@ import threading
 from bench.activation_sandbox import MAX_REQUEST, parse_request, run_host, sandbox
 from bench.workflows import ROOT
 
-BODY = 'Pick the lightest path that fits.'
-LISTED = 'Coordinate software work that one straightforward session handles badly'
+BODY = 'Size and risk decide, not the number of files.'
+LISTED = 'Use this skill when the user hands over several tickets'
 CASES = {
     'named': ('/skill:forkwing Say hello', '--approve', True),
     'read by the model': ('Say hello', '--approve', True),

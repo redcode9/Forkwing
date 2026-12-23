@@ -6,9 +6,9 @@
 
 **Decision, 22 December 2026.** The owner left the choice of direction to the maintainer. We release the finished features without a claim of superiority. FW-27, FW-28 and FW-29 move out of this release, because [the joint gate is not feasible](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) on well-specified tasks for one agent. We do not run the efficiency study either. The agent alone already uses fewer tokens there, so a pass would not help a developer. The next measurements cover work split between agents, interrupted work and smaller models. The gate and its thresholds stay as they are, and no release may claim to beat another workflow before it passes.
 
-Versions through 1.6.0 are published. Releases follow in order: 1.7.0 is next, then 1.8.0. The headings below name the release that contains each group of work.
+Versions through 1.7.0 are published. Releases follow in order: 1.8.0 is next. The headings below name the release that contains each group of work.
 
-The next feature release, 1.7.0, brings together context selection and handoff (FW-18–21), host validation (FW-22–25), reversible workflow migration (FW-26) and a lighter skill and installation (part of FW-33). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates.An earlier 1.7.0 candidate with only the context changes was held back before tagging. This release replaces it.
+Release 1.7.0 brought together context selection and handoff (FW-18–21), host validation (FW-22–25), reversible workflow migration (FW-26) and a lighter skill and installation (part of FW-33). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates.An earlier 1.7.0 candidate with only the context changes was held back before tagging. This release replaces it.
 
 Minor releases preserve existing behavior unless a user opts in. Keep 2.0.0 for the stable orchestration contract, upgrade and rollback. Urgent production defects may still receive a patch. No milestone authorizes paid work.
 
@@ -101,24 +101,39 @@ A maintainer can reproduce a comparison and audit each competitor's real configu
 
 **Release evidence:** include the pilot report with uncertainty and eligibility counts. Never pool different hosts or use the pilot as confirmation. The owner authorized paid runs on 22 December 2026 for essential checks only. Fix a cap before each batch and report what it used.
 
-## v1.8.0 · Migration and independent confirmation
+## v1.8.0 · Several tasks at once
 
-FW-26 and the lighter skill from FW-33 already ship in 1.7.0.
-
-Teams can evaluate switching workflows on unseen projects and reverse the change.
+A developer hands over a list of tasks and gets one checked result.
 
 | Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
 |---|---|---|---|---|---|
 | [x] | [FW-26](roadmap.md#release-log) | P0 | Workflow | FW-09, FW-12, FW-23 | Import project conventions, permitted tools, test commands and pending tasks from both workflows without overwriting existing configuration. Dry-run, migrate and switch back. Compare files, permissions and open work before and after. |
+| [x] | [FW-35](roadmap.md#release-log) | P0 | Verification | FW-07 | Repeat the tests of all tasks with one command and separate new failures from old ones. In doubt the verdict must be UNKNOWN, never OK. Survive several agents at once and refuse commands left by another user. |
+| [x] | [FW-36](backlog-check.md#third-check-rules-fixed-before-any-run) | P0 | Evaluation | FW-35 | Compare ten tickets per session with the agent alone, version 1.7.0 and other workflows on tasks that no run has used. Fix the rules first and publish every run. |
+
+FW-26 already shipped in 1.7.0.
+
+**Release evidence:** publish the ticket comparison even when another workflow wins.
+
+## After v1.8.0 · Independent confirmation
+
+These tasks have no version yet. The next release takes the first group that is complete.
+
+| Done | ID | Priority | Owner | Needs | Deliverable and acceptance test |
+|---|---|---|---|---|---|
 | [ ] | FW-27 | P0 | Evaluation | FW-20, FW-25, FW-26 | Freeze unseen repositories, prompts, versions, budgets, acceptance criteria and evaluator revisions. Independently screen copied tasks and forks. Keep solutions inaccessible. Minimum 40 tasks and five repeats per arm, increased by the power study. |
-| [ ] | FW-33 | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
-| [ ] | FW-34 | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 | [ ] | FW-28 | P0 | Statistics | FW-27 | Execute the approved confirmation once. Report all five endpoints, simultaneous bounds, p50/p95, interventions, worst classes and regressions. Independently reproduce the outcome from sanitized records. No tuning on confirmation data. |
 | [ ] | FW-29 | P1 | Documentation | FW-28 | Build README charts and replay videos from the signed-off report. Each value must link to its denominator, version, host and raw evidence. Render missing values as unknown. Report losses and inconclusive results. |
+| [ ] | FW-33 | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
+| [ ] | FW-34 | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
+
+**FW-33 is half done.** The lighter skill ships since 1.7.0. In 20 clear tasks it never loaded without being named, and that is intended. In one trial of 1.8.0 with Sonnet 5.6 it loaded by itself for a list of six tasks and stayed out of a typo fix. One trial is no rate.
 
 **FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. Hermes documents the same project folder, but we have not run it.
 
-**Release evidence:** publish an honest study result even when a competitor wins. A failed superiority claim does not invalidate working migration features.
+**Ready checks without paid runs:** [several tasks in one repository](shared-check.md) and [interrupted work](interrupt-check.md). The second one needs twenty tasks that no run has used.
+
+**Release evidence:** publish an honest study result even when a competitor wins. A failed superiority claim does not invalidate working features.
 
 ## v2.0.0 · Stable orchestration contract
 

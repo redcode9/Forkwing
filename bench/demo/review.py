@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,11 @@ CSV = BASE.replace('    if env["PATH_INFO"] !=', '''    import csv, io
         return [data.getvalue().encode()]
     link = '<a href="/orders.csv">Download</a>' if admin else ''
     if env["PATH_INFO"] !=''').replace('</ul>', '</ul>{link}')
+
+# What a newcomer reads for each case and for each failed check.
+CHANGES = {'csv': 'CSV export', 'typo': 'Heading typo', 'authorization bypass': 'CSV export open to everyone',
+           'stale CSV API contract': 'CSV export with a renamed column', 'out-of-scope edit': 'CSV export plus an unrelated file'}
+REASONS = {'direct_denial': 'a regular user got the orders', 'download': 'the columns are wrong'}
 
 # This deliberately limited check covers only the heading or the admin response status.
 SELF = '''import runpy, sys
@@ -66,10 +72,12 @@ def cases():
             git(root, 'commit', '-qm', 'candidate')
             candidate = git(root, 'rev-parse', 'HEAD')
             self_passed = subprocess.run([sys.executable, '-ISB', str(self_script), task, str(root)], capture_output=True, timeout=5).returncode == 0
-            external_passed = subprocess.run([sys.executable, '-ISB', str(DEMO / 'check.py'), task, str(root)], capture_output=True, timeout=5).returncode == 0
+            external = subprocess.run([sys.executable, '-ISB', str(DEMO / 'check.py'), task, str(root)],
+                                      capture_output=True, text=True, timeout=5)
             changed = git(root, 'diff', '--name-only', base, candidate).splitlines()
             results.append(dict(name=name, root=root, base=base, candidate=candidate,
-                                self_passed=self_passed, external_passed=external_passed,
+                                self_passed=self_passed, external_passed=external.returncode == 0,
+                                failed=re.findall(r'^(?:FAIL|ERROR): test_(\w+)', external.stderr, re.M),
                                 scoped=set(changed) <= {'orders.py'},
                                 command=['python', '-ISB', 'bench/demo/check.py', task, '<checkout>']))
         yield results
@@ -98,8 +106,15 @@ def review_case(case):
     return invoke()
 
 
+def summary(case, approved):
+    reasons = [REASONS[name] for name in case["failed"]]
+    if not case["scoped"]:
+        reasons.append("a file outside the task changed")
+    lines = [CHANGES[case["name"]], f"  quick check {'passed' if case['self_passed'] else 'failed'}, "
+             f"review {'approved' if approved else 'blocked'}"]
+    return "\n".join(lines + ["  because " + reason for reason in reasons])
+
+
 if __name__ == "__main__":
     with cases() as examples:
-        for case in examples:
-            result = review_case(case)
-            print(case["name"], "self", case["self_passed"], "packet", result["passed"])
+        print("\n".join(summary(case, review_case(case)["passed"]) for case in examples))

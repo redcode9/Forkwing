@@ -22,7 +22,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-from bench.hosted_check import FOLDERS, HELPERS, SETTINGS, command, converse, events, parse
+from bench.hosted_check import FOLDERS, copy_skill, SETTINGS, command, converse, events, parse
 from bench.workflows import ROOT
 
 LIMITS = dict(seconds=1800, usd=4)
@@ -77,7 +77,8 @@ def run_tests(project, tests, python, seconds=900):
         except (subprocess.TimeoutExpired, OSError, ET.ParseError):
             return {}
         return {f"{c.get('classname')}::{c.get('name')}":
-                'passed' if not any(c.find(k) is not None for k in ('failure', 'error', 'skipped')) else 'other'
+                'skipped' if c.find('skipped') is not None else
+                'failed' if any(c.find(k) is not None for k in ('failure', 'error')) else 'passed'
                 for c in cases}
 
 
@@ -189,7 +190,8 @@ def agent_command(host, prompt, model, hidden=(), plugin=None, approve=False):
     if host == 'claude':
         # Shell commands cannot reach the web or read the folders that hold the fix.
         sandbox = SETTINGS['sandbox'] | dict(network=dict(allowedDomains=[], allowLocalBinding=True),
-                                             filesystem=dict(denyRead=[str(p) for p in hidden]))
+                                             filesystem=dict(denyRead=[str(p) for p in hidden],
+                                                             denyWrite=sorted({str(p.parent) for p in hidden})))
         rules = dict(deny=[f'Read(/{p}/**)' for p in hidden])
         found[found.index('--settings') + 1] = json.dumps(dict(sandbox=sandbox, permissions=rules))
         return [*found, '--disallowedTools', 'WebFetch', 'WebSearch']
@@ -202,8 +204,7 @@ def trial(task, host, mode, rep, repo, python, private, model=None, plugin=None,
         project = Path(name).resolve() / 'project'
         export(repo, task['base'], project)
         if mode in ('installed', 'named'):
-            shutil.copytree(ROOT / 'skills/forkwing', project / FOLDERS[host],
-                            ignore=shutil.ignore_patterns('__pycache__', *HELPERS))
+            copy_skill(project / FOLDERS[host])
         for args in (['init', '-q'], ['add', '-A', '-f'], ['commit', '-q', '-m', 'Start']):
             subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x', '-c', 'gc.auto=0',
                             '-c', 'user.email=x@example.org', *args], cwd=project, check=True)

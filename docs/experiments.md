@@ -184,6 +184,13 @@ At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timest
 
 On 22 December 2026 a second reader received the pinned date-fns and Zod entry files without the expected targets. The reader independently identified three and six direct paths respectively but could not access the tree listings. The [tree replay](../bench/js_imports.py) verified every path against both immutable inventories and reproduced 9 hits, 0 missing and 0 extra. The two selected files and the [synthetic controls](context-study.md) are development cases. Repeating the 30 context exchanges yielded 0 failed final checks and one cold dynamic omission. The [blind session handoff](session.md#blind-handoff-control) recovered the chosen compatibility constraint and both checks.
 
+## Distribution 1.7.0
+
+npm published the package at 23:28:29 UTC on 22 December 2026. The GitHub and npm tarballs matched the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51196830742). The registry still showed 1.6.0 for a short time after npm accepted the upload. With an empty cache, `npx forkwing@latest` installed 14 files for Codex, Claude Code and OpenCode, and `add-helpers` added the Python helpers. Codex CLI 0.179.0 and Claude Code 2.1.356 loaded the installed skill and quoted a heading from it. OpenCode 1.19.6 listed it with `debug skill` in a sandbox, without a model.
+
+- GitHub and npm tarball SHA-256 `c6e8ca23220fd510958778ac8c143447e394315e1602ef3307dae000a156b58c`
+- GitHub ZIP SHA-256 `8488a419df4c824f90ff40dac3293ac648cd4f22d6962619bd199ad8167a77ce`
+
 ## Distribution 1.6.0
 
 At 10:23:48 UTC on 22 December 2026, within 17.20 seconds of the public registry timestamp, GitHub and npm matched the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51031840205). A fresh-cache npx install of latest replayed the 21-token synthetic ledger. One offline archive install and comparison per host took 0.860 s for Codex, 0.567 s for Claude Code and 0.525 s for OpenCode. These single observations exclude downloads. All three installation destinations passed recovery and model recommendation examples using the tag tarball.
