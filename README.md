@@ -1,4 +1,4 @@
-<h1><img src="docs/assets/logo.svg" width="640" alt="Forkwing"></h1>
+<h1><img src="https://raw.githubusercontent.com/redcode9/Forkwing/0c5d76603846144780a04404375233f09d2f9d120e249b34026f81a5cb2a4b93/docs/assets/logo.svg" width="640" alt="Forkwing"></h1>
 
 [![npm version](https://img.shields.io/npm/v/forkwing?logo=npm&label=npm&color=555)](https://www.npmjs.com/package/forkwing) [![Tests on main](https://img.shields.io/github/actions/workflow/status/redcode9/Forkwing/offline.yml?branch=main&label=tests&color=555)](https://github.com/redcode9/Forkwing/actions/workflows/offline.yml?query=branch%3Amain)
 
@@ -6,13 +6,15 @@
 
 Forkwing is a skill for Codex, Claude Code, OpenCode and Pi. Hand your agent a list of tasks. The skill tells it to start one agent per separate task and to give tasks that share a file to the same agent. Then one command repeats all their tests and names only the failures that your old code didn't have.
 
-<img src="docs/assets/tickets.svg" width="640" alt="Illustration of six tickets in one repository. Four agents take one ticket each, in separate files. A fifth agent takes the two tickets that change orders.py. When the agents report, the lead runs the tests. One of nine fails, because a regular user can download the export. After the fix, all nine pass and one diff in five files remains.">
+<img src="https://raw.githubusercontent.com/redcode9/Forkwing/0c5d76603846144780a04404375233f09d2f9d120e249b34026f81a5cb2a4b93/docs/assets/tickets.svg" width="640" alt="Illustration of six tickets in one repository. Four agents take one ticket each, in separate files. A fifth agent takes the two tickets that change orders.py. When the agents report, the lead runs the tests. One of nine fails, because a regular user can download the export. After the fix, all nine pass and one diff in five files remains.">
 
 The edits in this illustration are prepared. The tests and the diff are real, and you can [run them](docs/assets/replay.md#six-tickets).
 
 ## Install
 
 Run the line for your agent in your project. You need Node.js 20+.
+
+This page describes version 1.8.0. If the npm badge above still shows an older one, write `npx redcode9/Forkwing#v1.8.0` instead of `npx forkwing@latest`.
 
 **Claude Code** · `npx forkwing@latest --agent claude-code`
 
@@ -55,7 +57,7 @@ Look for a request or input that should fail, the command that tried it and the 
 
 Take the export ticket. An admin gets the file and a regular user sees no link, so it looks finished. When a change touches access, money or stored data, the skill asks for one more test.
 
-<img src="docs/assets/refused.svg" width="640" alt="Animated replay. An admin downloads the CSV export and a regular user sees no link, so both checks pass. Forkwing's instruction reads: also test what must be refused. A regular user then opens the URL and gets 200 with two orders. After the fix, the same request returns 403 Forbidden.">
+<img src="https://raw.githubusercontent.com/redcode9/Forkwing/0c5d76603846144780a04404375233f09d2f9d120e249b34026f81a5cb2a4b93/docs/assets/refused.svg" width="640" alt="Animated replay. An admin downloads the CSV export and a regular user sees no link, so both checks pass. Forkwing's instruction reads: also test what must be refused. A regular user then opens the URL and gets 200 with two orders. After the fix, the same request returns 403 Forbidden.">
 
 **Check it without a model.** You need Git and Python 3.11+.
 
@@ -85,21 +87,25 @@ We wrote these five changes, three of them wrong on purpose. The quick check onl
 
 ## When it helps, and when it doesn't
 
-<!-- results -->
+**Ten tickets in one session.** We gave Claude Code with Haiku 5.5 two groups of ten real Ansible tickets. No version of Forkwing had seen them. Hidden tests scored the result.
 
-**For one clear task, your agent alone is enough.** The skill says so too. It tells the agent to make the change, test it and stop. We gave Claude Code with Sonnet 5.6 the same 20 clear tasks in three setups, once each.
+| Workflow | Solved | Left clean | Minutes | Tokens | Cost |
+|---|---:|---:|---:|---:|---:|
+| Agent alone | 20 of 20 | 15 of 20 | 9 | 18.5M | $0.61 |
+| **Forkwing** | **20 of 20** | **18 of 20** | **12** | **20.1M** | **$0.61** |
+| Superpowers 7.1.0 | 20 of 20 | 19 of 20 | 11 | 20.1M | $0.65 |
+| agent-skills 0.6.21 | 19 of 20 | 18 of 20 | 11 | 28.9M | $1.05 |
+| compound-engineering 3.41.0 | 19 of 20 | 19 of 20 | 23 | 19.4M | $3.21 |
+| Forkwing 1.7.0 | 20 of 20 | 19 of 20 | 38 | 38.1M | $4.13 |
+| mattpocock/skills 1.3.2 | 19 of 20 | 19 of 20 | 54 | 49.6M | $2.61 |
 
-| Setup | Solved | Mean tokens |
-|---|---:|---:|
-| Agent alone | 20 of 20 | 426,172 |
-| Forkwing installed | 20 of 20 | 523,239 |
-| Superpowers 7.1.0 | 20 of 20 | 654,509 |
+"Left clean" means that the touched tests pass on the code as the agent left it. This version takes a third of the time of 1.7.0. It is level with Superpowers, and two groups are too few to rank anyone. [Rules, limits and every run](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers)
 
-Forkwing never loaded in these runs, so they don't show what it adds. [Every run](docs/real-bugs.md#third-set-swe-bench-pro)
+**For one clear task, your agent alone is enough.** The skill says so too. It tells the agent to make the change, test it and stop. Sonnet 5.6 solved 20 of 20 single tasks alone, with Forkwing installed and with Superpowers, and used the fewest tokens alone. [Every run](docs/real-bugs.md#third-set-swe-bench-pro)
 
 It didn't rescue a small local model either. Asked for the export, Qwen3 4B changed nothing on its own and broke the file with Forkwing. [Watch both runs, 68 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/4f7065fbad5f406540f3c1c18d0634d8d62a90d12bbb6ad224f5c8eb810da13c/docs/assets/local-pair.mp4) · [Read the records](docs/local-pair.md)
 
-We have not shown that Forkwing beats an agent alone or another workflow. [What we must show first](docs/comparison.md)
+We have not shown that Forkwing beats Superpowers or Oh My OpenAgent. [What we must show first](docs/comparison.md)
 
 Agents start only if your host supports them and you allow it, and at most ten run at once. Pi has none built in, so there the tasks run one after the other. [What was tested on each host](docs/compatibility.md)
 

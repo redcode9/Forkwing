@@ -10,7 +10,9 @@ Run the [Forkwing installer](https://www.npmjs.com/package/forkwing) with Node.j
 npx forkwing@latest
 ```
 
-For a reproducible installation, replace `@latest` with `@1.7.0`. To select another host, append `--agent claude-code` or `--agent opencode`.
+The badge in the [README](../README.md) shows the version on npm. Before npm has 1.8.0, use the [Git tag](#offline-or-git-installation).
+
+For a reproducible installation, replace `@latest` with `@1.8.0`. To select another host, append `--agent claude-code` or `--agent opencode`.
 
 The installer writes one project directory, leaves global settings alone and refuses to replace an existing installation.
 
@@ -43,13 +45,13 @@ Already using Superpowers or Oh My OpenAgent? The [migration guide](../skills/fo
 For a local archive, use the absolute path to the downloaded file.
 
 ```sh
-npx --offline --yes --package=/path/to/forkwing-1.7.0.tgz -- forkwing install
+npx --offline --yes --package=/path/to/forkwing-1.8.0.tgz -- forkwing install
 ```
 
-Install the [v1.7.0 release](https://github.com/redcode9/Forkwing/releases/tag/v1.7.0) directly from its Git tag.
+Install the [v1.8.0 release](https://github.com/redcode9/Forkwing/releases/tag/v1.8.0) directly from its Git tag.
 
 ```sh
-npx redcode9/Forkwing#v1.7.0 install --agent claude-code
+npx redcode9/Forkwing#v1.8.0 install --agent claude-code
 ```
 
 ## Skills CLI

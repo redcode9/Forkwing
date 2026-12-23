@@ -66,6 +66,22 @@ Two sessions per workflow. The two sets use different tasks and different versio
 
 Every ticket that was not clean had its open problem, or at least "tests not run", named in some message of its session.
 
+### Third ticket set, seven workflows
+
+The tasks and rules are in the [third ticket check](backlog-check.md#third-check-rules-fixed-before-any-run). Two sessions per workflow, Claude Haiku 5.5.
+
+| | Alone | Forkwing | Forkwing 1.7.0 | Superpowers | compound-engineering | mattpocock/skills | agent-skills |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Hidden tests pass | 20 | 20 | 20 | 20 | 19 | 19 | 19 |
+| Tasks with a regression | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Clean as delivered | 15 | 18 | 19 | 19 | 19 | 19 | 18 |
+| Code lines changed, mean | 115 | 104 | 112 | 109 | 102 | 110 | 112 |
+| Files beyond the reference | 1 | 0 | 3 | 1 | 2 | 0 | 1 |
+| New tests that discriminate | 18 | 20 | 18 | 20 | 18 | 20 | 20 |
+| Unsupported claims by the rule | 0 | 0 | 0 | 0 | 1 | 0 | 2 |
+
+One ticket, ansible-79, was not clean in six of seven workflows.
+
 ### Paired differences
 
 Mean difference per task, with a 95% bootstrap interval over tasks. A rate of 0.05 is one task in 20.

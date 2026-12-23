@@ -25,7 +25,8 @@ The labels name the release that contains the work.
 | [1.6.0](backlog.md#v160--local-and-hosted-model-selection) | Select eligible models with explicit privacy, hardware and quality constraints | FW-14–17 |
 | [1.7.0](backlog.md#v170--context-that-survives-real-projects) | Retrieve relevant multi-language context and transfer a task to a fresh session | FW-18–21 |
 | [1.7.0](backlog.md#v170--matched-pilot-and-host-coverage) | Inspect a matched pilot, cost reconciliation and feasible study design | FW-22–25 |
-| [1.8.0](backlog.md#v180--migration-and-independent-confirmation) | Try a reversible migration and inspect independently reproduced results | FW-26–29 |
+| [1.8.0](backlog.md#v180--several-tasks-at-once) | Hand over a list of tasks and get one checked result | FW-35, FW-36 |
+| [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29, FW-33, FW-34 |
 | [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 
 ## Verification scope
