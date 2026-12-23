@@ -1,4 +1,6 @@
+import contextlib
 import importlib.util
+import io
 import os
 from pathlib import Path
 import re
@@ -568,6 +570,18 @@ FAILED (errors=1)
         self.assertNotIn('another reason', out)
         base = next(self.tmp.glob('fw-check-*/logs/1-base.log')).read_text()
         self.assertRegex(base, r'AssertionError: Start\nwork\n\n')
+        self.git('checkout', '-q', '--detach')
+        self.assertIn('OLD FAIL', self.check(f'{UNITTEST} test_a')[1])
+
+    def test_the_base_copy_reads_shallow_and_sha256_history(self):
+        body = '    def test_a(self):\n        import subprocess\n        self.fail(subprocess.check_output(["git", "log", "--format=%s"], text=True))\n'
+        self.git('init', '-q', '--object-format=sha256')
+        self.commit(test_a=CASE + body)
+        self.assertIn('OLD FAIL', self.check(f'{UNITTEST} test_a')[1])
+        self.git('commit', '-q', '--allow-empty', '-m', 'Two')
+        shallow = self.repo.parent / 'shallow'
+        subprocess.run(['git', 'clone', '-q', '--depth=1', f'file://{self.repo}', str(shallow)], check=True)
+        self.assertIn('OLD FAIL', self.check(f'{UNITTEST} test_a', cwd=shallow)[1])
 
     def test_git_commands_of_the_base_run_leave_the_project_alone(self):
         body = ('    def test_a(self):\n        import subprocess\n'
@@ -727,7 +741,7 @@ FAILED (errors=1)
                 'cd a && pytest tests/test_x.py::test_b -k "b or c" -x': 'cd a && pytest --continue-on-collection-errors tests/test_y.py',
                 'cd a && python3 -m unittest -v tests.test_x.T': 'cd a && python3 -m unittest -v tests/test_y.py',
                 'cd a; python3 -m unittest discover -s tests -p "test_x*"': 'cd a; python3 -m unittest tests/test_y.py',
-                'cd a && . env/activate && pytest --cov src tests/test_x.py': 'cd a && . env/activate && pytest --continue-on-collection-errors --cov src tests/test_y.py',
+                'cd a && . env/activate && pytest --cov src tests/test_x.py': 'cd a && . env/activate && pytest --continue-on-collection-errors tests/test_y.py',
                 'cd a && npx vitest run src/x.test.ts': 'cd a && npx vitest run src/y.test.ts',
                 'cd a && npx jest src/x.test.ts -t adds': 'cd a && npx jest src/y.test.ts',
                 'cd a && npm test -- src/x.test.ts': 'cd a && npm test -- src/y.test.ts',
@@ -738,13 +752,77 @@ FAILED (errors=1)
                 name = 'a/tests/test_y.py' if 'py' in command else 'a/src/y.test.ts'
                 self.assertFalse(plan.covers(self.repo / name))
                 self.assertEqual(plan.swap([self.repo / name]), wanted)
+                self.assertTrue(plan.runs(self.repo / name, []))
+        for more in ('--junitxml report.xml', '--junit-xml r.xml', '-q &> out.log', '-q > out.log', '-q # quick', '--maxfail $(echo 3)', '--unknown'):
+            plan = CHECK.Plan(dict(command=f'cd a && pytest tests/test_x.py {more}', folder=str(self.repo)))
+            self.assertFalse(plan.runs(self.repo / 'a/tests/test_y.py', []), more)
+        for command in ('npx jest src/x.test.ts --outputFile out.json', 'node --test src/x.test.ts --test-reporter-destination out.tap',
+                        'node --test --env-file .env src/x.test.ts', 'uv run --with pytest npx jest src/x.test.ts'):
+            plan = CHECK.Plan(dict(command=f'cd a && {command}', folder=str(self.repo)))
+            self.assertFalse(plan.runs(self.repo / 'a/src/y.test.ts', []), command)
+        self.write('a/tests/test_z.py', 'pytestmark = pytest.mark.integration')
+        self.write('a/tests/Integration/test_y.py', '')
+        plan = CHECK.Plan(dict(command='cd a && pytest tests/test_x.py', folder=str(self.repo)))
+        for name in ('test_z.py', 'Integration/test_y.py'):
+            self.assertFalse(plan.runs(self.repo / 'a/tests' / name, []), name)
+        plan = CHECK.Plan(dict(command='cd a && npx vitest run src/x.test.ts', folder=str(self.repo)))
+        self.assertFalse(plan.runs(self.repo / 'a/src/y.test.ts', ['a/e2e/src/y.test.ts']))  # the path is a pattern
         for command in ('cd a && pytest tests', 'cd a && npm test', 'pytest', 'cd a && npx jest src', 'make test', 'python3 -m unittest discover',
                         'python3 -m unittest discover -s a/tests -v', 'cd a && python3 -c "run([\'tests/test_y.py\'])"', 'cd a && pytest tests; true'):
             plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
             self.assertTrue(plan.covers(self.repo / ('a/src/y.test.ts' if 'jest' in command else 'a/tests/test_y.py')), command)
-        for command in ('sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py'):
+        for command in ('ls .', 'export X=1 && cd a && pytest', 'sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py'):
             plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
             self.assertFalse(plan.covers(self.repo / 'a/tests/test_y.py'), command)
+
+    def test_a_report_file_never_replaces_another_test(self):
+        self.commit(m='', test_a='import m\ndef test_a(): pass\n', test_b='import m\ndef test_b(): assert 0\n')
+        self.write('m.py', 'x = 1\n')
+        self.write('bin/pytest', 'for last; do :; done; echo report > "$last"; echo "1 passed in 0.1s"\n')
+        (self.repo / 'bin/pytest').chmod(0o755)
+        _, out = self.check('bin/pytest test_a.py --junitxml report.xml')
+        self.assertTrue((self.repo / 'report.xml').exists())
+        self.assertRegex(out, r'Related, not run .*test_b.py')
+        self.assertEqual((self.repo / 'test_b.py').read_text(), 'import m\ndef test_b(): assert 0\n')
+
+    def test_a_related_test_that_hangs_now_is_not_hidden(self):
+        slow = CASE + '    def test_a(self):\n        import m, time\n        time.sleep(0 if m.one() == 1 else 60)\n'
+        with patch.object(CHECK, 'RELATED', 4), patch.object(sys, 'argv', ['check.py', f'{UNITTEST} test_a']):
+            self.commit(m='def one():\n    return 1\n', test_a=CASE + '    def test_a(self): pass\n', test_b=slow)
+            self.write('m.py', 'def one():\n    return 2\n')
+            here, out = os.getcwd(), io.StringIO()
+            os.chdir(self.repo)
+            self.addCleanup(os.chdir, here)
+            with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as end:
+                sys.exit(CHECK.main())
+        self.assertIn('but the old code did', out.getvalue())
+        self.assertEqual(end.exception.code, 1)
+
+    def test_an_index_file_and_a_search_with_submodules_are_found(self):
+        self.commit()
+        self.git('config', 'submodule.recurse', 'true')
+        self.write('src/index.js', '1')
+        self.write('src/a.test.js', "const x = require('./index')")
+        self.assertEqual(CHECK.affected(self.repo, '.', 'HEAD', [('M', 'src/index.js')]), ['src/a.test.js'])
+
+    def test_long_words_and_blank_lines_are_read_quickly(self):
+        start = time.monotonic()
+        CHECK.uses('a.py', 'a' * 300_000 + '\n' * 50_000 + '.a' * 50_000, {'m'})
+        self.assertLess(time.monotonic() - start, 3)
+
+    def test_the_real_repository_keeps_its_settings_when_a_hook_sets_git_dir(self):
+        self.commit(test_a=CASE + '    def test_a(self): self.fail()\n')
+        self.git('worktree', 'add', '-q', '--detach', str(self.repo.parent / 'linked'))
+        linked = self.repo.parent / 'linked'
+        config = (self.repo / '.git/config').read_text()
+        place = subprocess.check_output(['git', 'rev-parse', '--absolute-git-dir'], cwd=linked, text=True).strip()
+        with patch.dict(os.environ, GIT_DIR=place, GIT_WORK_TREE=str(linked)):
+            code, out = self.check(f'{UNITTEST} test_a', cwd=linked)
+        self.assertEqual(code, 0, out)
+        self.assertIn('OLD FAIL', out)
+        self.assertEqual((self.repo / '.git/config').read_text(), config)
+        head = next(self.tmp.glob('fw-check-*/logs')).parent
+        self.assertFalse((head / 'base').exists())
 
     def test_uses_of_a_file_are_read_from_imports_and_strings(self):
         for path, text, target, wanted in (

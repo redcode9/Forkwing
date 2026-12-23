@@ -52,10 +52,25 @@ WORD = re.compile(r'''(?:[^\s'"\\]|'[^']*'|"(?:\\.|[^"\\])*"|\\.)+''')
 RUNNER = re.compile(r'(?:^|[\s/])(-m pytest|pytest|py\.test|-m unittest|jest|vitest|mocha|ava|node(?=.*\s--test\b)|bun test|'
                     r'(?:npm|pnpm|yarn)(?: run)? test[\w:-]*)(?=\s|$)')
 SUITE = re.compile(r'\s(tests?|check|verify|ci)\b|(^|[\s/])(tox|nox)\b')
-FILTERS = {'-k', '-t', '-g', '--testNamePattern', '--test-name-pattern', '--grep', '--deselect', '--ignore', '--lf', '--last-failed'}
-VALUED = {'-c', '-p', '-n', '-o', '-r', '-w', '--config', '--rootdir', '--confcutdir', '--basetemp', '--project', '--root', '--import', '--require', '--cov'}
-APART = re.compile(r'(^|[/_.-])(e2e|integration|functional|acceptance|smoke|live)([/_.-]|$)')  # may touch real services
+# A command is only used again for other tests if every word in it is known here. Otherwise an option
+# such as "--junitxml" could take a test file as its value and overwrite it.
+BEFORE = re.compile(r"\w+=.*|env|export|source|\.|&&|\S*activate|(\S*/)?python[\d.]*|-[BEIsSu]+|-m|npx|bunx|pnpm|yarn|bun|npm|"
+                    r"uv|poetry|pipenv|pdm|run|exec")
+FLAGS = re.compile(r"-[qvslbi]+|-r\w+|-[nW]\w\S*|--|--(no-header|no-summary|disable-warnings|no-cov|quiet|verbose|showlocals|silent|ci|"
+                   r"runInBand|no-cache|no-coverage|colors?|forceExit|passWithNoTests|detectOpenHandles|run|exit|no-warnings|test|"
+                   r"strict[\w-]*|experimental-[\w-]+)|--(tb|color|timeout|import-mode|asyncio-mode|show-capture|capture|durations|"
+                   r"log-level|verbosity|dist|reporter|maxWorkers|environment|pool|test-concurrency|test-reporter)=[\w.-]+")
+VALUED = {'-c', '-p', '-n', '-o', '-r', '-W', '--tb', '--timeout', '--color', '--config', '--rootdir', '--confcutdir', '--import-mode',
+          '--import', '--require', '--loader', '--reporter'}
+DROPPED = re.compile(r"-x|-f|--(exitfirst|failfast|bail|coverage)|--(cov|junit|html|json|coverage|outputFile|maxfail|bail)[\w.-]*=\S+")
+FILTERS = {'-k', '-t', '-g', '-m', '--testNamePattern', '--test-name-pattern', '--grep', '--deselect', '--ignore', '--lf', '--last-failed'}
+# These may touch real services.
+APART = re.compile(r'(?i)(^|[/_.-])(e2e|integration|functional|acceptance|smoke|live)([/_.-]|$)')
+MARKED = re.compile(r'(?i)\bmark\.\w*(e2e|integration|functional|acceptance|smoke|live|network|external)')
+PLACE = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+         'GIT_NAMESPACE', 'GIT_PREFIX')  # they point Git to the real repository
 MOST = 40  # related test files to run
+RELATED = 120  # seconds for all of them, and for each base run of them
 BASH = shutil.which('bash')
 running, stopping, lock = set(), threading.Event(), threading.Lock()
 
@@ -69,7 +84,7 @@ def some(items, most=8):
 
 
 def git(root, *args, **env):
-    done = subprocess.run(['git', '--no-optional-locks', '-C', str(root), *args], env=dict(os.environ, **env),
+    done = subprocess.run(['git', '--no-optional-locks', '-c', 'submodule.recurse=false', '-C', str(root), *args], env=dict(os.environ, **env),
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     return None if done.returncode else os.fsdecode(done.stdout)
 
@@ -230,7 +245,7 @@ def run(command, cwd, env, log, limit, root):
     links = [x for script in re.findall(r'^(?:> \S+(?: \S+)?\n> |\$ )(.+)$', text, re.M) for x in operators(script)]
     if re.search(r'\b(npm|pnpm|yarn|bun)\b.*\s(-s|--silent)\b', command):
         links.append(';')  # the script is not printed
-    return dict(read(text, command), links=links, status=status, tail=tail, missing=missing, why=why and cut(why[0]), denied=denied and denied[1])
+    return dict(read(text, command), limit=limit, links=links, status=status, tail=tail, missing=missing, why=why and cut(why[0]), denied=denied and denied[1])
 
 
 def kill(pid):
@@ -336,57 +351,92 @@ class Plan:
     """Which test files a command covers, and the same command for other test files."""
 
     def __init__(self, check):
-        command, self.folder = check['command'], Path(check['folder'])
-        known = RUNNER.search(command)
-        simple = known and not set(operators(command)) - {'|'}
-        words = WORD.findall(command) if simple else re.findall(r'[\w./:=@~-]+', command)
-        self.head = []
-        if words[:1] == ['cd'] and len(words) > 1:
-            self.head = words[:3 if words[2:3] == ['&&'] else 2]
-            self.folder = Path(os.path.normpath(self.folder / unquote(words[1].rstrip(';'))))
-        words = words[len(self.head):next((i for i, w in enumerate(words) if re.match(r'\d*[|<>]', w)), len(words))]
-        line = ' '.join(re.sub(r'\s', '_', w) for w in words)
-        found = known and RUNNER.search(line)
-        self.runner = found[1].split()[-1] if found and simple else None
-        count = len(line[:found.end()].split()) if found else 0
-        self.keep, self.paths, self.part, last = words[:count], [], False, ''
-        if self.runner in ('pytest', 'py.test'):
+        command, self.folder = check['command'].strip(), Path(check['folder'])
+        self.head, self.keep, self.paths, self.runner, self.part = [], [], [], None, False
+        first = re.match(rf'cd\s+({WORD.pattern}?)\s*(&&|;)\s*', command)
+        if first:
+            self.head = [first[0].strip()]
+            self.folder = Path(os.path.normpath(self.folder / unquote(first[1])))
+            command = command[first.end():]
+        if re.search(r'(^|[\s;&(])(cd|pushd)\s', command):
+            return  # the folder is not certain
+        line = re.sub(r'\s*\d?>>?\s*(&\d|/dev/null)(?=\s|$)', '', command)
+        words = WORD.findall(line)
+        bare = [re.sub(r"""'[^']*'|"(\\.|[^"\\])*"|\\.""", '', w) for w in words]
+        end = bare.index('|') if '|' in bare else len(words)
+        words, bare = words[:end], bare[:end]
+        known = RUNNER.search(' '.join(re.sub(r'\s', '_', w) for w in words))
+        clear = known and not set(operators(command)) - {'|'} and not re.search(r'[`\n]|\$\(', command) and not any(
+            re.search(r'[;|<>()#]|(?<!&)&(?!&)', w) for w in bare)
+        if not clear:
+            self.guess(line, known)
+            return
+        count = len(known.string[:known.end()].split())
+        self.keep = words[:count]
+        clear = all(BEFORE.fullmatch(unquote(w)) or RUNNER.search(w) for w in self.keep[:-1])
+        name = known[1].split()[-1]
+        if name in ('pytest', 'py.test'):
             self.keep.append('--continue-on-collection-errors')
-        for word in words[count:]:
-            text, before, option = unquote(word), last, word.split('=')[0]
-            last = text
-            path, rest = (None, '') if text.startswith('-') or before in VALUED else self.find(text)
-            if path and before not in FILTERS:
-                self.paths.append(path)
-                self.part |= bool(rest)
-            elif option in FILTERS or before in FILTERS or TEST.search(text.split('::')[0]) or not (
-                    before.startswith('-') or text.startswith('-') or text in ('run', 'discover') or not self.runner):
-                self.part = True  # it selects tests by name
-            elif text not in ('-x', '--bail'):
+        rest = [(w, unquote(w)) for w in words[count:]]
+        while rest:
+            word, text = rest.pop(0)
+            option, path, inner = text.split('=')[0], *self.find(text, name)
+            if option in FILTERS:  # it selects tests by name
+                self.part = True
+                rest = rest[1:] if '=' not in text and option not in ('--lf', '--last-failed') else rest
+            elif text in VALUED and rest:
+                self.keep += [word, rest.pop(0)[0]]
+            elif text == '--cov':  # may or may not have a value
+                self.part, rest = True, rest[1:] if rest and not rest[0][1].startswith('-') and not TEST.search(rest[0][1]) else rest
+            elif FLAGS.fullmatch(text) or text in ('run', 'discover') and not path:
                 self.keep.append(word)
-        if self.runner == 'unittest' and 'discover' in words:
-            self.part, self.keep = self.part or '-p' in words, words[:count]
-        if found and not self.paths or SUITE.search(line) and not self.paths:
+            elif path and not text.startswith('-'):
+                self.paths.append(path)
+                self.part |= bool(inner)
+            elif not DROPPED.fullmatch(text):
+                clear = False
+                self.part |= '=' not in text  # the next word may be its value
+        if name == 'unittest' and 'discover' in words:
+            self.part, self.keep = '-p' in words, words[:count]
+            clear = clear or not self.part
+        self.runner = name if clear or name == 'unittest' and 'discover' in words else None
+        self.paths = self.paths or [self.folder]
+
+    def guess(self, line, known):
+        """For a command that is not fully understood: the tests it names, or the folder of a script such as make test."""
+        words = re.findall(r'[\w./:=@~-]+', line)
+        self.part = any(w.split('=')[0] in FILTERS - {'-m'} for w in words)
+        if known or re.search(r'(^|[\s/])(python[\d.]*|node)\s', line):
+            found = [self.find(w, '') for w in words if not w.startswith('-')]
+            self.paths = [p for p, inner in found if p and not inner and p != self.folder and (p.is_dir() or TEST.search(str(p)))]
+        elif SUITE.search(line):
             self.paths = [self.folder]
 
-    def find(self, text):
+    def find(self, text, runner):
         """The file or folder that a word names, and what it selects inside."""
         name, _, rest = text.partition('::')
-        parts = name.split('.') if self.runner == 'unittest' and not (self.folder / name).exists() else []
+        parts = name.split('.') if runner == 'unittest' and not (self.folder / name).exists() else []
         for end in range(len(parts), 0, -1):
             path = self.folder.joinpath(*parts[:end - 1], parts[end - 1] + '.py')
             if path.is_file():
                 return path, '.'.join(parts[end:])
-        return (self.folder / name if (self.folder / name).exists() else None), rest
+        path = Path(os.path.normpath(self.folder / name))
+        return (path if path.exists() else None), rest
 
     def covers(self, file):
         return not self.part and any(p in (file, *file.parents) for p in self.paths)
 
-    def runs(self, file):
-        if not self.runner or self.folder not in file.parents:
+    def runs(self, file, tests):
+        """True if this command can run the file and nothing that may touch real services."""
+        python = self.runner in ('pytest', 'py.test', 'unittest')
+        if not self.runner or self.folder not in file.parents or python != (file.suffix == '.py'):
             return False
-        apart = [bool(APART.search(os.path.relpath(f, self.folder))) for f in (file, *self.paths)]
-        return (self.runner in ('pytest', 'py.test', 'unittest')) == (file.suffix == '.py') and (not apart[0] or any(apart[1:]))
+        name = str(file.relative_to(self.folder))
+        if any(APART.search(os.path.relpath(p, self.folder)) for p in self.paths):
+            return True
+        # Most JavaScript runners take a path as a pattern, which can match a second file.
+        same = [] if python or self.runner in ('node', 'mocha', 'ava') else [t for t in tests if name in t and APART.search(t)]
+        return not (APART.search(name) or same or MARKED.search(file.read_text('utf-8', 'replace')))
 
     def swap(self, files):
         return ' '.join([*self.head, *self.keep, *(shlex.quote(str(f.relative_to(self.folder))) for f in files)])
@@ -407,13 +457,13 @@ def key(path):
 def uses(path, text, keys):
     """True if a file imports or names one of the keys."""
     found, here = set(), os.path.dirname(path)
-    for token in re.findall(r'[\w@~-]*(?:[./]+[\w@~-]+)+', text):
+    for token in re.findall(r'(?<![\w@~-])[\w@~-]*(?:[./]+[\w@~-]+)+', text):
         if '/' in token or CODE.search(token):
             found.add(key(os.path.normpath(os.path.join(here, token))) if token[0] == '.' else key(token).lstrip('@~/'))
         else:
-            parts = token.split('.')
+            parts = token.split('.')[:12]
             found |= {'/'.join(parts[:n]) for n in range(2, len(parts) + 1)}
-    for dots, name, items in re.findall(r'(?m)^\s*(?:from\s+(\.*)([\w.]*)\s+)?import\s+(\([^)]*\)|[^\n#;]+)', text):
+    for dots, name, items in re.findall(r'(?m)^[ \t]*(?:from[ \t]+(\.*)([\w.]*)[ \t]+)?import[ \t]+(\([^()]*\)|[^\n#;]+)', text):
         base = os.path.join(here, *['..'] * (len(dots) - 1)) if dots else ''
         items = re.findall(r'\w+', re.sub(r'\bas\s+\w+', '', items))
         found |= {os.path.normpath(os.path.join(base, name.replace('.', '/'), n)) for n in ['', *items]}
@@ -425,9 +475,15 @@ def users(root, area, paths):
     keys = {key(p) for p in paths}
     # Without a package around it, a Python file is imported by its bare name.
     keys |= {Path(p).stem for p in paths if p.endswith('.py') and not (root / p).with_name('__init__.py').exists()}
-    words = [w for name in sorted({Path(k).name for k in keys}) for w in ('-e', name)]
-    listed = git(root, '--literal-pathspecs', 'grep', '-lzwF', '--untracked', *words, '--', area) or ''
-    texts = {n: (root / n).read_text('utf-8', 'replace') for n in listed.split('\0') if CODE.search(n) and not NOISE.search(n) and n not in paths}
+    words = [w for name in sorted({Path(k).name for k in keys} | {Path(p).stem for p in paths if '/index.' in p}) for w in ('-e', name)]
+    # The present code always has the names that were searched, unless Git cannot search at all.
+    listed = git(root, '--literal-pathspecs', 'grep', '-lzwF', '--untracked', *words, '--', area)
+    if listed is None:
+        if git(root, 'grep', '-q', '--untracked', '-e', '', '--', '.') is None:
+            raise OSError('git grep failed')
+        return {}
+    texts = {n: (root / n).read_text('utf-8', 'replace') for n in listed.split('\0') if CODE.search(n) and not NOISE.search(n) and n not in paths
+             and (root / n).is_file() and (root / n).stat().st_size < 1_000_000}
     return {n: text for n, text in texts.items() if uses(n, text, keys)}
 
 
@@ -444,7 +500,7 @@ def affected(root, area, commit, changed):
 
     def rank(name):
         near = max(len(set(Path(name).parts) & set(Path(s).parts)) for s in sources)
-        imports = len(re.findall(r'(?m)^\s*(?:from|import)\s', found[name]))
+        imports = len(re.findall(r'(?m)^[ \t]*(?:from|import)\s', found[name]))
         return name not in direct, not any(names.findall(found[name])), -near, imports, name
     return tests + sorted((n for n in found if TEST.search(n) and n not in tests), key=rank)
 
@@ -456,10 +512,11 @@ def related(root, commit, changed, checks):
     for status, name in changed:
         inside = [p.folder for p in plans if p.folder in (root / name).parents and root in p.folder.parents]
         areas.setdefault(max(inside, key=lambda f: len(f.parts), default=root), []).append((status, name))
+    tests = [n for n in (git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard') or '').split('\0') if TEST.search(n)]
     todo = [[root / n for n in affected(root, str(area), commit, files)] for area, files in areas.items()]
     todo = [f for row in zip_longest(*todo) for f in row if f]  # the best of every project first
     for file in dict.fromkeys(f for f in todo if not any(p.covers(f) for p in plans)):
-        fit = [n for n, p in enumerate(plans) if p.runs(file)]
+        fit = [n for n, p in enumerate(plans) if p.runs(file, tests)]
         if fit and sum(map(len, groups.values())) < MOST:  # the command that already runs the nearest tests
             groups.setdefault(max(fit, key=lambda n: max(
                 len(os.path.commonpath([file, p])) for p in plans[n].paths or [plans[n].folder])), []).append(file)
@@ -515,14 +572,20 @@ def base_copy(root, commit, target, scratch):
         if git(root, *parallel, *args, GIT_INDEX_FILE=index) is None:
             raise OSError(f'git {args[0]} failed')
     # Some tests read the Git state. The copy gets a repository of its own that only borrows the objects.
-    store = os.path.join(root, (git(root, 'rev-parse', '--git-common-dir') or '').strip(), 'objects')
-    if git(target, 'init', '-q', '--template=') is not None:
-        (target / '.git/objects/info/alternates').write_text(os.path.realpath(store) + '\n')
-        branch = (git(root, 'symbolic-ref', '-q', 'HEAD') or '').strip()
+    env = {k: v for k, v in os.environ.items() if k not in PLACE}
+    store = os.path.realpath(os.path.join(root, (git(root, 'rev-parse', '--git-common-dir') or '').strip()))
+    kind = (git(root, 'rev-parse', '--show-object-format') or 'sha1').strip()
+    if not subprocess.run(['git', 'init', '-q', '--template=', f'--object-format={kind}', str(target)], env=env,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        own, branch = target / '.git', (git(root, 'symbolic-ref', '-q', 'HEAD') or '').strip()
+        (own / 'objects/info/alternates').write_text(os.path.join(store, 'objects') + '\n')
+        (own / 'HEAD').write_text((f'ref: {branch}' if branch else commit) + '\n')
         if branch:
-            git(target, 'symbolic-ref', 'HEAD', branch)
-        git(target, 'update-ref', 'HEAD', commit)
-        shutil.copy(index, target / '.git/index')
+            (own / branch).parent.mkdir(parents=True, exist_ok=True)
+            (own / branch).write_text(commit + '\n')
+        if os.path.isfile(os.path.join(store, 'shallow')):
+            shutil.copy(os.path.join(store, 'shallow'), own)
+        shutil.copy(index, own / 'index')
     notes = ['submodules are not in the base copy'] if (root / '.gitmodules').is_file() else []
     # Tests may need local settings that Git ignores.
     for name in git(root, 'ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory').split('\0'):
@@ -669,6 +732,7 @@ def main():
         folder, top = home, root
         if side == 'base':
             folder, top = copy / home.relative_to(root), copy
+            env = {k: v for k, v in env.items() if k not in PLACE}
             env = {k: moved(v, root, copy) if k not in ('TMPDIR', 'TMP', 'TEMP') else v for k, v in env.items()}
             command = moved(without_new(check), root, copy)
             if not folder.is_dir():
@@ -679,7 +743,7 @@ def main():
         log = logs / f'{number}-{side}.log'
         limit = args.timeout
         if 'files' in check:  # all related tests together get two minutes, and each base run too
-            limit = min(limit, max(1, until - time.monotonic()) if side == 'now' else 120)
+            limit = min(limit, max(1, until - time.monotonic()) if side == 'now' else RELATED)
         if number not in moved_home:
             result = run(command, folder, env, log, limit, top)
             if side == 'base' or not result or result['status'] in (0, None) or not result['denied']:
@@ -694,15 +758,20 @@ def main():
 
     try:
         given = len(checks)
-        now, old, no_base, left = run_all('now', range(given)), {}, {}, []
+        now, old, no_base, left, failed_search = run_all('now', range(given)), {}, {}, [], None
         if commit and not args.task:
-            more, left = related(root, commit, changed, checks)
+            try:
+                more, left = related(root, commit, changed, checks)
+            except OSError as error:
+                more, failed_search = [], f'related tests were not searched: {cut(str(error))}'
             checks += more
-            until = time.monotonic() + 120
+            until = time.monotonic() + RELATED
             now.update(run_all('now', range(given, len(checks))))
         # Without a base, a failure that the base could explain is UNKNOWN.
         failing = [i for i, result in now.items() if (result['status'] or result['failed'])
                    and judge(result, None, lambda name: False)[0] == 'UNKNOWN'] if not args.task else []
+        # A related test that hangs is new only if the old code finishes in the same time.
+        failing += [i for i in range(given, len(checks)) if now[i] and now[i]['status'] is None and now[i]['limit'] > .8 * RELATED]
         clean = {k: v for k, v in os.environ.items() if k not in ('PWD', 'OLDPWD', 'HOME')}
         for i in failing:
             no_base[i] = commit and reason_against_base(checks[i]['command'], root, Path(checks[i]['folder']),
@@ -734,6 +803,8 @@ def main():
                                 operators(check['command']), no_base.get(number - 1))
         if 'files' in check:
             before, after = old.get(number - 1), now[number - 1]
+            if after['status'] is None and before and before['status'] is not None:
+                verdict, detail = 'UNKNOWN', [f'did not finish in {RELATED} seconds, but the old code did']
             if verdict == 'NOT RUN' or before and before['status'] == after['status'] and not after['failed']:
                 left += check['files']  # the runner itself stops here, with the old code too
                 continue
@@ -760,7 +831,7 @@ def main():
         moved_names = ', '.join(dict.fromkeys(checks[n - 1]['name'] for n in sorted(moved_home)))
         print(f'Note: {moved_names} ran with a temporary home folder, '
               'because the real one is not writable here')
-    for note in notes[:5]:
+    for note in [*[failed_search] * bool(failed_search), *notes[:5]]:
         print(f'Note: {cut(note, 200)}')
     outside = []
     if found and not args.task:
