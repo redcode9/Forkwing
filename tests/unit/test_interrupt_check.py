@@ -152,6 +152,7 @@ class InterruptCheckTests(unittest.TestCase):
         self.assertEqual(first, [*second, 'Agent', 'Task'])
         self.assertEqual(second[second.index('--max-budget-usd') + 1], '12')
 
+    @unittest.skipUnless(Path('/private/tmp').is_dir(), 'the check runs on macOS')
     def test_the_next_session_finds_no_output_of_the_last_one(self):
         with mock.patch.dict(os.environ, HOME=str(self.root)), check.folder('leftover', self.private) as work:
             old = check.leftovers(work)

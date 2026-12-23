@@ -303,6 +303,17 @@ FAILED (errors=1)
         for command in ('npm ci', 'cd web && npm install x', 'pip3 install -e .', 'uv sync', 'npm --prefix web ci'):
             self.assertIn('installs', CHECK.reason_against_base(command, self.repo, self.repo, {'PATH': '/nowhere'}))
 
+    def test_folders_that_cannot_be_read_do_no_harm(self):
+        self.commit()
+        closed = self.repo.parent / 'closed'
+        (closed / 'a').mkdir(parents=True)
+        closed.chmod(0)
+        self.addCleanup(closed.chmod, 0o700)
+        with patch.dict(os.environ, SOME_PATH=f'{closed}/a/b', VIRTUAL_ENV=f'{closed}/a'):
+            code, out = self.check('exit 3')
+        self.assertIn('UNKNOWN', out)
+        self.assertNotIn('Traceback', out)
+
     def test_a_task_whose_folder_is_gone_did_not_run(self):
         self.commit()
         folder = self.repo / 'gone'

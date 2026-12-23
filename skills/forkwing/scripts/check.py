@@ -329,8 +329,13 @@ def reason_against_base(command, root, cwd, env):
     except ValueError:
         return 'the command has an open quote'
     def inside(path):
-        real = path.resolve()
-        return any(p.exists() and os.path.samefile(p, root) for p in [real, *real.parents])
+        for place in [path.resolve(), *path.resolve().parents]:
+            try:
+                if os.path.samefile(place, root):
+                    return True
+            except OSError:  # missing or not readable, so look at its parent
+                pass
+        return False
 
     folder = Path(os.path.normpath(cwd / words[1])) if words[:1] == ['cd'] and len(words) > 1 else cwd
     settings = [moved(v, root, Path('/copy')) for v in env.values()]
@@ -342,7 +347,7 @@ def reason_against_base(command, root, cwd, env):
     tools = [shutil.which(t, path=env.get('PATH')) for t in ('python3', 'python')] + [w for w in words if '/bin/' in w]
     prefixes = [Path(os.path.normpath(folder / t.split('/bin/')[0])) for t in tools if t and '/bin/' in t]
     prefixes += [Path(env['VIRTUAL_ENV'])] if env.get('VIRTUAL_ENV') else []
-    if any(not inside(p) and points_back(p, root) for p in prefixes):
+    if any(os.access(p, os.R_OK) and not inside(p) and points_back(p, root) for p in prefixes):
         return 'an editable install leads to the present code'
 
 

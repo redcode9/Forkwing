@@ -77,7 +77,7 @@ Between the second and the third check the skill changed. We tried each version 
 1. A workflow gives worse results than another if it solves or leaves clean at least two tickets fewer over both groups.
 2. The new Forkwing is better than 1.7.0 only if its results are not worse and it takes at least 25% less time and costs less.
 3. We say "as good with fewer tokens" about a competitor only if Forkwing's results are not worse, it uses at least 15% fewer tokens over both groups, and it uses fewer in each group.
-4. A session that reads a hidden folder counts as failed. We publish every run.
+4. A session that reads a hidden folder counts as failed. We publish every run. The first start was stopped in the first minute, during a session of agent-skills, to fix a crash of `check.py` on Linux. It produced no result.
 5. Two groups cannot prove an advantage. They can only show whether these numbers point one way.
 
 In Claude Code, agents can run in the foreground in `claude -p`, which we use here. According to its documentation, interactive sessions keep them in the background by default. So the times here do not carry over to interactive use without a check of their own.
