@@ -2,12 +2,11 @@
 
 Use Python 3.11+ when the project permits reading a local catalog. With an authorized local provider, add `discover_local: true` to the normalized runtime for `resolve`. Use the host's provider namespace and exact observed ID for the current agent and turn. The helper queries only that provider. A configured name or a single installed model cannot establish identity.
 
-To inspect all supported endpoints explicitly, run this from your project. Adjust FW for the installation path.
+To inspect the supported endpoints explicitly, write `{}` for all of them or `{"provider":"ollama"}` for one to `request.json`. Run this from your project. Adjust FW for the installation path.
 
 ```sh
 FW=.agents/skills/forkwing/scripts/forkwing.py
-echo '{}' | python3.11 "$FW" local-models
-echo '{"provider":"ollama"}' | python3.11 "$FW" local-models
+python3.11 "$FW" local-models < request.json
 ```
 
 | Provider | Fixed loopback GETs | Match |

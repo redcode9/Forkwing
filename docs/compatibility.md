@@ -17,7 +17,7 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 | Claude Code 2.1.355 | Scripted session, workers and cancellation | A scripted session sent the skill text marker. [Worker identity, token counts, write boundaries and stops](#claude-code-worker-checks) were observed without a model. Plugin recognition was checked on 2.1.353. |
 | OpenCode 1.19.6 | Project discovery verified | An isolated macOS arm64 copy from npm found the exact project SKILL.md with `debug skill`. The installed 1.14.48 build exited on signal 9. A scripted session returned the skill text marker through the skill tool. |
 | Pi 1.11.0 | Discovery and loading verified with a scripted model | [Four cases](#pi-activation-check). No built-in agents |
-| Hermes | Documented, not run | Its [documentation](https://github.com/NousResearch/hermes-agent/blob/v1.0.8/apps/docs/content/en/user-guide/features/skills.md) says it reads `.agents/skills` in a trusted project |
+| Hermes 1.0.8 | Discovery and loading verified with a scripted model, after a fix | [Forkwing 1.8.0 is blocked](#hermes-activation-check). Workers offered, not tried |
 | Other Agent Skills hosts | Documented | Manual installation only, no verified execution |
 | Local model servers | Read-only catalog discovery | [Local matching](../skills/forkwing/references/local-models.md) tested against fixtures and a loopback stub. Inference requires a host |
 
@@ -67,6 +67,21 @@ We installed Forkwing with `npx forkwing` and no option, and ran Pi 1.11.0 again
 | Forkwing not installed | No | No |
 
 This shows discovery and loading. It does not show that a real model follows the skill. Pi leaves out agents by design, so delegation needs an extension that we have not checked. Repeat it with [`bench/pi_activation.py`](../bench/pi_activation.py).
+
+## Hermes activation check
+
+Hermes scans every project skill and hides one that it calls dangerous, even in a trusted project. It hides Forkwing 1.8.0. The reason is one guide with `echo ... | python3.11`, a pipe into an interpreter. The commands were harmless. The next version reads a file instead, as our other guides do. The scanner still notes that `check.py` starts processes and reads environment variables. Both are true, and Hermes loads the skill.
+
+We installed Forkwing with `npx forkwing` and no option. We ran the agent class of Hermes 1.0.8 against a loopback server that plays the model, with no other network and no reads under `/Users`.
+
+| Case | Name sent to the model | Full skill loaded | With 1.8.0 |
+|---|---|---|---|
+| `/forkwing` in a trusted project | Yes | Yes, at the start | No |
+| The model calls `skill_view` | Yes | Yes, after the call | No |
+| Project not trusted | No | No | No |
+| Forkwing not installed | No | No | No |
+
+This shows discovery and loading, not that a real model follows the skill. The `hermes` command starts a background service that did not run in our sandbox, so we did not test the command itself. Hermes offered its `delegate_task` tool, but we started no worker. Repeat it with [`bench/hermes_activation.py`](../bench/hermes_activation.py).
 
 ## Claude Code worker checks
 

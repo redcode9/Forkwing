@@ -12,7 +12,7 @@ sandbox for risky commands.
 
 ## Hermes
 
-From its documentation, not checked. Hermes reads `.agents/skills/forkwing` inside a Git
-checkout after the user runs `hermes skills trust` there. Load it with `/forkwing`. Its
-`delegate_task` starts up to 10 workers by default and stopping a turn does not cancel a
+Loading was checked on 1.0.8 with a scripted model, workers were not. Hermes reads
+`.agents/skills/forkwing` inside a Git checkout after the user runs `hermes skills trust`
+there. Load it with `/forkwing`. By its documentation `delegate_task` starts up to 10 workers by default and stopping a turn does not cancel a
 background batch. Keep the lower limits of this skill.

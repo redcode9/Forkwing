@@ -130,7 +130,7 @@ These tasks have no version yet. The next release takes the first group that is 
 
 **FW-33 is half done.** The lighter skill ships since 1.7.0. In 20 clear tasks it never loaded without being named, and that is intended. In one trial of 1.8.0 with Sonnet 5.6 it loaded by itself for a list of six tasks and stayed out of a typo fix. One trial is no rate.
 
-**FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. Hermes documents the same project folder, but we have not run it.
+**FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. [Hermes blocked Forkwing 1.8.0](compatibility.md#hermes-activation-check). With the fixed guide it finds and loads the skill. Workers on Hermes remain to be tried.
 
 **Next evidence.** [Several tasks in one repository](shared-check.md#result-forkwing-was-faster-and-used-fewer-tokens) favored Forkwing with Sonnet 5.6. Repeat it on tasks that no run has used, from another project than Ansible. The [interrupted work check](interrupt-check.md) is ready and needs twenty unused tasks.
 
