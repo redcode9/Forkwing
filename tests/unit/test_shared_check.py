@@ -266,6 +266,11 @@ diff --git a/tickets/01.md b/tickets/01.md
         self.assertEqual(found['one']['new_failing'], [])
         self.assertEqual(len(count), 8)
 
+    def test_a_suite_without_a_report_is_never_clean(self):
+        bundle, _ = self.bundle()
+        with self.assertRaisesRegex(ValueError, 'no report'):
+            shared_check.grade(bundle, self.repo, dict(one=b''), lambda project: {})
+
     def test_a_broken_test_counts_even_outside_the_ticket_tests(self):
         bundle, _ = self.bundle()
         found = {name: 'passed' for name in bundle['kept']}

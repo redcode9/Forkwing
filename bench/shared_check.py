@@ -32,8 +32,9 @@ EXPECTED = ('test/', 'changelogs/', 'tickets/', '.claude/', '.forkwing/')
 CHANGELOGS = ('changelogs/', 'doc/changelog.asciidoc')
 # Other projects keep tests in other places. In Ansible, a test/ folder below lib/ holds source.
 TESTS = re.compile(r'(^|/)tests/|(^|/)test_[^/]*\.py$')
-# The unit tests of each project, for the grade of the delivered project.
-SUITES = dict(ansible=['test/units'], openlibrary=['openlibrary', 'scripts/tests'], qutebrowser=['tests/unit'])
+# The unit tests of each project, for the grade of the delivered project. test_caret.py waits forever on macOS.
+SUITES = dict(ansible=['test/units'], openlibrary=['openlibrary', 'scripts/tests'],
+              qutebrowser=['tests/unit', '--ignore=tests/unit/browser/test_caret.py'])
 RULE = ('A task stays when, with the hidden tests of the host commit, all its listed failing tests fail with every task '
         'open, pass at the host commit and pass with only its own fix restored.')
 
@@ -257,7 +258,10 @@ def grade(bundle, repo, patches, run):
             if patch:
                 subprocess.run(['git', 'apply', '--whitespace=nowarn', '--exclude=tickets/*', '--exclude=.claude/*', '-'],
                                cwd=project, input=patch, check=True, env=dict(os.environ, GIT_CEILING_DIRECTORIES=folder))
-            return [run(project) for _ in range(2)]
+            found = [run(project) for _ in range(2)]
+            if not all(found):  # no result is not a clean result
+                raise ValueError('the unit tests gave no report')
+            return found
     start, reference = steady(*outcomes(bundle['start_tree'])), steady(*outcomes(bundle['host']))
     found = {}
     for name, patch in patches.items():
