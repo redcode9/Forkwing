@@ -376,6 +376,7 @@ class Plan:
         count = len(known.string[:known.end()].split())
         self.keep = words[:count]
         clear = all(BEFORE.fullmatch(unquote(w)) or RUNNER.search(w) for w in self.keep[:-1])
+        clear = clear and 'PYTEST_ADDOPTS' not in ' '.join([*self.keep, *(n for n, _ in check.get('env', ()))])
         self.part = not clear
         name = known[1].split()[-1]
         clear = clear and not APART.search(name.replace(':', '_'))
@@ -424,7 +425,8 @@ class Plan:
         return (path if path.exists() else None), rest
 
     def covers(self, file):
-        return not self.part and any(p in (file, *file.parents) for p in self.paths)
+        python = self.runner in ('pytest', 'py.test', 'unittest')
+        return not self.part and (not self.runner or python == (file.suffix == '.py')) and any(p in (file, *file.parents) for p in self.paths)
 
     def runs(self, file, tests):
         """True if this command can run the file and nothing that may touch real services."""
@@ -432,7 +434,7 @@ class Plan:
         if not self.runner or self.folder not in file.parents or python != (file.suffix == '.py'):
             return False
         name = str(file.relative_to(self.folder))
-        if any(APART.search(os.path.relpath(p, self.folder)) and {p, p.parent} & {*file.parents} for p in self.paths):
+        if any(p in file.parents and APART.search(os.path.relpath(p, self.folder)) for path in self.paths for p in (path, path.parent)):
             return True  # the command already runs tests of this folder
         # Most JavaScript runners take a path as a pattern, which can match a second file.
         same = [] if python or self.runner in ('node', 'mocha', 'ava') else [t for t in tests if name in t and APART.search(t)]
@@ -579,11 +581,15 @@ def base_copy(root, commit, target, scratch):
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         own, branch = target / '.git', (git(root, 'symbolic-ref', '-q', 'HEAD') or '').strip()
         (own / 'objects/info/alternates').write_text(os.path.join(store, 'objects') + '\n')
-        (own / 'packed-refs').write_text(git(root, 'for-each-ref', '--format=%(objectname) %(refname)') or '')
+        (own / 'packed-refs').write_bytes(os.fsencode(git(root, 'for-each-ref', '--format=%(objectname) %(refname)') or ''))
         (own / 'HEAD').write_text((f'ref: {branch}' if branch else commit) + '\n')
         if branch:
             (own / branch).parent.mkdir(parents=True, exist_ok=True)
             (own / branch).write_text(commit + '\n')
+        for remote in (git(root, 'remote') or '').splitlines():
+            url = (git(root, 'config', f'remote.{remote}.url') or '').strip()
+            git(target, 'config', f'remote.{remote}.url', url)
+            git(target, 'config', f'remote.{remote}.pushurl', 'no-push-from-the-copy')
         if os.path.isfile(os.path.join(store, 'shallow')):
             shutil.copy(os.path.join(store, 'shallow'), own)
         shutil.copy(index, own / 'index')
@@ -810,7 +816,7 @@ def main():
                 left += check['files']  # the runner itself stops here, with the old code too
                 continue
             ran += len(check['files'])
-            if after['status'] is not None and after['failed'] and before and before['failed'] and not before['missing'] - after['missing'] and not after['unnamed']:
+            if after['status'] is not None and not after['stopped'] and after['failed'] and before and before['failed'] and not before['missing'] - after['missing'] and not after['unnamed']:
                 again += [n for n in after['failed'] if n in before['failed']]
                 verdict = verdict if set(after['failed']) - set(before['failed']) else 'OLD FAIL'
             if verdict in ('OK', 'OLD FAIL'):

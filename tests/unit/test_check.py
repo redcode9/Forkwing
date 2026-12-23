@@ -770,6 +770,10 @@ FAILED (errors=1)
         self.write('a/tests/e2e/test_e.py', '')
         plan = CHECK.Plan(dict(command='cd a && pytest tests/Integration/test_y.py', folder=str(self.repo)))
         self.assertFalse(plan.runs(self.repo / 'a/tests/e2e/test_e.py', []))
+        self.write('a/tests/test_smoke.py', '')
+        plan = CHECK.Plan(dict(command='cd a && pytest tests/test_smoke.py', folder=str(self.repo)))
+        self.assertFalse(plan.runs(self.repo / 'a/tests/e2e/test_e.py', []))
+        self.assertFalse(CHECK.Plan(dict(command='python3 -m pytest', folder=str(self.repo))).covers(self.repo / 'a/src/x.test.ts'))
         plan = CHECK.Plan(dict(command='cd a && npx jest --color src/x.test.ts', folder=str(self.repo)))
         self.assertTrue(plan.covers(self.repo / 'a/src/x.test.ts'))
         plan = CHECK.Plan(dict(command='cd a && npx vitest run src/x.test.ts', folder=str(self.repo)))
@@ -777,10 +781,11 @@ FAILED (errors=1)
         for command in ('cd a && pytest tests', 'cd a && npm test', 'pytest', 'cd a && npx jest src', 'make test', 'python3 -m unittest discover',
                         'python3 -m unittest discover -s a/tests -v', 'cd a && jest --color src'):
             plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
-            self.assertTrue(plan.covers(self.repo / ('a/src/y.test.ts' if 'jest' in command else 'a/tests/test_y.py')), command)
+            self.assertTrue(plan.covers(self.repo / ('a/src/y.test.ts' if re.search('jest|npm', command) else 'a/tests/test_y.py')), command)
         for command in ('ls .', 'export X=1 && cd a && pytest', 'sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py',
                         'python3 -m unittest discover -s a/tests -k test_a', 'ruff check .', 'python3 -m compileall a/tests', 'make -C web test',
-                        'uv run --directory b python3 -m pytest', "bash -c 'cd web && make test'", 'pytest --unknown=1', 'cd a && pytest tests; true'):
+                        'uv run --directory b python3 -m pytest', "bash -c 'cd web && make test'", 'pytest --unknown=1', 'cd a && pytest tests; true',
+                        "PYTEST_ADDOPTS='-k test_a' python3 -m pytest", 'npx jest'):
             plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
             self.assertFalse(plan.covers(self.repo / 'a/tests/test_y.py'), command)
 
@@ -816,9 +821,24 @@ FAILED (errors=1)
         body = '    def test_a(self):\n        import subprocess, m\n        self.assertEqual(subprocess.check_output(["git", "tag"], text=True)[:-1] * m.one(), "v1")\n'
         self.commit(m='def one():\n    return 1\n', test_a=CASE + body)
         self.git('tag', 'v1')
+        self.git('update-ref', 'refs/notes/caf\u00e9', 'HEAD')
         self.write('m.py', 'def one():\n    return 0\n')
         code, out = self.check(f'{UNITTEST} test_a')
         self.assertIn('NEW FAIL', out)
+
+    def test_a_test_that_reads_the_remote_is_compared_with_the_same_remote(self):
+        body = '    def test_a(self):\n        import subprocess, m\n        self.assertEqual(subprocess.check_output(["git", "config", "remote.origin.url"], text=True)[:-1] * m.one(), "x:y")\n'
+        self.commit(m='def one():\n    return 1\n', test_a=CASE + body)
+        self.git('remote', 'add', 'origin', 'x:y')
+        self.write('m.py', 'def one():\n    return 0\n')
+        with patch.dict(os.environ, LC_ALL='C'):
+            code, out = self.check(f'{UNITTEST} test_a')
+        self.assertIn('NEW FAIL', out)
+
+    def test_an_old_failure_that_stops_the_related_run_is_not_fine(self):
+        body = '    def test_a(self):\n        import m\n        self.fail(m.one())\n    def test_b(self):\n        import m\n        self.assertEqual(m.one(), 1)\n'
+        code, out = self.related(f'{UNITTEST} -f test_a', test_b=CASE + body)
+        self.assertEqual(code, 1, out)
 
     def test_an_index_file_and_a_search_with_submodules_are_found(self):
         self.commit()
