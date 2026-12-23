@@ -18,10 +18,15 @@ class PiActivationTests(unittest.TestCase):
         self.assertTrue(observe([dict(text=LISTED), dict(text=BODY)])['loaded'])
 
     def test_the_scripted_model_asks_for_one_file(self):
-        first = json.loads(answer('/p/SKILL.md').decode().split('\n')[0].removeprefix('data: '))
+        first = json.loads(answer(('read', dict(path='/p/SKILL.md'))).decode().split('\n')[0].removeprefix('data: '))
         call = first['choices'][0]['delta']['tool_calls'][0]['function']
         self.assertEqual((call['name'], json.loads(call['arguments'])), ('read', dict(path='/p/SKILL.md')))
         self.assertNotIn(b'tool_calls', answer(None))
+
+    def test_guides_never_pipe_into_an_interpreter(self):
+        # Hermes hides a skill that does, even in a project that the user trusts.
+        for guide in (ROOT / 'skills/forkwing').rglob('*.md'):
+            self.assertNotRegex(guide.read_text(), r'echo [^\n]*\| *(python|bash|sh)\b', guide.name)
 
 
 if __name__ == '__main__':
