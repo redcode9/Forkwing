@@ -24,6 +24,22 @@ The code is in [`bench/interrupt_check.py`](../bench/interrupt_check.py).
 5. The comparison then uses Haiku 5.5 on two groups of ten tasks that no earlier run used, chosen as before.
 6. A workflow helps only if it breaks no more finished tickets than the agent alone, solves no fewer than one ticket less and needs at least 25% less time or cost over both groups. Otherwise we publish the result and look for the cause.
 
+## Pilot, 23 December 2026
+
+The pilot tested the harness. By rule 4 it counts for no result. It used Haiku 5.5 and the skill as it was before the limited final check.
+
+The first group was rejected by rule 2: five tickets were done at the stop, none half done. In the second group four were done, one was half done and five were untouched.
+
+| Workflow | Solved | Finished tickets broken | Seconds of work | Seconds until exit | Tokens | Cost | Agents |
+|---|---|---|---|---|---|---|---|
+| Agent alone | 10/10 | 0 | 366 | 366 | 6,756,142 | $0.39 | 0 |
+| Forkwing | 10/10 | 0 | 250 | 1,426 | 5,493,325 | $0.15 | 10 |
+| Superpowers | 10/10 | 0 | 340 | 340 | 7,090,866 | $0.41 | 0 |
+
+With Forkwing the model set a 20-minute timer after each agent report, although the host wakes it anyway. After the final answer the session slept until the last timer rang. The skill now forbids such timers, and every record counts idle time apart.
+
+The comparison of rule 5 is still open. It needs twenty tasks that no run has used.
+
 ## Limits
 
 - The setup is artificial. The tickets are independent, and nobody left notes on purpose.

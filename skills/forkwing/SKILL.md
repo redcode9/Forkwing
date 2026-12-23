@@ -28,8 +28,10 @@ each other's result. On a local model, or without agents, do them yourself in tu
 1. Read all tasks and note `git status`. Run one small test to find a
    command that works. Put tasks together if they share a file, a database or a port,
    or if one changes a function that another one uses.
-2. Start one agent per group, all at once, the longest first, up to ten, on this
-   session's model. Send only this brief, filled in:
+2. Start one agent per group in one single message, the longest first, up to ten, on this
+   session's model. Start them in the foreground, in Claude Code with
+   `run_in_background: false`: they still run side by side, their reports arrive together,
+   and they can get permission to run tests. Send only this brief, filled in:
 
    > Do [path of the task, or its exact words]. Change only [paths]. Temporary files
    > go in [own folder]. Add focused tests. Run [test command] as one plain command.
@@ -38,14 +40,13 @@ each other's result. On a local model, or without agents, do them yourself in tu
    > git stash, checkout, reset, restore or clean. Reply in five lines: files changed,
    > command and result, what is open.
 
-3. Agents wake you when they finish, so set no timer and do not poll. Until all have
-   reported, answer each report only with the count, such as "4 of 10 reported". With the
-   last one, go straight on. The work is not done before this check, made with one call
-   and without comparing old and new code by hand:
+   If they can only run in the background, they wake you. Set no timer, do not poll and
+   check nothing until the last one has reported.
+3. Then make one check of everything. Do not compare old and new code by hand:
 
    `python3 [this skill's folder]/scripts/check.py --allow [path] --allow [path] -- "cd [folder] && [test command]" "[next test command]"`
 
-   Use one test command per task, limited to the tests around its change. The script runs
+   Give one test command per task, limited to the tests around its change. The script runs
    them side by side and names the failures that the old code does not have. In the same
    turn read the diffs and look for missing tasks. Without Python, run the tests yourself.
 4. Old failures are only reported. Send new ones, with output, back to the agent that made
