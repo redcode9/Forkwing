@@ -48,13 +48,13 @@ Forkwing looks for shared files before anyone starts and gives both tickets to o
 
 ## The test passes. The cart is broken.
 
-An agent changes how prices look and runs its own test. Green. But the cart adds up those prices, and **nobody ran the cart's old test**.
+In this scripted replay, an agent changes how prices look and runs its own test. Green. But the cart adds up those prices, and **nobody ran the cart's old test**.
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/40abcca2a2844c76002d27b587ec3d1e369752e478cfd962dc5a4401dece29fb/docs/assets/old-test.svg" width="640" alt="Animation of a file map. An agent changes prices.py and test_prices.py passes. The cart uses prices.py too. The check command runs test_cart.py, which the agent did not run, and reports NEW FAIL with a TypeError. After cart.py is repaired nothing new fails."></p>
 
-Forkwing's check finds old tests that use the changed files and runs them too. In 140 saved results on real tickets, agents had left ten broken test files that their last test command never ran. **The check named all ten, with no false alarm** and about five more seconds.
+Forkwing's check finds old tests that use the changed files and runs them too. In 140 saved results on real tickets, agents had left ten broken test files that their last test command never ran. **The check named all ten, with no false alarm.**
 
-Those ten come from two tickets, and they gave us the idea. [See all numbers and limits](docs/result-quality.md#old-tests-that-no-agent-ran) · [Replay the cart](docs/assets/replay.md#old-test)
+That is no independent test, because those ten gave us the idea and come from two tickets. On 120 other results it named four of five. It usually added about five seconds, but slow test suites can take minutes. It runs up to 40 related files and lists the rest. [See all numbers and limits](docs/result-quality.md#old-tests-that-no-agent-ran) · [Replay the cart](docs/assets/replay.md#old-test)
 
 ## Would you merge this export?
 
@@ -97,13 +97,13 @@ We wrote these five changes, three of them wrong on purpose. The review adds [fo
 
 </details>
 
-## 25 real tickets, no broken tests
+## 25 real tickets, all solved
 
-We gave Claude Code with Sonnet 5.6 real tickets from Ansible, Open Library and qutebrowser, three or four at a time in one repository. Hidden tests scored the results. Every workflow solved every ticket. **Forkwing needed the least time in both checks.**
+We gave Claude Code with Sonnet 5.6 real tickets from Ansible, Open Library and qutebrowser, three or four at a time in one repository. Hidden tests scored the results. Every workflow solved every ticket. **Forkwing took the least total time in both checks.**
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/67af8cbef33ea8c959ea0d894eb6e375eede88c081110eba5b600e782c0f9935/docs/assets/minutes.svg" width="640" alt="Bar chart of the time in two checks. For 13 tickets from Ansible, Forkwing took 9 minutes, the agent alone 21 and Superpowers 7.1.0 26. For 12 new tickets, each done twice, Forkwing took 35 minutes, the agent alone 41 and Superpowers 46. Each workflow solved every ticket and broke no test."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/67af8cbef33ea8c959ea0d894eb6e375eede88c081110eba5b600e782c0f9935/docs/assets/minutes.svg" width="640" alt="Bar chart of the time in two checks. For 13 tickets from Ansible, Forkwing took 9 minutes, the agent alone 21 and Superpowers 7.1.0 26. For 12 new tickets, each done twice, Forkwing took 35 minutes, the agent alone 41 and Superpowers 46. Each workflow solved every ticket."></p>
 
-The first check is the flattering one, because we knew most of its tickets. On the new ones Forkwing was 14% faster than the agent alone. We had asked for 25% before calling it a win, so **we don't call it one**. It also cost the most there, $6.55 against $6.19 and $5.91. We called Forkwing by name in both.
+The first check is the flattering one, because we knew most of its tickets. On the new ones Forkwing took 14% less time than the agent alone, almost all of it saved in one group of four tickets. We had asked for 25% before calling it a win, so **we don't call it one**. It also cost the most there, $6.55 against $6.19 and $5.91. We called Forkwing by name in both.
 
 [First check](docs/shared-check.md) · [New tickets, every session](docs/shared-check-2.md#result-every-ticket-solved-by-all-forkwing-fastest-in-total-but-no-win-by-our-rule)
 

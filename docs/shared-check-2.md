@@ -2,7 +2,7 @@
 
 The [first check](shared-check.md) favored Forkwing, but it used only Ansible, and twelve of its 13 tickets were part of earlier checks. This check repeats it on Open Library and qutebrowser. No run of ours has used these tickets.
 
-**Status:** prepared, not run yet.
+**Status:** run on 23 and 24 December 2026. [See the result](#result-every-ticket-solved-by-all-forkwing-fastest-in-total-but-no-win-by-our-rule).
 
 ## Setup
 
@@ -64,7 +64,7 @@ Seconds of each session:
 - **The quality is the same.** The grade of rule 4 covered about 2,200, 2,700 and 8,500 tests for each delivered project and named nothing. The old test problem that 1.8.1 looks for did not come up in any workflow, so this check says nothing about that feature.
 - **Edits outside the tickets' areas:** two files for Forkwing, four for the agent alone, two for Superpowers.
 
-All runs and grades are in the [records](shared-check-2.jsonl). In 11 sessions the log names a folder that was hidden from the agent (`own_log_path`). We looked at each case: Claude Code had saved a long output of that same session there and printed the path. No log names a folder with fixes, hidden tests or other results.
+All runs and grades are in the [records](shared-check-2.jsonl). In 11 sessions the automatic flag `leak` is true, because the log names a folder that was hidden from the agent. We looked at each case: Claude Code had saved a long output of that same session there and printed the path. No log names a folder with fixes, hidden tests or other results.
 
 **One repair after the sessions.** The grade command stopped after the first bundle, because it could read the list of sessions only once. We fixed that, added a test and graded the other two bundles. No rule and no session changed. While the first session ran, we also did light work on the same Mac.
 
