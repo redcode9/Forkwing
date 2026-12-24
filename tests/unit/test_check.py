@@ -719,13 +719,28 @@ FAILED (errors=1)
         self.assertIn('Related, not run (1): integration/test_b.py', out)
 
     def test_end_to_end_tests_are_only_named(self):
-        for folder in ('end2end', 'end-to-end', 'end_to_end', 'endtoend', 'e2e', 'benchmarks'):
+        for folder in ('end2end', 'end-to-end', 'end_to_end', 'endtoend', 'e2e', 'benchmarks', 'bench', 'cypress'):
             self.assertTrue(CHECK.APART.search(f'tests/{folder}/test_b.py'), folder)
-        for name in ('tests/test_append_to_endpoint.py', 'tests/backends/test_b.py', 'tests/test_workbench.py'):
+        for name in ('tests/test_append_to_endpoint.py', 'tests/backends/test_b.py', 'tests/test_workbench.py', 'tests/unit/test_benchmark.py'):
             self.assertFalse(CHECK.APART.search(name), name)
         code, out = self.related(end2end__test_b=self.USER.format(1), test_c=self.USER.format(2))
         self.assertEqual(code, 0, out)
         self.assertIn('Related, not run (1): end2end/test_b.py', out)
+
+    def test_a_group_that_waited_is_compared_in_the_same_time(self):
+        """Both versions need longer than what is left, so nothing is new."""
+        slow = CASE + '    def test_a(self):\n        import m, time\n        time.sleep({})\n'
+        with patch.object(CHECK, 'RELATED', 6), patch.object(CHECK, 'stopping', threading.Event()), \
+                patch.object(sys, 'argv', ['check.py', '--serial', f'{UNITTEST} test_a']):
+            self.commit(m='def one():\n    return 1\n', test_a=CASE + '    def test_a(self): pass\n', test_b0=slow.format(.6),
+                        **{f'test_b{n}': self.USER.format('m.one()') for n in range(1, 5)}, test_z=slow.format(5.6))
+            self.write('m.py', 'def one():\n    return 2\n')
+            here, out = os.getcwd(), io.StringIO()
+            os.chdir(self.repo)
+            self.addCleanup(os.chdir, here)
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(CHECK.main(), 0, out.getvalue())
+        self.assertIn('Related, not finished in time (1): test_z.py', out.getvalue())
 
     def test_a_slow_file_does_not_hide_the_others(self):
         slow = CASE + '    def test_a(self):\n        import m, time\n        time.sleep(30)\n'
@@ -739,7 +754,7 @@ FAILED (errors=1)
             with contextlib.redirect_stdout(out):
                 CHECK.main()
         self.assertIn('ran 5 more', out.getvalue())
-        self.assertIn('Related, not run (3)', out.getvalue())
+        self.assertIn('Related, not finished in time (3): test_b5.py', out.getvalue())
 
     def test_projects_in_one_repository_stay_apart(self):
         files = {f'{p}/{n}': text for p in 'ab' for n, text in {

@@ -67,8 +67,9 @@ VALUED.update(node={'--import', '--require', '-r', '--loader'}, mocha={'--requir
 DROPPED = re.compile(r"-x|-f|--(exitfirst|failfast|bail|coverage)|--(cov|junit|html|json|coverage|outputFile|maxfail|bail)[\w.-]*=\S+")
 FILTERS = {'-k', '-t', '-g', '-m', '--testNamePattern', '--test-name-pattern', '--grep', '--deselect', '--ignore', '--lf', '--last-failed'}
 # These may touch real services.
-APART = re.compile(r'(?i)(^|[/_.-])(e2e|end[_-]?(2|to)[_-]?end|benchmarks?|integration|functional|acceptance|smoke|live)([/_.-]|$)')
-MARKED = re.compile(r'(?i)\bmark\.\w*(e2e|end_?(2|to)_?end|integration|functional|acceptance|smoke|live|network|external)')
+APART = re.compile(r'(?i)(^|[/_.-])(e2e(tests?)?|end[_-]?(2|to)[_-]?end|integration|functional|acceptance|smoke|live)([/_.-]|$)'
+                   r'|(^|/)(bench(es|marks?)?|cypress|playwright)(/|$)')
+MARKED = re.compile(r'(?i)\bmark\.\w*(e2e|end_?(2|to)_?end|benchmark|integration|functional|acceptance|smoke|live|network|external)')
 PLACE = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
          'GIT_NAMESPACE', 'GIT_PREFIX', 'GIT_DEFAULT_REF_FORMAT')  # they point Git to the real repository
 MOST = 40  # related test files to run
@@ -524,9 +525,9 @@ def related(root, commit, changed, checks):
                 len(os.path.commonpath([file, p])) for p in plans[n].paths or [plans[n].folder])), []).append(file)
         else:
             left.append(str(file.relative_to(root)))
-    for n, files in groups.items():
-        for part in [files[i:i + 5] for i in range(0, len(files), 5)]:  # a slow file costs only its own group
-            more.append(dict(checks[n], name='related', command=plans[n].swap(part), files=[str(f.relative_to(root)) for f in part]))
+    parts = [[(n, files[i:i + 5]) for i in range(0, len(files), 5)] for n, files in groups.items()]
+    for n, part in [p for row in zip_longest(*parts) for p in row if p]:  # a slow file costs only its own group
+        more.append(dict(checks[n], name='related', command=plans[n].swap(part), files=[str(f.relative_to(root)) for f in part]))
     return more, left
 
 
@@ -749,7 +750,10 @@ def main():
         log = logs / f'{number}-{side}.log'
         limit = args.timeout
         if 'files' in check:  # all related tests together get one minute, and each base run too
-            limit = min(limit, max(1, until - time.monotonic()) if side == 'now' else RELATED)
+            if side == 'now':
+                limit = min(limit, max(1, until - time.monotonic()))
+            else:  # a run that had to wait got less time, so the old code gets no more
+                limit = now[number - 1]['limit'] if now[number - 1]['status'] is None else min(limit, RELATED)
         if number not in moved_home:
             result = run(command, folder, env, log, limit, top)
             if side == 'base' or not result or result['status'] in (0, None) or not result['denied']:
@@ -803,7 +807,7 @@ def main():
     against = ('present code only' if args.task else f'base {commit[:7]}' if commit else
                'no base: ' + ('no commit yet' if found else 'no Git repository'))
     print(f'{given} command(s), {against}; logs: {logs}')
-    verdicts, ran, again, fine = [], 0, [], True
+    verdicts, ran, again, slow, fine = [], 0, [], [], True
     for number, check in enumerate(checks, 1):
         verdict, detail = judge(now[number - 1], old.get(number - 1), lambda name: new_file(name, check),
                                 operators(check['command']), no_base.get(number - 1))
@@ -812,7 +816,7 @@ def main():
             if after['status'] is None and before and before['status'] is not None:
                 verdict, detail = 'UNKNOWN', [f"did not finish in {after['limit']:.0f} seconds, but the old code did"]
             if verdict == 'NOT RUN' or before and before['status'] == after['status'] and not after['failed']:
-                left += check['files']  # the runner itself stops here, with the old code too
+                (slow if after['status'] is None else left).extend(check['files'])  # the runner itself stops here, with the old code too
                 continue
             ran += len(check['files'])
             if after['status'] is not None and not after['stopped'] and after['failed'] and before and before['failed'] and not before['missing'] - after['missing'] and not after['unnamed']:
@@ -831,6 +835,8 @@ def main():
     if ran:
         print(f'Related: ran {ran} more test file(s) that use the changed code' + ', nothing new fails' * fine
               + (f'. Failed before too, maybe for another reason: {some(again, 3)}' if again else ''))
+    if slow:
+        print(f'Related, not finished in time ({len(slow)}): {some(slow, 4)}')
     if left:
         print(f'Related, not run ({len(left)}): {some(left, 4)}')
     if moved_home:
