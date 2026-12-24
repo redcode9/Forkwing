@@ -104,7 +104,7 @@ Twelve sessions on 24 December 2026, all on Sonnet 5.6, none repeated.
 - **The cost does not save it.** Here the cost fell by 13%, more than the 10% that the first test asked for. That test is over, and this one had its own rule.
 - **Our own check explains a large part of the extra time.** An agent can ask whether one failing test is older than its change. The check then also looked for every other test that uses a changed file, in all ten projects, and that took minutes. Such a check ran 33 times in the sessions with the new sentence and 19 times in the others. One was open, or an agent waited for its output, during 56 of the 96 minutes against 26 of 53. Other agents often worked at the same time, so not all of this delayed the end. We do not know whether the sentence leads to more of these checks or whether this is chance.
 - **One session of 33 minutes** also lost ten of them to a test run that an agent started on its changed code and that hung until the time limit. Without this pair the new sentence is still 36% slower.
-- **The slow check is a defect of Forkwing.** Both texts had it, and we changed nothing during the runs. A fix is in work.
+- **The slow check is a defect of Forkwing.** Both texts had it, and we changed nothing during the runs. [Release 1.8.5](../CHANGELOG.md) fixes it.
 - **Cost.** The twelve sessions cost $36.32, more than the $30 we expected.
 
 [Data of the twelve sessions](edit-tool-time.jsonl)
