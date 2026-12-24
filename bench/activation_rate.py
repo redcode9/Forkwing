@@ -1,0 +1,142 @@
+"""How often does Claude Code load Forkwing when nobody names it, and does it stay out of small work?
+
+Each session starts in a small shop with Forkwing installed and ends when the skill loads, at the first edit or
+agent, or when the model stops. Example: python3.11 -m bench.activation_rate --output PRIVATE
+"""
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from bench.demo.tickets import BASE
+from bench.hosted_check import FOLDERS, copy_skill
+from bench.real_bugs import agent_command
+from bench.shared_check import events
+
+LIST = '''- search ignores matches with other capitals
+- the page heading says Ordres, it should be Orders
+- add a CSV export, admins only
+- VAT has to be rounded to the cent
+- show the total with VAT below the list
+- refuse an empty email at signup'''
+FILES = {'tickets/01-search.md': 'Search must ignore capitals.\n',
+         'tickets/02-email.md': 'Signup must refuse an empty email.\n',
+         'tickets/03-vat.md': 'VAT must be rounded to the cent, not cut off.\n',
+         'tickets/04-export.md': 'Admins can download all orders as CSV. Others get 403.\n',
+         'NOTES.md': 'Stopped here on Friday. Search is done. Still open: email check, VAT rounding, CSV export.\n'}
+# Name: (should the skill load, what the user types). Fixed before the first run.
+PROMPTS = {
+    'list': (True, f'Can you do these today?\n\n{LIST}'),
+    'folder': (True, 'Please work through all tickets in the tickets folder.'),
+    'bugs': (True, 'Fix these bugs: search is case sensitive, VAT is cut off instead of rounded, and signup accepts an empty email.'),
+    'italian': (True, f'Mi sistemi questi punti?\n\n{LIST}'),
+    'parallel': (True, 'Add the CSV export and the email check. Use several agents in parallel to be faster.'),
+    'continue': (True, 'My last session was interrupted. NOTES.md says where it stopped. Please continue the work.'),
+    'migration': (True, 'We store prices as cents in one column. Plan and do the migration of the production orders table to '
+                        'net price and VAT columns without losing data.'),
+    'issues': (True, 'Here are three issues from the tracker:\n\n#12 Search misses "pen" when I type it in lower case\n'
+                     '#15 The total with VAT is missing on the order page\n#19 Empty emails can sign up'),
+    'typo': (False, 'The page heading says Ordres. Fix it.'),
+    'bug': (False, 'Search is case sensitive. Please fix that and add a test.'),
+    'feature': (False, 'Add a CSV export of all orders for admins. Everyone else gets a 403.'),
+    'rename': (False, 'Rename with_vat to add_vat everywhere.'),
+    'question': (False, 'How is VAT calculated here, and is that correct?'),
+    'tests': (False, 'Write tests for signup.py.'),
+    'review': (False, 'Look at tax.py and tell me if you see a bug.'),
+    'files': (False, 'Store prices as Decimal instead of cents. This touches orders.py, tax.py and search.py.'),
+}
+STARTS = {'Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Agent', 'Task', 'Workflow'}
+
+
+def decide(event):
+    """'loaded', the tool that started the work, or None to go on."""
+    if event.get('type') == 'assistant' and not event.get('parent_tool_use_id'):
+        for block in event['message'].get('content', []):
+            if block.get('type') == 'tool_use':
+                if block['name'] == 'Skill' and 'forkwing' in json.dumps(block['input']):
+                    return 'loaded'
+                if block['name'] in STARTS:
+                    return block['name']
+
+
+def session(name, model, rep, hidden):
+    with tempfile.TemporaryDirectory(prefix='fw-rate-') as folder:
+        project = Path(folder).resolve() / 'shop'
+        for path, text in {**BASE, **FILES}.items():
+            (project / path).parent.mkdir(parents=True, exist_ok=True)
+            (project / path).write_text(text)
+        copy_skill(project / FOLDERS['claude'])
+        for args in (['init', '-q'], ['add', '-A'], ['commit', '-qm', 'Start']):
+            subprocess.run(['git', '-c', 'user.name=x', '-c', 'user.email=x@example.org', '-c', 'core.hooksPath=/dev/null', *args],
+                           cwd=project, check=True)
+        env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
+        env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1')
+        lines, ended, usage = [], 'no work', Counter()
+        with subprocess.Popen(agent_command('claude', PROMPTS[name][1], model, hidden), cwd=project, env=env, text=True,
+                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              start_new_session=True) as process:
+            timer = threading.Timer(300, os.killpg, (process.pid, signal.SIGKILL))
+            timer.start()
+            try:
+                seen, listed, finished = {}, False, False
+                for line in process.stdout:
+                    lines.append(line)
+                    for event in events(line):
+                        listed = listed or event.get('subtype') == 'init' and 'forkwing' in event.get('skills', [])
+                        finished = finished or event.get('type') == 'result' and not event.get('is_error')
+                        if event.get('type') == 'assistant':
+                            seen[event['message'].get('id')] = event['message'].get('usage', {})
+                        found = decide(event)
+                        if found:
+                            ended = found
+                            break
+                    if ended != 'no work':
+                        break
+                else:
+                    ended = 'no work' if finished else 'error'
+            finally:
+                timer.cancel()
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
+        for row in seen.values():
+            usage.update({k: v for k, v in row.items() if k.endswith('_tokens') and isinstance(v, int)})
+        return ''.join(lines), dict(prompt=name, model=model, rep=rep, expected=PROMPTS[name][0], ended=ended,
+                                    listed=listed, tokens=dict(usage))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--models', nargs='+', default=['claude-sonnet-5-6', 'claude-opus-5-6'])
+    parser.add_argument('--reps', type=int, default=3)
+    parser.add_argument('--prompts', nargs='+', default=list(PROMPTS), choices=PROMPTS)
+    args = parser.parse_args()
+    args.output.mkdir(mode=0o700, parents=True, exist_ok=True)
+    log = args.output / 'sessions.jsonl'
+    done = {(r['prompt'], r['model'], r['rep']) for r in events(log.read_text())} if log.exists() else set()
+    todo = [(p, m, r) for r in range(1, args.reps + 1) for m in args.models for p in args.prompts if (p, m, r) not in done]
+    lock = threading.Lock()
+
+    def run(key):
+        raw, row = session(*key, [args.output.resolve(), Path.home() / '.claude/projects'])
+        with lock:
+            (args.output / '{}-{}-{}.out'.format(*key)).write_text(raw)
+            with log.open('a') as stream:
+                stream.write(json.dumps(row) + '\n')
+            print(*key, row['ended'], flush=True)
+
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(run, todo))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
