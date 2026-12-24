@@ -64,3 +64,14 @@ After the test we split the text of the 20 saved sessions by purpose, without ne
 - **Not split:** what the agents put into their caches after the start, about $3.2 of the $11.74.
 - **No single change in this split reaches 10%.** So we plan no further paid test for the cost alone.
 - **Time.** Forkwing was faster than the agent alone in three of the four groups, by 9% to 34%, and 32% slower in the other one. In total it took 6% less time, which by our rule is no difference.
+
+## Second test, for time: rules, fixed before the runs
+
+In the first test the sentence took 22% less time, but time was not its goal. This test asks only that question, on new tickets.
+
+1. 30 tickets of Ansible that none of our checks has used. SWE-bench Pro has 42 of them, and 32 work on our computer. A fixed seed draws three groups of ten. The [manifest](../bench/manifests/edit-tool-time.json) lists them. A session that changes nothing solves none of the 30, and the reference fixes solve all.
+2. Sonnet 5.6 in Claude Code gets each group twice with the skill of 1.8.4 and twice with the new sentence. That is 12 sessions in six pairs, one session after the other. The text that starts changes from pair to pair. Nobody names Forkwing.
+3. Solved and left clean are counted as in the first test, here out of 60 per text.
+4. The sentence ships only if all of this holds: it solves at most one ticket fewer and leaves at most one fewer clean, it takes at least 10% less time in total, it is faster in at least four of the six pairs, and it does not cost more.
+5. A session that stops because of a limit of the account or the network is repeated once and named. Any other failure counts as it is.
+6. We expect about $30 and publish the result whatever it is. If the sentence fails here, we drop it and do not test it a third time.
