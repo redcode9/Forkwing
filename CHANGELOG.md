@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.8.4 · 2026-12-24
+
+**A corrected explanation. The skill is the same as in 1.8.3.** The README said that Forkwing cost more than the agent alone because ten agents each start from zero. The records show another main cause: the agents write almost twice as much text for changes of the same size.
+
+- We tried one sentence that keeps the agents from editing files with shell scripts. On 40 new tickets it solved as many and lowered the cost by 6%. We had asked for 10% before the runs, so [it is not in the skill](docs/edit-tool.md).
+
+If you have 1.8.3, you do not need to upgrade.
+
 ## v1.8.3 · 2026-12-24
 
 **Clear answers for Qt projects.** Some tests failed before your change because of a Qt warning. The check now recognizes them as old failures. Before, it answered UNKNOWN.
