@@ -53,10 +53,12 @@ After the test we split the text of the 20 saved sessions by purpose, without ne
 | Tests written with the edit tool | $0.18 |
 | Calls of the check | $0.17 |
 | Task descriptions for the agents | $0.10 |
-| Everything else together | $0.08 |
+| Everything else together | $0.07 |
+| Not explained by the estimate | $0.13 |
+| **Total, from the bill** | **$2.16** |
 
-- **Why the sentence saved so little.** The refused text was worth about $0.52 in the test. The edit tool repeats the old lines, and edits took more calls, so most of that came back.
+- **Why the sentence saved so little.** In the test, refused calls and other scripts fell by about $0.82. The same edits then went through the edit tool, which repeats the old lines and takes more calls, and that brought back about $0.61.
 - **The tests are not the reason.** The delivered tests have 13% more characters than those of the agent alone, and the delivered code has 12% fewer.
-- **Starting 40 agents** wrote caches for $0.89. Half as many agents would save about $0.45, 4% of the total, and take longer.
+- **Starting 40 agents** wrote caches for $0.89. Half as many agents would save about $0.45, 4% of the total, and probably take longer.
 - **No single change we see reaches 10%.** So we plan no further paid test for the cost alone.
 - **What the money bought.** Forkwing was faster than the agent alone in three of the four groups, by 9% to 34%, and 32% slower in the other one.
