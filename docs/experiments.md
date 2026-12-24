@@ -184,6 +184,13 @@ At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timest
 
 On 22 December 2026 a second reader received the pinned date-fns and Zod entry files without the expected targets. The reader independently identified three and six direct paths respectively but could not access the tree listings. The [tree replay](../bench/js_imports.py) verified every path against both immutable inventories and reproduced 9 hits, 0 missing and 0 extra. The two selected files and the [synthetic controls](context-study.md) are development cases. Repeating the 30 context exchanges yielded 0 failed final checks and one cold dynamic omission. The [blind session handoff](session.md#blind-handoff-control) recovered the chosen compatibility constraint and both checks.
 
+## Distribution 1.8.1
+
+GitHub published the release on 24 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51484274780). With an empty cache, `npx 'redcode9/Forkwing#v1.8.1'` installed 16 files for Claude Code. A tarball built from the release branch installed 16 files for Codex, Claude Code and OpenCode. The scripts and guides are the ones that ran in the [check on new tickets](shared-check-2.md). npm has not published this version yet.
+
+- GitHub tarball SHA-256 `c51dcb0862047002c30b8dc7f2ee87279edf13cd24b7a32ea9058b6b4118b7cc`
+- GitHub ZIP SHA-256 `ce46c0067e78ffa93882da9e805fb76c194ab583a4ca05ac175416fdc8c6ad5c`
+
 ## Distribution 1.8.0
 
 GitHub published the release on 23 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51267053540). With an empty cache, `npx 'redcode9/Forkwing#v1.8.0'` installed 16 files for Codex, Claude Code and OpenCode. Codex CLI 0.179.0 quoted the headings of the installed skill, and OpenCode 1.19.6 listed it with `debug skill`. In Claude Code with Sonnet 5.6 it loaded by itself for a list of six tasks, started four agents and finished in 52 seconds. For a typo it did not load. These trials used packages built from the candidate just before the last text changes. npm published the same tarball later that day. With an empty cache, `npx forkwing@latest` installed 16 files for each of the three hosts.
