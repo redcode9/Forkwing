@@ -36,7 +36,7 @@ test results and anything you
 couldn't verify.
 ```
 
-Already have a list? Write `Use Forkwing for the tasks in TODO.md`, or paste your tickets.
+Already have a list? Paste your tickets. In Claude Code you don't even have to name Forkwing. It [loaded by itself in 48 of 48 sessions](docs/activation-rate.md) with several tickets, unfinished work or a migration, and stayed out of all 48 with one small change or a question.
 
 ## Two agents, one file, one lost fix
 
@@ -151,7 +151,7 @@ In a fresh session, ask your agent to list its project skills. If `forkwing` is 
 - **OpenCode** · `.opencode/skills/forkwing/SKILL.md`
 - **Pi** · `.agents/skills/forkwing/SKILL.md`, the same folder as Codex
 
-Hermes loads Forkwing since 1.8.1, from the Codex folder after `hermes skills trust`. We have not tried its agents.
+Hermes loads Forkwing since 1.8.1, from the Codex folder after `hermes skills trust`, and runs its tickets side by side. We checked that with a scripted model only.
 
 [What we tested on each host](docs/compatibility.md)
 

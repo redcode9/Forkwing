@@ -28,7 +28,7 @@ The labels name the release that contains the work.
 | [1.8.0](backlog.md#v180--several-tasks-at-once) | Hand over a list of tasks and get one checked result | FW-35, FW-36 |
 | [1.8.1](shared-check-2.md) | See old tests that a change broke and nobody ran | FW-37, FW-38, FW-40 |
 | [1.8.2](result-quality.md#old-tests-that-no-agent-ran) | Wait less for the check on slow projects | FW-38 |
-| [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29, FW-33 |
+| [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29 |
 | [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 
 ## Verification scope
