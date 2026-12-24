@@ -126,22 +126,14 @@ These tasks have no version yet. The next release takes the first group that is 
 | [ ] | FW-29 | P1 | Documentation | FW-28 | Build README charts and replay videos from the signed-off report. Each value must link to its denominator, version, host and raw evidence. Render missing values as unknown. Report losses and inconclusive results. |
 | [x] | [FW-37](shared-check-2.md) | P0 | Evaluation | FW-36 | Repeat the shared repository check on unseen tickets from at least two other projects. Fix rules, versions and the number of sessions first. Publish it whatever the result. All workflows solved all tickets. Forkwing was the fastest in total, but below the margin that we had set. |
 | [x] | [FW-38](result-quality.md#old-tests-that-no-agent-ran) | P0 | Quality | FW-36 | Run the old tests that a change can break and that no agent ran. In the third ticket check ten of 13 unclean results came from such a test. Measured on saved results without a model. |
-| [ ] | FW-39 | P0 | Quality | FW-38 | More care where it pays, chosen by Forkwing and not by the user. See the plan below. |
+| [x] | [FW-39](second-reader.md) | P0 | Quality | FW-38 | More care where it pays, chosen by Forkwing and not by the user. The related old tests of FW-38 ship. The other two ideas were measured and not built: weak new tests do not predict a failed ticket, and a second reader warned about 57% of solved and of failed tickets alike. |
 | [x] | FW-40 | P0 | Docs | none | Rebuild the README from the v1.7.0 page. The owner judged the 1.8.0 page worse. New banner, four animations made from repeatable output, tables folded away. Compared as screenshots, wide and phone, light and dark. |
 | [ ] | FW-33 | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
 | [ ] | FW-34 | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 
 **FW-33 is half done.** The lighter skill ships since 1.7.0. In 20 clear tasks it never loaded without being named, and that is intended. In one trial of 1.8.0 with Sonnet 5.6 it loaded by itself for a list of six tasks and stayed out of a typo fix. One trial is no rate.
 
-**Plan for FW-39.** Forkwing decides by what it can observe, with no setting for the user.
-
-| Level | When | What is added |
-|---|---|---|
-| Always | Every change | Scripts only, almost no tokens: affected old tests, new tests that also pass without the change |
-| More | A signal: access, money or stored data, a widely used function, a new test that proves nothing, or a requirement without a check | One fresh reader who gets the task, the diff and the signal, once |
-| Not used | Typos, small clear edits | No questions, no plan, no second reader |
-
-The first level follows published results: a list of tests to run lowered regressions from 6.1% to 1.8% in one study, while general advice to test more raised them. A model as reader finds only part of the errors, so it comes second. The second level ships only if it finds real mistakes on tasks where the agent fails without it, and we publish what it costs.
+**FW-39 is closed with less than planned.** The plan had a script for new tests that prove nothing and one fresh reader for risky changes. [Measurements on saved results](second-reader.md) spoke against both, so users pay for neither. Most failed tickets were misread by the agent. Nothing we tried finds that reliably yet.
 
 **FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. [Hermes blocked Forkwing 1.8.0](compatibility.md#hermes-activation-check). With the fixed guide it finds and loads the skill. Workers on Hermes remain to be tried.
 
