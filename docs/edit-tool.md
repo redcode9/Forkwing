@@ -40,3 +40,27 @@ Eight sessions on 24 December 2026, all on Sonnet 5.6, none repeated.
 - **Cost.** The eight sessions cost $18.65 and the trial before them $2.72.
 
 [Data of the eight sessions](edit-tool.jsonl)
+
+## Where the rest of the cost comes from
+
+After the test we split the text of the 20 saved sessions by purpose, without new runs. Tokens per kind are estimates: a count of characters and calls that meets the billed total of each session within 7%. The table compares the four sessions of the agent alone with the four of Forkwing in the fourth backlog check, 40 tickets each.
+
+| Extra text of Forkwing | About |
+|---|---:|
+| Text in refused calls | $0.51 |
+| More calls, 875 against 381 | $0.46 |
+| Thinking | $0.39 |
+| Final reports of the agents | $0.21 |
+| Tests written with the edit tool | $0.19 |
+| Calls of the check | $0.18 |
+| Task descriptions for the agents | $0.10 |
+| Everything else together | $0.07 |
+| Not explained by the estimate | $0.05 |
+| **Total, from the bill** | **$2.16** |
+
+- **Why the sentence saved so little.** In the test, refused calls and other scripts fell by about $0.85. The same edits then went through the edit tool, which repeats the old lines and takes more calls, and that brought back about $0.61.
+- **Larger tests are not the reason.** The delivered tests have 13% more characters than those of the agent alone, and the delivered code has 12% fewer.
+- **Starting 40 agents** wrote caches for $0.89. Half as many agents would save at most about $0.45, 4% of the total.
+- **Not split:** what the agents put into their caches after the start, about $3.2 of the $11.74.
+- **No single change in this split reaches 10%.** So we plan no further paid test for the cost alone.
+- **Time.** Forkwing was faster than the agent alone in three of the four groups, by 9% to 34%, and 32% slower in the other one. In total it took 6% less time, which by our rule is no difference.
