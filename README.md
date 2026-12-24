@@ -107,7 +107,7 @@ The first check is the flattering one, because we knew most of its tickets. On t
 
 [First check](docs/shared-check.md) · [New tickets, every session](docs/shared-check-2.md#result-every-ticket-solved-by-all-forkwing-fastest-in-total-but-no-win-by-our-rule)
 
-**Then 40 more, ten per session, and nobody named a workflow.** All three solved 39. Forkwing took 36 minutes, the agent alone 38 and Superpowers 70, though one long session of Superpowers makes up most of that gap. Forkwing used a third fewer tokens and still cost the most, $11.74 against $8.70 and $8.90, because ten agents each start from zero. [All twelve sessions](docs/backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone)
+**Then 40 more, ten per session, and nobody named a workflow.** All three solved 39. Forkwing took 36 minutes, the agent alone 38 and Superpowers 70, though one long session of Superpowers makes up most of that gap. Forkwing used a third fewer tokens and still cost the most, $11.74 against $8.70 and $8.90, because its agents wrote almost twice as much text for changes of the same size. [All twelve sessions](docs/backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone)
 
 In an earlier check, with ten tickets per session and the smaller Haiku 5.5, Forkwing was [level with Superpowers](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers) and slower than the agent alone.
 

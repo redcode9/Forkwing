@@ -155,7 +155,9 @@ Seconds of each session:
 
 - **Superpowers: Forkwing is better by rule 4.** The results are equal and it took 49% less time. But one session decides this. In the first qutebrowser group Superpowers compared the whole test suite of the old and the new code, for more than 20 minutes. Without that group Forkwing took 24% less, just below the mark of 25%. So this is a weak win.
 - **The agent alone: no difference by rule 4.** Forkwing took 6% less time and cost 35% more. It was faster in three groups and slower in the first qutebrowser group.
-- **Tokens.** Forkwing used 36% fewer than both others, yet it cost the most. Ten new agents each fill their own cache, and that costs more than reading a cache again.
+- **Tokens.** Forkwing used 36% fewer than both others, yet it cost the most.
+
+**Why it cost more, corrected on the same day.** We first wrote that ten new agents each fill their own cache. The records say otherwise. Of the $3.04 more than the agent alone, $2.16 is text that the models wrote, 469,000 tokens against 253,000. The delivered changes have the same size. Caches account for the other $0.88. One reason we can count: the agents often tried to edit files with a long shell script, Claude Code refused it, and they wrote the change again. Refused calls held about 219,000 characters with Forkwing and 85,000 with the agent alone.
 
 **Every workflow started by itself where it has a skill.** Forkwing loaded in all four sessions and started ten agents each time. Superpowers loaded test-driven-development three times and its guide for parallel agents once, but started no agent.
 
