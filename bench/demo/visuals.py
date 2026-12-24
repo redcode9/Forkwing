@@ -2,7 +2,7 @@
 
 Run `python3.11 -m bench.demo.visuals` to rewrite the five files in docs/assets.
 Owners, files, tests, pages and responses come from bench.demo.tickets and bench.demo.readme.
-The minutes and tokens come from docs/shared-check.jsonl.
+The minutes come from docs/shared-check.jsonl and docs/shared-check-2.jsonl.
 """
 import csv
 import io
@@ -297,32 +297,32 @@ def forgotten():
 
 
 def finished():
-    """Time and tokens of the check with several tickets in one repository."""
+    """Time of both checks with several tickets in one repository."""
     names = dict(named="Forkwing", without="Agent alone", superpowers="Superpowers 7.1.0")
-    runs = [json.loads(line) for line in (ROOT / "docs/shared-check.jsonl").read_text(encoding="utf-8").splitlines()]
-    totals = {}
-    for mode, name in names.items():
-        mine = [run for run in runs if run["mode"] == mode]
-        totals[mode] = dict(name=name, seconds=sum(run["seconds"] for run in mine), tokens=sum(run["tokens"] for run in mine),
-                            solved=sum(run["solved"] for run in mine), count=sum(run["count"] for run in mine))
-    if {(t["solved"], t["count"]) for t in totals.values()} != {(13, 13)}:
-        raise SystemExit("The records changed. Draw it again.")
-    longest = max(t["seconds"] for t in totals.values())
-    said = ", ".join(f"{t['name']} {t['seconds'] / 60:.0f} minutes and {t['tokens'] / 1e6:.1f} million tokens"
-                     for t in totals.values())
-    card = Card("The same 13 tickets, three ways", f"Bar chart. All three solved 13 of 13 tickets. {said}.", 372, 9)
-    card.add(text(32, 50, "The same 13 tickets, three ways", "h"))
-    for i, (mode, t) in enumerate(totals.items()):
-        y, best = 88 + 80 * i, mode == "named"
-        width = 440 * t["seconds"] / longest
-        end = .6 + 6 * t["seconds"] / longest  # every bar grows at the same speed
-        card.add(text(32, y + 16, t["name"], "" if best else "s"))
-        card.add(text(608, y + 16, f"{t['tokens'] / 1e6:.1f}M tokens", "" if best else "u", "end"))
-        bar = card.key(box(32, y + 28, f"{width:.1f}", 20, LIME if best else "#6f6b92", 4), (0, "transform:scaleX(0)"),
-                       (.6, "transform:scaleX(0)"), (end, "transform:none"), (9, "transform:none"), style="a n")
-        card.add(bar.replace('style="', 'style="transform-origin:32px 0;', 1))
-        card.add(text(f"{44 + width:.1f}", y + 46, f"{t['seconds'] / 60:.0f} min", "b"), end)
-    card.add(text(32, 344, "Each solved 13 of 13 and broke no test", "s"))
+    checks = (("13 tickets from Ansible", "shared-check.jsonl", 13), ("12 new tickets, each done twice", "shared-check-2.jsonl", 24))
+    minutes = []
+    for _, file, count in checks:
+        runs = [json.loads(line) for line in (ROOT / "docs" / file).read_text(encoding="utf-8").splitlines()]
+        mine = {mode: [run for run in runs if run["mode"] == mode] for mode in names}
+        if {(sum(r["solved"] for r in m), sum(len(r["broken"]) for r in m)) for m in mine.values()} != {(count, 0)}:
+            raise SystemExit("The records changed. Draw it again.")
+        minutes.append({mode: sum(r["seconds"] for r in m) / 60 for mode, m in mine.items()})
+    said = ". ".join(f"{label}: " + ", ".join(f"{names[mode]} {value:.0f} minutes" for mode, value in found.items())
+                     for (label, *_), found in zip(checks, minutes))
+    card = Card("Same tickets, three ways", f"Bar chart. {said}. Every workflow solved every ticket.", 444, 9)
+    card.add(text(32, 50, "Same tickets, three ways", "h"))
+    for panel, ((label, *_), found) in enumerate(zip(checks, minutes)):
+        top = 92 + 164 * panel
+        card.add(text(32, top, label, "s"))
+        for i, (mode, value) in enumerate(found.items()):
+            y, best, longest = top + 18 + 40 * i, mode == "named", max(found.values())
+            width, end = 290 * value / longest, .6 + 3 * panel + 3 * value / longest
+            card.add(text(32, y + 20, names[mode], "" if best else "s"))
+            bar = card.key(box(236, y + 3, f"{width:.1f}", 20, LIME if best else "#6f6b92", 4), (0, "transform:scaleX(0)"),
+                           (.6 + 3 * panel, "transform:scaleX(0)"), (end, "transform:none"), (9, "transform:none"), style="a n")
+            card.add(bar.replace('style="', 'style="transform-origin:236px 0;', 1))
+            card.add(text(f"{248 + width:.1f}", y + 21, f"{value:.0f} min", "l" if best else ""), end)
+    card.add(text(32, 420, "Each workflow solved every ticket", "s"))
     return card
 
 

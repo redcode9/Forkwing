@@ -124,7 +124,7 @@ These tasks have no version yet. The next release takes the first group that is 
 | [ ] | FW-27 | P0 | Evaluation | FW-20, FW-25, FW-26 | Freeze unseen repositories, prompts, versions, budgets, acceptance criteria and evaluator revisions. Independently screen copied tasks and forks. Keep solutions inaccessible. Minimum 40 tasks and five repeats per arm, increased by the power study. |
 | [ ] | FW-28 | P0 | Statistics | FW-27 | Execute the approved confirmation once. Report all five endpoints, simultaneous bounds, p50/p95, interventions, worst classes and regressions. Independently reproduce the outcome from sanitized records. No tuning on confirmation data. |
 | [ ] | FW-29 | P1 | Documentation | FW-28 | Build README charts and replay videos from the signed-off report. Each value must link to its denominator, version, host and raw evidence. Render missing values as unknown. Report losses and inconclusive results. |
-| [ ] | FW-37 | P0 | Evaluation | FW-36 | Repeat the shared repository check on unseen tickets from at least two other projects. Fix rules, versions and the number of sessions first. Publish it whatever the result. |
+| [x] | [FW-37](shared-check-2.md) | P0 | Evaluation | FW-36 | Repeat the shared repository check on unseen tickets from at least two other projects. Fix rules, versions and the number of sessions first. Publish it whatever the result. All workflows solved all tickets. Forkwing was the fastest in total, but below the margin that we had set. |
 | [x] | [FW-38](result-quality.md#old-tests-that-no-agent-ran) | P0 | Quality | FW-36 | Run the old tests that a change can break and that no agent ran. In the third ticket check ten of 13 unclean results came from such a test. Measured on saved results without a model. |
 | [ ] | FW-39 | P0 | Quality | FW-38 | More care where it pays, chosen by Forkwing and not by the user. See the plan below. |
 | [x] | FW-40 | P0 | Docs | none | Rebuild the README from the v1.7.0 page. The owner judged the 1.8.0 page worse. New banner, four animations made from repeatable output, tables folded away. Compared as screenshots, wide and phone, light and dark. |
@@ -145,7 +145,7 @@ The first level follows published results: a list of tests to run lowered regres
 
 **FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. [Hermes blocked Forkwing 1.8.0](compatibility.md#hermes-activation-check). With the fixed guide it finds and loads the skill. Workers on Hermes remain to be tried.
 
-**Next evidence.** [Several tasks in one repository](shared-check.md#result-forkwing-was-faster-and-used-fewer-tokens) favored Forkwing with Sonnet 5.6. Repeat it on tasks that no run has used, from another project than Ansible. The [interrupted work check](interrupt-check.md) is ready and needs twenty unused tasks.
+**Next evidence.** [Several tasks in one repository](shared-check.md#result-forkwing-was-faster-and-used-fewer-tokens) favored Forkwing with Sonnet 5.6. The [repeat on new tickets](shared-check-2.md) from two other projects named no winner: all solved everything, and Forkwing took 14% less time than the agent alone. Next, look at the cost of the final check on slow test suites, where it took four minutes, and at sessions that start no agent.
 
 **Release evidence:** publish an honest study result even when a competitor wins. A failed superiority claim does not invalidate working features.
 
