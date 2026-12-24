@@ -2,7 +2,7 @@
 
 ## v1.8.4 · 2026-12-24
 
-**A corrected explanation. The skill is the same as in 1.8.3.** The README said that Forkwing cost more than the agent alone because ten agents each start from zero. The records show another main cause: the agents write almost twice as much text for changes of the same size.
+**A corrected explanation. The skill is the same as in 1.8.3.** The README said that Forkwing cost more than the agent alone because ten agents each start from zero. That is the smaller part. About 70% of the difference is text: the agents write almost twice as much for changes of the same size.
 
 - We tried one sentence that keeps the agents from editing files with shell scripts. On 40 new tickets it solved as many and lowered the cost by 6%. We had asked for 10% before the runs, so [it is not in the skill](docs/edit-tool.md).
 

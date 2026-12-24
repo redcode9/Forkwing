@@ -34,7 +34,7 @@ Eight sessions on 24 December 2026, all on Sonnet 5.6, none repeated.
 | Tokens written | 367,372 | 331,244 | -10% |
 
 - **By rule 4 the sentence does not ship.** It met the limits for solved tickets and time, but not the one for cost.
-- **Refused scripts were not the main cause.** Almost all of that lost text is gone, and most of the extra cost is still there. The agents write more for other reasons, which we have not measured.
+- **Refused scripts were not the main cause.** Almost all of that lost text is gone, but the saving, 6%, is much smaller than the gap of 35%. We have not measured the other reasons.
 - **The time is a hint, not a proof.** The new sentence was faster in all four groups, but four of the five minutes come from the qutebrowser group. We had not made time a goal, so we do not turn it into one now. A new test on other tickets could.
 - **One change during the runs.** Before the two qutebrowser sessions we added [quiet_crash.c](../bench/quiet_crash.c) to that test environment, so that crashing Qt tests open no window on the Mac. Both sessions had it. All 918 test results of the ten reference solutions stayed the same.
 - **Cost.** The eight sessions cost $18.65 and the trial before them $2.72.

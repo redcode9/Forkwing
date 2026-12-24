@@ -1,6 +1,6 @@
 # Forkwing roadmap
 
-**Current release** [v1.8.3](https://github.com/redcode9/Forkwing/releases/tag/v1.8.3). It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
+**Current release** [v1.8.4](https://github.com/redcode9/Forkwing/releases/tag/v1.8.4). It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
 
 ## What works today
 
