@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The check no longer adds end-to-end tests and benchmarks on its own. It names those that use the changed files. In 1.8.1 one of them could delay the check by minutes and end it with UNKNOWN.
+- Related old tests run in small groups, the most likely to break first, and stop after one minute instead of two. A slow file usually costs only its own group now. The check names the files that did not finish in time.
+
 ## v1.8.1 · 2026-12-24
 
 **Old tests that nobody ran.** An agent can pass its own test and still break an old one elsewhere. The check now looks for such tests.
