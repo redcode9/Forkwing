@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Measured how often the skill loads when nobody names it. In Claude Code it [loaded in 48 of 48 sessions](docs/activation-rate.md) where it should and in none of 48 where it should not.
 - The Hermes guide now says how to start workers and wait for them. A single query allows two workers in total, and a call with more starts none. [Checked with a scripted model](docs/compatibility.md#hermes-workers).
 
 ## v1.8.2 · 2026-12-24
