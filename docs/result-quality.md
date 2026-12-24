@@ -110,7 +110,7 @@ We replayed saved results without a model: rebuild the delivered project, repeat
 | Named by the check | 4 | 10 |
 | Results with a false alarm | 0 | 0 |
 | Added seconds, median | 3 | 5 |
-| Added seconds, highest | 57 | 18 |
+| Added seconds, highest | 58 | 18 |
 | Results with related tests that were listed but not run | 39 | 59 |
 
 - **The idea came from the third set.** Its problems were known before we wrote the check, so that column is no independent test. We measured it once with the final code. An earlier attempt was stopped and thrown away unread, because the script changed while it ran.

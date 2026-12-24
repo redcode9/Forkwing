@@ -54,7 +54,7 @@ In this scripted replay, an agent changes how prices look and runs its own test.
 
 Forkwing's check finds old tests that use the changed files and runs them too. In 140 saved results on real tickets, agents had left ten broken test files that their last test command never ran. **The check named all ten, with no false alarm.**
 
-That is no independent test, because those ten gave us the idea and come from two tickets. On 120 other results it named four of five. It usually added about five seconds, but slow test suites can take minutes. It runs up to 40 related files and lists the rest. [See all numbers and limits](docs/result-quality.md#old-tests-that-no-agent-ran) · [Replay the cart](docs/assets/replay.md#old-test)
+That is no independent test, because those ten gave us the idea and come from two tickets. On 120 other results it named four of five. It usually added about five seconds, but slow test suites can take a minute or two. It runs up to 40 related files and lists the rest, together with end-to-end tests. [See all numbers and limits](docs/result-quality.md#old-tests-that-no-agent-ran) · [Replay the cart](docs/assets/replay.md#old-test)
 
 ## Would you merge this export?
 
@@ -151,7 +151,7 @@ In a fresh session, ask your agent to list its project skills. If `forkwing` is 
 - **OpenCode** · `.opencode/skills/forkwing/SKILL.md`
 - **Pi** · `.agents/skills/forkwing/SKILL.md`, the same folder as Codex
 
-Hermes loads Forkwing 1.8.1 from the Codex folder after `hermes skills trust`. We have not tried its agents.
+Hermes loads Forkwing since 1.8.1, from the Codex folder after `hermes skills trust`. We have not tried its agents.
 
 [What we tested on each host](docs/compatibility.md)
 
