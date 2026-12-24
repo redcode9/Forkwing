@@ -4,7 +4,7 @@
 
 **No more long waits for one test.** To learn whether a failing test is older than its change, an agent asked the check to compare that test. The check then also looked for every other test that uses a changed file, from all agents. With ten Ansible projects in one repository this took up to ten minutes.
 
-- New option `--alone`: compare only the given test. Agents now use it for this question. In three rebuilt cases the answer came after 3, 22 and 47 seconds instead of 155, 103 and 605.
+- New option `--alone`: compare only the given test. Agents now use it for this question. The final check of the lead still runs the related tests. In three rebuilt cases, each measured once, the answer came after 3, 22 and 47 seconds instead of 155, 103 and 605.
 - The search for related tests takes about half the time in these cases and chooses the same tests.
 - We found this in a [paid test](docs/edit-tool.md#result-of-the-second-test) of another change. That change made the sessions slower and is not in the skill.
 

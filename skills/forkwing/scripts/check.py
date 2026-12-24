@@ -864,7 +864,8 @@ def main():
 
     against = ('present code only' if args.task else f'base {commit[:7]}' if commit else
                'no base: ' + ('no commit yet' if found else 'no Git repository'))
-    print(f'{given} command(s), {against}; logs: {logs}')
+    alone = ', no search for related tests' if args.alone else ''
+    print(f'{given} command(s), {against}{alone}; logs: {logs}')
     verdicts, ran, again, slow, fine = [], 0, [], [], True
     for number, check in enumerate(checks, 1):
         verdict, detail = judge(now[number - 1], old.get(number - 1), lambda name: new_file(name, check),
