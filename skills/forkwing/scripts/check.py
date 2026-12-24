@@ -44,8 +44,8 @@ DEPENDENCIES = ('node_modules', '.venv', 'venv', 'vendor', 'bower_components')
 NOISE = re.compile(r'(^|/)(__pycache__|\.pytest_cache|node_modules|\.venv)(/|$)|\.pyc$')
 MISSING = re.compile(r'(?i)no such file|ENOENT|cannot find (module|package)|no module named|command not found|'
                      r'could not (resolve|connect)|ECONNREFUSED|connection refused|does not exist|not a git repo')
-REASON = re.compile(r'^E  |^\S+:\d+: Failure: |^\s*\S*(Error|Exception)\b.*:|^\s*error: |^\s*(Expected|Received|left|right)\b|panicked at|^\s+\S+\.go:\d+: ')
-QT = re.compile(r'Qt(Warning|Critical|Fatal|System)Msg: ')  # pytest-qt can fail a test because of these
+REASON = re.compile(r'^E  |^\s*\S*(Error|Exception)\b.*:|^\s*error: |^\s*(Expected|Received|left|right)\b|panicked at|^\s+\S+\.go:\d+: ')
+QT = re.compile(r'\S+:\d+: Failure: Qt messages with level (\w+) or above')  # pytest-qt fails a test because of messages
 HEADER = re.compile(r'___|\s*(✖|●|---- |--- FAIL|not ok|FAILED? |ERROR |=====)')
 CODE = re.compile(r'\.(py|[cm]?[jt]sx?|vue|svelte)$')
 TEST = re.compile(r'(^|/)(tests?|test_[^/]*|[^/]*_test)\.py$|(^|/)(__tests__/.*|test-[^/]*|[^/]*[._-](test|spec))\.[cm]?[jt]sx?$')
@@ -207,14 +207,36 @@ def reasons(name, lines):
     if len(places) > 40:  # a talkative log
         places = [i for i in places if HEADER.match(lines[i])][:20] + places[-20:]
     for i in places:
-        for below in lines[i + 1:i + 400]:
+        for n, below in enumerate(lines[i + 1:i + 400], i + 1):
             if HEADER.match(below):
                 break
-            if (REASON.search(below) or QT.match(below) and any(': Failure: ' in f for f in found)) and below.strip() not in found:
+            if (m := QT.match(below)) and (messages := qt_messages(lines[n + 1:n + 2000], m[1])) and messages not in found:
+                found.append(messages)
+            if REASON.search(below) and below.strip() not in found:
                 found.append(below.strip())
         if len(found) > 5:
             break
     return found[:6]
+
+
+def qt_messages(lines, level):
+    """The whole block of messages, because each one can be the reason. Empty if the report does not show all of it."""
+    found, inside, wanted = [], False, True
+    for line in lines:
+        if re.match(r'-+ .+ -+$', line):
+            if inside:
+                break
+            inside = ' Captured Qt messages ' in line
+        elif HEADER.match(line):
+            break
+        elif inside and not re.fullmatch(r'[.FEsxX]*(\s+\[ *\d+%\])?', line):  # progress of the next tests
+            if m := re.match(r'\s*Qt(\w+)Msg: ', line):
+                wanted = m[1] not in ('Debug', 'Info') or level in ('DEBUG', 'INFO')
+            if wanted:
+                found.append(line.strip())
+    else:
+        return ''  # no end in sight, so a part may be missing
+    return ' '.join(found)
 
 
 def run(command, cwd, env, log, limit, root):

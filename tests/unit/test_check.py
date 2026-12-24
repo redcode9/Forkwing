@@ -160,13 +160,41 @@ class Check(unittest.TestCase):
         self.assertEqual(self.check('npm test --silent')[0], 1)
         self.assertEqual(self.check('sh t.sh')[0], 0)
 
+    def test_every_line_of_the_qt_messages_counts(self):
+        def report(block):
+            return ('____ adds ____\nt.py:5: Failure: Qt messages with level WARNING or above emitted\n' + block
+                    + '=== short test summary info ===\nFAILED t.py::adds\n=== 1 failed in 1.00s ===\n')
+
+        def block(*messages):
+            return '------ Captured Qt messages ------\n' + ''.join(f'    {m}\n' for m in messages)
+        many = [f'QtWarningMsg: old {n}' for n in range(8)]
+        log = '------ Captured log call ------\nDEBUG {}\n'
+        cases = (  # before, now, may it count as the old failure?
+            (block(*many), block(*many), True),
+            (block(*many), block(*many[:-1], 'QtWarningMsg: new'), False),
+            (block('QtWarningMsg: a', 'line 1'), block('QtWarningMsg: a', 'line 2'), False),
+            (block('QtWarningMsg: a'), block('QtWarningMsg: a', 'QtCriticalMsg: b'), False),
+            (block('QtWarningMsg: a', 'QtDebugMsg: 1'), block('QtWarningMsg: a', 'QtDebugMsg: 2'), True),
+            (block('QtWarningMsg: a') + log.format(1), block('QtWarningMsg: a') + log.format(2), True),
+            ('', '', False))  # the report does not show the messages
+        self.commit()
+        for before, now, same in cases:
+            with self.subTest(now=now):
+                command = self.output(report(before))
+                self.git('add', '-A')
+                self.git('commit', '-q', '--allow-empty', '-m', 'Report')
+                self.output(report(now))
+                code, out = self.check(command)
+                self.assertEqual(('OLD FAIL' in out, code), (same, int(not same)), out)
+
     def test_errors_of_every_runner_are_compared(self):
         reports = dict(
             node="not ok 1 - adds\n  ---\n  error: '{} == 2'\n# tests 1\n# fail 1\n",
             node_spec='✖ adds (1.2ms)\n  AssertionError [ERR_ASSERTION]: {} == 2\nℹ tests 1\nℹ fail 1\n',
             pytest='____ adds ____\nE   assert {} == 2\n=== short test summary info ===\nFAILED t.py::adds\n=== 1 failed in 1.00s ===\n',
-            pytest_qt='____ adds ____\nt.py:5: Failure: Qt messages with level WARNING or above emitted\n--- Captured Qt messages ---\n'
-                      'QtWarningMsg: {}\n=== short test summary info ===\nFAILED t.py::adds\n=== 1 failed in 1.00s ===\n',
+            pytest_qt='____ adds ____\nt.py:5: Failure: Qt messages with level WARNING or above emitted\n'
+                      '---------- Captured Qt messages ----------\n    QtWarningMsg: {}\n'
+                      '=== short test summary info ===\nFAILED t.py::adds\n=== 1 failed in 1.00s ===\n',
             jest='FAIL a.test.js\n  ● m › adds\n\n    Expected: 2\n    Received: {}\nTests:       1 failed, 1 total\n',
             vitest=' FAIL  a.test.ts > adds\nAssertionError: expected {} to be 2\n Test Files  1 failed (1)\n      Tests  1 failed (1)\n',
             go='--- FAIL: TestAdd (0.00s)\n    a_test.go:5: got {}\nFAIL\nFAIL\texample.com/m\t0.2s\n',
