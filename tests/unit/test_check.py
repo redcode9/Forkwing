@@ -162,7 +162,7 @@ class Check(unittest.TestCase):
 
     def test_every_line_of_the_qt_messages_counts(self):
         def title(text, char='-'):
-            return f' {text} '.center(80, char) + '\n'
+            return f'{char} {text} {char}'.center(80, char) + '\n'
 
         def failure(messages, name='adds'):
             block = title('Captured Qt messages') + ''.join(f'    {m}\n' for m in messages) if messages else ''
@@ -185,8 +185,10 @@ class Check(unittest.TestCase):
             (report(failure([])), report(failure([])), False),  # the report does not show the messages
             (failure(one) + 'FAILED t.py::adds\n1 failed in 1.00s\n',) * 2 + (False,),  # no sure end
             (report(failure(one), '...F\n', start=''), report(failure(one), '.....F\n', start=''), True)]  # pytest-instafail
-        for kind in ('adds', 'ERROR at setup of adds'):  # a test of the same name in another file fails for another reason
-            both = [report(title(kind, '_') + f'E   assert {n} == 2\n', failure(one), names=('adds', 'x::adds')).replace('t.py::x::', 'u.py::') for n in (1, 3)]
+        for kind in ('adds', 'ERROR at setup of adds', 'adds[' + 'x' * 90 + ']'):  # a test of the same name in another file fails for another reason
+            name = kind.split()[-1]
+            both = [report(title(kind, '_') + f'E   assert {n} == 2\n', failure(one, name), names=(name, f'x::{name}')).replace(
+                't.py::x::', 'u.py::') for n in (1, 3)]
             cases.append((*both, False))
         for trap in ('--- details ---', 'ERROR 1 near x', '=====', '--- Captured log call ---', '___ adds ___'):
             cases.append((report(failure([*one, trap, 'old'])), report(failure([*one, trap, 'new'])), False))

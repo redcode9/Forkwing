@@ -47,6 +47,7 @@ MISSING = re.compile(r'(?i)no such file|ENOENT|cannot find (module|package)|no m
 REASON = re.compile(r'^E  |^\s*\S*(Error|Exception)\b.*:|^\s*error: |^\s*(Expected|Received|left|right)\b|panicked at|^\s+\S+\.go:\d+: ')
 QT = re.compile(r'\S+:\d+: Failure: Qt messages with level \w+ or above')  # pytest-qt fails a test because of messages
 SECTION = re.compile(r'-+ Captured \S.* -+$|=+ (short test summary info|ERRORS|FAILURES|PASSES|warnings summary|slowest .*|.* in [\d.]+s.*) =+$')
+TITLE = re.compile(r'_+ .+ _+$')
 PROGRESS = re.compile(r'[.FEsxX]*\.[.FEsxX]*( +\[ *\d+%\])?| +\[ *\d+%\]|[FE]|')
 HEADER = re.compile(r'___|\s*(✖|●|---- |--- FAIL|not ok|FAILED? |ERROR |=====)')
 CODE = re.compile(r'\.(py|[cm]?[jt]sx?|vue|svelte)$')
@@ -233,10 +234,8 @@ def qt_messages(name, lines):
     for i, line in enumerate(lines):
         if not (line.startswith('_') and line.strip('_') in titles):
             continue
-        start = next((n for n in range(i + 1, min(i + 4, len(lines))) if QT.match(lines[n]) or lines[n].startswith('__')), None)
-        if start is not None and lines[start].startswith('__'):
-            start = None  # the next test
-        if start is None:
+        start = next((n for n in range(i + 1, min(i + 4, len(lines))) if QT.match(lines[n]) or TITLE.match(lines[n])), i)
+        if not QT.match(lines[start]):
             other = True  # the title has no file name, so this may be the test that was asked for
             continue
         failed = True
@@ -247,7 +246,7 @@ def qt_messages(name, lines):
         for n in range(start + 2, len(lines)):
             below = lines[n]
             # pytest draws its lines as wide as the terminal, and wider only for a long test name
-            if (SECTION.match(below) and len(below) == len(opening) or re.match(r'_+ .+ _+$', below) and len(below) >= len(opening)
+            if (SECTION.match(below) and len(below) == len(opening) or TITLE.match(below) and len(below) >= len(opening)
                     or re.match(r'-+ benchmark: \d+ tests -+$', below) and ''.join(lines[n + 1:n + 2]).startswith('Name (time in')):
                 break
             block.append(below.strip())
