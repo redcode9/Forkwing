@@ -44,7 +44,8 @@ DEPENDENCIES = ('node_modules', '.venv', 'venv', 'vendor', 'bower_components')
 NOISE = re.compile(r'(^|/)(__pycache__|\.pytest_cache|node_modules|\.venv)(/|$)|\.pyc$')
 MISSING = re.compile(r'(?i)no such file|ENOENT|cannot find (module|package)|no module named|command not found|'
                      r'could not (resolve|connect)|ECONNREFUSED|connection refused|does not exist|not a git repo')
-REASON = re.compile(r'^E  |^\s*\S*(Error|Exception)\b.*:|^\s*error: |^\s*(Expected|Received|left|right)\b|panicked at|^\s+\S+\.go:\d+: ')
+REASON = re.compile(r'^E  |^\S+:\d+: Failure: |^\s*\S*(Error|Exception)\b.*:|^\s*error: |^\s*(Expected|Received|left|right)\b|panicked at|^\s+\S+\.go:\d+: ')
+QT = re.compile(r'Qt(Warning|Critical|Fatal|System)Msg: ')  # pytest-qt can fail a test because of these
 HEADER = re.compile(r'___|\s*(✖|●|---- |--- FAIL|not ok|FAILED? |ERROR |=====)')
 CODE = re.compile(r'\.(py|[cm]?[jt]sx?|vue|svelte)$')
 TEST = re.compile(r'(^|/)(tests?|test_[^/]*|[^/]*_test)\.py$|(^|/)(__tests__/.*|test-[^/]*|[^/]*[._-](test|spec))\.[cm]?[jt]sx?$')
@@ -209,7 +210,7 @@ def reasons(name, lines):
         for below in lines[i + 1:i + 400]:
             if HEADER.match(below):
                 break
-            if REASON.search(below) and below.strip() not in found:
+            if (REASON.search(below) or QT.match(below) and any(': Failure: ' in f for f in found)) and below.strip() not in found:
                 found.append(below.strip())
         if len(found) > 5:
             break
