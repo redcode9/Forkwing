@@ -12,7 +12,13 @@ sandbox for risky commands.
 
 ## Hermes
 
-Loading was checked on 1.0.8 with a scripted model, workers were not. Hermes reads
+Loading and workers were checked on 1.0.8 with a scripted model. Hermes reads
 `.agents/skills/forkwing` inside a Git checkout after the user runs `hermes skills trust`
-there. Load it with `/forkwing`. By its documentation `delegate_task` starts up to 10 workers by default and stopping a turn does not cancel a
-background batch. Keep the lower limits of this skill.
+there. Load it with `/forkwing`.
+
+Put all workers in one `delegate_task` call. They run side by side in your checkout, so
+give each its own files. In a chat the call returns at once: end your turn, and the
+reports arrive as one new message. Only then run `check.py --all`. A single query such as
+`hermes chat -q` waits for the workers and allows two in total. A call with more starts
+none, so send two and do the rest yourself. By its documentation, stopping a turn does
+not stop background workers, but `/stop` does.

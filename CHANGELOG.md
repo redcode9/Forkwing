@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Hermes guide now says how to start workers and wait for them. A single query allows two workers in total, and a call with more starts none. [Checked with a scripted model](docs/compatibility.md#hermes-workers).
+
 ## v1.8.2 · 2026-12-24
 
 **A faster check on slow projects.** On two saved qutebrowser projects the check took 34 to 58 seconds instead of 180 to 191. [How we measured it](docs/result-quality.md#old-tests-that-no-agent-ran).
