@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The check now reads the errors of pytest-qt. Before, a test that had always failed because of a Qt warning ended as UNKNOWN. A changed warning still does. In two test sessions on qutebrowser that hid the answer for 11 of 20 tickets.
+- Compared with the agent alone and with Superpowers on 40 new tickets, where every workflow had to start by itself. All three solved 39. Forkwing took 6% less time than the agent alone, about half the time of Superpowers and the most money. [One long session decides the second number](docs/backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone).
 - Measured how often the skill loads when nobody names it. In Claude Code it [loaded in 48 of 48 sessions](docs/activation-rate.md) where it should and in none of 48 where it should not.
 - The Hermes guide now says how to start workers and wait for them. A single query allows two workers in total, and a call with more starts none. [Checked with a scripted model](docs/compatibility.md#hermes-workers).
 

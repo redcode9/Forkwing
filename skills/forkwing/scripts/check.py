@@ -45,6 +45,10 @@ NOISE = re.compile(r'(^|/)(__pycache__|\.pytest_cache|node_modules|\.venv)(/|$)|
 MISSING = re.compile(r'(?i)no such file|ENOENT|cannot find (module|package)|no module named|command not found|'
                      r'could not (resolve|connect)|ECONNREFUSED|connection refused|does not exist|not a git repo')
 REASON = re.compile(r'^E  |^\s*\S*(Error|Exception)\b.*:|^\s*error: |^\s*(Expected|Received|left|right)\b|panicked at|^\s+\S+\.go:\d+: ')
+QT = re.compile(r'\S+:\d+: Failure: Qt messages with level \w+ or above')  # pytest-qt fails a test because of messages
+SECTION = re.compile(r'-+ Captured \S.* -+$|=+ (short test summary info|ERRORS|FAILURES|PASSES|warnings summary|slowest .*|.* in [\d.]+s.*) =+$')
+TITLE = re.compile(r'_+ .+ _+$')
+PROGRESS = re.compile(r'[.FEsxX]*\.[.FEsxX]*( +\[ *\d+%\])?| +\[ *\d+%\]|[FE]|')
 HEADER = re.compile(r'___|\s*(✖|●|---- |--- FAIL|not ok|FAILED? |ERROR |=====)')
 CODE = re.compile(r'\.(py|[cm]?[jt]sx?|vue|svelte)$')
 TEST = re.compile(r'(^|/)(tests?|test_[^/]*|[^/]*_test)\.py$|(^|/)(__tests__/.*|test-[^/]*|[^/]*[._-](test|spec))\.[cm]?[jt]sx?$')
@@ -191,8 +195,11 @@ def read(text, command):
             stopped = True
     if groups:  # a group fails with its test, so only the test counts
         failed = {n: x for n, x in failed.items() if not any(o.startswith(n + ' > ') for o in failed)}
+    by_qt = any(QT.match(line) for line in lines)
     for name in list(failed)[:500]:
-        failed[name] = ' '.join([failed[name], *reasons(name, lines)]).strip()
+        qt = qt_messages(name, lines, failed) if by_qt else None
+        # Without all Qt messages the reason is not known. The short line of the summary may be cut off, so it goes too.
+        failed[name] = ' '.join(qt if qt is not None else [failed[name], *reasons(name, lines)]).strip()
     return dict(failed=failed, broken=broken, seen=seen, ran=ran, unnamed=max(0, claimed - len(failed)),
                 stopped=stopped)
 
@@ -214,6 +221,48 @@ def reasons(name, lines):
         if len(found) > 5:
             break
     return found[:6]
+
+
+def titled(name):
+    head, bracket, rest = name.partition('[')
+    return f"{'.'.join(head.split('::')[1:])}{bracket}{rest} "
+
+
+def qt_messages(name, lines, names):
+    """All messages below the title of exactly this test, if pytest-qt let it fail. None for any other failure.
+
+    Each message can be the reason. So the list is empty, and the answer UNKNOWN, unless the end of the block is sure.
+    """
+    title = titled(name)
+    titles = {f' {title}', f' ERROR at setup of {title}', f' ERROR at teardown of {title}'}
+    # The title has no file name. If another failing test shares it, the messages may belong to that one.
+    found, failed, other = [], False, sum(titled(n) == title for n in names) > 1
+    for i, line in enumerate(lines):
+        if not (line.startswith('_') and line.strip('_') in titles):
+            continue
+        start = next((n for n in range(i + 1, min(i + 4, len(lines))) if QT.match(lines[n]) or TITLE.match(lines[n])), i)
+        if not QT.match(lines[start]):
+            other = True
+            continue
+        failed = True
+        opening = lines[start + 1] if start + 1 < len(lines) else ''
+        if not re.match(r'-+ Captured Qt messages -+$', opening):
+            return []
+        block = []
+        for n in range(start + 2, len(lines)):
+            below = lines[n]
+            # pytest draws its lines as wide as the terminal, and wider only for a long test name
+            if (SECTION.match(below) and len(below) == len(opening) or TITLE.match(below) and len(below) >= len(opening)
+                    or re.match(r'-+ benchmark: \d+ tests -+$', below) and ''.join(lines[n + 1:n + 2]).startswith('Name (time in')):
+                break
+            block.append(below.strip())
+        else:
+            return []
+        if not any(re.match(r'=+ (FAILURES|ERRORS) =+$', x) for x in lines[:i]):  # pytest-instafail: the next tests follow
+            while block and PROGRESS.fullmatch(block[-1]):
+                block.pop()
+        found.append(' '.join(block))
+    return None if not failed else [] if other else found
 
 
 def run(command, cwd, env, log, limit, root):
