@@ -67,12 +67,12 @@ VALUED.update(node={'--import', '--require', '-r', '--loader'}, mocha={'--requir
 DROPPED = re.compile(r"-x|-f|--(exitfirst|failfast|bail|coverage)|--(cov|junit|html|json|coverage|outputFile|maxfail|bail)[\w.-]*=\S+")
 FILTERS = {'-k', '-t', '-g', '-m', '--testNamePattern', '--test-name-pattern', '--grep', '--deselect', '--ignore', '--lf', '--last-failed'}
 # These may touch real services.
-APART = re.compile(r'(?i)(^|[/_.-])(e2e|integration|functional|acceptance|smoke|live)([/_.-]|$)')
-MARKED = re.compile(r'(?i)\bmark\.\w*(e2e|integration|functional|acceptance|smoke|live|network|external)')
+APART = re.compile(r'(?i)(^|[/_.-])(e2e|end[_-]?(2|to)[_-]?end|benchmarks?|integration|functional|acceptance|smoke|live)([/_.-]|$)')
+MARKED = re.compile(r'(?i)\bmark\.\w*(e2e|end_?(2|to)_?end|integration|functional|acceptance|smoke|live|network|external)')
 PLACE = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
          'GIT_NAMESPACE', 'GIT_PREFIX', 'GIT_DEFAULT_REF_FORMAT')  # they point Git to the real repository
 MOST = 40  # related test files to run
-RELATED = 120  # seconds for all of them, and for each base run of them
+RELATED = 60  # seconds for all of them, and for each base run of them
 BASH = shutil.which('bash')
 running, stopping, lock = set(), threading.Event(), threading.Lock()
 
@@ -525,8 +525,7 @@ def related(root, commit, changed, checks):
         else:
             left.append(str(file.relative_to(root)))
     for n, files in groups.items():
-        parts = min(4, -(-len(files) // 5))  # side by side
-        for part in [files[i::parts] for i in range(parts)]:
+        for part in [files[i:i + 5] for i in range(0, len(files), 5)]:  # a slow file costs only its own group
             more.append(dict(checks[n], name='related', command=plans[n].swap(part), files=[str(f.relative_to(root)) for f in part]))
     return more, left
 
@@ -749,7 +748,7 @@ def main():
         env['PWD'] = str(folder)
         log = logs / f'{number}-{side}.log'
         limit = args.timeout
-        if 'files' in check:  # all related tests together get two minutes, and each base run too
+        if 'files' in check:  # all related tests together get one minute, and each base run too
             limit = min(limit, max(1, until - time.monotonic()) if side == 'now' else RELATED)
         if number not in moved_home:
             result = run(command, folder, env, log, limit, top)
