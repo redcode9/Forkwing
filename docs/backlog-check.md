@@ -112,3 +112,22 @@ All 14 runs are in the [records](backlog-check-3.jsonl). They cost $12.87 togeth
 **Limits.** Forkwing was called by name. Superpowers and agent-skills start by themselves, and their four sessions show no call of a skill. Two groups per workflow are few, and times vary a lot: Superpowers needed 265 seconds for one group and 422 for the other. The model is Haiku 5.5 and all tasks come from Ansible.
 
 In Claude Code, agents can run in the foreground in `claude -p`, which we use here. According to its documentation, interactive sessions keep them in the background by default. So the times here do not carry over to interactive use without a check of their own.
+
+## Fourth check: rules, fixed before any run
+
+The third check used Haiku, only Ansible and called Forkwing by name. This one uses Sonnet 5.6 and two other projects, and every workflow has to start by itself.
+
+**Tickets.** SWE-bench Pro has 126 tickets of Open Library and qutebrowser that none of our checks has touched. We ran each with its tests on the old code and with the reference fix, twice. 81 work on our computer: 51 of Open Library and 30 of qutebrowser. A fixed seed draws four groups of ten, two for each project. The [manifest](../bench/manifests/backlog-check-4.json) lists them.
+
+**Control without a model.** A session that changes nothing solves none of the 40 and leaves all 40 clean. The reference source files alone solve all 40 and leave 20 clean, because the other 20 need changes in old tests too.
+
+**Rules.**
+
+1. Sonnet 5.6 in Claude Code gets each group once alone, once with Forkwing installed and once with Superpowers 7.1.0. That is 12 sessions, one after the other, in one shuffled order. Nobody names a workflow. Forkwing is the version after 1.8.2, whose skill differs only in the text on Hermes.
+2. A ticket is solved if all its listed tests pass with the hidden test files. It is left clean if the test files that the agent or the reference touched load and pass on the code as delivered. Old failures and tests that the reference also removes do not count.
+3. The results of a workflow are worse than those of another if it solves or leaves clean at least two tickets fewer over all four groups.
+4. Forkwing is better than another workflow only if its results are not worse and it either solves at least two tickets more or takes at least 25% less time in total. The same rule applies to Superpowers and to the agent alone.
+5. We report seconds, tokens, cost, agents started and whether the skill loaded for each session. A session in which Forkwing does not load stays in the count.
+6. A session that stops because of a limit of the account or the network is repeated once and named. Any other failure counts as it is. Limits are 90 minutes and $12 per session. We expect about $30.
+7. The skill does not change between the first and the last session, and we publish the result whatever it is.
+8. Each workflow gets each group once, so chance has a large part in the times. Even a win here is a sign and no proof.
