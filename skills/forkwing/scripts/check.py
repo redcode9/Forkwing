@@ -506,8 +506,13 @@ def key(path):
     return re.sub(r'(?<=[^/])/(__init__|index)$', '', CODE.sub('', path))
 
 
-def uses(path, text, keys):
-    """True if a file imports or names one of the keys."""
+def endings(keys):
+    """Every shorter form of these paths that starts after a slash."""
+    return {k[i + 1:] for k in keys for i, letter in enumerate(k) if letter == '/'}
+
+
+def uses(path, text, keys, ends):
+    """True if a file imports or names one of the keys. ends are their endings()."""
     found, here = set(), os.path.dirname(path)
     for token in re.findall(r'(?<![\w@~./-])[\w@~-]*(?:[./]+[\w@~-]+)+', text):
         if '/' in token or CODE.search(token):
@@ -519,7 +524,7 @@ def uses(path, text, keys):
         base = os.path.join(here, *['..'] * (len(dots) - 1)) if dots else ''
         items = re.findall(r'\w+', re.sub(r'\bas\s+\w+', '', items))
         found |= {os.path.normpath(os.path.join(base, name.replace('.', '/'), n)) for n in ['', *items]}
-    return any(f in keys or '/' in f and any(k.endswith('/' + f) for k in keys) for f in found)
+    return any(f in keys or '/' in f and f in ends for f in found)
 
 
 def users(root, area, paths):
@@ -536,7 +541,8 @@ def users(root, area, paths):
         return {}
     texts = {n: (root / n).read_text('utf-8', 'replace') for n in listed.split('\0') if CODE.search(n) and not NOISE.search(n) and n not in paths
              and (root / n).is_file() and (root / n).stat().st_size < 1_000_000}
-    return {n: text for n, text in texts.items() if uses(n, text, keys)}
+    ends = endings(keys)
+    return {n: text for n, text in texts.items() if uses(n, text, keys, ends)}
 
 
 def affected(root, area, commit, changed):
@@ -701,6 +707,7 @@ def main():
                         help='only these files or folders may change (repeat; * matches)')
     parser.add_argument('--task', metavar='NAME', help='look only at the present code and keep the command for --all')
     parser.add_argument('--all', action='store_true', help='check the last command of every task')
+    parser.add_argument('--alone', action='store_true', help='run no other tests that use the changed files')
     parser.add_argument('--env', action='append', default=[], nargs=2, metavar=('NAME', 'VALUE'),
                         help='set a variable for every run')
     parser.add_argument('--serial', action='store_true', help='one run at a time, for shared ports or caches')
@@ -711,6 +718,8 @@ def main():
         parser.error('check.py needs Linux or macOS. On Windows run it inside WSL.')
     if args.all == bool(args.commands) or args.task and (args.all or not re.fullmatch(r'[\w.-]{1,40}', args.task)):
         parser.error('give either commands or --all; a task name has letters, digits, "-", "_" and "."')
+    if args.alone and args.all:
+        parser.error('--all also runs related tests, so it takes no --alone')
 
     if args.all and args.env:
         parser.error('--all uses the --env of each task')
@@ -818,7 +827,7 @@ def main():
     try:
         given = len(checks)
         now, old, no_base, left, failed_search = run_all('now', range(given)), {}, {}, [], None
-        if commit and not args.task:
+        if commit and not args.task and not args.alone:
             try:
                 more, left = related(root, commit, changed, checks)
             except OSError as error:
@@ -855,7 +864,8 @@ def main():
 
     against = ('present code only' if args.task else f'base {commit[:7]}' if commit else
                'no base: ' + ('no commit yet' if found else 'no Git repository'))
-    print(f'{given} command(s), {against}; logs: {logs}')
+    alone = ', no search for related tests' if args.alone else ''
+    print(f'{given} command(s), {against}{alone}; logs: {logs}')
     verdicts, ran, again, slow, fine = [], 0, [], [], True
     for number, check in enumerate(checks, 1):
         verdict, detail = judge(now[number - 1], old.get(number - 1), lambda name: new_file(name, check),
