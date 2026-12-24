@@ -1,6 +1,6 @@
 # Forkwing roadmap
 
-**Current release** [v1.8.0](https://github.com/redcode9/Forkwing/releases/tag/v1.8.0). It shares several tasks out to agents and checks them with one command. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
+**Current release** [v1.8.1](https://github.com/redcode9/Forkwing/releases/tag/v1.8.1). It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
 
 ## What works today
 
@@ -26,6 +26,7 @@ The labels name the release that contains the work.
 | [1.7.0](backlog.md#v170--context-that-survives-real-projects) | Retrieve relevant multi-language context and transfer a task to a fresh session | FW-18–21 |
 | [1.7.0](backlog.md#v170--matched-pilot-and-host-coverage) | Inspect a matched pilot, cost reconciliation and feasible study design | FW-22–25 |
 | [1.8.0](backlog.md#v180--several-tasks-at-once) | Hand over a list of tasks and get one checked result | FW-35, FW-36 |
+| [1.8.1](shared-check-2.md) | See old tests that a change broke and nobody ran | FW-37, FW-38, FW-40 |
 | [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29, FW-33, FW-34 |
 | [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 

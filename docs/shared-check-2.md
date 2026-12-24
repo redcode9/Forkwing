@@ -45,7 +45,7 @@ Eighteen sessions with Sonnet 5.6 on 23 and 24 December 2026, for $18.65. We cal
 | Workflow | Tickets solved | Broken, lost or failing tests | Time | Tokens | Cost |
 |---|---:|---:|---:|---:|---:|
 | Agent alone | 24/24 | 0 | 41.0 min | 11.3M | $6.19 |
-| **Forkwing, before 1.8.1** | 24/24 | 0 | 35.4 min | 11.4M | $6.55 |
+| **Forkwing 1.8.1** | 24/24 | 0 | 35.4 min | 11.4M | $6.55 |
 | Superpowers 7.1.0 | 24/24 | 0 | 46.3 min | 13.4M | $5.91 |
 
 **By rule 6 Forkwing is not better.** It took 14% less time than the agent alone, and the rule asks for 25%. It took 24% less than Superpowers, which misses the same mark. It used as many tokens as the agent alone and 15% fewer than Superpowers, and it cost the most. Superpowers does not win by rule 7 either.
