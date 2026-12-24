@@ -28,8 +28,7 @@ each other's result. On a local model, or without agents, do them yourself in tu
 1. Read all tasks and note `git status`. Find a test command that works with
    `python3 [this skill's folder]/scripts/check.py "cd [folder] && [one small test]"`.
    Put tasks together if they share a file, a database or a port, or if one changes a
-   function that another one uses. If two or more groups remain, go on with step 2, also
-   when the tasks look small.
+   function that another one uses.
 2. Start one agent per group in one single message, the longest first, up to ten, on this
    session's model. Start them in the foreground, in Claude Code with
    `run_in_background: false`: they still run side by side, their reports arrive together,
