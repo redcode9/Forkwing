@@ -1,10 +1,17 @@
 # Changelog
 
-## Unreleased
+## v1.8.1 · 2026-12-24
+
+**Old tests that nobody ran.** An agent can pass its own test and still break an old one elsewhere. The check now looks for such tests.
 
 - `check.py` now also runs old tests that use the files you changed, when no agent ran them. It names the ones that newly fail and lists related tests that it did not run. On 140 saved results it named all ten broken test files that the agents had missed, without a false alarm. The ten come from two tickets, and the idea came from those same results. [See the limits](docs/result-quality.md#old-tests-that-no-agent-ran).
 - Tests that read the Git state are now compared fairly. The copy of the old code has its own small repository.
 - Hermes loads the skill again. It had blocked 1.8.0 because of two example lines in a guide.
+- The README is new, with animations that you can replay.
+
+We [compared this skill](docs/shared-check-2.md) with the agent alone and with Superpowers on 12 tickets that no earlier run had used, twice each. All three solved every ticket and broke no old test. Forkwing took 35 minutes, the agent alone 41 and Superpowers 46. That is below the margin that we had set for a win, and Forkwing cost the most. We make no claim that Forkwing beats Superpowers.
+
+Back up the installed skill before upgrading and restore the backup to roll back. No data migration is needed.
 
 ## v1.8.0 · 2026-12-23
 
