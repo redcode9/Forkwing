@@ -6,7 +6,7 @@ The skill told the lead to use the edit tool, but not the agents. We tried this 
 
 > Change files only with the host's edit and write tools, several edits in one message. Hosts often refuse a shell command or script that writes files, and then you have to write all of it again.
 
-**Result: it helped, but less than we had asked for, so it is not in the skill.** The cost fell by 6%, and our rule asked for 10%.
+**Result: it is not in the skill.** In the first test the cost fell by 6%, and our rule asked for 10%. In the [second test](#result-of-the-second-test), which asked about time, the sessions took 82% longer.
 
 One trial on a group of the earlier check looked good: 2,700 characters in refused calls instead of 88,000, and $2.72 instead of $3.21. We chose the sentence with that group in mind, so the trial counts for nothing here.
 
@@ -75,3 +75,36 @@ In the first test the sentence took 22% less time, but time was not its goal. Th
 4. The sentence ships only if all of this holds: it solves at most one ticket fewer and leaves at most one fewer clean, it takes at least 10% less time in total, it is faster in at least four of the six pairs, and it does not cost more.
 5. A session that stops because of a limit of the account or the network is repeated once and named. Any other failure counts as it is.
 6. We expect about $30 and publish the result whatever it is. If the sentence fails here, we drop it and do not test it a third time.
+
+## Result of the second test
+
+Twelve sessions on 24 December 2026, all on Sonnet 5.6, none repeated.
+
+| 30 tickets, twice per text | Text of 1.8.4 | New sentence | Difference |
+|---|---:|---:|---:|
+| Solved, of 60 | 58 | 59 | +1 |
+| Left clean, of 60 | 60 | 60 | none |
+| Time | 52.8 min | 96.1 min | +82% |
+| Faster in | 5 pairs | 1 pair | |
+| Cost | $19.37 | $16.95 | -13% |
+| Refused calls | 117 | 39 | -67% |
+| Characters in refused calls | 543,562 | 16,185 | -97% |
+| Tokens written | 817,687 | 637,812 | -22% |
+
+| Minutes per pair | Text of 1.8.4 | New sentence |
+|---|---:|---:|
+| Group 1, first round | 12.9 | 25.7 |
+| Group 1, second round | 11.3 | 14.6 |
+| Group 2, first round | 9.5 | 6.7 |
+| Group 2, second round | 6.2 | 6.7 |
+| Group 3, first round | 6.4 | 9.2 |
+| Group 3, second round | 6.6 | 33.3 |
+
+- **By rule 4 the sentence does not ship, and by rule 6 we drop it.** It failed both limits for time. The hint of the first test was wrong.
+- **The cost does not save it.** Here the cost fell by 13%, more than the 10% that the first test asked for. That test is over, and this one had its own rule.
+- **Most of the extra time was spent in our own check.** An agent can ask whether one failing test is older than its change. The check then also looked for every other test that uses a changed file, in all ten projects, and that took minutes. In the sessions with the new sentence this happened 38 times, in the others 20 times. The agents waited about 56 minutes for these checks against 26. We do not know whether the sentence leads to more of them or whether this is chance.
+- **One session of 33 minutes** also lost ten of them to a run of older tests that hung until the time limit. Without this pair the new sentence is still 36% slower.
+- **The slow check is a defect of Forkwing.** Both texts had it, and we changed nothing during the runs. A fix is in work.
+- **Cost.** The twelve sessions cost $36.32, more than the $30 we expected.
+
+[Data of the twelve sessions](edit-tool-time.jsonl)
