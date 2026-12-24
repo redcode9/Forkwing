@@ -1,7 +1,8 @@
 """Keep macOS from asking to reopen windows after a crashed Qt test. The question blocks every later test.
 
 Copy this file into site-packages of the test environment, next to a .pth file with "import no_window_prompt".
-It changes only the running process, not the settings of the Mac."""
+It changes only the running process, not the settings of the Mac. quiet_crash.c next to this file does the same for
+the "Python quit unexpectedly" window: build it with clang -dynamiclib and load it with ctypes.CDLL in the .pth file."""
 import ctypes
 import ctypes.util
 import sys
