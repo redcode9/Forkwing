@@ -45,7 +45,9 @@ NOISE = re.compile(r'(^|/)(__pycache__|\.pytest_cache|node_modules|\.venv)(/|$)|
 MISSING = re.compile(r'(?i)no such file|ENOENT|cannot find (module|package)|no module named|command not found|'
                      r'could not (resolve|connect)|ECONNREFUSED|connection refused|does not exist|not a git repo')
 REASON = re.compile(r'^E  |^\s*\S*(Error|Exception)\b.*:|^\s*error: |^\s*(Expected|Received|left|right)\b|panicked at|^\s+\S+\.go:\d+: ')
-QT = re.compile(r'\S+:\d+: Failure: Qt messages with level (\w+) or above')  # pytest-qt fails a test because of messages
+QT = re.compile(r'\S+:\d+: Failure: Qt messages with level \w+ or above')  # pytest-qt fails a test because of messages
+SECTION = re.compile(r'-+ Captured \S.* -+$|=+ (short test summary info|ERRORS|FAILURES|PASSES|warnings summary|slowest .*|.* in [\d.]+s.*) =+$')
+PROGRESS = re.compile(r'[.FEsxX]*\.[.FEsxX]*( +\[ *\d+%\])?| +\[ *\d+%\]|[FE]|')
 HEADER = re.compile(r'___|\s*(✖|●|---- |--- FAIL|not ok|FAILED? |ERROR |=====)')
 CODE = re.compile(r'\.(py|[cm]?[jt]sx?|vue|svelte)$')
 TEST = re.compile(r'(^|/)(tests?|test_[^/]*|[^/]*_test)\.py$|(^|/)(__tests__/.*|test-[^/]*|[^/]*[._-](test|spec))\.[cm]?[jt]sx?$')
@@ -202,16 +204,16 @@ def reasons(name, lines):
     """Find the error lines that a runner prints below the name of a failing test."""
     if re.match(r'\S+ \(\S+\)', name):
         return []  # unittest, already read
+    if (qt := qt_messages(name, lines)) is not None:
+        return qt
     leaf, found = re.split(r'::| > |(?<=\S) (?=\S+$)', name)[-1], []
     places = [i for i, line in enumerate(lines) if leaf in line]
     if len(places) > 40:  # a talkative log
         places = [i for i in places if HEADER.match(lines[i])][:20] + places[-20:]
     for i in places:
-        for n, below in enumerate(lines[i + 1:i + 400], i + 1):
+        for below in lines[i + 1:i + 400]:
             if HEADER.match(below):
                 break
-            if (m := QT.match(below)) and (messages := qt_messages(lines[n + 1:n + 2000], m[1])) and messages not in found:
-                found.append(messages)
             if REASON.search(below) and below.strip() not in found:
                 found.append(below.strip())
         if len(found) > 5:
@@ -219,24 +221,39 @@ def reasons(name, lines):
     return found[:6]
 
 
-def qt_messages(lines, level):
-    """The whole block of messages, because each one can be the reason. Empty if the report does not show all of it."""
-    found, inside, wanted = [], False, True
-    for line in lines:
-        if re.match(r'-+ .+ -+$', line):
-            if inside:
+def qt_messages(name, lines):
+    """All messages below the title of exactly this test, if pytest-qt let it fail. None for any other failure.
+
+    Each message can be the reason. So the list is empty, and the answer UNKNOWN, unless the end of the block is sure.
+    """
+    head, bracket, rest = name.partition('[')
+    title = f" {'.'.join(head.split('::')[1:])}{bracket}{rest} "
+    found, failed = [], False
+    for i, line in enumerate(lines):
+        if not (line.startswith('_') and line.strip('_') == title):
+            continue
+        start = next((n for n in range(i + 1, min(i + 4, len(lines))) if QT.match(lines[n])), None)
+        if start is None:
+            continue
+        failed = True
+        opening = lines[start + 1] if start + 1 < len(lines) else ''
+        if not re.match(r'-+ Captured Qt messages -+$', opening):
+            return []
+        block = []
+        for n in range(start + 2, len(lines)):
+            below = lines[n]
+            # pytest draws its lines as wide as the terminal, and wider only for a long test name
+            if (SECTION.match(below) and len(below) == len(opening) or re.match(r'_+ .+ _+$', below) and len(below) >= len(opening)
+                    or re.match(r'-+ benchmark: \d+ tests -+$', below) and ''.join(lines[n + 1:n + 2]).startswith('Name (time in')):
                 break
-            inside = ' Captured Qt messages ' in line
-        elif HEADER.match(line):
-            break
-        elif inside and not re.fullmatch(r'[.FEsxX]*(\s+\[ *\d+%\])?', line):  # progress of the next tests
-            if m := re.match(r'\s*Qt(\w+)Msg: ', line):
-                wanted = m[1] not in ('Debug', 'Info') or level in ('DEBUG', 'INFO')
-            if wanted:
-                found.append(line.strip())
-    else:
-        return ''  # no end in sight, so a part may be missing
-    return ' '.join(found)
+            block.append(below.strip())
+        else:
+            return []
+        if not any(re.match(r'=+ (FAILURES|ERRORS) =+$', x) for x in lines[:i]):  # pytest-instafail: the next tests follow
+            while block and PROGRESS.fullmatch(block[-1]):
+                block.pop()
+        found.append(' '.join(block))
+    return found if failed else None
 
 
 def run(command, cwd, env, log, limit, root):
