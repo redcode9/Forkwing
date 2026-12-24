@@ -526,7 +526,7 @@ def related(root, commit, changed, checks):
         else:
             left.append(str(file.relative_to(root)))
     parts = [[(n, files[i:i + 5]) for i in range(0, len(files), 5)] for n, files in groups.items()]
-    for n, part in [p for row in zip_longest(*parts) for p in row if p]:  # a slow file costs only its own group
+    for n, part in [p for row in zip_longest(*parts) for p in row if p]:  # a slow file usually costs only its own group
         more.append(dict(checks[n], name='related', command=plans[n].swap(part), files=[str(f.relative_to(root)) for f in part]))
     return more, left
 
