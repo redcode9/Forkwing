@@ -196,7 +196,7 @@ def read(text, command):
     if groups:  # a group fails with its test, so only the test counts
         failed = {n: x for n, x in failed.items() if not any(o.startswith(n + ' > ') for o in failed)}
     for name in list(failed)[:500]:
-        qt = qt_messages(name, lines)
+        qt = qt_messages(name, lines, failed)
         # Without all Qt messages the reason is not known. The short line of the summary may be cut off, so it goes too.
         failed[name] = ' '.join(qt if qt is not None else [failed[name], *reasons(name, lines)]).strip()
     return dict(failed=failed, broken=broken, seen=seen, ran=ran, unnamed=max(0, claimed - len(failed)),
@@ -222,21 +222,26 @@ def reasons(name, lines):
     return found[:6]
 
 
-def qt_messages(name, lines):
+def titled(name):
+    head, bracket, rest = name.partition('[')
+    return f"{'.'.join(head.split('::')[1:])}{bracket}{rest} "
+
+
+def qt_messages(name, lines, names):
     """All messages below the title of exactly this test, if pytest-qt let it fail. None for any other failure.
 
     Each message can be the reason. So the list is empty, and the answer UNKNOWN, unless the end of the block is sure.
     """
-    head, bracket, rest = name.partition('[')
-    title = f"{'.'.join(head.split('::')[1:])}{bracket}{rest} "
+    title = titled(name)
     titles = {f' {title}', f' ERROR at setup of {title}', f' ERROR at teardown of {title}'}
-    found, failed, other = [], False, False
+    # The title has no file name. If another failing test shares it, the messages may belong to that one.
+    found, failed, other = [], False, sum(titled(n) == title for n in names) > 1
     for i, line in enumerate(lines):
         if not (line.startswith('_') and line.strip('_') in titles):
             continue
         start = next((n for n in range(i + 1, min(i + 4, len(lines))) if QT.match(lines[n]) or TITLE.match(lines[n])), i)
         if not QT.match(lines[start]):
-            other = True  # the title has no file name, so this may be the test that was asked for
+            other = True
             continue
         failed = True
         opening = lines[start + 1] if start + 1 < len(lines) else ''

@@ -190,6 +190,8 @@ class Check(unittest.TestCase):
             both = [report(title(kind, '_') + f'E   assert {n} == 2\n', failure(one, name), names=(name, f'x::{name}')).replace(
                 't.py::x::', 'u.py::') for n in (1, 3)]
             cases.append((*both, False))
+        cut_off = [report(failure(one), names=('adds', 'x::adds'), start='').replace('t.py::x::', 'u.py::') for _ in range(2)]
+        cases.append((*cut_off, False))  # "| tail" removed the other test of that name
         for trap in ('--- details ---', 'ERROR 1 near x', '=====', '--- Captured log call ---', '___ adds ___'):
             cases.append((report(failure([*one, trap, 'old'])), report(failure([*one, trap, 'new'])), False))
         self.commit()
