@@ -36,7 +36,7 @@ test results and anything you
 couldn't verify.
 ```
 
-Already have a list? Write `Use Forkwing for the tasks in TODO.md`, or paste your tickets.
+Already have a list? Paste your tickets. In Claude Code you don't even have to name Forkwing. It [loaded by itself in 48 of 48 sessions](docs/activation-rate.md) with several tickets, unfinished work or a migration, and stayed out of all 48 with one small change or a question.
 
 ## Two agents, one file, one lost fix
 
@@ -107,7 +107,9 @@ The first check is the flattering one, because we knew most of its tickets. On t
 
 [First check](docs/shared-check.md) · [New tickets, every session](docs/shared-check-2.md#result-every-ticket-solved-by-all-forkwing-fastest-in-total-but-no-win-by-our-rule)
 
-In another check, with ten tickets per session and the smaller Haiku 5.5, Forkwing was [level with Superpowers](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers) and slower than the agent alone.
+**Then 40 more, ten per session, and nobody named a workflow.** All three solved 39. Forkwing took 36 minutes, the agent alone 38 and Superpowers 70, though one long session of Superpowers makes up most of that gap. Forkwing used a third fewer tokens and still cost the most, $11.74 against $8.70 and $8.90, because ten agents each start from zero. [All twelve sessions](docs/backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone)
+
+In an earlier check, with ten tickets per session and the smaller Haiku 5.5, Forkwing was [level with Superpowers](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers) and slower than the agent alone.
 
 <details>
 <summary>Compare all seven workflows on ten tickets per session</summary>
@@ -151,7 +153,7 @@ In a fresh session, ask your agent to list its project skills. If `forkwing` is 
 - **OpenCode** · `.opencode/skills/forkwing/SKILL.md`
 - **Pi** · `.agents/skills/forkwing/SKILL.md`, the same folder as Codex
 
-Hermes loads Forkwing since 1.8.1, from the Codex folder after `hermes skills trust`. We have not tried its agents.
+Hermes loads Forkwing since 1.8.1, from the Codex folder after `hermes skills trust`, and runs its tickets side by side. We checked that with a scripted model only.
 
 [What we tested on each host](docs/compatibility.md)
 

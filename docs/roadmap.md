@@ -1,6 +1,6 @@
 # Forkwing roadmap
 
-**Current release** [v1.8.2](https://github.com/redcode9/Forkwing/releases/tag/v1.8.2). It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
+**Current release** [v1.8.3](https://github.com/redcode9/Forkwing/releases/tag/v1.8.3). It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
 
 ## What works today
 
@@ -28,7 +28,8 @@ The labels name the release that contains the work.
 | [1.8.0](backlog.md#v180--several-tasks-at-once) | Hand over a list of tasks and get one checked result | FW-35, FW-36 |
 | [1.8.1](shared-check-2.md) | See old tests that a change broke and nobody ran | FW-37, FW-38, FW-40 |
 | [1.8.2](result-quality.md#old-tests-that-no-agent-ran) | Wait less for the check on slow projects | FW-38 |
-| [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29, FW-33, FW-34 |
+| [1.8.3](backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone) | Clear answers for Qt projects, workers on Hermes, a comparison on 40 new tickets | FW-33, FW-34, FW-39, FW-41 |
+| [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29 |
 | [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 
 ## Verification scope
@@ -39,6 +40,7 @@ FW-01–05 passed within the controlled local scope. [Ledger v1](ledger.md) defi
 
 | Release | Commit | Checks | Distribution and limitations |
 |---|---|---|---|
+| [1.8.2](https://github.com/redcode9/Forkwing/releases/tag/v1.8.2) | [c184a5e](https://github.com/redcode9/Forkwing/commit/c184a5e789a51b00369afc02155f8c4d8a19927e631cfe7c206d9f3e468e4d9d) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51505426988) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51505731352) passed. 483 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-182) verified, npm not published yet. Faster check on slow projects. The paid comparison was not repeated. |
 | [1.8.1](https://github.com/redcode9/Forkwing/releases/tag/v1.8.1) | [f484277](https://github.com/redcode9/Forkwing/commit/f484277d7c172ffdfc2695dffca87626f1a6b9c551fb0d2f43bea8bd2ca65ea9) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51484007174) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51484274780) passed. 480 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-181) verified, npm not published yet. [Level on new tickets](shared-check-2.md), no claim of superiority over other workflows. |
 | [1.8.0](https://github.com/redcode9/Forkwing/releases/tag/v1.8.0) | [6ec8c74](https://github.com/redcode9/Forkwing/commit/6ec8c74f663e082eca782720f27c484f670f4b0ac6475dcb33411e54a15f7a8e) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51266838529) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51267053540) passed. 447 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-180) and [npm](https://www.npmjs.com/package/forkwing/v/1.8.0) verified. Better than 1.7.0 on many tickets, no claim of superiority over other workflows. |
 | 1.8.0 scope FW-35 | [68cfc56](https://github.com/redcode9/Forkwing/commit/68cfc56289aaece45c37afef7ff4ae9d7f531e6389d8237a692ea22dc85115d7) | [Script tests](../tests/unit/test_check.py) on Python 3.9 and 3.11, macOS and Linux. Four independent review rounds | [check.py](../skills/forkwing/scripts/check.py) says UNKNOWN when it cannot tell old from new. Real jest, vitest, go and cargo runs were not tested, only saved reports. |

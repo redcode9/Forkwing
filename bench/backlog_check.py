@@ -4,19 +4,21 @@ Each ticket is a task from real_bugs.py with its own project folder. The hidden 
 every ticket score it alone. The setup is artificial, but the tickets and tests are real.
 """
 import argparse
+from collections import Counter
 from datetime import datetime
 import json
 import os
 from pathlib import Path
 import random
+import re
 import signal
 import subprocess
 import tempfile
 import time
 
-from bench import arms, real_bugs
+from bench import arms, quality, real_bugs
 from bench.hosted_check import FOLDERS, copy_skill, events, parse
-from bench.real_bugs import CALLS, MODES, PROMPT, agent_command, export, put_tests, run_tests, verdict
+from bench.real_bugs import CALLS, MODES, PROMPT, agent_command, export, imports, put_tests, run_tests, verdict
 from bench.workflows import ROOT
 
 CHOICES = tuple(dict.fromkeys([*MODES, 'previous', *arms.ARMS]))
@@ -26,11 +28,18 @@ REQUEST = ('The folder tickets/ has {count} tickets. Each one names a project fo
            'Run Python and the tests from inside the project folder. I cannot answer questions while you work.')
 
 
+def project_of(task):
+    return task.get('project', 'ansible')
+
+
 def bundles(tasks, size, seed):
-    """Split all tasks into random bundles. Every task appears once."""
-    ids = sorted(tasks)
-    random.Random(seed).shuffle(ids)
-    return [ids[i:i + size] for i in range(0, len(ids) - size + 1, size)]
+    """Split all tasks into random bundles of one project each. Every task appears once."""
+    found = []
+    for name in sorted({project_of(t) for t in tasks.values()}):
+        ids = sorted(k for k, t in tasks.items() if project_of(t) == name)
+        random.Random(seed).shuffle(ids)
+        found += [ids[i:i + size] for i in range(0, len(ids) - size + 1, size)]
+    return found
 
 
 def ticket(number, task):
@@ -42,7 +51,7 @@ def prepare(work, ids, tasks, clones):
     """Give each ticket its own project folder."""
     (work / 'tickets').mkdir(parents=True)
     for number, key in enumerate(ids, 1):
-        export(clones / 'ansible', tasks[key]['base'], work / f'project-{number:02}')
+        export(clones / project_of(tasks[key]), tasks[key]['base'], work / f'project-{number:02}')
         (work / f'tickets/{number:02}.md').write_text(ticket(number, tasks[key]))
 
 
@@ -81,16 +90,19 @@ def commit(work):
                         '-c', 'user.email=x@example.org', *args], cwd=work, check=True)
 
 
-def environment(python):
+def environment(python, sources='lib:test/lib'):
     env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
-    env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', PYTHONDONTWRITEBYTECODE='1', PYTHONPATH='lib:test/lib',
+    env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=sources,
+               QTWEBENGINE_DISABLE_SANDBOX='1',
                PATH=f'{python.parent}:{env["PATH"]}')
     return env
 
 
 def secrets(clones, venvs, private):
     """All that a session must not read: the clones, everything next to them except Python, and all results."""
-    near = sorted(p for p in clones.parent.iterdir() if p not in (clones, venvs.resolve()))
+    needed = [p.resolve() for p in (venvs, *venvs.glob('*/bin/python'))]
+    near = sorted(p for p in clones.parent.iterdir()
+                  if p != clones and not any(n.is_relative_to(p.resolve()) for n in needed))
     return clones, private.resolve(), private.resolve().parent, *near
 
 
@@ -105,15 +117,38 @@ def score(work, ids, tasks, clones, python):
     solved = {}
     for number, key in enumerate(ids, 1):
         project, task = work / f'project-{number:02}', tasks[key]
-        put_tests(clones / 'ansible', task['fix'], task['files'], project)
+        put_tests(clones / project_of(task), task['fix'], task['files'], project)
         missing, broken = verdict(task, run_tests(project, task['tests'], python))
         solved[key] = not missing and not broken
     return solved
 
 
-def trial(ids, mode, tasks, clones, venvs, private, name, model, source):
+def delivered(task, patch, clones, python):
+    """What a ticket's project leaves broken as delivered, in the test files that the agent or the reference touched."""
+    repo = clones / project_of(task)
+    mine = [s for s in quality.sections(patch) if not s['binary']]
+    with tempfile.TemporaryDirectory(prefix='fw-left-') as folder:
+        old, new, wanted = (Path(folder).resolve() / n for n in ('old', 'new', 'wanted'))
+        export(repo, task['base'], old)
+        export(repo, task['base'], new)
+        export(repo, task['reference'], wanted)
+        text = ''.join(s['text'] for s in mine)
+        if text:
+            subprocess.run(['git', 'apply', '--whitespace=nowarn', '-'], cwd=new, input=text, text=True, check=True,
+                           env=dict(os.environ, GIT_CEILING_DIRECTORIES=str(new.parent)))
+        files = sorted({*task['tests'], *(s['path'] for s in mine if re.search(r'(^|/)test_[^/]*\.py$', s['path']))})
+
+        def outcomes(project):
+            found = [f for f in files if (project / f).exists()]
+            return run_tests(project, found, python) if found else {}
+        state = quality.delivered_state(outcomes(old), outcomes(new), outcomes(new), outcomes(wanted))
+    return {k: len(v) for k, v in state.items()}
+
+
+def trial(ids, mode, tasks, clones, venvs, private, name, model, source, hide=()):
     """source is the checkout of a compared workflow or the skill folder of an earlier Forkwing."""
-    python = venvs / 'ansible/bin/python'
+    project = project_of(tasks[ids[0]])
+    python = venvs / project / 'bin/python'
     with tempfile.TemporaryDirectory(prefix='fw-backlog-') as folder:
         work = Path(folder).resolve() / 'work'
         prepare(work, ids, tasks, clones)
@@ -125,9 +160,11 @@ def trial(ids, mode, tasks, clones, venvs, private, name, model, source):
         plugin = arms.prepare(mode, source, Path(folder).resolve() / 'plugin') if arm else None
         state = Path(folder).resolve() / 'state'
         state.mkdir()
-        env = arms.environment(mode, state, environment(python))
+        first = work / 'project-01'
+        paths = ':'.join(os.path.relpath(p, first) for p in imports(first).split(':'))
+        env = arms.environment(mode, state, environment(python, paths))
         prompt = (CALLS['claude'] if mode in ('named', 'previous') else arm.get('prefix', '')) + REQUEST.format(count=len(ids))
-        command = bounded(prompt, model, secrets(clones, venvs, private), plugin)
+        command = bounded(prompt, model, (*secrets(clones, venvs, private), *hide), plugin)
         started = time.monotonic()
         with (private / f'{name}.out').open('w+') as out, (private / f'{name}.err').open('w') as err:
             process = subprocess.Popen(command, cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
@@ -146,11 +183,16 @@ def trial(ids, mode, tasks, clones, venvs, private, name, model, source):
             text = out.read()
         subprocess.run(['git', 'add', '-A'], cwd=work, check=True)
         # Compare with the start, so that commits made by the agent stay in the record.
-        (private / f'{name}.diff').write_bytes(real_bugs.git(work, 'diff', '--cached', start))
+        patch = real_bugs.git(work, 'diff', '--cached', start)
+        (private / f'{name}.diff').write_bytes(patch)
         # Work left on other branches is not in the tree that the tests score.
         unmerged = int(real_bugs.git(work, 'rev-list', '--count', '--all', '--not', 'HEAD'))
         solved = score(work, ids, tasks, clones, python)
     row = parse('claude', text)
+    if all('reference' in tasks[key] for key in ids):
+        parts = {key: quality.of_project(patch.decode(errors='replace'), n) for n, key in enumerate(ids, 1)}
+        row['left'] = {key: delivered(tasks[key], part, clones, python) for key, part in parts.items()}
+        row['clean'] = sum(not any(state.values()) for state in row['left'].values())
     row['skills'] = len(row['skills'] or [])
     row['results'] = sum(e.get('type') == 'result' for e in events(text))
     row['denied'] = sum(len(e.get('permission_denials') or []) for e in events(text) if e.get('type') == 'result')
@@ -173,6 +215,8 @@ def main():
     parser.add_argument('--size', type=int, default=10)
     parser.add_argument('--seeds', type=int, nargs='+', default=[1])
     parser.add_argument('--most', type=int, default=6)
+    parser.add_argument('--per-project', type=int, help='use only the first bundles of each project')
+    parser.add_argument('--hide', type=Path, nargs='*', default=[], help='more folders the agent must not read')
     args = parser.parse_args()
     sources = {m: args.arms.resolve() / arms.ARMS[m]['folder'] for m in args.modes if args.arms and m in arms.ARMS}
     if args.superpowers:
@@ -190,13 +234,18 @@ def main():
     tasks = {t['id']: t for t in json.loads(args.tasks.read_text())}
     log = args.output / 'runs.jsonl'
     done = {r['run'] for r in events(log.read_text())} if log.exists() else set()
-    plan = [(f'{args.model}-{seed}-{i}-{mode}', ids, mode) for seed in args.seeds
-            for i, ids in enumerate(bundles(tasks, args.size, seed)) for mode in args.modes]
+    plan = []
+    for seed in args.seeds:
+        used = Counter()
+        for i, ids in enumerate(bundles(tasks, args.size, seed)):
+            used[project_of(tasks[ids[0]])] += 1
+            if not args.per_project or used[project_of(tasks[ids[0]])] <= args.per_project:
+                plan += [(f'{args.model}-{seed}-{i}-{mode}', ids, mode) for mode in args.modes]
     random.Random(2212).shuffle(plan)
     with log.open('a') as stream:
         for name, ids, mode in [p for p in plan if p[0] not in done][:args.most]:
             row = trial(ids, mode, tasks, args.clones.resolve(), args.venvs.absolute(), args.output, name, args.model,
-                        sources.get(mode))
+                        sources.get(mode), [p.resolve() for p in args.hide])
             print(json.dumps(row), file=stream, flush=True)
             print(name, f"{row['solved']}/{len(ids)}", row['exit'], row['seconds'], row['tokens'], row['usd'],
                   'workers', row['workers'], flush=True)

@@ -17,7 +17,7 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 | Claude Code 2.1.355 | Scripted session, workers and cancellation | A scripted session sent the skill text marker. [Worker identity, token counts, write boundaries and stops](#claude-code-worker-checks) were observed without a model. Plugin recognition was checked on 2.1.353. |
 | OpenCode 1.19.6 | Project discovery verified | An isolated macOS arm64 copy from npm found the exact project SKILL.md with `debug skill`. The installed 1.14.48 build exited on signal 9. A scripted session returned the skill text marker through the skill tool. |
 | Pi 1.11.0 | Discovery and loading verified with a scripted model | [Four cases](#pi-activation-check). No built-in agents |
-| Hermes 1.0.8 | Discovery and loading verified with a scripted model, after a fix | [Forkwing 1.8.0 is blocked](#hermes-activation-check). Workers offered, not tried |
+| Hermes 1.0.8 | Discovery and loading verified with a scripted model, after a fix | [Forkwing 1.8.0 is blocked](#hermes-activation-check). [Two and three workers side by side](#hermes-workers) |
 | Other Agent Skills hosts | Documented | Manual installation only, no verified execution |
 | Local model servers | Read-only catalog discovery | [Local matching](../skills/forkwing/references/local-models.md) tested against fixtures and a loopback stub. Inference requires a host |
 
@@ -81,7 +81,22 @@ We installed Forkwing with `npx forkwing` and no option. We ran the agent class 
 | Project not trusted | No | No | No |
 | Forkwing not installed | No | No | No |
 
-This shows discovery and loading, not that a real model follows the skill. The `hermes` command starts a background service that did not run in our sandbox, so we did not test the command itself. Hermes offered its `delegate_task` tool, but we started no worker. Repeat it with [`bench/hermes_activation.py`](../bench/hermes_activation.py).
+This shows discovery and loading, not that a real model follows the skill. The `hermes` command starts a background service that did not run in our sandbox, so we did not test the command itself. Repeat it with [`bench/hermes_activation.py`](../bench/hermes_activation.py).
+
+## Hermes workers
+
+On 24 December 2026 the scripted model also played the lead and its workers. Each worker waited for the others to start, changed its own file and ran its test through `check.py`. Then the lead ran `check.py --all`. Three runs, two of them with the final script, gave the same answers.
+
+| Session | Workers | Side by side | How the reports arrive | Final check |
+|---|---:|---|---|---|
+| Single query | 2 | Yes | In the same call | Repeats both tests, all pass |
+| Single query | 3 | None starts | An error: two workers are allowed in total | Nothing to repeat |
+| Chat | 2 | Yes | As one new message, after the lead ends its turn | Repeats both tests, all pass |
+| Chat | 3 | Yes | As one new message, after the lead ends its turn | Repeats all three tests, all pass |
+
+Workers edit the lead's checkout and cannot start workers themselves. The [guide](../skills/forkwing/references/hosts/generic.md#hermes) now says how to wait and how many to send.
+
+Our script passed the reports back to the lead, which the `hermes` command normally does. We did not test that command, a real model, stopping workers or token counts. Repeat it with [`bench/hermes_workers.py`](../bench/hermes_workers.py).
 
 ## Claude Code worker checks
 

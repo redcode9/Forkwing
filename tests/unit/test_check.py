@@ -160,6 +160,50 @@ class Check(unittest.TestCase):
         self.assertEqual(self.check('npm test --silent')[0], 1)
         self.assertEqual(self.check('sh t.sh')[0], 0)
 
+    def test_every_line_of_the_qt_messages_counts(self):
+        def title(text, char='-'):
+            return f'{char} {text} {char}'.center(80, char) + '\n'
+
+        def failure(messages, name='adds'):
+            block = title('Captured Qt messages') + ''.join(f'    {m}\n' for m in messages) if messages else ''
+            return title(name, '_') + 't.py:5: Failure: Qt messages with level WARNING or above emitted\n' + block
+
+        def report(*parts, names=('adds',), start=title('FAILURES', '=')):
+            return (start + ''.join(parts) + title('short test summary info', '=') + ''.join(f'FAILED t.py::{n}\n' for n in names)
+                    + f'{len(names)} failed in 1.00s\n')
+        many = [f'QtWarningMsg: old {n}' for n in range(8)]
+        one, first = ['QtWarningMsg: a'], [failure(['QtWarningMsg: x'], f'adds_{n}') for n in range(7)]
+        names = [f'adds_{n}' for n in range(7)] + ['adds']
+        cases = [  # before, now, may it count as the old failure?
+            (report(failure(many)), report(failure(many)), True),
+            (report(failure(many)), report(failure([*many[:-1], 'QtWarningMsg: new'])), False),
+            (report(failure([*one, 'line 1'])), report(failure([*one, 'line 2'])), False),
+            (report(failure([*one, 'xx'])), report(failure([*one, 'EE'])), False),
+            (report(failure(one)), report(failure([*one, 'QtCriticalMsg: b'])), False),
+            (report(failure(one), title('Captured log call'), 'DEBUG 1\n'), report(failure(one), title('Captured log call'), 'DEBUG 2\n'), True),
+            (report(*first, failure(one), names=names), report(*first, failure(['QtWarningMsg: b']), names=names), False),
+            (report(failure([])), report(failure([])), False),  # the report does not show the messages
+            (failure(one) + 'FAILED t.py::adds\n1 failed in 1.00s\n',) * 2 + (False,),  # no sure end
+            (report(failure(one), '...F\n', start=''), report(failure(one), '.....F\n', start=''), True)]  # pytest-instafail
+        for kind in ('adds', 'ERROR at setup of adds', 'adds[' + 'x' * 90 + ']'):  # a test of the same name in another file fails for another reason
+            name = kind.split()[-1]
+            both = [report(title(kind, '_') + f'E   assert {n} == 2\n', failure(one, name), names=(name, f'x::{name}')).replace(
+                't.py::x::', 'u.py::') for n in (1, 3)]
+            cases.append((*both, False))
+        cut_off = [report(failure(one), names=('adds', 'x::adds'), start='').replace('t.py::x::', 'u.py::') for _ in range(2)]
+        cases.append((*cut_off, False))  # "| tail" removed the other test of that name
+        for trap in ('--- details ---', 'ERROR 1 near x', '=====', '--- Captured log call ---', '___ adds ___'):
+            cases.append((report(failure([*one, trap, 'old'])), report(failure([*one, trap, 'new'])), False))
+        self.commit()
+        for before, now, same in cases:
+            with self.subTest(now=now):
+                command = self.output(before)
+                self.git('add', '-A')
+                self.git('commit', '-q', '--allow-empty', '-m', 'Report')
+                self.output(now)
+                code, out = self.check(command)
+                self.assertEqual(('OLD FAIL' in out, code), (same, int(not same)), out)
+
     def test_errors_of_every_runner_are_compared(self):
         reports = dict(
             node="not ok 1 - adds\n  ---\n  error: '{} == 2'\n# tests 1\n# fail 1\n",

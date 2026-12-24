@@ -18,6 +18,26 @@ class BacklogCheckTests(unittest.TestCase):
         self.assertEqual(first, bundles(tasks, 10, 1))
         self.assertNotEqual(first, bundles(tasks, 10, 2))
 
+    def test_a_bundle_never_mixes_projects(self):
+        tasks = {f't{i}': dict(project='ab'[i % 2]) for i in range(24)}
+        found = bundles(tasks, 5, 1)
+        self.assertEqual(len(found), 4)
+        for ids in found:
+            self.assertEqual(len({tasks[k]['project'] for k in ids}), 1)
+
+    def test_the_interpreter_stays_readable_and_the_rest_is_hidden(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            for name in ('clones', 'venvs/a/bin', 'python/bin', 'answers', 'private/run'):
+                (root / name).mkdir(parents=True)
+            (root / 'python/bin/python3').touch()
+            (root / 'venvs/a/bin/python').symlink_to(root / 'python/bin/python3')
+            hidden = backlog_check.secrets(root / 'clones', root / 'venvs', root / 'private/run')
+            self.assertIn(root / 'answers', hidden)
+            self.assertIn(root / 'clones', hidden)
+            self.assertNotIn(root / 'python', hidden)
+            self.assertNotIn(root / 'venvs', hidden)
+
     def test_a_ticket_keeps_the_task_and_names_its_folder(self):
         text = ticket(3, dict(prompt=PROMPT.replace('issue', 'task').strip() + '\n\nTitle\n\nBody'))
         self.assertEqual(text, '# Ticket 03\n\nProject folder: `project-03`\n\nTitle\n\nBody\n')

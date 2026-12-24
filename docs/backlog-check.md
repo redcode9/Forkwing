@@ -112,3 +112,55 @@ All 14 runs are in the [records](backlog-check-3.jsonl). They cost $12.87 togeth
 **Limits.** Forkwing was called by name. Superpowers and agent-skills start by themselves, and their four sessions show no call of a skill. Two groups per workflow are few, and times vary a lot: Superpowers needed 265 seconds for one group and 422 for the other. The model is Haiku 5.5 and all tasks come from Ansible.
 
 In Claude Code, agents can run in the foreground in `claude -p`, which we use here. According to its documentation, interactive sessions keep them in the background by default. So the times here do not carry over to interactive use without a check of their own.
+
+## Fourth check: rules, fixed before any run
+
+The third check used Haiku, only Ansible and called Forkwing by name. This one uses Sonnet 5.6 and two other projects, and every workflow has to start by itself.
+
+**Tickets.** SWE-bench Pro has 126 tickets of Open Library and qutebrowser that none of our checks has touched. We ran each with its tests on the old code and with the reference fix, twice. 81 work on our computer: 51 of Open Library and 30 of qutebrowser. A fixed seed draws four groups of ten, two for each project. The [manifest](../bench/manifests/backlog-check-4.json) lists them.
+
+**Control without a model.** A session that changes nothing solves none of the 40 and leaves all 40 clean. The reference source files alone solve all 40 and leave 20 clean, because the other 20 need changes in old tests too.
+
+**Rules.**
+
+1. Sonnet 5.6 in Claude Code gets each group once alone, once with Forkwing installed and once with Superpowers 7.1.0. That is 12 sessions, one after the other, in one shuffled order. Nobody names a workflow. Forkwing is the version after 1.8.2, whose skill differs only in the text on Hermes.
+2. A ticket is solved if all its listed tests pass with the hidden test files. It is left clean if the test files that the agent or the reference touched load and pass on the code as delivered. Old failures and tests that the reference also removes do not count.
+3. The results of a workflow are worse than those of another if it solves or leaves clean at least two tickets fewer over all four groups.
+4. Forkwing is better than another workflow only if its results are not worse and it either solves at least two tickets more or takes at least 25% less time in total. The same rule applies to Superpowers and to the agent alone.
+5. We report seconds, tokens, cost, agents started and whether the skill loaded for each session. A session in which Forkwing does not load stays in the count.
+6. A session that stops because of a limit of the account or the network is repeated once and named. Any other failure counts as it is. Limits are 90 minutes and $12 per session. We expect about $30.
+7. The skill does not change between the first and the last session, and we publish the result whatever it is.
+8. Each workflow gets each group once, so chance has a large part in the times. Even a win here is a sign and no proof.
+
+## Fourth result: faster than Superpowers by our rule, level with the agent alone
+
+Twelve sessions on 24 December 2026, for $29.34. Each workflow got the same 40 tickets. No session failed, was repeated or read a hidden folder.
+
+| Workflow | Solved | Left clean | Time | Tokens | Cost | Agents per session |
+|---|---:|---:|---:|---:|---:|---:|
+| Agent alone | 39/40 | 39/40 | 38.1 min | 31.4M | $8.70 | 0 |
+| **Forkwing, after 1.8.2** | 39/40 | 38/40 | 36.0 min | 20.2M | $11.74 | 10 |
+| Superpowers 7.1.0 | 39/40 | 38/40 | 69.8 min | 31.8M | $8.90 | 0 |
+
+Seconds of each session:
+
+| Group | Agent alone | Forkwing | Superpowers |
+|---|---:|---:|---:|
+| Open Library, first | 436 | 377 | 571 |
+| Open Library, second | 516 | 340 | 502 |
+| qutebrowser, first | 559 | 736 | 2,316 |
+| qutebrowser, second | 777 | 706 | 802 |
+
+**What the rules say.**
+
+- **Superpowers: Forkwing is better by rule 4.** The results are equal and it took 49% less time. But one session decides this. In the first qutebrowser group Superpowers compared the whole test suite of the old and the new code, for more than 20 minutes. Without that group Forkwing took 24% less, just below the mark of 25%. So this is a weak win.
+- **The agent alone: no difference by rule 4.** Forkwing took 6% less time and cost 35% more. It was faster in three groups and slower in the first qutebrowser group.
+- **Tokens.** Forkwing used 36% fewer than both others, yet it cost the most. Ten new agents each fill their own cache, and that costs more than reading a cache again.
+
+**Every workflow started by itself where it has a skill.** Forkwing loaded in all four sessions and started ten agents each time. Superpowers loaded test-driven-development three times and its guide for parallel agents once, but started no agent.
+
+**The tickets that were not perfect.** All three workflows failed the same ticket, `7cbfb812ef0e`, and in `394bfaed6544` all three renamed the same test class. Our grade then counts its five old tests as gone although the new class replaces them. We leave the table as the rules produced it, but read that way each workflow would have one clean ticket more. In `b67138b316b1` Forkwing and Superpowers left three failing tests, and the agent alone left none. The check of Forkwing named these three as new failures. The ticket says that these recorded results "must be left alone", so both followed it and still count as not clean here.
+
+**A fault in our check.** In the two qutebrowser sessions `check.py --all` could not judge 12 of 20 tickets and said UNKNOWN. For eleven of them the reason was the same: a test had failed before too, but the check could not read its error. The plugin pytest-qt writes `Failure: Qt messages …` where pytest writes an error line. The check now compares all Qt messages of such a test. If one of them changed, or the report does not show them, the answer stays UNKNOWN. Our first versions of this fix could have called a new failure an old one. An independent review found that in five rounds, before any release. In the saved logs of the two final checks every failure of this kind can now be read. The twelfth was a crash of the test process. The table above shows the sessions as they ran, before this fix.
+
+**Limits.** Each workflow got each group once. The `idle` seconds in the [records](backlog-check-4.jsonl) of that long Superpowers session are its own tests in the background, so they stay in the time. All tickets come from two Python projects, and separate project folders are easier to split than one shared repository.

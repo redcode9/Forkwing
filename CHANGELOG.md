@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.8.3 · 2026-12-24
+
+**Clear answers for Qt projects.** Some tests failed before your change because of a Qt warning. The check now recognizes them as old failures. Before, it answered UNKNOWN.
+
+- The check compares all Qt messages of such a test. If one changed, or the report does not show them all, or two failing tests have the same name, the answer stays UNKNOWN. In two test sessions on qutebrowser the old check gave no answer for 11 of 20 tickets for this reason.
+- The Hermes guide says how to start workers and wait for them. A single query allows two workers in total, and a call with more starts none. [Checked with a scripted model](docs/compatibility.md#hermes-workers).
+
+**What we measured.**
+
+- In Claude Code the skill [loaded by itself in 48 of 48 sessions](docs/activation-rate.md) where it should and in none of 48 where it should not.
+- On 40 new tickets the agent alone, Forkwing and Superpowers each solved 39. Forkwing took 6% less time than the agent alone and about half the time of Superpowers, and it cost the most. [One long session decides the second number](docs/backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone). These sessions ran before the change to the check.
+
+Back up the installed skill before upgrading and restore the backup to roll back. No data migration is needed.
+
 ## v1.8.2 · 2026-12-24
 
 **A faster check on slow projects.** On two saved qutebrowser projects the check took 34 to 58 seconds instead of 180 to 191. [How we measured it](docs/result-quality.md#old-tests-that-no-agent-ran).
