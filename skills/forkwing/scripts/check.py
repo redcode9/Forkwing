@@ -227,13 +227,15 @@ def qt_messages(name, lines):
     Each message can be the reason. So the list is empty, and the answer UNKNOWN, unless the end of the block is sure.
     """
     head, bracket, rest = name.partition('[')
-    title = f" {'.'.join(head.split('::')[1:])}{bracket}{rest} "
-    found, failed = [], False
+    title = f"{'.'.join(head.split('::')[1:])}{bracket}{rest} "
+    titles = {f' {title}', f' ERROR at setup of {title}', f' ERROR at teardown of {title}'}
+    found, failed, other = [], False, False
     for i, line in enumerate(lines):
-        if not (line.startswith('_') and line.strip('_') == title):
+        if not (line.startswith('_') and line.strip('_') in titles):
             continue
         start = next((n for n in range(i + 1, min(i + 4, len(lines))) if QT.match(lines[n])), None)
         if start is None:
+            other = True  # the title has no file name, so this may be the test that was asked for
             continue
         failed = True
         opening = lines[start + 1] if start + 1 < len(lines) else ''
@@ -253,7 +255,7 @@ def qt_messages(name, lines):
             while block and PROGRESS.fullmatch(block[-1]):
                 block.pop()
         found.append(' '.join(block))
-    return found if failed else None
+    return None if not failed else [] if other else found
 
 
 def run(command, cwd, env, log, limit, root):
