@@ -110,7 +110,7 @@ We replayed saved results without a model: rebuild the delivered project, repeat
 | Named by the check | 4 | 10 |
 | Results with a false alarm | 0 | 0 |
 | Added seconds, median | 3 | 5 |
-| Added seconds, highest | 52 | 20 |
+| Added seconds, highest | 58 | 18 |
 | Results with related tests that were listed but not run | 39 | 59 |
 
 - **The idea came from the third set.** Its problems were known before we wrote the check, so that column is no independent test. We measured it once with the final code. An earlier attempt was stopped and thrown away unread, because the script changed while it ran.
@@ -119,6 +119,8 @@ We replayed saved results without a model: rebuild the delivered project, repeat
 - In the missed case the agent had removed an old test from a file. The check ran that file, but a run cannot show a test that is gone.
 - This shows that the check names the problem. It does not show that an agent then fixes it.
 - Ansible and pytest only. Unittest, jest, vitest and `node --test` were tried on small examples.
+
+**Slow projects, fixed in 1.8.2.** In the [check on new tickets](shared-check-2.md) version 1.8.1 also ran end-to-end tests of qutebrowser. We replayed two delivered projects with two commands each: the check took 180 to 191 seconds and ended with UNKNOWN, although nothing was broken. Version 1.8.2 only names end-to-end tests and benchmarks, unless a command already runs that folder, runs the others in groups of five and stops after one minute instead of two. Files that did not finish in time are listed apart, because one of them may hang only with the new code. The same four checks then took 34 to 58 seconds, ran 40 related files as before and found nothing new. We repeated all 260 results above with 1.8.2: it named the same files. The table shows its times. We found and fixed the problem on the same two projects, so they are no independent test.
 
 A command is repeated with other test files only if the script knows every word in it. Otherwise an option such as `--junitxml` could take a test file as its value and overwrite it. Tests that look as if they use real services are listed and not run.
 

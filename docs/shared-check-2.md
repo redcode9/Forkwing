@@ -60,7 +60,7 @@ Seconds of each session:
 
 - **Forkwing was clearly faster only on openlibrary-1.** There it started four agents each time.
 - **In one session on openlibrary-2 it started no agent** and took as long as the others. The other two workflows never started one.
-- **On qutebrowser the time shows how many tests an agent chose to run.** Two commands that ran most of the unit tests took 11 of the 16 minutes of the longest session without a workflow. Without that one session the agent alone would be the fastest there. In both Forkwing sessions the final check command alone took about four minutes.
+- **On qutebrowser the time shows how many tests an agent chose to run.** Two commands that ran most of the unit tests took 11 of the 16 minutes of the longest session without a workflow. Without that one session the agent alone would be the fastest there. In the two Forkwing sessions the slowest check command took 201 and 237 seconds. Part of that came from the new search for old tests, which also ran an end-to-end test that starts the whole browser. [1.8.2 fixes this](result-quality.md#old-tests-that-no-agent-ran).
 - **The quality is the same.** The grade of rule 4 covered about 2,200, 2,700 and 8,500 tests for each delivered project and named nothing. The old test problem that 1.8.1 looks for did not come up in any workflow, so this check says nothing about that feature.
 - **Edits outside the tickets' areas:** two files for Forkwing, four for the agent alone, two for Superpowers.
 
