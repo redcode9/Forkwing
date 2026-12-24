@@ -195,7 +195,9 @@ def read(text, command):
     if groups:  # a group fails with its test, so only the test counts
         failed = {n: x for n, x in failed.items() if not any(o.startswith(n + ' > ') for o in failed)}
     for name in list(failed)[:500]:
-        failed[name] = ' '.join([failed[name], *reasons(name, lines)]).strip()
+        qt = qt_messages(name, lines)
+        # Without all Qt messages the reason is not known. The short line of the summary may be cut off, so it goes too.
+        failed[name] = ' '.join(qt if qt is not None else [failed[name], *reasons(name, lines)]).strip()
     return dict(failed=failed, broken=broken, seen=seen, ran=ran, unnamed=max(0, claimed - len(failed)),
                 stopped=stopped)
 
@@ -204,8 +206,6 @@ def reasons(name, lines):
     """Find the error lines that a runner prints below the name of a failing test."""
     if re.match(r'\S+ \(\S+\)', name):
         return []  # unittest, already read
-    if (qt := qt_messages(name, lines)) is not None:
-        return qt
     leaf, found = re.split(r'::| > |(?<=\S) (?=\S+$)', name)[-1], []
     places = [i for i, line in enumerate(lines) if leaf in line]
     if len(places) > 40:  # a talkative log
@@ -233,7 +233,9 @@ def qt_messages(name, lines):
     for i, line in enumerate(lines):
         if not (line.startswith('_') and line.strip('_') in titles):
             continue
-        start = next((n for n in range(i + 1, min(i + 4, len(lines))) if QT.match(lines[n])), None)
+        start = next((n for n in range(i + 1, min(i + 4, len(lines))) if QT.match(lines[n]) or lines[n].startswith('__')), None)
+        if start is not None and lines[start].startswith('__'):
+            start = None  # the next test
         if start is None:
             other = True  # the title has no file name, so this may be the test that was asked for
             continue
