@@ -57,7 +57,7 @@ Every workflow solved every ticket and broke no test, so rule 6 is met by time. 
 
 **What differed.** Only Forkwing started agents. The private log of shared-4 shows that it gave the two tickets for the same file to one agent. The other two workflows worked in one session without agents. We did not test whether this alone explains the difference.
 
-**These tickets are not unseen.** Twelve of the 13 were part of earlier checks, and five of them belong to the groups on which we tried changes to the skill. The skill says nothing about them, and each session starts without memory. Still, this result cannot count for the [competitive claim gate](backlog.md#competitive-claim-gate). It needs a repeat on new tasks.
+**These tickets are not unseen.** Twelve of the 13 were part of earlier checks, and five of them belong to the groups on which we tried changes to the skill. The skill says nothing about them, and each session starts without memory. Still, this result cannot count for the [competitive claim gate](backlog.md#competitive-claim-gate). The [repeat on new tickets](shared-check-2.md) found a smaller difference in time and no winner by the same rule.
 
 **Another model and setup gave another result.** With Haiku 5.5 on [ten tickets](backlog-check.md#third-result-much-faster-than-170-level-with-superpowers) all three workflows started agents by themselves. There Forkwing was level with Superpowers and slower than the agent alone.
 

@@ -6,7 +6,7 @@ import unittest
 from xml.etree import ElementTree
 
 from bench.demo.readme import ROOT, access, decisions, retry
-from bench.demo.tickets import TICKETS, replay, same_file, share
+from bench.demo.tickets import TICKETS, old_test, replay, same_file, share
 from bench.demo.visuals import ASSETS, QUOTES, VISUALS
 
 README = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -56,6 +56,15 @@ class Walkthrough(unittest.TestCase):
         self.assertEqual((kept["total"], kept["failed"]), (9, []))
         for state in (lost, kept):
             self.assertIn("<p>792</p>", state["page"])
+
+    def test_old_test(self):
+        run = old_test()
+        broken, repaired = run["broken"], run["repaired"]
+        self.assertEqual((broken["status"], repaired["status"]), (1, 0))
+        self.assertRegex(broken["output"], r"(?m)^OK .*test_prices$")
+        self.assertRegex(broken["output"], r"(?m)^NEW FAIL \[related\] .*test_cart\.py$")
+        self.assertIn("TypeError", broken["output"])
+        self.assertIn("ran 1 more test file(s) that use the changed code, nothing new fails", repaired["output"])
 
     def test_at_most_ten_agents(self):
         owners = share([dict(id=n, file=f"{n}.py") for n in range(12)])

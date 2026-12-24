@@ -19,7 +19,7 @@ npx forkwing@latest --agent claude-code
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/tickets.svg" width="640" alt="Animation of six tickets in one repository. Five agents take them, and the two tickets that change orders.py go to the same agent. One command then repeats nine tests. One fails, because a regular user can download the export. The ticket goes back to its agent, all nine tests pass and one diff in five files remains."></p>
 
-Forkwing is a skill, a set of instructions that your agent reads. It turns one session into a lead with a team. The lead gives each separate ticket to its own agent and keeps tickets that share a file together. Then one command repeats everyone's tests and shows only the failures that your old code didn't have.
+Forkwing is a skill, a set of instructions that your agent reads. It turns one session into a lead with a team. The lead gives each separate ticket to its own agent and keeps tickets that share a file together. Then one command repeats everyone's tests, adds old tests that use the changed files, and shows only the failures that your old code didn't have.
 
 The edits in this replay are scripted. The tests and the diff are real, and you can [run them yourself](docs/assets/replay.md#six-tickets).
 
@@ -45,6 +45,16 @@ One ticket corrects the heading “Ordres”. Another adds a total. Both change 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/same-file.svg" width="640" alt="Animation of the same page in two browser windows. On the left, two agents save their own copy of orders.py. The total 792 appears, but the heading is Ordres again and its test fails. On the right, one agent makes both edits. The heading is Orders, the total is there and all nine tests pass."></p>
 
 Forkwing looks for shared files before anyone starts and gives both tickets to one agent. [Replay both versions](docs/assets/replay.md#same-file)
+
+## The test passes. The cart is broken.
+
+In this scripted replay, an agent changes how prices look and runs its own test. Green. But the cart adds up those prices, and **nobody ran the cart's old test**.
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/40abcca2a2844c76002d27b587ec3d1e369752e478cfd962dc5a4401dece29fb/docs/assets/old-test.svg" width="640" alt="Animation of a file map. An agent changes prices.py and test_prices.py passes. The cart uses prices.py too. The check command runs test_cart.py, which the agent did not run, and reports NEW FAIL with a TypeError. After cart.py is repaired nothing new fails."></p>
+
+Forkwing's check finds old tests that use the changed files and runs them too. In 140 saved results on real tickets, agents had left ten broken test files that their last test command never ran. **The check named all ten, with no false alarm.**
+
+That is no independent test, because those ten gave us the idea and come from two tickets. On 120 other results it named four of five. It usually added about five seconds, but slow test suites can take minutes. It runs up to 40 related files and lists the rest. [See all numbers and limits](docs/result-quality.md#old-tests-that-no-agent-ran) · [Replay the cart](docs/assets/replay.md#old-test)
 
 ## Would you merge this export?
 
@@ -87,15 +97,17 @@ We wrote these five changes, three of them wrong on purpose. The review adds [fo
 
 </details>
 
-## 13 real tickets in 9 minutes
+## 25 real tickets, all solved
 
-We gave Claude Code with Sonnet 5.6 real tickets from Ansible, three or four at a time in one repository. Hidden tests scored the result. **Forkwing finished in less than half the time of the other two, with about half the tokens of Superpowers.**
+We gave Claude Code with Sonnet 5.6 real tickets from Ansible, Open Library and qutebrowser, three or four at a time in one repository. Hidden tests scored the results. Every workflow solved every ticket. **Forkwing took the least total time in both checks.**
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/minutes.svg" width="640" alt="Bar chart of the time for the same 13 tickets. Forkwing took 9 minutes and 4.7 million tokens, the agent alone 21 minutes and 7.8 million, Superpowers 7.1.0 26 minutes and 9.2 million. Each solved 13 of 13 tickets and broke no test."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/67af8cbef33ea8c959ea0d894eb6e375eede88c081110eba5b600e782c0f9935/docs/assets/minutes.svg" width="640" alt="Bar chart of the time in two checks. For 13 tickets from Ansible, Forkwing took 9 minutes, the agent alone 21 and Superpowers 7.1.0 26. For 12 new tickets, each done twice, Forkwing took 35 minutes, the agent alone 41 and Superpowers 46. Each workflow solved every ticket."></p>
 
-Most of these tickets were known from our earlier checks, we called Forkwing by name and each group ran once. [Rules and every run](docs/shared-check.md#result-forkwing-was-faster-and-used-fewer-tokens)
+The first check is the flattering one, because we knew most of its tickets. On the new ones Forkwing took 14% less time than the agent alone, almost all of it saved in one group of four tickets. We had asked for 25% before calling it a win, so **we don't call it one**. It also cost the most there, $6.55 against $6.19 and $5.91. We called Forkwing by name in both.
 
-In another check, with ten tickets per session and the smaller Haiku 5.5, Forkwing was [level with Superpowers](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers).
+[First check](docs/shared-check.md) · [New tickets, every session](docs/shared-check-2.md#result-every-ticket-solved-by-all-forkwing-fastest-in-total-but-no-win-by-our-rule)
+
+In another check, with ten tickets per session and the smaller Haiku 5.5, Forkwing was [level with Superpowers](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers) and slower than the agent alone.
 
 <details>
 <summary>Compare all seven workflows on ten tickets per session</summary>
@@ -139,7 +151,7 @@ In a fresh session, ask your agent to list its project skills. If `forkwing` is 
 - **OpenCode** · `.opencode/skills/forkwing/SKILL.md`
 - **Pi** · `.agents/skills/forkwing/SKILL.md`, the same folder as Codex
 
-Hermes hides Forkwing 1.8.0. Later versions load there from the Codex folder after `hermes skills trust`. We have not tried its agents.
+Hermes loads Forkwing 1.8.1 from the Codex folder after `hermes skills trust`. We have not tried its agents.
 
 [What we tested on each host](docs/compatibility.md)
 

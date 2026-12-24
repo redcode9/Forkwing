@@ -14,6 +14,7 @@ from pathlib import Path
 from bench.demo.review import git
 
 MOST_AGENTS = 10
+CHECK = Path(__file__).resolve().parents[2] / "skills/forkwing/scripts/check.py"
 BASE = {
     "orders.py": '''from tax import with_vat
 
@@ -142,6 +143,59 @@ def same_file():
         return dict(before=before, two_agents=two, one_agent=one)
 
 
+# One ticket changes a function that another page uses. The old test of that page is in a file that nobody ran.
+PRICES = {
+    "prices.py": "def price(cents):\n    return cents / 100\n",
+    "cart.py": '''from prices import price
+
+
+def total(items):
+    return f"{sum(price(cents) for cents in items):.2f} EUR"
+''',
+    "test_prices.py": '''import unittest
+from prices import price
+
+
+class Prices(unittest.TestCase):
+    def test_price(self): self.assertEqual(price(450), 4.5)
+''',
+    "test_cart.py": '''import unittest
+from cart import total
+
+
+class Cart(unittest.TestCase):
+    def test_total(self): self.assertEqual(total([450, 199]), "6.49 EUR")
+''',
+}
+SHOW_EUR = [("prices.py", "return cents / 100", 'return f"{cents / 100:.2f} EUR"'), ("test_prices.py", "4.5", '"4.50 EUR"')]
+KEEP_CART = [("cart.py", "from prices import price\n\n\n", ""),
+             ("cart.py", "sum(price(cents) for cents in items)", "sum(items) / 100")]
+ONLY_PRICES = "python3 -m unittest test_prices"
+
+
+def old_test():
+    """Run check.py with the one test that the agent ran, before and after the cart is repaired."""
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp).resolve()
+        for name, text in PRICES.items():
+            (root / name).write_text(text)
+        git(root, "init", "-q")
+        git(root, "add", ".")
+        git(root, "commit", "-qm", "base")
+
+        def check():
+            run = subprocess.run([sys.executable, "-B", str(CHECK), ONLY_PRICES], cwd=root, capture_output=True,
+                                 text=True, timeout=60)
+            return dict(status=run.returncode, output=run.stdout)
+
+        for change in SHOW_EUR:
+            edit(root, change)
+        broken = check()
+        for change in KEEP_CART:
+            edit(root, change)
+        return dict(broken=broken, repaired=check())
+
+
 def replay():
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
@@ -161,4 +215,4 @@ def replay():
 
 
 if __name__ == "__main__":
-    print(json.dumps(dict(replay(), same_file=same_file()), indent=2))
+    print(json.dumps(dict(replay(), same_file=same_file(), old_test=old_test()), indent=2))

@@ -1,8 +1,8 @@
 """Draw the README animations from the results of the replays and the published records.
 
-Run `python3.11 -m bench.demo.visuals` to rewrite the four files in docs/assets.
+Run `python3.11 -m bench.demo.visuals` to rewrite the five files in docs/assets.
 Owners, files, tests, pages and responses come from bench.demo.tickets and bench.demo.readme.
-The minutes and tokens come from docs/shared-check.jsonl.
+The minutes come from docs/shared-check.jsonl and docs/shared-check-2.jsonl.
 """
 import csv
 import io
@@ -11,7 +11,7 @@ import re
 from html import escape
 
 from bench.demo.readme import ROOT, access
-from bench.demo.tickets import TESTS, TICKETS, replay, same_file
+from bench.demo.tickets import ONLY_PRICES, TESTS, TICKETS, old_test, replay, same_file
 
 ASSETS = ROOT / "docs/assets"
 CLAIMS = "Agent reports are claims"
@@ -255,37 +255,78 @@ def refused():
     return card
 
 
-def finished():
-    """Time and tokens of the check with several tickets in one repository."""
-    names = dict(named="Forkwing", without="Agent alone", superpowers="Superpowers 7.1.0")
-    runs = [json.loads(line) for line in (ROOT / "docs/shared-check.jsonl").read_text(encoding="utf-8").splitlines()]
-    totals = {}
-    for mode, name in names.items():
-        mine = [run for run in runs if run["mode"] == mode]
-        totals[mode] = dict(name=name, seconds=sum(run["seconds"] for run in mine), tokens=sum(run["tokens"] for run in mine),
-                            solved=sum(run["solved"] for run in mine), count=sum(run["count"] for run in mine))
-    if {(t["solved"], t["count"]) for t in totals.values()} != {(13, 13)}:
-        raise SystemExit("The records changed. Draw it again.")
-    longest = max(t["seconds"] for t in totals.values())
-    said = ", ".join(f"{t['name']} {t['seconds'] / 60:.0f} minutes and {t['tokens'] / 1e6:.1f} million tokens"
-                     for t in totals.values())
-    card = Card("The same 13 tickets, three ways", f"Bar chart. All three solved 13 of 13 tickets. {said}.", 372, 9)
-    card.add(text(32, 50, "The same 13 tickets, three ways", "h"))
-    for i, (mode, t) in enumerate(totals.items()):
-        y, best = 88 + 80 * i, mode == "named"
-        width = 440 * t["seconds"] / longest
-        end = .6 + 6 * t["seconds"] / longest  # every bar grows at the same speed
-        card.add(text(32, y + 16, t["name"], "" if best else "s"))
-        card.add(text(608, y + 16, f"{t['tokens'] / 1e6:.1f}M tokens", "" if best else "u", "end"))
-        bar = card.key(box(32, y + 28, f"{width:.1f}", 20, LIME if best else "#6f6b92", 4), (0, "transform:scaleX(0)"),
-                       (.6, "transform:scaleX(0)"), (end, "transform:none"), (9, "transform:none"), style="a n")
-        card.add(bar.replace('style="', 'style="transform-origin:32px 0;', 1))
-        card.add(text(f"{44 + width:.1f}", y + 46, f"{t['seconds'] / 60:.0f} min", "b"), end)
-    card.add(text(32, 344, "Each solved 13 of 13 and broke no test", "s"))
+def forgotten():
+    """One changed file, the test that the agent ran and the old test that nobody ran."""
+    run = old_test()
+    broken, repaired = run["broken"]["output"], run["repaired"]["output"]
+    if not re.search(r"^OK .*test_prices$", broken, re.M) or not re.search(r"^NEW FAIL .*test_cart\.py$", broken, re.M) \
+            or "nothing new fails" not in repaired:
+        raise SystemExit("The replay changed. Draw it again.")
+    error = re.search(r"new: (\w+) .* - (\w+):", broken)
+    card = Card("The old test that nobody ran",
+                "Scripted replay. An agent changes prices.py and its own test passes. The cart uses prices.py too, and its "
+                "old test was not run. The check command finds that test, runs it and names the new failure. After the "
+                "cart is repaired nothing new fails.", 444, 14)
+    card.titles((0, "“Show prices in EUR”", ""), (2, "The agent’s test passes. Done?", ""),
+                (4.6, "The cart uses that file too", ""), (7, "It just broke the cart", "r"),
+                (10.8, "Repaired before you merge", "l"))
+    link = f'fill="none" stroke="{MUTED}" stroke-width="2.5" stroke-linecap="round"'
+
+    def file(x, y, width, name, note):
+        return box(x, y, width, 44, RAISED) + text(x + 16, y + 29, name, "m") + text(x, y + 70, note, "s")
+
+    card.add(f'<path d="M184 164C216 164 200 110 384 110" {link}/>')
+    card.add(file(32, 142, 152, "prices.py", "Changed"))
+    card.add(file(384, 88, 224, "test_prices.py", "The agent ran it"))
+    card.add(icon(580, 117, CHECK, "l"), 2.2)
+    card.add(f'<path d="M184 164C212 164 200 216 224 216M344 216H384" {link}/>', 4.6)
+    card.add(file(224, 194, 120, "cart.py", "Not touched"), 4.8, 10.8)
+    card.add(file(224, 194, 120, "cart.py", "Repaired"), 11)
+    card.add(file(384, 194, 224, "test_cart.py", "Nobody ran it"), 5.2, 6.9)
+    card.add(box(384, 194, 224, 44, LEAK) + text(400, 223, "test_cart.py", "m") + icon(580, 223, CROSS, "r")
+             + text(384, 264, "The check ran it", "s"), 7, 10.8)
+    card.add(file(384, 194, 224, "test_cart.py", "The check ran it") + icon(580, 223, CHECK, "l"), 11.2)
+    card.add(box(20, 292, 600, 132, RAISED))
+    card.add(text(36, 326, "$ check.py", "m u") + text(168, 326, f'"{ONLY_PRICES}"', "m"), 6)
+    card.add(text(36, 362, "OK", "m l") + text(168, 362, "test_prices", "m"), 6.6)
+    card.add(text(36, 398, "NEW FAIL", "m r") + text(168, 398, "test_cart.py", "m") + text(604, 398, error[2], "m r", "end"),
+             7, 10.8)
+    card.add(text(36, 398, "OK", "m l") + text(168, 398, "test_cart.py", "m")
+             + text(604, 398, "nothing new fails", "m l", "end"), 11.2)
     return card
 
 
-VISUALS = {"tickets.svg": shared, "same-file.svg": samefile, "refused.svg": refused, "minutes.svg": finished}
+def finished():
+    """Time of both checks with several tickets in one repository."""
+    names = dict(named="Forkwing", without="Agent alone", superpowers="Superpowers 7.1.0")
+    checks = (("13 tickets from Ansible", "shared-check.jsonl", 13), ("12 new tickets, each done twice", "shared-check-2.jsonl", 24))
+    minutes = []
+    for _, file, count in checks:
+        runs = [json.loads(line) for line in (ROOT / "docs" / file).read_text(encoding="utf-8").splitlines()]
+        mine = {mode: [run for run in runs if run["mode"] == mode] for mode in names}
+        if {(sum(r["solved"] for r in m), sum(len(r["broken"]) for r in m)) for m in mine.values()} != {(count, 0)}:
+            raise SystemExit("The records changed. Draw it again.")
+        minutes.append({mode: sum(r["seconds"] for r in m) / 60 for mode, m in mine.items()})
+    said = ". ".join(f"{label}: " + ", ".join(f"{names[mode]} {value:.0f} minutes" for mode, value in found.items())
+                     for (label, *_), found in zip(checks, minutes))
+    card = Card("Same tickets, three ways", f"Bar chart. {said}. Every workflow solved every ticket.", 444, 9)
+    card.add(text(32, 50, "Same tickets, three ways", "h"))
+    for panel, ((label, *_), found) in enumerate(zip(checks, minutes)):
+        top = 92 + 164 * panel
+        card.add(text(32, top, label, "s"))
+        for i, (mode, value) in enumerate(found.items()):
+            y, best, longest = top + 18 + 40 * i, mode == "named", max(found.values())
+            width, end = 290 * value / longest, .6 + 3 * panel + 3 * value / longest
+            card.add(text(32, y + 20, names[mode], "" if best else "s"))
+            bar = card.key(box(236, y + 3, f"{width:.1f}", 20, LIME if best else "#6f6b92", 4), (0, "transform:scaleX(0)"),
+                           (.6 + 3 * panel, "transform:scaleX(0)"), (end, "transform:none"), (9, "transform:none"), style="a n")
+            card.add(bar.replace('style="', 'style="transform-origin:236px 0;', 1))
+            card.add(text(f"{248 + width:.1f}", y + 21, f"{value:.0f} min", "l" if best else ""), end)
+    card.add(text(32, 420, "Each workflow solved every ticket", "s"))
+    return card
+
+
+VISUALS = {"tickets.svg": shared, "same-file.svg": samefile, "refused.svg": refused, "old-test.svg": forgotten, "minutes.svg": finished}
 
 if __name__ == "__main__":
     for name, draw in VISUALS.items():

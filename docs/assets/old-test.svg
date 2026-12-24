@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 444" width="640" height="444" role="img" aria-labelledby="t d">
+<title id="t">The old test that nobody ran</title>
+<desc id="d">Scripted replay. An agent changes prices.py and its own test passes. The cart uses prices.py too, and its old test was not run. The check command finds that test, runs it and names the new failure. After the cart is repaired nothing new fails.</desc>
+<style>
+text{font:400 21px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f4f3ee}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:20px}
+.s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.p{fill:#1b1830}.h{font-size:28px;font-weight:500}.b{font-size:26px;font-weight:600}
+path.i{fill:none;stroke:#b9b7cb;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
+@media (prefers-reduced-motion:no-preference){.a{animation-duration:14s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}.n{animation-timing-function:linear}}
+@keyframes k0{0%{opacity:1}13.21%{opacity:1}14.64%{opacity:0}100%{opacity:0}}
+@keyframes k1{0%{opacity:0}14.29%{opacity:0}16.79%{opacity:1}31.79%{opacity:1}33.21%{opacity:0}100%{opacity:0}}
+@keyframes k2{0%{opacity:0}32.86%{opacity:0}35.36%{opacity:1}48.93%{opacity:1}50.36%{opacity:0}100%{opacity:0}}
+@keyframes k3{0%{opacity:0}50%{opacity:0}52.5%{opacity:1}76.07%{opacity:1}77.5%{opacity:0}100%{opacity:0}}
+@keyframes k4{0%{opacity:0}77.14%{opacity:0}79.64%{opacity:1}100%{opacity:1}}
+@keyframes k5{0%{opacity:0}15.71%{opacity:0}18.21%{opacity:1}100%{opacity:1}}
+@keyframes k6{0%{opacity:0}32.86%{opacity:0}35.36%{opacity:1}100%{opacity:1}}
+@keyframes k7{0%{opacity:0}34.29%{opacity:0}36.79%{opacity:1}77.14%{opacity:1}78.57%{opacity:0}100%{opacity:0}}
+@keyframes k8{0%{opacity:0}78.57%{opacity:0}81.07%{opacity:1}100%{opacity:1}}
+@keyframes k9{0%{opacity:0}37.14%{opacity:0}39.64%{opacity:1}49.29%{opacity:1}50.71%{opacity:0}100%{opacity:0}}
+@keyframes k10{0%{opacity:0}50%{opacity:0}52.5%{opacity:1}77.14%{opacity:1}78.57%{opacity:0}100%{opacity:0}}
+@keyframes k11{0%{opacity:0}80%{opacity:0}82.5%{opacity:1}100%{opacity:1}}
+@keyframes k12{0%{opacity:0}42.86%{opacity:0}45.36%{opacity:1}100%{opacity:1}}
+@keyframes k13{0%{opacity:0}47.14%{opacity:0}49.64%{opacity:1}100%{opacity:1}}
+@keyframes k14{0%{opacity:0}50%{opacity:0}52.5%{opacity:1}77.14%{opacity:1}78.57%{opacity:0}100%{opacity:0}}
+@keyframes k15{0%{opacity:0}80%{opacity:0}82.5%{opacity:1}100%{opacity:1}}</style>
+<rect x=".5" y=".5" width="639" height="443" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
+<g class="a" style="animation-name:k0" opacity="0"><text x="32" y="50" class="h">“Show prices in EUR”</text></g>
+<g class="a" style="animation-name:k1" opacity="0"><text x="32" y="50" class="h">The agent’s test passes. Done?</text></g>
+<g class="a" style="animation-name:k2" opacity="0"><text x="32" y="50" class="h">The cart uses that file too</text></g>
+<g class="a" style="animation-name:k3" opacity="0"><text x="32" y="50" class="h r">It just broke the cart</text></g>
+<g class="a" style="animation-name:k4"><text x="32" y="50" class="h l">Repaired before you merge</text></g>
+<path d="M184 164C216 164 200 110 384 110" fill="none" stroke="#9c9ab3" stroke-width="2.5" stroke-linecap="round"/>
+<rect x="32" y="142" width="152" height="44" rx="8" fill="#1c1a34"/><text x="48" y="171" class="m">prices.py</text><text x="32" y="212" class="s">Changed</text>
+<rect x="384" y="88" width="224" height="44" rx="8" fill="#1c1a34"/><text x="400" y="117" class="m">test_prices.py</text><text x="384" y="158" class="s">The agent ran it</text>
+<g class="a" style="animation-name:k5"><path class="i l" d="M0 7 5 12 15 1" transform="translate(580 103)"/></g>
+<g class="a" style="animation-name:k6"><path d="M184 164C212 164 200 216 224 216M344 216H384" fill="none" stroke="#9c9ab3" stroke-width="2.5" stroke-linecap="round"/></g>
+<g class="a" style="animation-name:k7" opacity="0"><rect x="224" y="194" width="120" height="44" rx="8" fill="#1c1a34"/><text x="240" y="223" class="m">cart.py</text><text x="224" y="264" class="s">Not touched</text></g>
+<g class="a" style="animation-name:k8"><rect x="224" y="194" width="120" height="44" rx="8" fill="#1c1a34"/><text x="240" y="223" class="m">cart.py</text><text x="224" y="264" class="s">Repaired</text></g>
+<g class="a" style="animation-name:k9" opacity="0"><rect x="384" y="194" width="224" height="44" rx="8" fill="#1c1a34"/><text x="400" y="223" class="m">test_cart.py</text><text x="384" y="264" class="s">Nobody ran it</text></g>
+<g class="a" style="animation-name:k10" opacity="0"><rect x="384" y="194" width="224" height="44" rx="8" fill="#35172a"/><text x="400" y="223" class="m">test_cart.py</text><path class="i r" d="M1 1 13 13M13 1 1 13" transform="translate(580 209)"/><text x="384" y="264" class="s">The check ran it</text></g>
+<g class="a" style="animation-name:k11"><rect x="384" y="194" width="224" height="44" rx="8" fill="#1c1a34"/><text x="400" y="223" class="m">test_cart.py</text><text x="384" y="264" class="s">The check ran it</text><path class="i l" d="M0 7 5 12 15 1" transform="translate(580 209)"/></g>
+<rect x="20" y="292" width="600" height="132" rx="8" fill="#1c1a34"/>
+<g class="a" style="animation-name:k12"><text x="36" y="326" class="m u">$ check.py</text><text x="168" y="326" class="m">&quot;python3 -m unittest test_prices&quot;</text></g>
+<g class="a" style="animation-name:k13"><text x="36" y="362" class="m l">OK</text><text x="168" y="362" class="m">test_prices</text></g>
+<g class="a" style="animation-name:k14" opacity="0"><text x="36" y="398" class="m r">NEW FAIL</text><text x="168" y="398" class="m">test_cart.py</text><text x="604" y="398" class="m r" text-anchor="end">TypeError</text></g>
+<g class="a" style="animation-name:k15"><text x="36" y="398" class="m l">OK</text><text x="168" y="398" class="m">test_cart.py</text><text x="604" y="398" class="m l" text-anchor="end">nothing new fails</text></g>
+</svg>
