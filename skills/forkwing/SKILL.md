@@ -50,9 +50,9 @@ each other's result. On a local model, or without agents, do them yourself in tu
    `--all`. Without Python, run the tests yourself.
 4. If nothing new fails and nothing is missing, you are done: report, and test no more.
    Only report old failures and related tests that did not run. For UNKNOWN or NOT RUN,
-   follow the reason that the script gives and repeat that one command. Send new failures,
-   with output, back to the agent that made the change, all at once. After this one round
-   check again, fix small leftovers and report the rest.
+   follow the reason that the script gives and repeat that one command with `--alone`.
+   Send new failures, with output, back to the agent that made the change, all at once.
+   After this one round check again, fix small leftovers and report the rest.
 
 ## Unclear request
 
