@@ -7,9 +7,9 @@ python3.11 -m bench.demo.readme
 python3.11 -m unittest discover -s tests -p test_readme.py -v
 ```
 
-The README animations are [tickets.svg](tickets.svg) and [refused.svg](refused.svg). `python3.11 -m bench.demo.visuals` [draws both](../../bench/demo/visuals.py) from the replay. They play three times and stop on the complete result. With reduced motion they show that result at once.
+The README animations are [tickets.svg](tickets.svg), [same-file.svg](same-file.svg), [refused.svg](refused.svg), [old-test.svg](old-test.svg) and [minutes.svg](minutes.svg). `python3.11 -m bench.demo.visuals` [draws all five](../../bench/demo/visuals.py), the first four from the replay and the last one from the published records of the [first](../shared-check.md) and [second](../shared-check-2.md) check. The [banner](banner.webp) joins the logo with paper birds from an image generator. They play three times and stop on the complete result. With reduced motion they show that result at once.
 
-The [replay](../../bench/demo/readme.py) prints the data behind each visual. The [checks](../../tests/integration/test_readme.py) fail if those results change. These silent, captioned illustrations use fixed synthetic inputs. They reconstruct the CLI outputs and application responses. There is no live agent footage, model ranking or measured speedup. Display durations give readers time to inspect the results. The labels below identify the reproducible cases in the JSON output.
+The [replay](../../bench/demo/readme.py) prints the data behind each visual. The [checks](../../tests/integration/test_readme.py) fail if those results change. These silent, captioned illustrations use fixed synthetic inputs. They reconstruct the CLI outputs and application responses. The replays contain no live agent footage, model ranking or measured speedup. Only minutes.svg shows measured time. Display durations give readers time to inspect the results. The labels below identify the reproducible cases in the JSON output.
 
 ## Six tickets
 
@@ -23,6 +23,32 @@ The [replay](../../bench/demo/readme.py) prints the data behind each visual. The
 | Export fixed | 9 of 9 pass, one diff over five files |
 
 No agent or model runs. The names show the split that the skill asks for. The replay cannot show that a real agent splits the work this way or finds the mistake.
+
+## Same file
+
+[Animation](same-file.svg) · Run `python3.11 -m bench.demo.tickets` and read `same_file`
+
+The same script saves the two tickets for `orders.py` in two ways, after the other four tickets are done. First each edit starts from its own copy of the old file, and the second copy replaces the first. Then both edits go into one file, one after the other.
+
+| Way | Page | Tests |
+|---|---|---|
+| Two copies, the last save wins | Heading Ordres, total 792 | 8 of 9 pass. The heading test fails |
+| One agent, both edits | Heading Orders, total 792 | 9 of 9 pass |
+
+No agent or model runs. Agents that edit one shared file with small replacements may avoid this loss.
+
+## Old test
+
+[Animation](old-test.svg) · Run `python3.11 -m bench.demo.tickets` and read `old_test`
+
+The same script makes one prepared edit to `prices.py` and to its test, then runs [check.py](../../skills/forkwing/scripts/check.py) with that one test. `cart.py` uses `prices.py`, so the check also runs `test_cart.py`. The words OK, NEW FAIL and TypeError come from its output, which we shortened.
+
+| Step | `test_prices` | `test_cart.py`, not named in the command |
+|---|---|---|
+| Price format changed | OK | NEW FAIL, TypeError |
+| Cart repaired | OK | Nothing new fails |
+
+No agent or model runs. [What the check found in real results, and its limits](../result-quality.md#old-tests-that-no-agent-ran)
 
 ## File ownership
 

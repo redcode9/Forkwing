@@ -1,6 +1,6 @@
 # Several tickets, one repository
 
-The [ten-ticket check](backlog-check.md) gives every ticket its own copy of the project. That is artificial. A team has one checkout: two tickets may need the same file, a test run sees another ticket's half-finished edit, and there is one test cache. This check gives one agent session several real tickets in one repository. It has not run yet.
+The [ten-ticket check](backlog-check.md) gives every ticket its own copy of the project. That is artificial. A team has one checkout: two tickets may need the same file, a test run sees another ticket's half-finished edit, and there is one test cache. This check gives one agent session several real tickets in one repository. [See the result](#result-forkwing-was-faster-and-used-fewer-tokens).
 
 ## Setup
 
@@ -43,6 +43,28 @@ Without any model, a session that changes nothing scores no ticket on any bundle
 6. Forkwing is better on this check only if it solves at least as many tickets as each other mode over all bundles, breaks no more tests, and solves at least two tickets more or takes at least 25% less time than the agent alone.
 7. We report every run and change no score.
 
+## Result: Forkwing was faster and used fewer tokens
+
+Twelve sessions with Sonnet 5.6 on 23 December 2026. We called Forkwing by name.
+
+| Workflow | Tickets solved | Broken tests | Seconds per bundle | Seconds in total | Tokens | Cost | Agents started |
+|---|---|---|---|---|---|---|---|
+| Agent alone | 13/13 | 0 | 214, 307, 412, 313 | 1,246 | 7,834,465 | $3.47 | 0, 0, 0, 0 |
+| **Forkwing 1.8.0** | 13/13 | 0 | 124, 168, 118, 110 | 520 | 4,650,662 | $3.22 | 4, 3, 3, 2 |
+| Superpowers 7.1.0 | 13/13 | 0 | 352, 409, 404, 375 | 1,541 | 9,199,272 | $3.69 | 0, 0, 0, 0 |
+
+Every workflow solved every ticket and broke no test, so rule 6 is met by time. Forkwing took 58% less time than the agent alone and 66% less than Superpowers. It used 41% and 49% fewer tokens. The price differs less, by 7% and 13%. In each of the four bundles Forkwing was the fastest and used the fewest tokens. All runs are in the [records](shared-check.jsonl) and cost $10.38 together.
+
+**What differed.** Only Forkwing started agents. The private log of shared-4 shows that it gave the two tickets for the same file to one agent. The other two workflows worked in one session without agents. We did not test whether this alone explains the difference.
+
+**These tickets are not unseen.** Twelve of the 13 were part of earlier checks, and five of them belong to the groups on which we tried changes to the skill. The skill says nothing about them, and each session starts without memory. Still, this result cannot count for the [competitive claim gate](backlog.md#competitive-claim-gate). The [repeat on new tickets](shared-check-2.md) found a smaller difference in time and no winner by the same rule.
+
+**Another model and setup gave another result.** With Haiku 5.5 on [ten tickets](backlog-check.md#third-result-much-faster-than-170-level-with-superpowers) all three workflows started agents by themselves. There Forkwing was level with Superpowers and slower than the agent alone.
+
+**Edits outside the tickets' areas** (rule 4): four files for Forkwing, three for each of the others. Most are the same files.
+
+**Not measured.** We did not grade whether the agents' own tests are left clean, as in the [quality check](result-quality.md).
+
 ## Run it
 
 Keep the task file and the results in private folders. Name every other folder with a copy of Ansible after `--hide`.
@@ -63,5 +85,5 @@ To check the bundles again, use `validate` with `--candidates`, a list of commit
 - The tickets were not filed together. Their fixes were made at different times and are put back into one later state, so they overlap less than the work of a team may.
 - The hidden tests come from the later commit, not from the day of the fix.
 - A model may know these public fixes from training. A copy of Ansible elsewhere on the machine would not be hidden from it.
-- Some of these tasks were used in our earlier checks.
+- Twelve of the 13 tasks were used in our earlier checks.
 - Tests that need the network or Linux do not run, so some regressions can go unseen.

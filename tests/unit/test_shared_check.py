@@ -1,10 +1,13 @@
+import contextlib
 import hashlib
+import io
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from bench import shared_check
 from bench.workflows import ROOT
@@ -182,6 +185,116 @@ class SharedCheckTests(unittest.TestCase):
         self.assertEqual(len(log['tickets']), 2)
         self.assertIn('Problem add', log['tickets'][0])
 
+    def test_another_project_uses_its_own_layout(self):
+        bundle, _ = self.bundle()
+        output = self.folder / 'output'
+        output.mkdir()
+        agent = '''import json, os, pathlib
+print(json.dumps(dict(type='log', path=os.environ['PYTHONPATH'])))
+for name in ('tests/unit/test_new.py', 'pkg/tests/test_new.py', 'doc/changelog.asciidoc', 'pkg/test/plugin.py', 'README.md'):
+    pathlib.Path(name).parent.mkdir(parents=True, exist_ok=True)
+    pathlib.Path(name).write_text('new')
+'''
+        rows = {r['instance_id']: r for r in self.rows}
+        found = shared_check.trial({**bundle, 'project': 'calc'}, rows, 'without', self.repo, Path(sys.executable), output,
+                                   'one', 'm', None, run=run, command=lambda *args: [sys.executable, '-c', agent])
+        self.assertEqual(found['outside'], ['README.md', 'pkg/test/plugin.py'])
+        log = json.loads((output / 'one.out').read_text().splitlines()[0])
+        self.assertEqual(log['path'], '.')
+
+    def validate_calc(self, candidates, *more):
+        """Run the validate command on a project called calc."""
+        self.repo.rename(self.repo.parent / 'calc')
+        tasks, listing, manifest = (self.folder / n for n in ('tasks.json', 'candidates.json', 'manifest.json'))
+        tasks.write_text(json.dumps(self.rows))
+        listing.write_text(json.dumps([dict(project='calc', host=self.host, tasks=[r['instance_id'] for r in self.rows])]
+                                      * candidates))
+        used = []
+
+        def tested(project, tests, python):
+            used.append(python)
+            return run(project, tests[0])
+        args = ['shared_check', 'validate', '--clones', str(self.repo.parent), '--venvs', str(self.folder / 'venvs'),
+                '--tasks', str(tasks), '--candidates', str(listing), '--manifest', str(manifest), *more]
+        with mock.patch.object(sys, 'argv', args), mock.patch.object(shared_check, 'run_tests', tested), \
+                contextlib.redirect_stdout(io.StringIO()):
+            shared_check.main()
+        return json.loads(manifest.read_text()), used
+
+    def test_candidates_of_another_project_are_validated_in_its_clone(self):
+        manifest, used = self.validate_calc(2)
+        bundle, = manifest['bundles']  # A ticket is used once, so the repeated candidate gives no second bundle.
+        self.assertEqual((bundle['name'], bundle['project']), ('calc-1', 'calc'))
+        self.assertEqual(set(used), {self.folder / 'venvs/calc/bin/python'})
+
+    def test_a_bundle_below_the_smallest_size_is_dropped(self):
+        manifest, _ = self.validate_calc(1, '--smallest', '3')
+        self.assertEqual(manifest['bundles'], [])
+        self.assertEqual([d['reason'] for d in manifest['dropped'] if d['instance'] != 'instance-other'],
+                         ['fewer than 3 tasks are left in its bundle'] * 2)
+
+    def test_every_bundle_is_graded(self):
+        output, manifest = self.folder / 'graded', self.folder / 'two.json'
+        output.mkdir()
+        names = ('calc-1', 'calc-2')
+        manifest.write_text(json.dumps(dict(bundles=[dict(name=n, project='openlibrary') for n in names])))
+        (output / 'runs.jsonl').write_text(''.join(json.dumps(dict(run=f'run-{n}', bundle=n)) + '\n' for n in names))
+        for name in names:
+            (output / f'run-{name}.diff').write_bytes(b'')
+        args = ['shared_check', 'grade', '--clones', 'c', '--venvs', 'v', '--tasks', str(self.folder / 'none'),
+                '--manifest', str(manifest), '--output', str(output)]
+        (self.folder / 'none').write_text('[]')
+        shown = io.StringIO()
+        with mock.patch.object(sys, 'argv', args), contextlib.redirect_stdout(shown), \
+                mock.patch.object(shared_check, 'grade', lambda bundle, repo, patches, run: {n: {} for n in patches}):
+            shared_check.main()
+        self.assertEqual([json.loads(line)['run'] for line in shown.getvalue().splitlines()], ['run-calc-1', 'run-calc-2'])
+
+    def test_the_grade_names_what_a_session_left_behind(self):
+        start = dict(a='passed', b='passed', c='passed', d='passed', e='failed')
+        reference = dict(a='passed', b='passed', c='passed', e='failed')
+        end = dict(a='failed', c='unsteady', e='failed', f='failed', g='passed')
+        self.assertEqual(shared_check.left_behind(start, end, reference),
+                         dict(broken=['a'], gone=['b'], new_failing=['f']))  # the reference removes d too
+
+    def test_the_grade_runs_the_delivered_tree_and_ignores_unsteady_tests(self):
+        bundle, _ = self.bundle()
+        patch = b"""diff --git a/new.txt b/new.txt
+new file mode 100644
+--- /dev/null
++++ b/new.txt
+@@ -0,0 +1 @@
++x
+diff --git a/tickets/01.md b/tickets/01.md
+--- a/tickets/01.md
++++ b/tickets/01.md
+@@ -1 +1 @@
+-old
++new
+"""
+        count = []
+
+        def suite(project):
+            count.append(project)
+            return dict(old='failed' if (project / 'new.txt').exists() else 'passed',
+                        shaky='passed' if len(count) % 2 else 'failed')
+        found = shared_check.grade(bundle, self.repo, dict(one=patch, two=b''), suite)
+        self.assertEqual({k: v['broken'] for k, v in found.items()}, dict(one=['old'], two=[]))
+        self.assertEqual(found['one']['new_failing'], [])
+        self.assertEqual(len(count), 8)
+
+    def test_the_suite_runs_every_test_file_on_its_own(self):
+        for name in ('t/test_a.py', 't/sub/b_test.py', 't/helper.py', 'other/test_c.py'):
+            (self.folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.folder / name).write_text('')
+        found = shared_check.suite(self.folder, ['t'], lambda project, path: {} if 'sub' in path else {path: 'passed'})
+        self.assertEqual(found, {'t/test_a.py': 'passed'})
+
+    def test_a_suite_without_a_report_is_never_clean(self):
+        bundle, _ = self.bundle()
+        with self.assertRaisesRegex(ValueError, 'no report'):
+            shared_check.grade(bundle, self.repo, dict(one=b''), lambda project: {})
+
     def test_a_broken_test_counts_even_outside_the_ticket_tests(self):
         bundle, _ = self.bundle()
         found = {name: 'passed' for name in bundle['kept']}
@@ -199,14 +312,15 @@ class SharedCheckTests(unittest.TestCase):
             shared_check.check(bundle, rows, self.repo)
 
     def test_the_published_bundles_are_complete(self):
-        manifest = json.loads((ROOT / 'bench/manifests/shared-check.json').read_text())
-        for bundle in manifest['bundles']:
-            self.assertGreater(len(bundle['tasks']), 1)
-            self.assertEqual(len(bundle['start_tree']), 40)
-            for task in bundle['tasks']:
-                self.assertTrue(task['fixed'] and task['tests'] and task['sources'])
-                self.assertEqual(len(task['patch_sha256']), 64)
-        self.assertNotIn('diff --git', json.dumps(manifest))
+        for path in ('shared-check.json', 'shared-check-2.json'):
+            manifest = json.loads((ROOT / 'bench/manifests' / path).read_text())
+            for bundle in manifest['bundles']:
+                self.assertGreater(len(bundle['tasks']), 1)
+                self.assertEqual(len(bundle['start_tree']), 40)
+                for task in bundle['tasks']:
+                    self.assertTrue(task['fixed'] and task['tests'] and task['sources'])
+                    self.assertEqual(len(task['patch_sha256']), 64)
+            self.assertNotIn('diff --git', json.dumps(manifest))
 
     def test_the_request_names_no_workflow(self):
         for word in ('agent', 'parallel', 'orkwing', 'uperpowers', 'worker', 'split'):

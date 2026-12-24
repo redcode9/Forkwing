@@ -3,6 +3,7 @@
 A loopback server plays the model and records what Pi sends. Usage:
 python3.11 -m bench.pi_activation NODE PI_CLI_JS
 """
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -25,11 +26,11 @@ CASES = {
 }
 
 
-def answer(read_path):
+def answer(call):
+    """One streamed reply: a tool call, given as a name and its arguments, or the word Done."""
     delta, reason = dict(role='assistant', content='Done.'), 'stop'
-    if read_path:
-        call = dict(index=0, id='call_1', type='function',
-                    function=dict(name='read', arguments=json.dumps(dict(path=read_path))))
+    if call:
+        call = dict(index=0, id='call_1', type='function', function=dict(name=call[0], arguments=json.dumps(call[1])))
         delta, reason = dict(role='assistant', tool_calls=[call]), 'tool_calls'
     parts = [dict(id='x', object='chat.completion.chunk', created=0, model='fixture',
                   choices=[dict(index=0, delta=d, finish_reason=r)]) for d, r in ((delta, None), ({}, reason))]
@@ -39,6 +40,36 @@ def answer(read_path):
 def observe(requests):
     first, last = json.dumps(requests[0]), json.dumps(requests[-1])
     return dict(requests=len(requests), listed=LISTED in first, loaded_at_start=BODY in first, loaded=BODY in last)
+
+
+@contextmanager
+def model(requests, call):
+    """A loopback server that records each request and makes the call in its first reply."""
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            length = int(self.headers.get('Content-Length', '0'))
+            if length > MAX_REQUEST or len(requests) >= 4:
+                return self.send_error(429)
+            request = parse_request(self.rfile.read(length), length)
+            if 'messages' not in request:  # Hermes asks what kind of server this is
+                return self.send_error(404)
+            requests.append(request)
+            body = answer(call if len(requests) == 1 else None)
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/event-stream')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield server.server_port
+        finally:
+            server.shutdown()
 
 
 def case(node, cli, prompt, trust, installed, read):
@@ -54,25 +85,7 @@ def case(node, cli, prompt, trust, installed, read):
             subprocess.run(['node', str(ROOT / 'bin/forkwing.mjs')], cwd=project, check=True, stdout=subprocess.DEVNULL)
         skill = project / '.agents/skills/forkwing/SKILL.md'
 
-        class Handler(BaseHTTPRequestHandler):
-            def log_message(self, *args):
-                pass
-
-            def do_POST(self):
-                length = int(self.headers.get('Content-Length', '0'))
-                if length > MAX_REQUEST or len(requests) >= 4:
-                    return self.send_error(429)
-                requests.append(parse_request(self.rfile.read(length), length))
-                body = answer(str(skill) if read and len(requests) == 1 else None)
-                self.send_response(200)
-                self.send_header('Content-Type', 'text/event-stream')
-                self.send_header('Content-Length', str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-        with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
-            threading.Thread(target=server.serve_forever, daemon=True).start()
-            port = server.server_port
+        with model(requests, ('read', dict(path=str(skill))) if read else None) as port:
             config = home / 'agent'
             config.mkdir()
             (config / 'models.json').write_text(json.dumps(dict(providers=dict(fixture=dict(
@@ -84,7 +97,6 @@ def case(node, cli, prompt, trust, installed, read):
                 code = run_host(sandbox(home, port, project, env), project, env, command, 60)
             except subprocess.TimeoutExpired:
                 code = 'timeout'
-            server.shutdown()
         return dict(exit=code, **(observe(requests) if requests else dict(requests=0)))
 
 

@@ -6,7 +6,7 @@
 
 **Decision, 22 December 2026.** The owner left the choice of direction to the maintainer. We release the finished features without a claim of superiority. FW-27, FW-28 and FW-29 move out of this release, because [the joint gate is not feasible](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) on well-specified tasks for one agent. We do not run the efficiency study either. The agent alone already uses fewer tokens there, so a pass would not help a developer. The next measurements cover work split between agents, interrupted work and smaller models. The gate and its thresholds stay as they are, and no release may claim to beat another workflow before it passes.
 
-Versions through 1.7.0 are published. Releases follow in order: 1.8.0 is next. The headings below name the release that contains each group of work.
+Versions through 1.8.0 are published on GitHub, and npm follows. Releases go in order: 1.9.0 or 1.8.1 is next. The headings below name the release that contains each group of work.
 
 Release 1.7.0 brought together context selection and handoff (FW-18–21), host validation (FW-22–25), reversible workflow migration (FW-26) and a lighter skill and installation (part of FW-33). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates.An earlier 1.7.0 candidate with only the context changes was held back before tagging. This release replaces it.
 
@@ -124,14 +124,28 @@ These tasks have no version yet. The next release takes the first group that is 
 | [ ] | FW-27 | P0 | Evaluation | FW-20, FW-25, FW-26 | Freeze unseen repositories, prompts, versions, budgets, acceptance criteria and evaluator revisions. Independently screen copied tasks and forks. Keep solutions inaccessible. Minimum 40 tasks and five repeats per arm, increased by the power study. |
 | [ ] | FW-28 | P0 | Statistics | FW-27 | Execute the approved confirmation once. Report all five endpoints, simultaneous bounds, p50/p95, interventions, worst classes and regressions. Independently reproduce the outcome from sanitized records. No tuning on confirmation data. |
 | [ ] | FW-29 | P1 | Documentation | FW-28 | Build README charts and replay videos from the signed-off report. Each value must link to its denominator, version, host and raw evidence. Render missing values as unknown. Report losses and inconclusive results. |
+| [x] | [FW-37](shared-check-2.md) | P0 | Evaluation | FW-36 | Repeat the shared repository check on unseen tickets from at least two other projects. Fix rules, versions and the number of sessions first. Publish it whatever the result. All workflows solved all tickets. Forkwing was the fastest in total, but below the margin that we had set. |
+| [x] | [FW-38](result-quality.md#old-tests-that-no-agent-ran) | P0 | Quality | FW-36 | Run the old tests that a change can break and that no agent ran. In the third ticket check ten of 13 unclean results came from such a test. Measured on saved results without a model. |
+| [ ] | FW-39 | P0 | Quality | FW-38 | More care where it pays, chosen by Forkwing and not by the user. See the plan below. |
+| [x] | FW-40 | P0 | Docs | none | Rebuild the README from the v1.7.0 page. The owner judged the 1.8.0 page worse. New banner, four animations made from repeatable output, tables folded away. Compared as screenshots, wide and phone, light and dark. |
 | [ ] | FW-33 | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
 | [ ] | FW-34 | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 
 **FW-33 is half done.** The lighter skill ships since 1.7.0. In 20 clear tasks it never loaded without being named, and that is intended. In one trial of 1.8.0 with Sonnet 5.6 it loaded by itself for a list of six tasks and stayed out of a typo fix. One trial is no rate.
 
-**FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. Hermes documents the same project folder, but we have not run it.
+**Plan for FW-39.** Forkwing decides by what it can observe, with no setting for the user.
 
-**Ready checks without paid runs:** [several tasks in one repository](shared-check.md) and [interrupted work](interrupt-check.md). The second one needs twenty tasks that no run has used.
+| Level | When | What is added |
+|---|---|---|
+| Always | Every change | Scripts only, almost no tokens: affected old tests, new tests that also pass without the change |
+| More | A signal: access, money or stored data, a widely used function, a new test that proves nothing, or a requirement without a check | One fresh reader who gets the task, the diff and the signal, once |
+| Not used | Typos, small clear edits | No questions, no plan, no second reader |
+
+The first level follows published results: a list of tests to run lowered regressions from 6.1% to 1.8% in one study, while general advice to test more raised them. A model as reader finds only part of the errors, so it comes second. The second level ships only if it finds real mistakes on tasks where the agent fails without it, and we publish what it costs.
+
+**FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. [Hermes blocked Forkwing 1.8.0](compatibility.md#hermes-activation-check). With the fixed guide it finds and loads the skill. Workers on Hermes remain to be tried.
+
+**Next evidence.** [Several tasks in one repository](shared-check.md#result-forkwing-was-faster-and-used-fewer-tokens) favored Forkwing with Sonnet 5.6. The [repeat on new tickets](shared-check-2.md) from two other projects named no winner: all solved everything, and Forkwing took 14% less time than the agent alone. Next, look at the cost of the final check on slow test suites, where it took four minutes, and at sessions that start no agent.
 
 **Release evidence:** publish an honest study result even when a competitor wins. A failed superiority claim does not invalidate working features.
 
