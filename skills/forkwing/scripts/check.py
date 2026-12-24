@@ -195,8 +195,9 @@ def read(text, command):
             stopped = True
     if groups:  # a group fails with its test, so only the test counts
         failed = {n: x for n, x in failed.items() if not any(o.startswith(n + ' > ') for o in failed)}
+    by_qt = any(QT.match(line) for line in lines)
     for name in list(failed)[:500]:
-        qt = qt_messages(name, lines, failed)
+        qt = qt_messages(name, lines, failed) if by_qt else None
         # Without all Qt messages the reason is not known. The short line of the summary may be cut off, so it goes too.
         failed[name] = ' '.join(qt if qt is not None else [failed[name], *reasons(name, lines)]).strip()
     return dict(failed=failed, broken=broken, seen=seen, ran=ran, unnamed=max(0, claimed - len(failed)),
