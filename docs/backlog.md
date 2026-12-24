@@ -145,7 +145,7 @@ The first level follows published results: a list of tests to run lowered regres
 
 **FW-34 is half done.** Pi [finds and loads](compatibility.md#pi-activation-check) the default installation. [Hermes blocked Forkwing 1.8.0](compatibility.md#hermes-activation-check). With the fixed guide it finds and loads the skill. Workers on Hermes remain to be tried.
 
-**Next evidence.** [Several tasks in one repository](shared-check.md#result-forkwing-was-faster-and-used-fewer-tokens) favored Forkwing with Sonnet 5.6. The [repeat on new tickets](shared-check-2.md) from two other projects named no winner: all solved everything, and Forkwing took 14% less time than the agent alone. The final check took up to four minutes there. [That is fixed](result-quality.md#old-tests-that-no-agent-ran). Next, look at sessions that start no agent.
+**Next evidence.** [Several tasks in one repository](shared-check.md#result-forkwing-was-faster-and-used-fewer-tokens) favored Forkwing with Sonnet 5.6. The [repeat on new tickets](shared-check-2.md) from two other projects named no winner: all solved everything, and Forkwing took 14% less time than the agent alone. The final check took up to four minutes there. [That is fixed](result-quality.md#old-tests-that-no-agent-ran). A sentence that should make the lead share out linked tickets more often [did not help](share-groups.md), so we dropped it.
 
 **Release evidence:** publish an honest study result even when a competitor wins. A failed superiority claim does not invalidate working features.
 
