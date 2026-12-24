@@ -1,6 +1,9 @@
 /* A crashed Qt test opens "Python quit unexpectedly" on macOS. This ends the process instead, with the exit
-   status that a shell shows for the same signal. It changes only processes that load it. */
+   status that a shell shows for the same signal. It changes only pytest processes that load it: some tests crash
+   a child process on purpose and want to see the signal. */
+#include <crt_externs.h>
 #include <signal.h>
+#include <string.h>
 #include <unistd.h>
 
 static void leave(int number) {
@@ -12,6 +15,13 @@ static void leave(int number) {
 }
 
 __attribute__((constructor)) static void start(void) {
+    int pytest = 0;
+    for (int i = 1; i < *_NSGetArgc() && i < 4; i++) {
+        const char *word = (*_NSGetArgv())[i], *name = strrchr(word, '/');
+        name = name ? name + 1 : word;
+        pytest |= !strcmp(name, "pytest") || !strcmp(name, "py.test");
+    }
+    if (!pytest) return;
     static char stack[65536];
     stack_t other = {.ss_sp = stack, .ss_size = sizeof stack};
     sigaltstack(&other, 0); /* also works after a stack overflow */
