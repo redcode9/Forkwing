@@ -930,9 +930,30 @@ FAILED (errors=1)
         self.write('src/a.test.js', "const x = require('./index')")
         self.assertEqual(CHECK.affected(self.repo, '.', 'HEAD', [('M', 'src/index.js')]), ['src/a.test.js'])
 
+    def test_many_changed_files_do_not_slow_the_search(self):
+        keys = {f'project-{n:02}/lib/part{n % 40}/module_{n}' for n in range(5_000)}
+        text = '\n'.join(f'from other.package{n} import name_{n}' for n in range(2_000))
+        ends = CHECK.endings(keys)
+        start = time.monotonic()
+        self.assertFalse(CHECK.uses('t/test_a.py', text, keys, ends))
+        self.assertTrue(CHECK.uses('t/test_a.py', text + '\nfrom lib.part3 import module_43', keys, ends))
+        self.assertLess(time.monotonic() - start, 1)
+
+    def test_alone_compares_one_command_and_runs_no_related_tests(self):
+        self.write('m.py', 'def one(): return 1\n')
+        body = '    def test_a(self):\n        import m\n        self.fail()\n'
+        self.commit(test_a=CASE + body, test_b=CASE + body)
+        self.write('m.py', 'def one(): return 2\n')
+        code, out = self.check('--alone', f'{UNITTEST} test_a')
+        self.assertEqual(code, 0, out)
+        self.assertIn('OLD FAIL', out)
+        self.assertNotIn('Related', out)
+        self.assertIn('Related', self.check(f'{UNITTEST} test_a')[1])
+        self.assertEqual(self.check('--alone', '--all')[0], 2)
+
     def test_long_words_and_blank_lines_are_read_quickly(self):
         start = time.monotonic()
-        CHECK.uses('a.py', 'a' * 300_000 + '\n' * 50_000 + '/' * 50_000 + ' ' + '.a' * 50_000, {'m'})
+        CHECK.uses('a.py', 'a' * 300_000 + '\n' * 50_000 + '/' * 50_000 + ' ' + '.a' * 50_000, {'m'}, set())
         self.assertLess(time.monotonic() - start, 3)
 
     def test_the_real_repository_keeps_its_settings_when_a_hook_sets_git_dir(self):
@@ -963,7 +984,8 @@ FAILED (errors=1)
                 ('src/a.test.ts', "import x from '@/c/b'", 'src/c/b.ts', True),
                 ('src/a.test.ts', "import x from './b'", 'lib/b.ts', False)):
             with self.subTest(text + target):
-                self.assertEqual(CHECK.uses(path, text, {CHECK.key(target)}), wanted)
+                keys = {CHECK.key(target)}
+                self.assertEqual(CHECK.uses(path, text, keys, CHECK.endings(keys)), wanted)
 
 
 if __name__ == '__main__':
