@@ -392,7 +392,7 @@ def main():
     if not args.output or not args.model and args.action == 'run':
         parser.error('run needs --output and --model')
     if args.action == 'grade':
-        runs = events((args.output / 'runs.jsonl').read_text())
+        runs = list(events((args.output / 'runs.jsonl').read_text()))
         for bundle in json.loads(args.manifest.read_text())['bundles']:
             project = bundle.get('project', 'ansible')
             repo, python = folders(project)

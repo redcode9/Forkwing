@@ -233,6 +233,23 @@ for name in ('tests/unit/test_new.py', 'pkg/tests/test_new.py', 'doc/changelog.a
         self.assertEqual([d['reason'] for d in manifest['dropped'] if d['instance'] != 'instance-other'],
                          ['fewer than 3 tasks are left in its bundle'] * 2)
 
+    def test_every_bundle_is_graded(self):
+        output, manifest = self.folder / 'graded', self.folder / 'two.json'
+        output.mkdir()
+        names = ('calc-1', 'calc-2')
+        manifest.write_text(json.dumps(dict(bundles=[dict(name=n, project='openlibrary') for n in names])))
+        (output / 'runs.jsonl').write_text(''.join(json.dumps(dict(run=f'run-{n}', bundle=n)) + '\n' for n in names))
+        for name in names:
+            (output / f'run-{name}.diff').write_bytes(b'')
+        args = ['shared_check', 'grade', '--clones', 'c', '--venvs', 'v', '--tasks', str(self.folder / 'none'),
+                '--manifest', str(manifest), '--output', str(output)]
+        (self.folder / 'none').write_text('[]')
+        shown = io.StringIO()
+        with mock.patch.object(sys, 'argv', args), contextlib.redirect_stdout(shown), \
+                mock.patch.object(shared_check, 'grade', lambda bundle, repo, patches, run: {n: {} for n in patches}):
+            shared_check.main()
+        self.assertEqual([json.loads(line)['run'] for line in shown.getvalue().splitlines()], ['run-calc-1', 'run-calc-2'])
+
     def test_the_grade_names_what_a_session_left_behind(self):
         start = dict(a='passed', b='passed', c='passed', d='passed', e='failed')
         reference = dict(a='passed', b='passed', c='passed', e='failed')
