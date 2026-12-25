@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**A shorter final check.** With ten Ansible projects in one repository it took 31 to 55 seconds instead of 48 to 89, with the same answers. It now writes the copy of the old code while it searches for related tests, searches several projects at once and deletes the copy in parallel.
+
+- New page: [78 papers and algorithms](docs/papers.md) and what we do with them.
+
 ## v1.8.5 · 2026-12-25
 
 **No more long waits for one test.** To learn whether a failing test is older than its change, an agent asked the check to compare that test. The check then also looked for every other test that uses a changed file, from all agents. With ten Ansible projects in one repository this took up to ten minutes.

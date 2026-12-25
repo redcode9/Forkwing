@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -951,6 +952,36 @@ FAILED (errors=1)
         self.assertNotIn('Related', out)
         self.assertIn('Related', self.check(f'{UNITTEST} test_a')[1])
         self.assertEqual(self.check('--alone', '--all')[0], 2)
+
+    def test_the_copy_is_deleted_but_nothing_outside(self):
+        self.write('keep/file.txt', 'x')
+        copy = self.repo / 'copy'
+        for name in ('a/b/c.txt', 'a/-rf', 'with space/d.txt', 'locked/e.txt', 'top.txt'):
+            self.write(f'copy/{name}', 'x')
+        (copy / 'link').symlink_to(self.repo / 'keep')
+        (copy / 'a/link').symlink_to(self.repo / 'keep')
+        (copy / 'locked').chmod(0)
+        CHECK.remove(copy)
+        if copy.exists():  # only the locked folder may stay
+            self.assertEqual([p.name for p in copy.iterdir()], ['locked'])
+            (copy / 'locked').chmod(0o700)
+        self.assertTrue((self.repo / 'keep/file.txt').is_file())
+
+    def test_a_stop_during_the_early_copy_leaves_nothing(self):
+        self.commit(test_a=CASE + '    def test_a(self): self.fail()\n')
+        real, tools = shutil.which('git'), self.repo.parent / 'tools'
+        tools.mkdir()
+        (tools / 'git').write_text(f'#!/bin/sh\ncase "$*" in *checkout-index*) touch "{tools}/started"; sleep 40;; esac\nexec {real} "$@"\n')
+        (tools / 'git').chmod(0o755)
+        env = dict(os.environ, TMPDIR=str(self.tmp), PATH=f'{tools}:{os.environ["PATH"]}')
+        process = subprocess.Popen([sys.executable, str(SCRIPT), f'{UNITTEST} test_a'], cwd=self.repo, env=env,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        end = time.monotonic() + 20
+        while not (tools / 'started').exists() and time.monotonic() < end:
+            time.sleep(.05)
+        process.send_signal(signal.SIGTERM)
+        self.assertEqual(process.wait(10), 128 + signal.SIGTERM)
+        self.assertEqual([p.name for p in next(self.tmp.glob('fw-check-*')).iterdir()], ['logs'])
 
     def test_long_words_and_blank_lines_are_read_quickly(self):
         start = time.monotonic()

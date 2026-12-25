@@ -571,7 +571,9 @@ def related(root, commit, changed, checks):
         inside = [p.folder for p in plans if p.folder in (root / name).parents and root in p.folder.parents]
         areas.setdefault(max(inside, key=lambda f: len(f.parts), default=root), []).append((status, name))
     tests = [n for n in (git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard') or '').split('\0') if TEST.search(n)]
-    todo = [[root / n for n in affected(root, str(area), commit, files)] for area, files in areas.items()]
+    with ThreadPoolExecutor(4) as pool:  # Git searches outside of Python, so several projects gain from it
+        found = list(pool.map(lambda area: affected(root, str(area), commit, areas[area]), areas))
+    todo = [[root / n for n in names] for names in found]
     todo = [f for row in zip_longest(*todo) for f in row if f]  # the best of every project first
     for file in dict.fromkeys(f for f in todo if not any(p.covers(f) for p in plans)):
         fit = [n for n, p in enumerate(plans) if p.runs(file, tests)]
@@ -640,9 +642,14 @@ def base_files(root, commit, target, scratch):
 
 def remove(folder):
     """Delete a folder with many files, several parts at a time."""
-    parts = [str(p) for top in folder.iterdir() for p in (top.iterdir() if top.is_dir() and not top.is_symlink() else [top])]
+    parts = []
+    for top in folder.iterdir():
+        try:
+            parts += [str(p) for p in top.iterdir()] if top.is_dir() and not top.is_symlink() else [str(top)]
+        except OSError:  # a test locked this folder
+            pass
     with ThreadPoolExecutor(8) as pool:
-        list(pool.map(lambda some: subprocess.run(['rm', '-rf', '--', *some], stderr=subprocess.DEVNULL),
+        list(pool.map(lambda names: subprocess.run(['rm', '-rf', '--', *names], stderr=subprocess.DEVNULL),
                       [parts[i:i + 20] for i in range(0, len(parts), 20)]))
     shutil.rmtree(folder, ignore_errors=True)
 

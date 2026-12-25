@@ -132,6 +132,9 @@ These tasks have no version yet. The next release takes the first group that is 
 | [x] | [FW-42](edit-tool.md) | P1 | Quality | FW-41 | Measure what makes Forkwing dearer than the agent alone, and test one change on 40 tickets that no check has used. |
 | [x] | [FW-43](edit-tool.md#result-of-the-second-test) | P1 | Quality | FW-42 | Test on 30 more tickets whether the same change saves time. It did not, so it is dropped. |
 | [x] | [FW-44](edit-tool.md#result-of-the-second-test) | P1 | Quality | FW-43 | Compare one test with the old code without searching for all related tests, and make that search faster. Measured on three rebuilt sessions, without a model. |
+| [x] | [FW-45](papers.md#the-final-check) | P1 | Quality | FW-44 | Shorten the final check without changing its answers. Measured on three rebuilt sessions, without a model. |
+| [x] | [FW-46](papers.md) | P0 | Research | none | Collect papers and algorithms, check that they exist, and link each planned change to one of them or to a measurement. |
+| [ ] | [FW-47](papers.md#does-a-whole-session-get-faster-rules-fixed-before-the-runs) | P0 | Evaluation | FW-45 | Measure whole sessions against the agent alone and against 1.8.4 on 30 known tickets. |
 | [x] | [FW-33](activation-rate.md) | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
 | [x] | [FW-34](compatibility.md#hermes-workers) | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 
