@@ -20,6 +20,7 @@ A change starts from a problem that we measured or from a paper. We test it on s
 | Say what may be touched before a risky step | [Overeager agents](https://arxiv.org/abs/2605.18583), [SABER](https://arxiv.org/abs/2606.01317) | Planned, with traps in a test project. |
 | Approvals in a handoff count only with their source | [Handoff summaries](https://arxiv.org/abs/2611.06545), [Handoff debt](https://arxiv.org/abs/2606.02875) | Planned. |
 | Does the skill still load among 200 others? | [Implicit routing](https://arxiv.org/abs/2610.18522), [Skill-Use](https://arxiv.org/abs/2608.04828) | Planned. |
+| Agents at medium effort, repairs at full effort | [Economics of effort](https://arxiv.org/abs/2610.34491) | [In test](#do-agents-with-less-effort-cost-less-rules-fixed-before-the-runs). |
 | A second reader for ordinary tickets | [Overcorrection of reviewers](https://arxiv.org/abs/2603.00539) | [Measured and dropped](second-reader.md). |
 | Hide old tool output to save tokens | [Token reduction](https://arxiv.org/abs/2607.12161) | Not planned. In Claude Code it raised the bill. |
 
@@ -83,6 +84,32 @@ Twelve sessions on 25 December 2026, none repeated. Forkwing was commit `d9517cd
 One session of the test above waited 236 seconds for a second check after a small fix. We first let that check look only at files changed since the last clean one. In the rebuilt session it took 11 and 13 seconds instead of 229. An independent review then built four cases where it reported success and did not name a broken test that 1.8.6 finds: a longer chain of imports, a data file, a test in another folder, and a first check with other settings. So we removed it.
 
 The time had another cause. 179 of the 234 seconds went into the search for tests of the nine other projects, mostly because Git compared each line with 319 names one by one. With one pattern for all names Git needs 11 seconds instead of 129 for that step and lists the same 30,713 files. The whole check takes 107 seconds, measured once, and the related tests stay the same, in the same order.
+
+## Where the extra cost comes from now
+
+We split the bill of the six Forkwing sessions and the six of the agent alone from the [test above](#result-faster-than-184-not-proven-against-the-agent-alone). The prices per token are fitted to the bills, and the reasoning tokens come from Claude Code itself.
+
+| Dollars | Forkwing | Agent alone |
+|---|---:|---:|
+| Text and calls written | 6.6 | 3.1 |
+| Reasoning | 1.7 | 1.2 |
+| Written to the cache | 8.2 | 5.1 |
+| Read from the cache | 3.0 | 4.4 |
+| **Total** | **19.5** | **13.7** |
+
+- Of the characters that Forkwing writes into calls, 38% are in calls that Claude Code refused, against 17% for the agent alone. Most are scripts that edit files. A sentence against this [failed its test for time](edit-tool.md#result-of-the-second-test), and by its rules we do not test it again.
+- The agents of Forkwing read 1.8 times as much text from files as the agent alone, because each one starts without knowing the project.
+
+## Do agents with less effort cost less? Rules, fixed before the runs
+
+[A study](https://arxiv.org/abs/2610.34491) lets a model start at low effort and tries again at the highest effort after a failure that a checker confirmed. On one benchmark this cut the cost of Claude Sonnet 5 by 8.7% and solved more. Low effort alone solved fewer tasks there. So we try medium effort for the agents, while the lead keeps its own effort, checks everything and repairs what fails. Reasoning is a small part of the bill, so a gain must come from shorter work as a whole. We do not know whether there is one.
+
+1. The only change is one setting in step 2 of the skill: agents in Claude Code start with `effort: "medium"`. Both texts have the same scripts.
+2. First a screening on the 30 known Ansible tickets in their three groups, once per text: six sessions in three pairs, one after the other. The current text starts the first and the third pair. Sonnet 5.6 at default effort, Claude Code 2.1.358, 90 minutes and $12 at most per session, and nobody names Forkwing.
+3. The screening goes on only if the new text costs at least 10% less in total, takes at most 10% more time, solves at most one ticket fewer and leaves at most one fewer clean. If more than three of its agents start without the setting, it stops too.
+4. Then both texts get 30 tickets that no earlier test used, twice each, in twelve sessions. We publish the list before the runs. The setting ships only if the same limits hold there and the new text is cheaper in at least four of six pairs. The screening does not count towards this.
+5. Sessions that a limit of the account or the network stops are repeated and named. Any other failure counts. If either part fails, we drop the setting for Sonnet 5.6 and do not adjust the limits.
+6. The screening should cost about $20. We publish the result whatever it is.
 
 ## The papers
 

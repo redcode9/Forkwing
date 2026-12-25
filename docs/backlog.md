@@ -137,6 +137,7 @@ These tasks have no version yet. The next release takes the first group that is 
 | [x] | [FW-47](papers.md#result-faster-than-184-not-proven-against-the-agent-alone) | P0 | Evaluation | FW-45 | Measure whole sessions against the agent alone and against 1.8.4 on 30 known tickets. Faster than 1.8.4, not proven against the agent alone. |
 | [x] | [FW-48](papers.md#a-shortcut-that-we-dropped) | P1 | Quality | FW-47 | Make a second check after a small fix faster. Looking only at later changes missed broken tests and is dropped. The search is faster instead, with the same result. |
 | [x] | FW-49 | P2 | Quality | none | Delete the temporary copy also when the check is stopped while it cleans up. Found in review, already in 1.8.5. |
+| [ ] | [FW-50](papers.md#do-agents-with-less-effort-cost-less-rules-fixed-before-the-runs) | P1 | Evaluation | FW-47 | Test whether agents at medium effort lower the cost without losing tickets. |
 | [x] | [FW-33](activation-rate.md) | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
 | [x] | [FW-34](compatibility.md#hermes-workers) | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 
