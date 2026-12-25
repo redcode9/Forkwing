@@ -14,7 +14,6 @@ import re
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
-from itertools import combinations
 from pathlib import Path
 
 from bench import quality
@@ -23,7 +22,7 @@ from bench.workflows import ROOT
 
 NETWORK = 'test/units/modules/network'
 CRASHES = 'test/units/config/manager/test_find_ini_config_file.py'
-MODES = ('without', 'checked', 'named', 'superpowers')
+MODES = ('without', 'named', 'superpowers')
 
 
 def near(sources):
@@ -49,21 +48,6 @@ def merge(old, whole, alone):
     passed = {n for n, o in old.items() if o == 'passed'}
     return {**{n: o for n, o in whole.items() if n in passed or n not in old},
             **{n: o for n, o in alone.items() if n not in passed}}
-
-
-def sessions(rows, mode):
-    """How many tickets each session left broken. A ticket without a grade counts as broken."""
-    count = {}
-    for row in rows:
-        if row['mode'] == mode:
-            count[row['run']] = count.get(row['run'], 0) + (row['broken'] != [])
-    return sorted(count.values())
-
-
-def chance(fewer, more):
-    """Exact permutation test over sessions: how often would chance alone give `fewer` so few?"""
-    splits = [sum(part) for part in combinations([*fewer, *more], len(fewer))]
-    return sum(s <= sum(fewer) for s in splits) / len(splits)
 
 
 def deliver(clone, tree, patch, folder, commit=False):
@@ -154,7 +138,7 @@ def main():
         for run in map(json.loads, (folder / 'runs.jsonl').read_text().splitlines()):
             if run['mode'] in MODES:
                 patch = (folder / f"{run['run']}.diff").read_text(errors='replace')
-                jobs += [(tasks[key], run['mode'], run['run'], quality.of_project(patch, n)) for n, key in enumerate(run['tickets'], 1)]
+                jobs += [(tasks[key], run['mode'], f"{folder.name}-{run['run']}", quality.of_project(patch, n)) for n, key in enumerate(run['tickets'], 1)]
     grader = Grader(args.clone.resolve(), args.python.absolute(), args.work.resolve())
     with ThreadPoolExecutor(7) as pool:
         # The old code and the reference fix first, so that no two threads grade them at once.
@@ -164,12 +148,7 @@ def main():
     args.output.write_text(''.join(json.dumps(r) + '\n' for r in rows))
     for mode in MODES:
         mine = [r for r in rows if r['mode'] == mode and r['broken'] is not None]
-        if mine:
-            print(mode, f"{sum(bool(r['broken']) for r in mine)} of {len(mine)} broken")
-    for other in ('without', 'checked'):
-        first, second = (sessions(rows, mode) for mode in ('named', other))
-        if first and second:
-            print(f'Forkwing {first}, {other} {second}, chance {chance(first, second):.4f}')
+        print(mode, f"{sum(bool(r['broken']) for r in mine)} of {len(mine)} broken")
 
 
 if __name__ == '__main__':
