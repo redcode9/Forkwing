@@ -42,13 +42,13 @@ Already have a list? Paste your tickets. In Claude Code you don't even have to n
 
 **In Codex** start your request with `$forkwing`, also the one above. Since version 0.176.0 Codex tells the model [only the names of your skills](docs/install.md#codex-shows-only-names), so don't count on it to pick one by itself.
 
-## 13 minutes of work in 2:22
+## Ten tickets, five minutes instead of eight
 
-This is a real session with ten tickets from Ansible. **Ten agents did 13 minutes and 27 seconds of work in 2 minutes and 22 seconds**, because they worked at the same time.
+A ticket is one job on your list, such as a bug to fix. The lead is the agent you talk to. In this real session it gave ten tickets from Ansible to ten agents. **They did 13 minutes of work in 2:22**, because they worked at the same time.
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/e76b4a7e2c07240002733561ff24573db4eff1180eb5f8f26fd3277ca56ca35e/docs/assets/session.svg" width="760" alt="Animation of a real session on a time line. The lead reads ten tickets for 40 seconds. Then ten agents work side by side, each on one ticket, and finish 13:27 of work in 2:22. After that the lead repeats all tests. The whole session takes 5:10."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/e76b4a7e2c07240002733561ff24573db4eff1180eb5f8f26fd3277ca56ca35e/docs/assets/session.svg" width="760" alt="Animation of a real session on a time line. The lead reads ten tickets for 40 seconds. Then ten agents work side by side, each on one ticket, and finish 13:27 of work in 2:22. After that the lead repeats their tests. The whole session takes 5:10."></p>
 
-The whole session took about five minutes. The agent alone needed eight for the same tickets, and Forkwing cost 42% more. We picked a session of middle speed, not the fastest. [All six sessions](docs/assets/replay.md#real-session)
+The whole session took 5:10. The agent alone needed 8:05 for the same tickets and cost 30% less. It has less to do than ten agents together, because it reads the project only once. We knew these tickets from earlier tests, and this is one of the two middle sessions of six. In two of the six pairs the agent alone was faster. [All six sessions](docs/assets/replay.md#real-session)
 
 ## Two agents, one file, one lost fix
 
@@ -76,7 +76,7 @@ An agent that sees red either repairs things that were broken last week or shrug
 
 You get `NEW FAIL` for what this change broke and `OLD FAIL` for what was broken before. If the output doesn't tell, it says `UNKNOWN` instead of guessing. [Replay it](docs/assets/replay.md#two-red-tests)
 
-Try it on your own changes, without any agent. Put your test command between the quotes.
+Try it on your own changes, without any agent. Put your test command between the quotes. This is the path for Claude Code, [other agents use another folder](#install).
 
 ```sh
 python3 .claude/skills/forkwing/scripts/check.py "python3 -m pytest -q"
