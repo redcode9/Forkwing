@@ -43,9 +43,11 @@ def test_file(name):
     return '/'.join(parts[:last + 1]) + '.py'
 
 
-def merge(passed, whole, alone):
-    """Take a test from the whole run if the old code passes it there, otherwise from the run of its file alone."""
-    return {**{n: o for n, o in whole.items() if n in passed}, **{n: o for n, o in alone.items() if n not in passed}}
+def merge(old, whole, alone):
+    """Take a test from the run of its file alone, unless the old code passes it in the whole run."""
+    passed = {n for n, o in old.items() if o == 'passed'}
+    return {**{n: o for n, o in whole.items() if n in passed or n not in old},
+            **{n: o for n, o in alone.items() if n not in passed}}
 
 
 def deliver(clone, tree, patch, folder, commit=False):
@@ -111,11 +113,11 @@ class Grader:
         row = dict(task=task['id'], mode=mode)
         if not (base['whole'] and reference['whole'] and now['whole']):
             return dict(row, broken=None)
-        passed = {n for n, o in base['whole'].items() if o == 'passed'}
-        base, reference, now = (merge(passed, **found) for found in (base, reference, now))
+        old = base['whole']
+        base, reference, now = (merge(old, **found) for found in (base, reference, now))
         row.update(watched=sum(o == 'passed' for o in base.values()), broken=broken(base, reference, now, now))
         if row['broken']:
-            row['broken'] = broken(base, reference, now, merge(passed, **self.suite(task, mode, task['base'], patch, 1)))
+            row['broken'] = broken(base, reference, now, merge(old, **self.suite(task, mode, task['base'], patch, 1)))
         if row['broken']:
             files = sorted(set(map(test_file, row['broken'])))
             row.update(files=files, check=self.check(task, patch, files))

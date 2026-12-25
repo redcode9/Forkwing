@@ -14,9 +14,9 @@ A result is **broken** if an old test passes on the old code, but fails twice or
 | Forkwing | 59 | 3 |
 | Superpowers | 59 | 2 |
 
-This difference is far too small for a claim. Forkwing and the agent alone both broke 3 tickets, and 2 more broke only with the agent alone. Suppose that rate is real and the reverse never happens. A sign test then needs five such tickets for a chance below 5%, and about 200 tickets for each way of working to find them in 80 of 100 cases.
+This difference is far too small for a claim. Forkwing and the agent alone both broke 3 tickets, and 2 more broke only with the agent alone. Suppose that rate is real and the reverse never happens. A one-sided sign test then needs five such tickets for a chance below 5%, and about 200 tickets for each way of working to find them in 80 of 100 cases.
 
-About 300 old tests per ticket fail in the whole run, even on the old code, because other tests ran before them. So every file with such a failure also ran alone. Our first count left this out and gave 4, 2 and 2. A reviewer found the error, which favored Forkwing, and we graded everything again.
+About 300 old tests per ticket fail in the whole run, even on the old code. Most of them fail only because other tests ran before them. So every file with such a failure also ran alone. Our first count left this out and gave 4, 2 and 2. A reviewer found the error, which favored Forkwing, and we graded everything again.
 
 So we dropped a paid test of 110 tickets that we had already planned. An independent review found that its measure was unfair too: it looked mainly at test files that the agent or the reference fix had touched, and a break elsewhere stayed invisible. The [grades of the earlier checks](result-quality.md#grades) have the same limit.
 

@@ -14,7 +14,8 @@ class BrokenResults(unittest.TestCase):
 
     def test_a_test_that_fails_only_after_others_is_judged_alone(self):
         whole, alone = {'a': 'passed', 'b': 'failed'}, {'a': 'failed', 'b': 'passed', 'c': 'passed'}
-        self.assertEqual(merge({'a'}, whole, alone), {'a': 'passed', 'b': 'passed', 'c': 'passed'})
+        self.assertEqual(merge(whole, {**whole, 'new': 'passed'}, alone),
+                         {'a': 'passed', 'b': 'passed', 'c': 'passed', 'new': 'passed'})
 
     def test_names_become_paths(self):
         self.assertEqual(test_file('::test.units.a.test_b'), 'test/units/a/test_b.py')
