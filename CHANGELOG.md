@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.8.8 · 2026-12-25
+
+**Advice for Claude Code with many skills.** Claude Code hides the descriptions of rarely used skills if you have many. A fresh Forkwing is then only a name in a long list. In a [paid test](docs/activation-rate.md#result-only-with-its-description) with 293 other skills it loaded by itself in 1 of 48 sessions that way, and in 47 of 48 with its description. Type `/forkwing` once to bring its description back, and again if it stops loading by itself. The installer and the [guide](docs/install.md#claude-code-with-many-other-skills) now say so.
+
+**Clearer advice for unclear answers.** If the output hides the error of a failing test, the check cannot compare it with the old code and says UNKNOWN. It now also says how to repeat the command so that the error is shown. Errors that contain a temporary path are no longer cut off at different places in the two runs.
+
 ## v1.8.7 · 2026-12-25
 
 **A faster search in big repositories.** The search for related tests asked Git for hundreds of names one after the other. It now asks for all of them at once and finds the same tests in the same order. In a rebuilt session with ten Ansible projects one check took 107 seconds instead of 229.

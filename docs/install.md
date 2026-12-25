@@ -12,7 +12,7 @@ npx forkwing@latest
 
 The badge in the [README](../README.md) shows the version on npm.
 
-For a reproducible installation, replace `@latest` with `@1.8.7`. To select another host, append `--agent claude-code` or `--agent opencode`.
+For a reproducible installation, replace `@latest` with `@1.8.8`. To select another host, append `--agent claude-code` or `--agent opencode`.
 
 The installer writes one project directory, leaves global settings alone and refuses to replace an existing installation.
 
@@ -21,6 +21,14 @@ The installer writes one project directory, leaves global settings alone and ref
 | Default or `--agent codex`, also for Pi | `.agents/skills/forkwing` |
 | `--agent claude-code` | `.claude/skills/forkwing` |
 | `--agent opencode` | `.opencode/skills/forkwing` |
+
+### Claude Code with many other skills
+
+Type `/forkwing` once after the installation if you have dozens of other skills. Forkwing loads by itself because the model reads its description. Claude Code gives the list of all skills [1% of the model's context](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short) and drops descriptions beyond that, first those of the skills that you use least. A new skill then shows only its name.
+
+We checked the requests of Claude Code 2.1.358 with a local server, without a model. With 60 more skills of a public pack every description was there, and with 80 the first ones were missing. With 293 Forkwing had lost its own, and then it [loaded by itself in 1 of 48 paid sessions](activation-rate.md#result-only-with-its-description) instead of 47. After one `/forkwing` it was back, also in the next session. These numbers are for Sonnet 5.6. A model with a smaller context has room for fewer skills: with Sonnet 4.5 and Haiku 4.5 the description was gone with 20 more.
+
+The description can disappear again if you use many other skills more often. If Forkwing stops loading by itself, call it by name. You can also raise `skillListingBudgetFraction` in your settings, which costs context in every session.
 
 ### Optional helpers
 
@@ -34,7 +42,7 @@ Some guides offer optional Python tools, for example to move from another workfl
 npx forkwing@latest add-helpers
 ```
 
-Use the version that you installed. For 1.8.7 that is `npx forkwing@1.8.7 add-helpers`. Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
+Use the version that you installed. For 1.8.8 that is `npx forkwing@1.8.8 add-helpers`. Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
 
 ## Move from another workflow
 
@@ -45,13 +53,13 @@ Already using Superpowers or Oh My OpenAgent? The [migration guide](../skills/fo
 For a local archive, use the absolute path to the downloaded file.
 
 ```sh
-npx --offline --yes --package=/path/to/forkwing-1.8.7.tgz -- forkwing install
+npx --offline --yes --package=/path/to/forkwing-1.8.8.tgz -- forkwing install
 ```
 
-Install the [v1.8.7 release](https://github.com/redcode9/Forkwing/releases/tag/v1.8.7) directly from its Git tag.
+Install the [v1.8.8 release](https://github.com/redcode9/Forkwing/releases/tag/v1.8.8) directly from its Git tag.
 
 ```sh
-npx redcode9/Forkwing#v1.8.7 install --agent claude-code
+npx redcode9/Forkwing#v1.8.8 install --agent claude-code
 ```
 
 ## Skills CLI

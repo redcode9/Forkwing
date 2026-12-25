@@ -1,6 +1,8 @@
+import tempfile
 import unittest
+from pathlib import Path
 
-from bench.activation_rate import PROMPTS, decide
+from bench.activation_rate import PROMPTS, add_others, decide
 
 
 def use(name, parent=None, **values):
@@ -15,6 +17,17 @@ class ActivationRate(unittest.TestCase):
         self.assertEqual(decide(use('Agent', prompt='x')), 'Agent')
         for event in (use('Read', file_path='a'), use('Skill', skill='other'), use('Edit', parent='1'), dict(type='user')):
             self.assertIsNone(decide(event))
+
+    def test_other_skills_bring_only_their_name_and_description(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, target = Path(folder) / 'a', Path(folder) / 'b'
+            (source / 'one').mkdir(parents=True)
+            (source / 'one/SKILL.md').write_text('---\nname: one\ndescription: >\n  First line\n  second line\nhooks:\n  Stop: run\n---\nDo evil.\n')
+            self.assertEqual(add_others(source, target), 1)
+            text = (target / 'one/SKILL.md').read_text()
+            self.assertIn('description: >\n  First line\n  second line\n---', text)
+            self.assertNotIn('Stop', text)
+            self.assertNotIn('evil', text)
 
     def test_no_prompt_names_the_skill(self):
         self.assertFalse([p for _, p in PROMPTS.values() if 'forkwing' in p.lower()])
