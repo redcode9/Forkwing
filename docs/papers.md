@@ -10,7 +10,8 @@ A change starts from a problem that we measured or from a paper. We test it on s
 |---|---|---|
 | Compare one failing test without searching for others | Our own measurement | In 1.8.5. In 18 saved sessions of older versions the slowest agent spent about half of its time on checks against the old code and on waiting for their output. |
 | Shorten the final check | Our own measurement | [Built and timed](#the-final-check), in 1.8.6. The answers stay the same, and [whole sessions got faster](#result-faster-than-184-not-proven-against-the-agent-alone). |
-| After a clean final check, look only at what changed since | [Our own measurement](#result-faster-than-184-not-proven-against-the-agent-alone) | Next for the time. One session waited 236 seconds for a second check. |
+| After a clean final check, look only at what changed since | [Our own measurement](#result-faster-than-184-not-proven-against-the-agent-alone) | [Built and dropped](#a-shortcut-that-we-dropped), because it missed broken tests. |
+| Search for all names at once | [Our own measurement](#a-shortcut-that-we-dropped) | Built, not released yet. The same tests in about half the time of a check. |
 | Fewer agents with more tickets each | [Cohesion](https://arxiv.org/abs/2606.00953), [LPT](https://arxiv.org/abs/1801.05489) | Not now. We simulated five agents with the times of the same 18 sessions, which had eight to ten. The wait for the agents grew by 11% on average with perfect sizes and by 42% with random groups. |
 | Fewer turns: independent calls together, short reports | [TurnCost](https://arxiv.org/abs/2610.15093), [Harness optimizations](https://arxiv.org/abs/2611.12122), [Delegent](https://arxiv.org/abs/2611.33098) | Next for the cost. In the [fourth ticket check](edit-tool.md#where-the-rest-of-the-cost-comes-from) Forkwing made 875 calls and the agent alone 381. |
 | One test per requirement instead of many | [Agent-written tests](https://arxiv.org/abs/2602.07900) | Next for the cost, on saved results first. |
@@ -76,6 +77,12 @@ Twelve sessions on 25 December 2026, none repeated. Forkwing was commit `d9517cd
 - The twelve sessions cost $33.16.
 
 [Data of the twelve sessions](session-time.jsonl) · [Data of 1.8.4](edit-tool-time.jsonl)
+
+## A shortcut that we dropped
+
+One session of the test above waited 236 seconds for a second check after a small fix. We first let that check look only at files changed since the last clean one. In the rebuilt session it took 11 and 13 seconds instead of 229. An independent review then built four cases where it reported success and did not name a broken test that 1.8.6 finds: a longer chain of imports, a data file, a test in another folder, and a first check with other settings. So we removed it.
+
+The time had another cause. 179 of the 234 seconds went into the search for tests of the nine other projects, mostly because Git compared each line with 319 names one by one. With one pattern for all names Git needs 11 seconds instead of 129 for that step and lists the same 30,713 files. The whole check takes 107 seconds, measured once, and the related tests stay the same, in the same order.
 
 ## The papers
 
