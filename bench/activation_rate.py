@@ -2,10 +2,12 @@
 
 Each session starts in a small shop with Forkwing installed and ends when the skill loads, at the first edit or
 agent, or when the model stops. Example: python3.11 -m bench.activation_rate --output PRIVATE
+With --others FOLDER, the names and descriptions of the skills in that folder are installed next to it.
 """
 import argparse
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -66,19 +68,36 @@ def decide(event):
                     return block['name']
 
 
-def session(name, model, rep, hidden):
+def add_others(source, target):
+    """Install only the name and description of other skills. Their texts are not ours to run."""
+    count = 0
+    for file in sorted(source.glob('*/SKILL.md')):
+        head = re.match(r'---\n(.*?)\n---', file.read_text('utf-8'), re.S)
+        kept = re.findall(r'(?m)^(?:name|description):.*(?:\n[ \t]+.*|\n(?=\n[ \t]))*', head[1]) if head else []
+        if len(kept) != 2 or file.parent.name == 'forkwing':
+            raise SystemExit(f'{file}: no name and description')
+        place = target / file.parent.name / 'SKILL.md'
+        place.parent.mkdir(parents=True)
+        place.write_text('---\n' + '\n'.join(kept) + '\n---\n\nNo further instructions. Go on with the request.\n', 'utf-8')
+        count += 1
+    return count
+
+
+def session(name, model, rep, hidden, others=None):
     with tempfile.TemporaryDirectory(prefix='fw-rate-') as folder:
         project = Path(folder).resolve() / 'shop'
         for path, text in {**BASE, **FILES}.items():
             (project / path).parent.mkdir(parents=True, exist_ok=True)
             (project / path).write_text(text)
         copy_skill(project / FOLDERS['claude'])
+        if others:
+            add_others(others, (project / FOLDERS['claude']).parent)
         for args in (['init', '-q'], ['add', '-A'], ['commit', '-qm', 'Start']):
             subprocess.run(['git', '-c', 'user.name=x', '-c', 'user.email=x@example.org', '-c', 'core.hooksPath=/dev/null', *args],
                            cwd=project, check=True)
         env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
         env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1')
-        lines, ended, usage = [], 'no work', Counter()
+        lines, ended, usage, count, first = [], 'no work', Counter(), 0, []
         with subprocess.Popen(agent_command('claude', PROMPTS[name][1], model, hidden), cwd=project, env=env, text=True,
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                               start_new_session=True) as process:
@@ -89,6 +108,11 @@ def session(name, model, rep, hidden):
                 for line in process.stdout:
                     lines.append(line)
                     for event in events(line):
+                        if event.get('subtype') == 'init':
+                            count = len(event.get('skills', []))
+                        if event.get('type') == 'assistant':
+                            first += [b['input'].get('skill') for b in event['message'].get('content', [])
+                                      if b.get('type') == 'tool_use' and b['name'] == 'Skill']
                         listed = listed or event.get('subtype') == 'init' and 'forkwing' in event.get('skills', [])
                         finished = finished or event.get('type') == 'result' and not event.get('is_error')
                         if event.get('type') == 'assistant':
@@ -110,13 +134,14 @@ def session(name, model, rep, hidden):
         for row in seen.values():
             usage.update({k: v for k, v in row.items() if k.endswith('_tokens') and isinstance(v, int)})
         return ''.join(lines), dict(prompt=name, model=model, rep=rep, expected=PROMPTS[name][0], ended=ended,
-                                    listed=listed, tokens=dict(usage))
+                                    listed=listed, skills=count, asked_for=first, tokens=dict(usage))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--models', nargs='+', default=['claude-sonnet-5-6', 'claude-opus-5-6'])
+    parser.add_argument('--others', type=Path, help='a folder with other skills')
     parser.add_argument('--reps', type=int, default=3)
     parser.add_argument('--prompts', nargs='+', default=list(PROMPTS), choices=PROMPTS)
     args = parser.parse_args()
@@ -127,7 +152,7 @@ def main():
     lock = threading.Lock()
 
     def run(key):
-        raw, row = session(*key, [args.output.resolve(), Path.home() / '.claude/projects'])
+        raw, row = session(*key, [args.output.resolve(), Path.home() / '.claude/projects'], args.others)
         with lock:
             (args.output / '{}-{}-{}.out'.format(*key)).write_text(raw)
             with log.open('a') as stream:

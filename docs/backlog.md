@@ -139,6 +139,7 @@ These tasks have no version yet. The next release takes the first group that is 
 | [x] | FW-49 | P2 | Quality | none | Delete the temporary copy also when the check is stopped while it cleans up. Found in review, already in 1.8.5. |
 | [x] | [FW-50](papers.md#less-effort-for-the-agents-not-tested-and-why) | P1 | Evaluation | FW-47 | Test whether agents at medium effort lower the cost. Cancelled before the runs, because medium is already the default there. |
 | [x] | [FW-51](papers.md#how-we-use-them) | P2 | Quality | none | Say how to show an error that the output hides. Reading it from a report file of pytest changed test results and is dropped. |
+| [ ] | [FW-52](activation-rate.md#does-it-still-load-among-293-other-skills-rules-fixed-before-the-runs) | P1 | Evaluation | none | Measure whether the skill still loads by itself among 293 other skills. |
 | [x] | [FW-33](activation-rate.md) | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
 | [x] | [FW-34](compatibility.md#hermes-workers) | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 
