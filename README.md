@@ -42,6 +42,14 @@ Already have a list? Paste your tickets. In Claude Code you don't even have to n
 
 **In Codex** start your request with `$forkwing`, also the one above. Since version 0.176.0 Codex tells the model [only the names of your skills](docs/install.md#codex-shows-only-names), so don't count on it to pick one by itself.
 
+## 13 minutes of work in 2:22
+
+This is a real session with ten tickets from Ansible. **Ten agents did 13 minutes and 27 seconds of work in 2 minutes and 22 seconds**, because they worked at the same time.
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/e76b4a7e2c07240002733561ff24573db4eff1180eb5f8f26fd3277ca56ca35e/docs/assets/session.svg" width="760" alt="Animation of a real session on a time line. The lead reads ten tickets for 40 seconds. Then ten agents work side by side, each on one ticket, and finish 13:27 of work in 2:22. After that the lead repeats all tests. The whole session takes 5:10."></p>
+
+The whole session took about five minutes. The agent alone needed eight for the same tickets, and Forkwing cost 42% more. We picked a session of middle speed, not the fastest. [All six sessions](docs/assets/replay.md#real-session)
+
 ## Two agents, one file, one lost fix
 
 One ticket corrects the heading “Ordres”. Another adds a total. Both change `orders.py`. Give them to two agents that each work on a copy, and **the second save brings the typo back**.
@@ -114,6 +122,19 @@ CSV export plus an unrelated file
 We wrote these five changes, three of them wrong on purpose. The review adds [four outside checks](bench/demo/check.py) and compares the changed files with the task. [Read the code](bench/demo/review.py)
 
 </details>
+
+## The ideas behind it
+
+Nothing here is magic. Forkwing puts four old ideas into words that a coding agent follows.
+
+| Idea | In plain words | What Forkwing does |
+|---|---|---|
+| **Side by side** | Ten cooks are faster than one, until they all wait for the same oven. [Amdahl described the limit in 1967](https://doi.org/10.1145/1465482.1465560). | One agent per separate ticket, and a short final check, because everybody waits for that one |
+| **Shared things stay together** | Two people can't fill in the same form at the same time. [In nine open-source projects such conflicts were frequent](https://homes.cs.washington.edu/~mernst/pubs/vc-conflicts-tse2013-abstract.html). | Tickets that change the same file go to the same agent |
+| **Test what the change can reach** | If you replace a pipe, you check every tap behind it, not the whole city. [Researchers call it test selection](https://doi.org/10.1145/2771783.2771784). | The check finds old tests that use the changed files |
+| **Compare before and after** | Was the lamp already broken when you moved in? Look at the photo from the first day. | The check repeats failing tests on your last commit |
+
+We collected [78 papers and algorithms](docs/papers.md), most of them read only as a summary, and we test an idea before it ships. Several didn't make it, and that page says why.
 
 ## 65 real tickets, three ways
 
@@ -195,4 +216,4 @@ It can't rescue a very small model either. Qwen3 4B changed nothing on its own w
 - [Use local models](skills/forkwing/references/local-models.md)
 - [Add the optional Python helpers](docs/install.md#optional-helpers)
 
-[Measurements](docs/experiments.md) · [Comparison protocol](docs/comparison.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Attribution](NOTICE) · [Buy me a coffee](https://buymeacoffee.com/redcode9)
+[All documents](docs/README.md) · [Measurements](docs/experiments.md) · [Comparison protocol](docs/comparison.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Attribution](NOTICE) · [Buy me a coffee](https://buymeacoffee.com/redcode9)

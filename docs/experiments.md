@@ -186,7 +186,7 @@ On 22 December 2026 a second reader received the pinned date-fns and Zod entry f
 
 ## Distribution 1.8.8
 
-GitHub published the release on 25 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51776642975). With an empty cache, `npx 'redcode9/Forkwing#v1.8.8'` installed 16 files each for Codex, Claude Code and OpenCode. npm has not published this version yet.
+GitHub published the release on 25 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51776642975). With an empty cache, `npx 'redcode9/Forkwing#v1.8.8'` installed 16 files each for Codex, Claude Code and OpenCode. npm published the same file on the same day. With an empty cache, `npx forkwing@1.8.8` installed the same 16 files for all three.
 
 - GitHub tarball SHA-256 `adcee3d0743c522e992632f03be56c2ae561f5a1deaf301c394bcc0ac229af26`
 - GitHub ZIP SHA-256 `5a1d2b2874a724e2171c7dd437722e63c8afc18e1777e554e7ce11c2b3df0d2b`
