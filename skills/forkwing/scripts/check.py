@@ -385,6 +385,8 @@ def judge(now, old, new_file, links=(), no_base=None):
                       if failed[n] else f'failed before too, but its error was not read: {cut(n)}')
     if other and lacks:
         detail.append(f'only the base run said: {cut(lacks[0])}')
+    if any(not failed[n] for n in other):
+        detail.append('to read such an error, repeat the command with its whole output, without a pipe; for pytest use --tb=short')
     if len(other) > 3:
         detail.append(f'{len(other)} of this kind in total')
     if before:
@@ -853,7 +855,8 @@ def main():
     def start(number, side):
         check = checks[number - 1]
         command, home = check['command'], Path(check['folder'])
-        scratch = temp / f'{side}{number}'
+        # Names of the same length, because a runner may cut off a long message in the middle of the path.
+        scratch = temp / f"{'old' if side == 'base' else side}{number}"
         scratch.mkdir()
         env = dict(os.environ, TMPDIR=str(scratch), TMP=str(scratch), TEMP=str(scratch), PYTHONDONTWRITEBYTECODE='1')
         env['PYTEST_ADDOPTS'] = env.get('PYTEST_ADDOPTS', '') + ' -rfE'  # names every failure

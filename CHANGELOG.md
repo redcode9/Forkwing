@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+**Clearer advice for unclear answers.** If the output hides the error of a failing test, the check cannot compare it with the old code and says UNKNOWN. It now also says how to repeat the command so that the error is shown. Errors that contain a temporary path are no longer cut off at different places in the two runs.
+
 ## v1.8.7 · 2026-12-25
 
 **A faster search in big repositories.** The search for related tests asked Git for hundreds of names one after the other. It now asks for all of them at once and finds the same tests in the same order. In a rebuilt session with ten Ansible projects one check took 107 seconds instead of 229.
