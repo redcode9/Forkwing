@@ -7,9 +7,9 @@ python3.11 -m bench.demo.readme
 python3.11 -m unittest discover -s tests -p test_readme.py -v
 ```
 
-The README animations are [tickets.svg](tickets.svg), [same-file.svg](same-file.svg), [refused.svg](refused.svg), [old-test.svg](old-test.svg), [already-red.svg](already-red.svg), [minutes.svg](minutes.svg) and [banner.svg](banner.svg). `python3.11 -m bench.demo.visuals` [draws all seven](../../bench/demo/visuals.py). The first five come from the replay. The minutes come from the published records of three checks, with [13](../shared-check.md), [12](../shared-check-2.md) and [40](../backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone) tickets. The banner moves the parts of [one picture](banner.webp), which joins the logo with paper birds from an image generator. The scenes play three times, the chart plays once, and all stop on the complete result. With reduced motion they show that result at once.
+The README animations are [tickets.svg](tickets.svg), [same-file.svg](same-file.svg), [refused.svg](refused.svg), [old-test.svg](old-test.svg), [already-red.svg](already-red.svg), [session.svg](session.svg), [minutes.svg](minutes.svg) and [banner.svg](banner.svg). `python3.11 -m bench.demo.visuals` [draws all eight](../../bench/demo/visuals.py). The first five come from the replay. The real session comes from [recorded times](../session-lanes.jsonl). The minutes come from the published records of three checks, with [13](../shared-check.md), [12](../shared-check-2.md) and [40](../backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone) tickets. The banner moves the parts of [one picture](banner.webp), which joins the logo with paper birds from an image generator. The scenes play three times, the chart plays once, and all stop on the complete result. With reduced motion they show that result at once.
 
-The [replay](../../bench/demo/readme.py) prints the data behind each visual. The [checks](../../tests/integration/test_readme.py) fail if those results change. These silent, captioned illustrations use fixed synthetic inputs. They reconstruct the CLI outputs and application responses. The replays contain no live agent footage, model ranking or measured speedup. Only minutes.svg shows measured time. Display durations give readers time to inspect the results. The labels below identify the reproducible cases in the JSON output.
+The [replay](../../bench/demo/readme.py) prints the data behind each visual. The [checks](../../tests/integration/test_readme.py) fail if those results change. These silent, captioned illustrations use fixed synthetic inputs. They reconstruct the CLI outputs and application responses. The replays contain no live agent footage, model ranking or measured speedup. Only minutes.svg and session.svg show measured time. Display durations give readers time to inspect the results. The labels below identify the reproducible cases in the JSON output.
 
 ## Six tickets
 
@@ -63,6 +63,12 @@ The same script starts from a commit where `test_tax` and `test_search` already 
 | `test_search` | Not run by the check | Passes | OK | OK |
 
 No agent or model runs.
+
+## Real session
+
+[Animation](session.svg) · Times of the six Forkwing sessions from the [test on 30 known tickets](../papers.md#result-faster-than-184-not-proven-against-the-agent-alone), in [session-lanes.jsonl](../session-lanes.jsonl)
+
+We show the third fastest of the six, next to the median. An agent's bar goes from its call to its last message. In this session ten agents worked for 13:27 in total, within 2:22. The lead took 0:40 before and 2:08 after them. The agent alone needed 8:05 for the same ten tickets in the same round, less than the ten agents together, because it reads the project only once. In the other five sessions the agents did 10 to 21 minutes of work within 2:10 to 6:04.
 
 ## File ownership
 

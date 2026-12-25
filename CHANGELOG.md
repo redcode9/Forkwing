@@ -4,7 +4,9 @@
 
 **Advice for Codex.** Since version 0.176.0 Codex tells the model only the names of your skills and not what they are for. So start your request with `$forkwing`. The installer, the README and the [guide](docs/install.md#codex-shows-only-names) now say so, and the guide names the setting that brings the descriptions back.
 
-**A README that shows more.** The paper birds in the banner now fly. A new animation shows how the check tells an old failure from a new one, replayed with the real command. The chart shows all 65 tickets of our three checks instead of 25, and the text next to it says what the numbers do not prove.
+**A README that shows more.** The paper birds in the banner now fly. A new animation shows how the check tells an old failure from a new one, replayed with the real command, and another plays the recorded times of a real session with ten agents. A new section explains the ideas behind Forkwing in plain words. The chart shows all 65 tickets of our three checks instead of 25, and the text next to it says what the numbers do not prove.
+
+**A tidier repository.** The documents have an [index](docs/README.md), and five images that no page used are gone.
 
 ## v1.8.8 · 2026-12-25
 

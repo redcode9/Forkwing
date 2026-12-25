@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 484" width="640" height="484" role="img" aria-labelledby="t d">
+<title id="t">Ten tickets, one real session</title>
+<desc id="d">Recorded times of one session with ten real tickets, about 31 times faster. The lead reads the tickets for 40 seconds. Then 10 agents work side by side and finish 13:27 minutes of work in 2:22. After that the lead repeats the tests. The whole session takes 5:10.</desc>
+<style>
+text{font:400 21px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f4f3ee}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:20px}
+.s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.p{fill:#1b1830}.h{font-size:28px;font-weight:500}.b{font-size:26px;font-weight:600}
+path.i{fill:none;stroke:#b9b7cb;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
+@media (prefers-reduced-motion:no-preference){.a{animation-duration:15s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}.n{animation-timing-function:linear}}
+@keyframes k0{0%{opacity:1}10.21%{opacity:1}11.55%{opacity:0}100%{opacity:0}}
+@keyframes k1{0%{opacity:0}11.21%{opacity:0}13.55%{opacity:1}40.81%{opacity:1}42.14%{opacity:0}100%{opacity:0}}
+@keyframes k2{0%{opacity:0}41.81%{opacity:0}44.14%{opacity:1}68.33%{opacity:1}69.67%{opacity:0}100%{opacity:0}}
+@keyframes k3{0%{opacity:0}69.33%{opacity:0}71.67%{opacity:1}100%{opacity:1}}
+@keyframes k4{0%{transform:scaleX(0)}2.667%{transform:scaleX(0)}11.21%{transform:none}100%{transform:none}}
+@keyframes k5{0%{transform:scaleX(0)}41.81%{transform:scaleX(0)}69.33%{transform:none}100%{transform:none}}
+@keyframes k6{0%{transform:scaleX(0)}11.21%{transform:scaleX(0)}29.93%{transform:none}100%{transform:none}}
+@keyframes k7{0%{transform:scaleX(0)}11.51%{transform:scaleX(0)}41.81%{transform:none}100%{transform:none}}
+@keyframes k8{0%{transform:scaleX(0)}11.83%{transform:scaleX(0)}37.17%{transform:none}100%{transform:none}}
+@keyframes k9{0%{transform:scaleX(0)}12.14%{transform:scaleX(0)}20.25%{transform:none}100%{transform:none}}
+@keyframes k10{0%{transform:scaleX(0)}12.44%{transform:scaleX(0)}32.64%{transform:none}100%{transform:none}}
+@keyframes k11{0%{transform:scaleX(0)}12.74%{transform:scaleX(0)}25.55%{transform:none}100%{transform:none}}
+@keyframes k12{0%{transform:scaleX(0)}13.06%{transform:scaleX(0)}19.56%{transform:none}100%{transform:none}}
+@keyframes k13{0%{transform:scaleX(0)}13.36%{transform:scaleX(0)}28.84%{transform:none}100%{transform:none}}
+@keyframes k14{0%{transform:scaleX(0)}13.66%{transform:scaleX(0)}33.03%{transform:none}100%{transform:none}}
+@keyframes k15{0%{transform:scaleX(0)}13.96%{transform:scaleX(0)}30.41%{transform:none}100%{transform:none}}</style>
+<rect x=".5" y=".5" width="639" height="483" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
+<g class="a" style="animation-name:k0" opacity="0"><text x="32" y="50" class="h">The lead reads ten tickets</text></g>
+<g class="a" style="animation-name:k1" opacity="0"><text x="32" y="50" class="h">Ten agents start, one per ticket</text></g>
+<g class="a" style="animation-name:k2" opacity="0"><text x="32" y="50" class="h">The lead tests everything again</text></g>
+<g class="a" style="animation-name:k3"><text x="32" y="50" class="h l">13:27 of agent work in 2:22</text></g>
+<text x="32" y="97">Lead</text>
+<rect x="124.0" y="80" width="62.0" height="22" rx="4" fill="#2c2948"/><g class="a n" style="transform-origin:124.0px 0;animation-name:k4"><rect x="124.0" y="80" width="62.0" height="22" rx="4" fill="#ccff4f"/></g><rect x="408.2" y="80" width="199.8" height="22" rx="4" fill="#2c2948"/><g class="a n" style="transform-origin:408.2px 0;animation-name:k5"><rect x="408.2" y="80" width="199.8" height="22" rx="4" fill="#ccff4f"/></g>
+<text x="32" y="137" class="s">Agent 1</text><rect x="186.0" y="120" width="135.9" height="20" rx="4" fill="#2c2948"/><g class="a n" style="transform-origin:186.0px 0;animation-name:k6"><rect x="186.0" y="120" width="135.9" height="20" rx="4" fill="#8f8ac4"/></g>
+<text x="32" y="165" class="s">Agent 2</text><rect x="188.2" y="148" width="219.9" height="20" rx="4" fill="#2c2948"/><g class="a n" style="transform-origin:188.2px 0;animation-name:k7"><rect x="188.2" y="148" width="219.9" height="20" rx="4" fill="#8f8ac4"/></g>
+<text x="32" y="193" class="s">Agent 3</text><rect x="190.6" y="176" width="183.9" height="20" rx="4" fill="#2c2948"/><g class="a n" style="transform-origin:190.6px 0;animation-name:k8"><rect x="190.6" y="176" width="183.9" height="20" rx="4" fill="#8f8ac4"/></g>
+<text x="32" y="221" class="s">Agent 4</text><rect x="192.7" y="204" width="58.9" height="20" rx="4" fill="#2c2948"/><g class="a n" style="transform-origin:192.7px 0;animation-name:k9"><rect x="192.7" y="204" width="58.9" height="20" rx="4" fill="#8f8ac4"/></g>
+<text x="32" y="249" class="s">Agent 5</text><rect x="194.9" y="232" width="146.7" height="20" rx="4" fill="#2c2948"/><g class="a n" style="transform-origin:194.9px 0;animation-name:k10"><rect x="194.9" y="232" width="146.7" height="20" rx="4" fill="#8f8ac4"/></g>
+<text x="32" y="277" class="s">Agent 6</text><rect x="197.1" y="260" width="93.1" height="20" rx="4" fill="#2c2948"/><g class="a n" style="transform-origin:197.1px 0;animation-name:k11"><rect x="197.1" y="260" width="93.1" height="20" rx="4" fill="#8f8ac4"/></g>
+<text x="32" y="305" class="s">Agent 7</text><rect x="199.4" y="288" width="47.2" height="20" rx="4" fill="#2c2948"/><g class="a n" style="transform-origin:199.4px 0;animation-name:k12"><rect x="199.4" y="288" width="47.2" height="20" rx="4" fill="#8f8ac4"/></g>
+<text x="32" y="333" class="s">Agent 8</text><rect x="201.6" y="316" width="112.4" height="20" rx="4" fill="#2c2948"/><g class="a n" style="transform-origin:201.6px 0;animation-name:k13"><rect x="201.6" y="316" width="112.4" height="20" rx="4" fill="#8f8ac4"/></g>
+<text x="32" y="361" class="s">Agent 9</text><rect x="203.8" y="344" width="140.6" height="20" rx="4" fill="#2c2948"/><g class="a n" style="transform-origin:203.8px 0;animation-name:k14"><rect x="203.8" y="344" width="140.6" height="20" rx="4" fill="#8f8ac4"/></g>
+<text x="32" y="389" class="s">Agent 10</text><rect x="206.0" y="372" width="119.4" height="20" rx="4" fill="#2c2948"/><g class="a n" style="transform-origin:206.0px 0;animation-name:k15"><rect x="206.0" y="372" width="119.4" height="20" rx="4" fill="#8f8ac4"/></g>
+<text x="124" y="430" class="u">0:00</text><text x="608" y="430" class="u" text-anchor="end">5:10</text>
+<text x="32" y="462" class="s">Real times of a recorded session</text>
+</svg>

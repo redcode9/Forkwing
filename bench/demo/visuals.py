@@ -1,8 +1,8 @@
 """Draw the README animations from the results of the replays and the published records.
 
-Run `python3.11 -m bench.demo.visuals` to rewrite the seven files in docs/assets.
+Run `python3.11 -m bench.demo.visuals` to rewrite the eight files in docs/assets.
 Owners, files, tests, pages and responses come from bench.demo.tickets and bench.demo.readme.
-The minutes come from docs/shared-check.jsonl, docs/shared-check-2.jsonl and docs/backlog-check-4.jsonl.
+The minutes come from docs/shared-check.jsonl, docs/shared-check-2.jsonl, docs/backlog-check-4.jsonl and docs/session-lanes.jsonl.
 """
 import csv
 import io
@@ -344,6 +344,41 @@ def already():
     return card
 
 
+def session():
+    """The recorded times of ten agents, from the third fastest of six sessions, next to the median."""
+    runs = [json.loads(line) for line in (ROOT / "docs/session-lanes.jsonl").read_text(encoding="utf-8").splitlines()]
+    run = sorted(runs, key=lambda r: r["seconds"])[2]
+    lanes, whole = run["agents"], run["seconds"]
+    first, last = min(a["start"] for a in lanes), max(a["end"] for a in lanes)
+    work = sum(a["end"] - a["start"] for a in lanes)
+    clock = lambda s: f"{int(s) // 60}:{int(s) % 60:02}"
+    x = lambda s: 124 + 484 * s / whole
+    speed = 10 / whole  # the session runs in ten seconds
+    card = Card("Ten tickets, one real session",
+                f"Recorded times of one session with ten real tickets, about {1 / speed:.0f} times faster. The lead reads the tickets for "
+                f"{first:.0f} seconds. Then {len(lanes)} agents work side by side and finish {clock(work)} minutes of work in "
+                f"{clock(last - first)}. After that the lead repeats the tests. The whole session takes {clock(whole)}.", 484, 15)
+    split, check, end = .4 + first * speed, .4 + last * speed, .4 + whole * speed
+    card.titles((0, "The lead reads ten tickets", ""), (split, "Ten agents start, one per ticket", ""),
+                (check, "The lead tests everything again", ""),
+                (end, f"{clock(work)} of agent work in {clock(last - first)}", "l"))
+
+    def bar(y, start, stop, height, color):
+        width = x(stop) - x(start)
+        markup = card.key(box(f"{x(start):.1f}", y, f"{width:.1f}", height, color, 4), (0, "transform:scaleX(0)"),
+                          (.4 + start * speed, "transform:scaleX(0)"), (.4 + stop * speed, "transform:none"), (15, "transform:none"), style="a n")
+        return box(f"{x(start):.1f}", y, f"{width:.1f}", height, STEP, 4) + markup.replace('style="', f'style="transform-origin:{x(start):.1f}px 0;', 1)
+
+    card.add(text(32, 97, "Lead"))
+    card.add(bar(80, 0, first, 22, LIME) + bar(80, last, whole, 22, LIME))
+    for i, lane in enumerate(lanes):
+        y = 120 + 28 * i
+        card.add(text(32, y + 17, f"Agent {i + 1}", "s") + bar(y, lane["start"], lane["end"], 20, "#8f8ac4"))
+    card.add(text(124, 430, "0:00", "u") + text(608, 430, clock(whole), "u", "end"))
+    card.add(text(32, 462, "Real times of a recorded session", "s"))
+    return card
+
+
 def finished():
     """Time of the three checks with several tickets at once."""
     names = dict(named="Forkwing", without="Agent alone", superpowers="Superpowers 7.1.0")
@@ -408,7 +443,7 @@ class Banner:
             '<svg x="80" y="180" width="850" height="200" viewBox="80 180 850 200"><use href="#p"/></svg>', *birds, "</svg>", ""])
 
 
-VISUALS = {"tickets.svg": shared, "same-file.svg": samefile, "refused.svg": refused, "old-test.svg": forgotten, "already-red.svg": already,
+VISUALS = {"tickets.svg": shared, "same-file.svg": samefile, "refused.svg": refused, "old-test.svg": forgotten, "already-red.svg": already, "session.svg": session,
            "minutes.svg": finished, "banner.svg": Banner}
 
 if __name__ == "__main__":

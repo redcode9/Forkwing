@@ -1,4 +1,5 @@
 """Keep the claims in the illustrated walkthrough tied to the software."""
+import json
 import re
 import subprocess
 import sys
@@ -75,6 +76,14 @@ class Walkthrough(unittest.TestCase):
         self.assertIn("Result: 1 NEW FAIL", run["found"]["output"])
         self.assertRegex(run["repaired"]["output"], r"(?m)^OLD FAIL .*test_tax$")
         self.assertIn("Result: nothing new fails", run["repaired"]["output"])
+
+    def test_real_session(self):
+        runs = [json.loads(line) for line in (ROOT / "docs/session-lanes.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(runs), 6)
+        run = sorted(runs, key=lambda r: r["seconds"])[2]
+        start, end = min(a["start"] for a in run["agents"]), max(a["end"] for a in run["agents"])
+        work = sum(a["end"] - a["start"] for a in run["agents"])
+        self.assertEqual([round(v) for v in (start, end - start, work, run["seconds"] - end)], [40, 142, 807, 128])
 
     def test_at_most_ten_agents(self):
         owners = share([dict(id=n, file=f"{n}.py") for n in range(12)])
