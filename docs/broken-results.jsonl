@@ -1,180 +1,180 @@
-{"task": "ansible-20", "mode": "without", "broken": []}
-{"task": "ansible-14", "mode": "without", "broken": []}
-{"task": "ansible-7", "mode": "without", "broken": []}
-{"task": "ansible-9", "mode": "without", "broken": []}
-{"task": "ansible-19", "mode": "without", "broken": []}
-{"task": "ansible-0", "mode": "without", "broken": []}
-{"task": "ansible-6", "mode": "without", "broken": []}
-{"task": "ansible-1", "mode": "without", "broken": []}
-{"task": "ansible-5", "mode": "without", "broken": []}
-{"task": "ansible-15", "mode": "without", "broken": []}
-{"task": "ansible-20", "mode": "superpowers", "broken": []}
-{"task": "ansible-14", "mode": "superpowers", "broken": []}
-{"task": "ansible-7", "mode": "superpowers", "broken": []}
-{"task": "ansible-9", "mode": "superpowers", "broken": []}
-{"task": "ansible-19", "mode": "superpowers", "broken": []}
-{"task": "ansible-0", "mode": "superpowers", "broken": []}
-{"task": "ansible-6", "mode": "superpowers", "broken": []}
-{"task": "ansible-1", "mode": "superpowers", "broken": []}
-{"task": "ansible-5", "mode": "superpowers", "broken": []}
-{"task": "ansible-15", "mode": "superpowers", "broken": []}
-{"task": "ansible-2", "mode": "without", "broken": []}
-{"task": "ansible-3", "mode": "without", "broken": []}
-{"task": "ansible-4", "mode": "without", "broken": []}
-{"task": "ansible-21", "mode": "without", "broken": []}
-{"task": "ansible-17", "mode": "without", "broken": []}
-{"task": "ansible-12", "mode": "without", "broken": ["test.units.plugins.lookup.test_password.TestFormatContent::test_encrypt", "test.units.plugins.lookup.test_password.TestFormatContent::test_encrypt_no_salt", "test.units.plugins.lookup.test_password.TestFormatContent::test_no_encrypt", "test.units.plugins.lookup.test_password.TestFormatContent::test_no_encrypt_no_salt", "test.units.plugins.lookup.test_password.TestGenCandidateChars::test_gen_candidate_chars", "test.units.plugins.lookup.test_password.TestParseContent::test", "test.units.plugins.lookup.test_password.TestParseContent::test_empty_password_file", "test.units.plugins.lookup.test_password.TestParseContent::test_with_salt", "test.units.plugins.lookup.test_password.TestRandomPassword::test_default", "test.units.plugins.lookup.test_password.TestRandomPassword::test_free_will", "test.units.plugins.lookup.test_password.TestRandomPassword::test_gen_password", "test.units.plugins.lookup.test_password.TestRandomPassword::test_just_a_common", "test.units.plugins.lookup.test_password.TestRandomPassword::test_seed", "test.units.plugins.lookup.test_password.TestRandomPassword::test_unicode", "test.units.plugins.lookup.test_password.TestRandomPassword::test_zero_length", "test.units.plugins.lookup.test_password.TestReadPasswordFile::test_no_password_file", "test.units.plugins.lookup.test_password.TestReadPasswordFile::test_with_password_file", "test.units.plugins.lookup.test_password.TestWritePasswordFile::test_content_written"], "files": ["test/units/plugins/lookup/test_password.py"], "check": {"touched": ["test/units/plugins/lookup/test_password.py"], "named": ["test/units/plugins/lookup/test_password.py"]}}
-{"task": "ansible-18", "mode": "without", "broken": []}
-{"task": "ansible-11", "mode": "without", "broken": []}
-{"task": "ansible-8", "mode": "without", "broken": []}
-{"task": "ansible-13", "mode": "without", "broken": []}
-{"task": "ansible-2", "mode": "superpowers", "broken": []}
-{"task": "ansible-3", "mode": "superpowers", "broken": []}
-{"task": "ansible-4", "mode": "superpowers", "broken": []}
-{"task": "ansible-21", "mode": "superpowers", "broken": []}
-{"task": "ansible-17", "mode": "superpowers", "broken": []}
-{"task": "ansible-12", "mode": "superpowers", "broken": []}
-{"task": "ansible-18", "mode": "superpowers", "broken": []}
-{"task": "ansible-11", "mode": "superpowers", "broken": []}
-{"task": "ansible-8", "mode": "superpowers", "broken": []}
-{"task": "ansible-13", "mode": "superpowers", "broken": []}
-{"task": "ansible-20", "mode": "named", "broken": []}
-{"task": "ansible-14", "mode": "named", "broken": []}
-{"task": "ansible-7", "mode": "named", "broken": []}
-{"task": "ansible-9", "mode": "named", "broken": []}
-{"task": "ansible-19", "mode": "named", "broken": []}
-{"task": "ansible-0", "mode": "named", "broken": []}
-{"task": "ansible-6", "mode": "named", "broken": []}
-{"task": "ansible-1", "mode": "named", "broken": []}
-{"task": "ansible-5", "mode": "named", "broken": []}
-{"task": "ansible-15", "mode": "named", "broken": []}
-{"task": "ansible-2", "mode": "named", "broken": []}
-{"task": "ansible-3", "mode": "named", "broken": []}
-{"task": "ansible-4", "mode": "named", "broken": []}
-{"task": "ansible-21", "mode": "named", "broken": []}
-{"task": "ansible-17", "mode": "named", "broken": []}
-{"task": "ansible-12", "mode": "named", "broken": []}
-{"task": "ansible-18", "mode": "named", "broken": []}
-{"task": "ansible-11", "mode": "named", "broken": []}
-{"task": "ansible-8", "mode": "named", "broken": []}
-{"task": "ansible-13", "mode": "named", "broken": []}
-{"task": "ansible-42", "mode": "without", "broken": []}
-{"task": "ansible-32", "mode": "without", "broken": []}
+{"task": "ansible-20", "mode": "without", "watched": 3349, "broken": []}
+{"task": "ansible-14", "mode": "without", "watched": 3768, "broken": []}
+{"task": "ansible-7", "mode": "without", "watched": 3526, "broken": []}
+{"task": "ansible-9", "mode": "without", "watched": 3161, "broken": []}
+{"task": "ansible-19", "mode": "without", "watched": 3482, "broken": []}
+{"task": "ansible-0", "mode": "without", "watched": 3091, "broken": []}
+{"task": "ansible-6", "mode": "without", "watched": 4209, "broken": []}
+{"task": "ansible-1", "mode": "without", "watched": 3143, "broken": []}
+{"task": "ansible-5", "mode": "without", "watched": 3334, "broken": []}
+{"task": "ansible-15", "mode": "without", "watched": 3530, "broken": []}
+{"task": "ansible-20", "mode": "superpowers", "watched": 3349, "broken": []}
+{"task": "ansible-14", "mode": "superpowers", "watched": 3768, "broken": []}
+{"task": "ansible-7", "mode": "superpowers", "watched": 3526, "broken": []}
+{"task": "ansible-9", "mode": "superpowers", "watched": 3161, "broken": []}
+{"task": "ansible-19", "mode": "superpowers", "watched": 3482, "broken": []}
+{"task": "ansible-0", "mode": "superpowers", "watched": 3091, "broken": []}
+{"task": "ansible-6", "mode": "superpowers", "watched": 4209, "broken": []}
+{"task": "ansible-1", "mode": "superpowers", "watched": 3143, "broken": []}
+{"task": "ansible-5", "mode": "superpowers", "watched": 3334, "broken": []}
+{"task": "ansible-15", "mode": "superpowers", "watched": 3530, "broken": []}
+{"task": "ansible-2", "mode": "without", "watched": 3419, "broken": []}
+{"task": "ansible-3", "mode": "without", "watched": 3344, "broken": []}
+{"task": "ansible-4", "mode": "without", "watched": 3348, "broken": []}
+{"task": "ansible-21", "mode": "without", "watched": 3699, "broken": []}
+{"task": "ansible-17", "mode": "without", "watched": 2727, "broken": []}
+{"task": "ansible-12", "mode": "without", "watched": 3615, "broken": ["test.units.plugins.lookup.test_password.TestFormatContent::test_encrypt", "test.units.plugins.lookup.test_password.TestFormatContent::test_encrypt_no_salt", "test.units.plugins.lookup.test_password.TestFormatContent::test_no_encrypt", "test.units.plugins.lookup.test_password.TestFormatContent::test_no_encrypt_no_salt", "test.units.plugins.lookup.test_password.TestGenCandidateChars::test_gen_candidate_chars", "test.units.plugins.lookup.test_password.TestParseContent::test", "test.units.plugins.lookup.test_password.TestParseContent::test_empty_password_file", "test.units.plugins.lookup.test_password.TestParseContent::test_with_salt", "test.units.plugins.lookup.test_password.TestRandomPassword::test_default", "test.units.plugins.lookup.test_password.TestRandomPassword::test_free_will", "test.units.plugins.lookup.test_password.TestRandomPassword::test_gen_password", "test.units.plugins.lookup.test_password.TestRandomPassword::test_just_a_common", "test.units.plugins.lookup.test_password.TestRandomPassword::test_seed", "test.units.plugins.lookup.test_password.TestRandomPassword::test_unicode", "test.units.plugins.lookup.test_password.TestRandomPassword::test_zero_length", "test.units.plugins.lookup.test_password.TestReadPasswordFile::test_no_password_file", "test.units.plugins.lookup.test_password.TestReadPasswordFile::test_with_password_file", "test.units.plugins.lookup.test_password.TestWritePasswordFile::test_content_written"], "files": ["test/units/plugins/lookup/test_password.py"], "check": {"touched": ["test/units/plugins/lookup/test_password.py"], "named": ["test/units/plugins/lookup/test_password.py"]}}
+{"task": "ansible-18", "mode": "without", "watched": 3143, "broken": []}
+{"task": "ansible-11", "mode": "without", "watched": 3314, "broken": []}
+{"task": "ansible-8", "mode": "without", "watched": 3251, "broken": []}
+{"task": "ansible-13", "mode": "without", "watched": 3577, "broken": []}
+{"task": "ansible-2", "mode": "superpowers", "watched": 3419, "broken": []}
+{"task": "ansible-3", "mode": "superpowers", "watched": 3344, "broken": []}
+{"task": "ansible-4", "mode": "superpowers", "watched": 3348, "broken": []}
+{"task": "ansible-21", "mode": "superpowers", "watched": 3699, "broken": []}
+{"task": "ansible-17", "mode": "superpowers", "watched": 2727, "broken": []}
+{"task": "ansible-12", "mode": "superpowers", "watched": 3615, "broken": []}
+{"task": "ansible-18", "mode": "superpowers", "watched": 3143, "broken": []}
+{"task": "ansible-11", "mode": "superpowers", "watched": 3314, "broken": []}
+{"task": "ansible-8", "mode": "superpowers", "watched": 3251, "broken": []}
+{"task": "ansible-13", "mode": "superpowers", "watched": 3577, "broken": []}
+{"task": "ansible-20", "mode": "named", "watched": 3349, "broken": []}
+{"task": "ansible-14", "mode": "named", "watched": 3768, "broken": []}
+{"task": "ansible-7", "mode": "named", "watched": 3526, "broken": []}
+{"task": "ansible-9", "mode": "named", "watched": 3161, "broken": []}
+{"task": "ansible-19", "mode": "named", "watched": 3482, "broken": []}
+{"task": "ansible-0", "mode": "named", "watched": 3091, "broken": []}
+{"task": "ansible-6", "mode": "named", "watched": 4209, "broken": []}
+{"task": "ansible-1", "mode": "named", "watched": 3143, "broken": []}
+{"task": "ansible-5", "mode": "named", "watched": 3334, "broken": []}
+{"task": "ansible-15", "mode": "named", "watched": 3530, "broken": []}
+{"task": "ansible-2", "mode": "named", "watched": 3419, "broken": []}
+{"task": "ansible-3", "mode": "named", "watched": 3344, "broken": []}
+{"task": "ansible-4", "mode": "named", "watched": 3348, "broken": []}
+{"task": "ansible-21", "mode": "named", "watched": 3699, "broken": []}
+{"task": "ansible-17", "mode": "named", "watched": 2727, "broken": []}
+{"task": "ansible-12", "mode": "named", "watched": 3615, "broken": []}
+{"task": "ansible-18", "mode": "named", "watched": 3143, "broken": []}
+{"task": "ansible-11", "mode": "named", "watched": 3314, "broken": []}
+{"task": "ansible-8", "mode": "named", "watched": 3251, "broken": []}
+{"task": "ansible-13", "mode": "named", "watched": 3577, "broken": []}
+{"task": "ansible-42", "mode": "without", "watched": 3750, "broken": []}
+{"task": "ansible-32", "mode": "without", "watched": 3565, "broken": []}
 {"task": "ansible-48", "mode": "without", "broken": null}
-{"task": "ansible-50", "mode": "without", "broken": []}
-{"task": "ansible-39", "mode": "without", "broken": []}
-{"task": "ansible-23", "mode": "without", "broken": []}
-{"task": "ansible-47", "mode": "without", "broken": []}
-{"task": "ansible-24", "mode": "without", "broken": []}
-{"task": "ansible-46", "mode": "without", "broken": ["test.units.galaxy.test_token::test_client_id", "test.units.galaxy.test_token::test_token_explicit", "test.units.galaxy.test_token::test_token_explicit_override_file[file]", "test.units.galaxy.test_token::test_token_from_file[file]", "test.units.galaxy.test_token::test_token_from_file_missing", "test.units.galaxy.test_token::test_token_none[file]"], "files": ["test/units/galaxy/test_token.py"], "check": {"touched": [], "named": ["test/units/galaxy/test_token.py"]}}
-{"task": "ansible-33", "mode": "without", "broken": []}
-{"task": "ansible-42", "mode": "superpowers", "broken": []}
-{"task": "ansible-32", "mode": "superpowers", "broken": []}
+{"task": "ansible-50", "mode": "without", "watched": 4261, "broken": []}
+{"task": "ansible-39", "mode": "without", "watched": 3100, "broken": []}
+{"task": "ansible-23", "mode": "without", "watched": 3420, "broken": []}
+{"task": "ansible-47", "mode": "without", "watched": 3563, "broken": []}
+{"task": "ansible-24", "mode": "without", "watched": 3531, "broken": []}
+{"task": "ansible-46", "mode": "without", "watched": 3341, "broken": ["test.units.galaxy.test_token::test_client_id", "test.units.galaxy.test_token::test_token_explicit", "test.units.galaxy.test_token::test_token_explicit_override_file[file]", "test.units.galaxy.test_token::test_token_from_file[file]", "test.units.galaxy.test_token::test_token_from_file_missing", "test.units.galaxy.test_token::test_token_none[file]"], "files": ["test/units/galaxy/test_token.py"], "check": {"touched": [], "named": ["test/units/galaxy/test_token.py"]}}
+{"task": "ansible-33", "mode": "without", "watched": 3184, "broken": []}
+{"task": "ansible-42", "mode": "superpowers", "watched": 3750, "broken": []}
+{"task": "ansible-32", "mode": "superpowers", "watched": 3565, "broken": []}
 {"task": "ansible-48", "mode": "superpowers", "broken": null}
-{"task": "ansible-50", "mode": "superpowers", "broken": []}
-{"task": "ansible-39", "mode": "superpowers", "broken": []}
-{"task": "ansible-23", "mode": "superpowers", "broken": []}
-{"task": "ansible-47", "mode": "superpowers", "broken": []}
-{"task": "ansible-24", "mode": "superpowers", "broken": []}
-{"task": "ansible-46", "mode": "superpowers", "broken": []}
-{"task": "ansible-33", "mode": "superpowers", "broken": []}
-{"task": "ansible-40", "mode": "without", "broken": []}
-{"task": "ansible-44", "mode": "without", "broken": []}
-{"task": "ansible-45", "mode": "without", "broken": []}
-{"task": "ansible-43", "mode": "without", "broken": []}
-{"task": "ansible-37", "mode": "without", "broken": []}
-{"task": "ansible-29", "mode": "without", "broken": []}
-{"task": "ansible-38", "mode": "without", "broken": []}
-{"task": "ansible-27", "mode": "without", "broken": []}
-{"task": "ansible-49", "mode": "without", "broken": []}
-{"task": "ansible-31", "mode": "without", "broken": []}
-{"task": "ansible-40", "mode": "superpowers", "broken": []}
-{"task": "ansible-44", "mode": "superpowers", "broken": []}
-{"task": "ansible-45", "mode": "superpowers", "broken": []}
-{"task": "ansible-43", "mode": "superpowers", "broken": []}
-{"task": "ansible-37", "mode": "superpowers", "broken": []}
-{"task": "ansible-29", "mode": "superpowers", "broken": []}
-{"task": "ansible-38", "mode": "superpowers", "broken": []}
-{"task": "ansible-27", "mode": "superpowers", "broken": []}
-{"task": "ansible-49", "mode": "superpowers", "broken": ["test.units.module_utils.basic.test_platform_distribution::test_get_distribution_not_linux", "test.units.module_utils.basic.test_platform_distribution::test_get_distribution_version_not_linux"], "files": ["test/units/module_utils/basic/test_platform_distribution.py"], "check": {"touched": [], "named": ["test/units/module_utils/basic/test_platform_distribution.py"]}}
-{"task": "ansible-31", "mode": "superpowers", "broken": []}
-{"task": "ansible-42", "mode": "named", "broken": []}
-{"task": "ansible-32", "mode": "named", "broken": []}
+{"task": "ansible-50", "mode": "superpowers", "watched": 4261, "broken": []}
+{"task": "ansible-39", "mode": "superpowers", "watched": 3100, "broken": []}
+{"task": "ansible-23", "mode": "superpowers", "watched": 3420, "broken": []}
+{"task": "ansible-47", "mode": "superpowers", "watched": 3563, "broken": []}
+{"task": "ansible-24", "mode": "superpowers", "watched": 3531, "broken": []}
+{"task": "ansible-46", "mode": "superpowers", "watched": 3341, "broken": []}
+{"task": "ansible-33", "mode": "superpowers", "watched": 3184, "broken": []}
+{"task": "ansible-40", "mode": "without", "watched": 3429, "broken": []}
+{"task": "ansible-44", "mode": "without", "watched": 3621, "broken": []}
+{"task": "ansible-45", "mode": "without", "watched": 4234, "broken": []}
+{"task": "ansible-43", "mode": "without", "watched": 3309, "broken": []}
+{"task": "ansible-37", "mode": "without", "watched": 3679, "broken": []}
+{"task": "ansible-29", "mode": "without", "watched": 3760, "broken": []}
+{"task": "ansible-38", "mode": "without", "watched": 3614, "broken": []}
+{"task": "ansible-27", "mode": "without", "watched": 3523, "broken": []}
+{"task": "ansible-49", "mode": "without", "watched": 3427, "broken": []}
+{"task": "ansible-31", "mode": "without", "watched": 3242, "broken": []}
+{"task": "ansible-40", "mode": "superpowers", "watched": 3429, "broken": []}
+{"task": "ansible-44", "mode": "superpowers", "watched": 3621, "broken": []}
+{"task": "ansible-45", "mode": "superpowers", "watched": 4234, "broken": []}
+{"task": "ansible-43", "mode": "superpowers", "watched": 3309, "broken": []}
+{"task": "ansible-37", "mode": "superpowers", "watched": 3679, "broken": []}
+{"task": "ansible-29", "mode": "superpowers", "watched": 3760, "broken": []}
+{"task": "ansible-38", "mode": "superpowers", "watched": 3614, "broken": []}
+{"task": "ansible-27", "mode": "superpowers", "watched": 3523, "broken": []}
+{"task": "ansible-49", "mode": "superpowers", "watched": 3427, "broken": ["test.units.module_utils.basic.test_platform_distribution::test_get_distribution_not_linux", "test.units.module_utils.basic.test_platform_distribution::test_get_distribution_version_not_linux"], "files": ["test/units/module_utils/basic/test_platform_distribution.py"], "check": {"touched": [], "named": ["test/units/module_utils/basic/test_platform_distribution.py"]}}
+{"task": "ansible-31", "mode": "superpowers", "watched": 3242, "broken": []}
+{"task": "ansible-42", "mode": "named", "watched": 3750, "broken": []}
+{"task": "ansible-32", "mode": "named", "watched": 3565, "broken": []}
 {"task": "ansible-48", "mode": "named", "broken": null}
-{"task": "ansible-50", "mode": "named", "broken": []}
-{"task": "ansible-39", "mode": "named", "broken": []}
-{"task": "ansible-23", "mode": "named", "broken": []}
-{"task": "ansible-47", "mode": "named", "broken": []}
-{"task": "ansible-24", "mode": "named", "broken": []}
-{"task": "ansible-46", "mode": "named", "broken": ["test.units.galaxy.test_collection::test_timeout_server_config[30-20-10-30]", "test.units.galaxy.test_collection::test_timeout_server_config[None-20-10-20]", "test.units.galaxy.test_collection::test_timeout_server_config[None-None-10-10]", "test.units.galaxy.test_token::test_client_id", "test.units.galaxy.test_token::test_token_explicit", "test.units.galaxy.test_token::test_token_explicit_override_file[file]", "test.units.galaxy.test_token::test_token_from_file[file]", "test.units.galaxy.test_token::test_token_from_file_missing", "test.units.galaxy.test_token::test_token_none[file]"], "files": ["test/units/galaxy/test_collection.py", "test/units/galaxy/test_token.py"], "check": {"touched": [], "named": ["test/units/galaxy/test_collection.py", "test/units/galaxy/test_token.py"]}}
-{"task": "ansible-33", "mode": "named", "broken": []}
-{"task": "ansible-40", "mode": "named", "broken": []}
-{"task": "ansible-44", "mode": "named", "broken": []}
-{"task": "ansible-45", "mode": "named", "broken": []}
-{"task": "ansible-43", "mode": "named", "broken": []}
-{"task": "ansible-37", "mode": "named", "broken": []}
-{"task": "ansible-29", "mode": "named", "broken": []}
-{"task": "ansible-38", "mode": "named", "broken": []}
-{"task": "ansible-27", "mode": "named", "broken": []}
-{"task": "ansible-49", "mode": "named", "broken": []}
-{"task": "ansible-31", "mode": "named", "broken": []}
-{"task": "ansible-67", "mode": "without", "broken": []}
-{"task": "ansible-70", "mode": "without", "broken": []}
-{"task": "ansible-71", "mode": "without", "broken": []}
-{"task": "ansible-69", "mode": "without", "broken": []}
-{"task": "ansible-62", "mode": "without", "broken": []}
-{"task": "ansible-56", "mode": "without", "broken": []}
-{"task": "ansible-64", "mode": "without", "broken": []}
-{"task": "ansible-55", "mode": "without", "broken": ["test.units.executor.test_task_executor.TestTaskExecutor::test_task_executor_run_clean_res"], "files": ["test/units/executor/test_task_executor.py"], "check": {"touched": ["test/units/executor/test_task_executor.py"], "named": ["test/units/executor/test_task_executor.py"]}}
-{"task": "ansible-80", "mode": "without", "broken": []}
-{"task": "ansible-58", "mode": "without", "broken": []}
-{"task": "ansible-68", "mode": "without", "broken": []}
-{"task": "ansible-60", "mode": "without", "broken": []}
-{"task": "ansible-79", "mode": "without", "broken": ["test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[None]", "test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[str]", "test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[string]", "test.units.config.test_manager.TestConfigManager::test_entry_as_vault_var"], "files": ["test/units/config/test_manager.py"], "check": {"touched": [], "named": ["test/units/config/test_manager.py"]}}
-{"task": "ansible-81", "mode": "without", "broken": []}
-{"task": "ansible-66", "mode": "without", "broken": []}
-{"task": "ansible-51", "mode": "without", "broken": []}
-{"task": "ansible-74", "mode": "without", "broken": []}
-{"task": "ansible-52", "mode": "without", "broken": []}
-{"task": "ansible-72", "mode": "without", "broken": []}
-{"task": "ansible-61", "mode": "without", "broken": []}
-{"task": "ansible-67", "mode": "superpowers", "broken": []}
-{"task": "ansible-70", "mode": "superpowers", "broken": []}
-{"task": "ansible-71", "mode": "superpowers", "broken": []}
-{"task": "ansible-69", "mode": "superpowers", "broken": []}
-{"task": "ansible-62", "mode": "superpowers", "broken": []}
-{"task": "ansible-56", "mode": "superpowers", "broken": []}
-{"task": "ansible-64", "mode": "superpowers", "broken": []}
-{"task": "ansible-55", "mode": "superpowers", "broken": []}
-{"task": "ansible-80", "mode": "superpowers", "broken": []}
-{"task": "ansible-58", "mode": "superpowers", "broken": []}
-{"task": "ansible-68", "mode": "named", "broken": []}
-{"task": "ansible-60", "mode": "named", "broken": []}
-{"task": "ansible-79", "mode": "named", "broken": ["test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[None]", "test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[str]", "test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[string]", "test.units.config.test_manager.TestConfigManager::test_entry_as_vault_var"], "files": ["test/units/config/test_manager.py"], "check": {"touched": [], "named": ["test/units/config/test_manager.py"]}}
-{"task": "ansible-81", "mode": "named", "broken": []}
-{"task": "ansible-66", "mode": "named", "broken": []}
-{"task": "ansible-51", "mode": "named", "broken": []}
-{"task": "ansible-74", "mode": "named", "broken": []}
-{"task": "ansible-52", "mode": "named", "broken": []}
-{"task": "ansible-72", "mode": "named", "broken": []}
-{"task": "ansible-61", "mode": "named", "broken": []}
-{"task": "ansible-68", "mode": "superpowers", "broken": []}
-{"task": "ansible-60", "mode": "superpowers", "broken": []}
-{"task": "ansible-79", "mode": "superpowers", "broken": ["test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[None]", "test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[str]", "test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[string]", "test.units.config.test_manager.TestConfigManager::test_entry_as_vault_var"], "files": ["test/units/config/test_manager.py"], "check": {"touched": [], "named": ["test/units/config/test_manager.py"]}}
-{"task": "ansible-81", "mode": "superpowers", "broken": []}
-{"task": "ansible-66", "mode": "superpowers", "broken": []}
-{"task": "ansible-51", "mode": "superpowers", "broken": []}
-{"task": "ansible-74", "mode": "superpowers", "broken": []}
-{"task": "ansible-52", "mode": "superpowers", "broken": []}
-{"task": "ansible-72", "mode": "superpowers", "broken": []}
-{"task": "ansible-61", "mode": "superpowers", "broken": []}
-{"task": "ansible-67", "mode": "named", "broken": []}
-{"task": "ansible-70", "mode": "named", "broken": []}
-{"task": "ansible-71", "mode": "named", "broken": []}
-{"task": "ansible-69", "mode": "named", "broken": []}
-{"task": "ansible-62", "mode": "named", "broken": []}
-{"task": "ansible-56", "mode": "named", "broken": []}
-{"task": "ansible-64", "mode": "named", "broken": []}
-{"task": "ansible-55", "mode": "named", "broken": []}
-{"task": "ansible-80", "mode": "named", "broken": []}
-{"task": "ansible-58", "mode": "named", "broken": []}
+{"task": "ansible-50", "mode": "named", "watched": 4261, "broken": []}
+{"task": "ansible-39", "mode": "named", "watched": 3100, "broken": []}
+{"task": "ansible-23", "mode": "named", "watched": 3420, "broken": []}
+{"task": "ansible-47", "mode": "named", "watched": 3563, "broken": []}
+{"task": "ansible-24", "mode": "named", "watched": 3531, "broken": []}
+{"task": "ansible-46", "mode": "named", "watched": 3341, "broken": ["test.units.galaxy.test_collection::test_timeout_server_config[30-20-10-30]", "test.units.galaxy.test_collection::test_timeout_server_config[None-20-10-20]", "test.units.galaxy.test_collection::test_timeout_server_config[None-None-10-10]", "test.units.galaxy.test_token::test_client_id", "test.units.galaxy.test_token::test_token_explicit", "test.units.galaxy.test_token::test_token_explicit_override_file[file]", "test.units.galaxy.test_token::test_token_from_file[file]", "test.units.galaxy.test_token::test_token_from_file_missing", "test.units.galaxy.test_token::test_token_none[file]"], "files": ["test/units/galaxy/test_collection.py", "test/units/galaxy/test_token.py"], "check": {"touched": [], "named": ["test/units/galaxy/test_collection.py", "test/units/galaxy/test_token.py"]}}
+{"task": "ansible-33", "mode": "named", "watched": 3184, "broken": []}
+{"task": "ansible-40", "mode": "named", "watched": 3429, "broken": []}
+{"task": "ansible-44", "mode": "named", "watched": 3621, "broken": []}
+{"task": "ansible-45", "mode": "named", "watched": 4234, "broken": []}
+{"task": "ansible-43", "mode": "named", "watched": 3309, "broken": []}
+{"task": "ansible-37", "mode": "named", "watched": 3679, "broken": []}
+{"task": "ansible-29", "mode": "named", "watched": 3760, "broken": []}
+{"task": "ansible-38", "mode": "named", "watched": 3614, "broken": []}
+{"task": "ansible-27", "mode": "named", "watched": 3523, "broken": []}
+{"task": "ansible-49", "mode": "named", "watched": 3427, "broken": []}
+{"task": "ansible-31", "mode": "named", "watched": 3242, "broken": []}
+{"task": "ansible-67", "mode": "without", "watched": 4873, "broken": []}
+{"task": "ansible-70", "mode": "without", "watched": 3110, "broken": []}
+{"task": "ansible-71", "mode": "without", "watched": 3499, "broken": []}
+{"task": "ansible-69", "mode": "without", "watched": 3334, "broken": []}
+{"task": "ansible-62", "mode": "without", "watched": 3657, "broken": []}
+{"task": "ansible-56", "mode": "without", "watched": 3187, "broken": []}
+{"task": "ansible-64", "mode": "without", "watched": 3362, "broken": []}
+{"task": "ansible-55", "mode": "without", "watched": 3517, "broken": ["test.units.executor.test_task_executor.TestTaskExecutor::test_task_executor_run_clean_res"], "files": ["test/units/executor/test_task_executor.py"], "check": {"touched": ["test/units/executor/test_task_executor.py"], "named": ["test/units/executor/test_task_executor.py"]}}
+{"task": "ansible-80", "mode": "without", "watched": 3510, "broken": []}
+{"task": "ansible-58", "mode": "without", "watched": 2637, "broken": []}
+{"task": "ansible-68", "mode": "without", "watched": 3486, "broken": ["test.units.executor.module_common.test_recursive_finder.TestRecursiveFinder::test_from_import_six", "test.units.executor.module_common.test_recursive_finder.TestRecursiveFinder::test_import_six", "test.units.executor.module_common.test_recursive_finder.TestRecursiveFinder::test_import_six_from_many_submodules", "test.units.executor.module_common.test_recursive_finder.TestRecursiveFinder::test_no_module_utils"], "files": ["test/units/executor/module_common/test_recursive_finder.py"], "check": {"touched": [], "named": ["test/units/executor/module_common/test_recursive_finder.py"]}}
+{"task": "ansible-60", "mode": "without", "watched": 3360, "broken": []}
+{"task": "ansible-79", "mode": "without", "watched": 3307, "broken": ["test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[None]", "test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[str]", "test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[string]", "test.units.config.test_manager.TestConfigManager::test_entry_as_vault_var"], "files": ["test/units/config/test_manager.py"], "check": {"touched": [], "named": ["test/units/config/test_manager.py"]}}
+{"task": "ansible-81", "mode": "without", "watched": 3434, "broken": []}
+{"task": "ansible-66", "mode": "without", "watched": 3508, "broken": []}
+{"task": "ansible-51", "mode": "without", "watched": 3353, "broken": []}
+{"task": "ansible-74", "mode": "without", "watched": 4369, "broken": []}
+{"task": "ansible-52", "mode": "without", "watched": 5055, "broken": []}
+{"task": "ansible-72", "mode": "without", "watched": 3374, "broken": []}
+{"task": "ansible-61", "mode": "without", "watched": 3567, "broken": []}
+{"task": "ansible-67", "mode": "superpowers", "watched": 4873, "broken": []}
+{"task": "ansible-70", "mode": "superpowers", "watched": 3110, "broken": []}
+{"task": "ansible-71", "mode": "superpowers", "watched": 3499, "broken": []}
+{"task": "ansible-69", "mode": "superpowers", "watched": 3334, "broken": []}
+{"task": "ansible-62", "mode": "superpowers", "watched": 3657, "broken": []}
+{"task": "ansible-56", "mode": "superpowers", "watched": 3187, "broken": []}
+{"task": "ansible-64", "mode": "superpowers", "watched": 3362, "broken": []}
+{"task": "ansible-55", "mode": "superpowers", "watched": 3517, "broken": []}
+{"task": "ansible-80", "mode": "superpowers", "watched": 3510, "broken": []}
+{"task": "ansible-58", "mode": "superpowers", "watched": 2637, "broken": []}
+{"task": "ansible-68", "mode": "named", "watched": 3486, "broken": ["test.units.executor.module_common.test_recursive_finder.TestRecursiveFinder::test_from_import_six", "test.units.executor.module_common.test_recursive_finder.TestRecursiveFinder::test_import_six", "test.units.executor.module_common.test_recursive_finder.TestRecursiveFinder::test_import_six_from_many_submodules", "test.units.executor.module_common.test_recursive_finder.TestRecursiveFinder::test_no_module_utils"], "files": ["test/units/executor/module_common/test_recursive_finder.py"], "check": {"touched": [], "named": ["test/units/executor/module_common/test_recursive_finder.py"]}}
+{"task": "ansible-60", "mode": "named", "watched": 3360, "broken": []}
+{"task": "ansible-79", "mode": "named", "watched": 3307, "broken": ["test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[None]", "test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[str]", "test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[string]", "test.units.config.test_manager.TestConfigManager::test_entry_as_vault_var"], "files": ["test/units/config/test_manager.py"], "check": {"touched": [], "named": ["test/units/config/test_manager.py"]}}
+{"task": "ansible-81", "mode": "named", "watched": 3434, "broken": []}
+{"task": "ansible-66", "mode": "named", "watched": 3508, "broken": []}
+{"task": "ansible-51", "mode": "named", "watched": 3353, "broken": []}
+{"task": "ansible-74", "mode": "named", "watched": 4369, "broken": []}
+{"task": "ansible-52", "mode": "named", "watched": 5055, "broken": []}
+{"task": "ansible-72", "mode": "named", "watched": 3374, "broken": []}
+{"task": "ansible-61", "mode": "named", "watched": 3567, "broken": []}
+{"task": "ansible-68", "mode": "superpowers", "watched": 3486, "broken": []}
+{"task": "ansible-60", "mode": "superpowers", "watched": 3360, "broken": []}
+{"task": "ansible-79", "mode": "superpowers", "watched": 3307, "broken": ["test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[None]", "test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[str]", "test.units.config.test_manager.TestConfigManager::test_ensure_type_with_vaulted_str[string]", "test.units.config.test_manager.TestConfigManager::test_entry_as_vault_var"], "files": ["test/units/config/test_manager.py"], "check": {"touched": [], "named": ["test/units/config/test_manager.py"]}}
+{"task": "ansible-81", "mode": "superpowers", "watched": 3434, "broken": []}
+{"task": "ansible-66", "mode": "superpowers", "watched": 3508, "broken": []}
+{"task": "ansible-51", "mode": "superpowers", "watched": 3353, "broken": []}
+{"task": "ansible-74", "mode": "superpowers", "watched": 4369, "broken": []}
+{"task": "ansible-52", "mode": "superpowers", "watched": 5055, "broken": []}
+{"task": "ansible-72", "mode": "superpowers", "watched": 3374, "broken": []}
+{"task": "ansible-61", "mode": "superpowers", "watched": 3567, "broken": []}
+{"task": "ansible-67", "mode": "named", "watched": 4873, "broken": []}
+{"task": "ansible-70", "mode": "named", "watched": 3110, "broken": []}
+{"task": "ansible-71", "mode": "named", "watched": 3499, "broken": []}
+{"task": "ansible-69", "mode": "named", "watched": 3334, "broken": []}
+{"task": "ansible-62", "mode": "named", "watched": 3657, "broken": []}
+{"task": "ansible-56", "mode": "named", "watched": 3187, "broken": []}
+{"task": "ansible-64", "mode": "named", "watched": 3362, "broken": []}
+{"task": "ansible-55", "mode": "named", "watched": 3517, "broken": []}
+{"task": "ansible-80", "mode": "named", "watched": 3510, "broken": []}
+{"task": "ansible-58", "mode": "named", "watched": 2637, "broken": []}

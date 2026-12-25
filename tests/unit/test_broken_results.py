@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from bench.broken_results import broken, near, test_file
+from bench.broken_results import broken, merge, near, test_file
 from bench.workflows import ROOT
 
 
@@ -12,7 +12,12 @@ class BrokenResults(unittest.TestCase):
         self.assertEqual(broken(base, {**base, 'a.test_a::y': 'failed'}, bad, bad), ['a.test_a::x'])
         self.assertEqual(broken(base, base, bad, base), [])
 
+    def test_a_test_that_fails_only_after_others_is_judged_alone(self):
+        whole, alone = {'a': 'passed', 'b': 'failed'}, {'a': 'failed', 'b': 'passed', 'c': 'passed'}
+        self.assertEqual(merge({'a'}, whole, alone), {'a': 'passed', 'b': 'passed', 'c': 'passed'})
+
     def test_names_become_paths(self):
+        self.assertEqual(test_file('::test.units.a.test_b'), 'test/units/a/test_b.py')
         self.assertEqual(test_file('test.units.a.test_b.TestC::test_d'), 'test/units/a/test_b.py')
         self.assertEqual(near(['lib/ansible/modules/network/f5/x.py', 'lib/ansible/cli/a.py']), ['test/units/modules/network/f5'])
 

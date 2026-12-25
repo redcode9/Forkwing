@@ -2,7 +2,8 @@
 
 The same tests run for every workflow: the whole unit suite of Ansible, without one file that
 stops pytest on Python 3.11 and without the slow network device tests, unless the reference fix
-changes that part. Then the check of Forkwing sees each broken result.
+changes that part. Many old tests fail only because others ran before them, so each file with a
+failure on the old code also runs alone. Then the check of Forkwing sees each broken result.
 
 python3.11 -m bench.broken_results --clone ANSIBLE --python PYTHON --tasks TASKS... --runs FOLDER... --work FOLDER --output ROWS.jsonl
 """
@@ -37,20 +38,27 @@ def broken(base, reference, now, again):
 
 def test_file(name):
     """'a.test_b.Case::test_c' as the path a/test_b.py"""
-    parts = name.split('::')[0].split('.')
-    last = max(i for i, part in enumerate(parts) if part.startswith('test_'))
+    parts = name.removeprefix('::').split('::')[0].split('.')
+    last = max((i for i, part in enumerate(parts) if part.startswith('test_')), default=len(parts))
     return '/'.join(parts[:last + 1]) + '.py'
 
 
-def deliver(clone, task, tree, patch, folder):
-    """Write a tree with a patch into a folder. A patch gets a Git commit below it, for the check."""
+def merge(passed, whole, alone):
+    """Take a test from the whole run if the old code passes it there, otherwise from the run of its file alone."""
+    return {**{n: o for n, o in whole.items() if n in passed}, **{n: o for n, o in alone.items() if n not in passed}}
+
+
+def deliver(clone, tree, patch, folder, commit=False):
+    """Write a tree with a patch into a folder. For the check the tree becomes a Git commit."""
     export(clone, tree, folder)
     text = ''.join(s['text'] for s in quality.sections(patch) if not s['binary'])
-    if text:
+    if commit:
         git = ['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x', '-c', 'user.email=x@example.org', '-c', 'gc.auto=0']
         for args in (['init', '-q'], ['add', '-A', '-f'], ['commit', '-q', '-m', 'Start']):
             subprocess.run([*git, *args], cwd=folder, check=True)
-        subprocess.run(['git', 'apply', '--whitespace=nowarn', '-'], cwd=folder, input=text, text=True, check=True)
+    if text:
+        subprocess.run(['git', 'apply', '--whitespace=nowarn', '-'], cwd=folder, input=text, text=True, check=True,
+                       env=dict(os.environ, GIT_CEILING_DIRECTORIES=str(folder.parent)))
 
 
 class Grader:
@@ -58,18 +66,26 @@ class Grader:
         self.clone, self.python, self.work = clone, python, work
 
     def suite(self, task, name, tree, patch='', again=0):
+        """All outcomes: the whole run and, for files with a failure on the old code, the file alone."""
         cache = self.work / f"{task['id']}-{name}-{again}.json"
         if cache.exists():
             return json.loads(cache.read_text())
         with tempfile.TemporaryDirectory(prefix='fw-suite-') as folder:
             project = Path(folder).resolve() / 'p'
-            deliver(self.clone, task, tree, patch, project)
+            deliver(self.clone, tree, patch, project)
             go = '--continue-on-collection-errors'
             found = run_tests(project, [go, f'--ignore={NETWORK}', f'--ignore={CRASHES}', 'test/units'], self.python, 1800)
             folders = [f for f in near(task['sources']) if (project / f).is_dir()]
             if found and folders:
                 more = run_tests(project, [go, *folders], self.python, 1800)
                 found = {**found, **more} if more else {}
+            base = found if name == 'base' else self.suite(task, 'base', task['base'])['whole']
+            files = sorted({test_file(n) for n, o in base.items() if o == 'failed'})
+            alone = {}
+            for file in files if found else ():
+                if (project / file).is_file():
+                    alone.update(run_tests(project, [file], self.python, 300))
+        found = dict(whole=found, alone=alone)
         cache.write_text(json.dumps(found))
         return found
 
@@ -79,10 +95,10 @@ class Grader:
                    and re.match(r'test/units/(.*/)?test_[^/]*\.py$', s['path'])]
         with tempfile.TemporaryDirectory(prefix='fw-check-') as folder:
             project = Path(folder).resolve() / 'p'
-            deliver(self.clone, task, task['base'], patch, project)
+            deliver(self.clone, task['base'], patch, project, commit=True)
             env = dict(HOME=folder, TMPDIR=folder, PATH=f"{self.python.parent}:{os.environ['PATH']}", LC_ALL='C.UTF-8',
                        PYTHONPATH=imports(project), PYTHONDONTWRITEBYTECODE='1')
-            text = subprocess.run(['python3', ROOT / 'skills/forkwing/scripts/check.py', 'python -m pytest -q ' + ' '.join(touched)],
+            text = subprocess.run(['python3', ROOT / 'skills/forkwing/scripts/check.py', 'python -m pytest -q ' + ' '.join(touched or task['tests'])],
                                   cwd=project, env=env, capture_output=True, text=True).stdout
         new = [line for line in text.splitlines() if line.strip().startswith('new: ')]
         return dict(touched=[f for f in files if f in touched], named=[f for f in files if any(f in line for line in new)])
@@ -93,11 +109,13 @@ class Grader:
         reference = self.suite(task, 'reference', task.get('reference') or task['fix'])
         now = self.suite(task, mode, task['base'], patch)
         row = dict(task=task['id'], mode=mode)
-        if not (base and reference and now):
+        if not (base['whole'] and reference['whole'] and now['whole']):
             return dict(row, broken=None)
-        failed = any(o == 'passed' != now.get(n) for n, o in base.items())
-        again = self.suite(task, mode, task['base'], patch, 1) if failed else now
-        row['broken'] = broken(base, reference, now, again)
+        passed = {n for n, o in base['whole'].items() if o == 'passed'}
+        base, reference, now = (merge(passed, **found) for found in (base, reference, now))
+        row.update(watched=sum(o == 'passed' for o in base.values()), broken=broken(base, reference, now, now))
+        if row['broken']:
+            row['broken'] = broken(base, reference, now, merge(passed, **self.suite(task, mode, task['base'], patch, 1)))
         if row['broken']:
             files = sorted(set(map(test_file, row['broken'])))
             row.update(files=files, check=self.check(task, patch, files))

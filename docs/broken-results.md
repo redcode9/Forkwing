@@ -10,17 +10,19 @@ A result is **broken** if an old test passes on the old code, but fails twice or
 
 | Way of working | Tickets we could grade | Broken |
 |---|---:|---:|
-| Agent alone | 59 | 4 |
-| Forkwing | 59 | 2 |
+| Agent alone | 59 | 5 |
+| Forkwing | 59 | 3 |
 | Superpowers | 59 | 2 |
 
-One of these tickets was broken by all three. This difference is far too small for a claim. Even if Forkwing never broke a ticket that the agent alone kept whole, a fair test at this rate would need about 200 tickets for each way of working.
+This difference is far too small for a claim. Forkwing and the agent alone both broke 3 tickets, and 2 more broke only with the agent alone. Suppose that rate is real and the reverse never happens. A sign test then needs five such tickets for a chance below 5%, and about 200 tickets for each way of working to find them in 80 of 100 cases.
+
+About 300 old tests per ticket fail in the whole run, even on the old code, because other tests ran before them. So every file with such a failure also ran alone. Our first count left this out and gave 4, 2 and 2. A reviewer found the error, which favored Forkwing, and we graded everything again.
 
 So we dropped a paid test of 110 tickets that we had already planned. An independent review found that its measure was unfair too: it looked mainly at test files that the agent or the reference fix had touched, and a break elsewhere stayed invisible. The [grades of the earlier checks](result-quality.md#grades) have the same limit.
 
 ## Would the check have named them?
 
-We rebuilt the 8 broken results and gave today's `check.py` one command: the test files that the agent had touched. It named the broken files in all 8 of 8. In 6 of them a broken file was one that the agent had not touched.
+We rebuilt the 10 broken results and gave today's `check.py` one command: the test files that the agent had touched. It named the broken files in all 10 of 10. In 8 of them a broken file was one that the agent had not touched.
 
 Example: in ticket `ansible-46` the agent alone removed the name `SERVER_DEF` from the code. An old test file still imports it and no longer loads. A session with an early Forkwing made the same mistake. Its version did not yet look for such files, today's version does:
 
@@ -32,7 +34,7 @@ NEW FAIL [related] python -m pytest --continue-on-collection-errors -q test/unit
 
 ## Limits
 
-- The 8 results come from only 5 tickets, and one of them, `ansible-79`, gave us the idea for this part of the check. This is no independent test.
+- The 10 results come from only 6 tickets, and two of them, `ansible-68` and `ansible-79`, gave us the idea for this part of the check. This is no independent test.
 - The check names a problem. This does not show that an agent then repairs it.
 - The results of Forkwing come from versions before 1.8.0 was finished. The three ways ran in few sessions, two for each group of twenty tickets.
 - One ticket has no grade, because its unit tests give no result on our computer, even with the old code.
