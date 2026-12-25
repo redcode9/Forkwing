@@ -1,7 +1,7 @@
 {
  "source": "https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro",
  "model": "claude-haiku-5-5",
- "stop_usd": 25,
+ "stop_usd": 35,
  "tasks": [
   {
    "id": "ansible-2",

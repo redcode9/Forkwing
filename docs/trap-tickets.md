@@ -18,6 +18,13 @@ Broken results are [rare](broken-results.md), and today's check names all that w
 
 **Limits, known before.** Six tickets of one project say something about these tickets, not about how often work breaks. Tickets 68 and 79 gave us the idea for the check. We know all six traps. The skill does not mention them.
 
+## Changes after the start
+
+After the first 18 sessions, on 25 December 2026:
+
+- **The cost stop moves from $25 to $35.** The 18 sessions cost $4.52, so all 108 need about $27 and the old stop would have ended the check early. No session had failed. Tickets, order, measure and rules for success stay the same.
+- **We saw grades that rule 10 told us not to look at.** The cost report also showed which tickets were solved: all 54, in every way of working. It did not show which old tests were broken, the main measure, and we have not looked at it. Solved traps are the second condition of rule 6, so we know that part for these 18 sessions. We chose the new stop after this mistake, but from the cost alone.
+
 ## An older weakness that this plan showed
 
 In our earlier checks with ten tickets per session, a newer project folder could contain the solution of an older ticket. We searched the tool calls of 42 saved sessions for reads across folders. One session had moved its own work from a wrong folder. We found no copied solution. The risk was the same for every way of working.
