@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+**No second long search after a clean check.** When the lead fixes a detail after a clean final check, the next check only looks for tests that use the files changed since then. In a rebuilt session with ten Ansible projects this took 12 seconds instead of 229.
+
+- A file that went back to its old content counts as changed. Tests that no command could run before are tried again. The report still names every test that did not run.
+- The check does not see changes in files that Git ignores, such as installed packages. After 12 hours, or with another base commit, it searches for everything again.
+- Stopping the check while it cleans up no longer leaves a copy of the project in the temporary folder.
+
 ## v1.8.6 · 2026-12-25
 
 **A shorter final check.** With ten Ansible projects in one repository it took 29 to 52 seconds instead of 48 to 89, with the same answers. It now writes the copy of the old code while it searches for related tests, searches several projects at once and deletes the copy in parallel.

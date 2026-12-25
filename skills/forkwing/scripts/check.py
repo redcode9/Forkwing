@@ -592,13 +592,28 @@ def affected(root, area, commit, changed):
     return tests + sorted((n for n in found if TEST.search(n) and n not in tests), key=rank)
 
 
-def related(root, commit, changed, checks):
-    """Commands for the related test files that no check covers, and the files that no command can run."""
-    plans, groups, left, more = [Plan(c) for c in checks], {}, [], []
+def stamp(path):
+    """Something that differs after any change of a file. None if that cannot be known."""
+    try:
+        info = path.lstat()
+    except OSError:
+        return 'missing'
+    return None if stat.S_ISDIR(info.st_mode) else [info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+
+
+def related(root, commit, changed, checks, since=None, waiting=()):
+    """Commands for the related test files that no check covers, the files beyond the limit and those that no command can run.
+
+    After a clean check, since names the files that changed later, and waiting the tests that no command could run then.
+    """
+    plans, groups, left, unfit, more = [Plan(c) for c in checks], {}, [], [], []
     areas = {}  # several projects in one repository may have files of the same name
     for status, name in changed:
         inside = [p.folder for p in plans if p.folder in (root / name).parents and root in p.folder.parents]
         areas.setdefault(max(inside, key=lambda f: len(f.parts), default=root), []).append((status, name))
+    if since is not None:  # changed tests stay, and a new file can break the tests that were written with it
+        areas = {area: [('M' if n in since else s, n) for s, n in names if n in since or TEST.search(n)]
+                 for area, names in areas.items() if any(n in since for _, n in names)}
     tests = [n for n in (git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard') or '').split('\0') if TEST.search(n)]
     with ThreadPoolExecutor(4) as pool:  # Git searches outside of Python, so several projects gain from it
         try:
@@ -608,17 +623,18 @@ def related(root, commit, changed, checks):
             raise
     todo = [[root / n for n in names] for names in found]
     todo = [f for row in zip_longest(*todo) for f in row if f]  # the best of every project first
+    todo += [root / n for n in waiting if (root / n).is_file()]
     for file in dict.fromkeys(f for f in todo if not any(p.covers(f) for p in plans)):
         fit = [n for n, p in enumerate(plans) if p.runs(file, tests)]
         if fit and sum(map(len, groups.values())) < MOST:  # the command that already runs the nearest tests
             groups.setdefault(max(fit, key=lambda n: max(
                 len(os.path.commonpath([file, p])) for p in plans[n].paths or [plans[n].folder])), []).append(file)
         else:
-            left.append(str(file.relative_to(root)))
+            (left if fit else unfit).append(str(file.relative_to(root)))
     parts = [[(n, files[i:i + 5]) for i in range(0, len(files), 5)] for n, files in groups.items()]
     for n, part in [p for row in zip_longest(*parts) for p in row if p]:  # a slow file usually costs only its own group
         more.append(dict(checks[n], name='related', command=plans[n].swap(part), files=[str(f.relative_to(root)) for f in part]))
-    return more, left
+    return more, left, unfit
 
 
 def reason_against_base(command, root, cwd, env):
@@ -806,6 +822,16 @@ def main():
         changed += [('new', n) for n in git(root, *extra).split('\0') if n and not NOISE.search(n) and not n.startswith(own)]
         tracked = set(git(root, 'ls-tree', '-r', '--name-only', '-z', commit).split('\0')) if commit else set()
         here = {n for _, n in changed}
+    # A clean check already ran the tests that use the files as they were then.
+    note, clean_before, since, stamps = None, {}, None, {}
+    if commit and not args.task and not args.alone:
+        note = shared_folder(f'{root} {commit}') / 'clean'
+        stamps = {n: stamp(root / n) for n in sorted(here)}
+        with contextlib.suppress(OSError, ValueError):
+            if time.time() - note.stat().st_mtime < 720 * 60:
+                clean_before = json.loads(note.read_text())
+                before = clean_before['files']
+                since = {n for n in stamps if not stamps[n] or stamps[n] != before.get(n)} | (set(before) - here)
 
     added = here - tracked
 
@@ -882,7 +908,7 @@ def main():
 
     try:
         given = len(checks)
-        now, old, no_base, left, failed_search = run_all('now', range(given)), {}, {}, [], None
+        now, old, no_base, left, unfit, failed_search = run_all('now', range(given)), {}, {}, [], [], None
         clean = {k: v for k, v in os.environ.items() if k not in ('PWD', 'OLDPWD', 'HOME')}
 
         def unclear(i):
@@ -898,7 +924,8 @@ def main():
             files_ready = copier.submit(base_files, root, commit, copy, temp)  # while the search goes on
         if commit and not args.task and not args.alone:
             try:
-                more, left = related(root, commit, changed, checks)
+                gone = [('M', n) for n in sorted((since or set()) - here)]  # as in the base again
+                more, left, unfit = related(root, commit, changed + gone, checks, since, clean_before.get('waiting', ()))
             except OSError as error:
                 more, failed_search = [], f'related tests were not searched: {cut(str(error))}'
             checks += more
@@ -920,6 +947,8 @@ def main():
                 shutil.rmtree(copy, ignore_errors=True)
             old = run_all('base', failing)
     finally:
+        for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):  # the rest is short and must not stop halfway
+            signal.signal(number, signal.SIG_IGN)
         stop()
         pool.shutdown()
         copier.shutdown()
@@ -932,6 +961,8 @@ def main():
     against = ('present code only' if args.task else f'base {commit[:7]}' if commit else
                'no base: ' + ('no commit yet' if found else 'no Git repository'))
     alone = ', no search for related tests' if args.alone else ''
+    if since is not None:
+        alone = f", related tests only for {len(since)} file(s) changed since the clean check {(time.time() - clean_before['time']) // 60:.0f} min ago"
     print(f'{given} command(s), {against}{alone}; logs: {logs}')
     verdicts, ran, again, slow, fine = [], 0, [], [], True
     for number, check in enumerate(checks, 1):
@@ -942,7 +973,7 @@ def main():
             if after['status'] is None and before and before['status'] is not None:
                 verdict, detail = 'UNKNOWN', [f"did not finish in {after['limit']:.0f} seconds, but the old code did"]
             if verdict == 'NOT RUN' or before and before['status'] == after['status'] and not after['failed']:
-                (slow if after['status'] is None else left).extend(check['files'])  # the runner itself stops here, with the old code too
+                (slow if after['status'] is None else unfit).extend(check['files'])  # the runner itself stops here, with the old code too
                 continue
             ran += len(check['files'])
             if after['status'] is not None and not after['stopped'] and after['failed'] and before and before['failed'] and not before['missing'] - after['missing'] and not after['unnamed']:
@@ -961,10 +992,14 @@ def main():
     if ran:
         print(f'Related: ran {ran} more test file(s) that use the changed code' + ', nothing new fails' * fine
               + (f'. Failed before too, maybe for another reason: {some(again, 3)}' if again else ''))
+    known = {*left, *unfit, *slow, *(f for c in checks for f in c.get('files', ()))}
+    slow += [n for n in clean_before.get('slow', ()) if n not in known]
+    left += [n for n in clean_before.get('left', ()) if n not in known]
+    missed = [*unfit, *left]
     if slow:
         print(f'Related, not finished in time ({len(slow)}): {some(slow, 4)}')
-    if left:
-        print(f'Related, not run ({len(left)}): {some(left, 4)}')
+    if missed:
+        print(f'Related, not run ({len(missed)}): {some(missed, 4)}')
     if moved_home:
         moved_names = ', '.join(dict.fromkeys(checks[n - 1]['name'] for n in sorted(moved_home)))
         print(f'Note: {moved_names} ran with a temporary home folder, '
@@ -985,6 +1020,10 @@ def main():
     bad = [v for v in verdicts if v not in ('OK', 'OLD FAIL')]
     print('Result: ' + (f"nothing{' new' * (not args.task)} fails" if not bad else ', '.join(
         f'{bad.count(v)} {v}' for v in dict.fromkeys(bad))) + (', files outside --allow' if outside else ''))
+    if note and not bad and not failed_search:
+        part = note.with_name(f'clean.{os.getpid()}.part')
+        part.write_text(json.dumps(dict(time=time.time(), files=stamps, waiting=unfit, left=left, slow=slow)))
+        part.replace(note)
     if args.all and not bad and not outside:
         for file, written in files.items():  # the round is over; the next one starts empty
             if file.exists() and file.stat().st_mtime_ns == written:

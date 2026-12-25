@@ -953,6 +953,98 @@ FAILED (errors=1)
         self.assertIn('Related', self.check(f'{UNITTEST} test_a')[1])
         self.assertEqual(self.check('--alone', '--all')[0], 2)
 
+    def test_after_a_clean_check_only_later_changes_are_searched(self):
+        files = {f'{p}/{n}': t for p in ('one', 'two') for n, t in {
+            'm.py': 'def one():\n    return 1\n', 'test_a.py': CASE + '    def test_a(self): pass\n',
+            'test_b.py': self.USER.format('m.one()')}.items()}
+        for name, text in files.items():
+            self.write(name, text)
+        self.commit()
+        one, two = (f'cd {p} && {UNITTEST} test_a' for p in ('one', 'two'))
+        for name in ('one', 'two'):
+            self.write(f'{name}/m.py', 'def one():\n    return 2\n')
+        code, out = self.check(one, two)
+        self.assertEqual(code, 0, out)
+        self.assertIn('ran 2 more', out)
+        self.assertNotIn('since the clean check', out)
+        code, out = self.check(one, two)  # nothing changed since
+        self.assertEqual(code, 0, out)
+        self.assertIn('since the clean check', out)
+        self.assertNotIn('Related', out)
+        self.assertIn('Changed (2)', out)
+        self.write('two/m.py', 'def one():\n    return 3\n')
+        code, out = self.check(one, two)
+        self.assertEqual(code, 0, out)
+        self.assertIn('ran 1 more', out)
+        self.write('two/m.py', 'def two():\n    return 3\n')
+        for _ in range(2):  # a check with a new failure is not clean, so it hides nothing later
+            code, out = self.check(one, two)
+            self.assertEqual(code, 1, out)
+            self.assertIn('NEW FAIL [related]', out)
+
+    def test_a_file_put_back_after_a_clean_check_counts_as_changed(self):
+        self.write('n.py', 'def two():\n    return 1\n')
+        self.write('test_b.py', CASE + '    def test_a(self):\n        import m, n\n        self.assertEqual(m.one(), n.two())\n')
+        self.commit(m='def one():\n    return 1\n', test_a=CASE + '    def test_a(self): pass\n')
+        for name, word in (('m', 'one'), ('n', 'two')):
+            self.write(f'{name}.py', f'def {word}():\n    return 2\n')
+        self.assertEqual(self.check(f'{UNITTEST} test_a')[0], 0)
+        self.git('checkout', '-q', '--', 'n.py')
+        code, out = self.check(f'{UNITTEST} test_a')
+        self.assertEqual(code, 1, out)
+        self.assertIn('NEW FAIL [related]', out)
+
+    def test_a_new_test_runs_again_when_its_new_code_changed(self):
+        self.commit(test_a=CASE + '    def test_a(self): pass\n')
+        self.write('m.py', 'def one():\n    return 1\n')
+        self.write('test_b.py', self.USER.format(1))
+        code, out = self.check(f'{UNITTEST} test_a')
+        self.assertEqual(code, 0, out)
+        self.write('m.py', 'def one():\n    return 2\n')
+        code, out = self.check(f'{UNITTEST} test_a')
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r'(NEW FAIL|UNKNOWN) +\[related\]')
+
+    def test_a_test_that_no_command_could_run_is_tried_with_the_next_command(self):
+        for name in ('one', 'two'):
+            self.write(f'{name}/m.py', 'def one():\n    return 1\n')
+            self.write(f'{name}/test_a.py', CASE + '    def test_a(self): pass\n')
+            self.write(f'{name}/test_b.py', self.USER.format(1))
+        self.commit()
+        self.write('two/m.py', 'def one():\n    return 2\n')
+        code, out = self.check(f'cd one && {UNITTEST} test_a')
+        self.assertEqual(code, 0, out)
+        self.assertIn('Related, not run (1): two/test_b.py', out)
+        self.assertIn('Related, not run (1): two/test_b.py', self.check(f'cd one && {UNITTEST} test_a')[1])
+        code, out = self.check(f'cd two && {UNITTEST} test_a')
+        self.assertEqual(code, 1, out)
+        self.assertIn('NEW FAIL [related]', out)
+
+    def test_other_checks_do_not_count_as_a_clean_check(self):
+        self.commit(m='def one():\n    return 1\n', test_a=CASE + '    def test_a(self): pass\n', test_b=self.USER.format(1))
+        self.write('m.py', 'def one():\n    return 2\n')
+        self.assertEqual(self.check('--alone', f'{UNITTEST} test_a')[0], 0)
+        self.assertEqual(self.check('--task', '1', f'{UNITTEST} test_a')[0], 0)
+        self.assertIn('NEW FAIL [related]', self.check('--all')[1])
+
+    def test_a_stop_during_the_cleanup_leaves_nothing(self):
+        self.commit(test_a=CASE + '    def test_a(self): self.fail()\n')
+        tools = self.repo.parent / 'tools'
+        tools.mkdir()
+        (tools / 'rm').write_text(f'#!/bin/sh\ntouch "{tools}/started"; sleep 2\nexec {shutil.which("rm")} "$@"\n')
+        (tools / 'rm').chmod(0o755)
+        process = subprocess.Popen([sys.executable, str(SCRIPT), f'{UNITTEST} test_a'], cwd=self.repo,
+                                   env=dict(os.environ, TMPDIR=str(self.tmp), PATH=f'{tools}:{os.environ["PATH"]}'),
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(process.kill)
+        end = time.monotonic() + 20
+        while not (tools / 'started').exists() and time.monotonic() < end:
+            time.sleep(.05)
+        self.assertTrue((tools / 'started').exists())
+        process.send_signal(signal.SIGINT)
+        process.wait(20)
+        self.assertEqual({p.name for p in self.tmp.glob('fw-check-*/*')}, {'logs'})
+
     def test_the_copy_is_deleted_but_nothing_outside(self):
         self.write('keep/file.txt', 'x')
         copy = self.repo / 'copy'
