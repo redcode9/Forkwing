@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+**A README that shows more.** The paper birds in the banner now fly. A new animation shows how the check tells an old failure from a new one, replayed with the real command. The chart shows all 65 tickets of our three checks instead of 25, and the text next to it says what the numbers do not prove.
+
 ## v1.8.8 · 2026-12-25
 
 **Advice for Claude Code with many skills.** Claude Code hides the descriptions of rarely used skills if you have many. A fresh Forkwing is then only a name in a long list. In a [paid test](docs/activation-rate.md#result-only-with-its-description) with 293 other skills it loaded by itself in 1 of 48 sessions that way, and in 47 of 48 with its description. Type `/forkwing` once to bring its description back, and again if it stops loading by itself. The installer and the [guide](docs/install.md#claude-code-with-many-other-skills) now say so.
