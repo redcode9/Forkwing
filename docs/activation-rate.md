@@ -1,6 +1,6 @@
 # Does Forkwing load when you do not name it?
 
-**Result:** yes. In Claude Code it loaded in 48 of 48 sessions with several tickets, split or interrupted work or a migration, and in none of 48 with one clear change or a question.
+**Result:** yes. In Claude Code it loaded in 48 of 48 sessions with several tickets, split or interrupted work or a migration, and in none of 48 with one clear change or a question. With [293 other skills](#result-only-with-its-description) it still loaded in 47 of 48, but only while Claude Code shows its description. With only its name in the list it loaded in 1 of 48, so type `/forkwing` once if you have dozens of skills.
 
 Forkwing should load by itself for several tickets, split or interrupted work and risky changes. It should stay out of one clear change. So far we had one trial per case.
 
@@ -42,3 +42,26 @@ The 32 sessions that ran to their end cost $2.82. The 64 that we stopped report 
 6. "Used once" has the goal of the first test for each model: at least 22 of 24 where it should load, and at most two of 24 where it should not. If a model misses it, we change the description, never the requests, and the new text has to pass here, in the first test and with new requests.
 7. "New" has no goal, because no text of ours reaches the model there except the name. We publish the rate. If each model loads it in at least 22 of 24, we remove the advice to type `/forkwing` once from the guide and the installer.
 8. We expect about $25 and publish the result whatever it is. Two trial sessions with the request "question" showed that the program works. They do not count.
+
+## Result: only with its description
+
+144 sessions on 25 December 2026 with Claude Code 2.1.358. None ended with an error.
+
+| Among 293 other skills | Model | Loaded where it should | Loaded where it should not |
+|---|---|---:|---:|
+| Used once, with description | Sonnet 5.6 | 23 of 24 | 0 of 24 |
+| Used once, with description | Opus 5.6 | 24 of 24 | 0 of 24 |
+| New, name only | Sonnet 5.6 | 0 of 24 | not tested |
+| New, name only | Opus 5.6 | 1 of 24 | not tested |
+
+**"Used once" meets the goal, so the description stays as it is.** The one miss was the request "parallel": Sonnet started its own agents without loading Forkwing.
+
+**A new user with this many skills gets almost nothing until they call Forkwing by name.** The advice to type `/forkwing` once therefore stays in the guide and the installer. In one more session Opus opened the file of the skill with the read tool instead of loading it. By our rules that counts as not loaded.
+
+**Other skills.** In two of the six "migration" sessions of "used once", Sonnet loaded ECC's `database-migrations` first and then Forkwing. With the name only, all six loaded `database-migrations` and none loaded Forkwing. Opus loaded `python-testing` for the request "tests" three times, where Forkwing should stay out.
+
+**The list.** Before and after the run Forkwing had its description in "used once" and only its name in "new", for both models. 236 of the 294 project skills had no description in both cases, and 237 in "new" after the run. Up to five other skills gained or lost theirs in between.
+
+**Cost.** The 36 sessions that ran to their end cost $6.59. For the 108 that we stopped, the recorded tokens come to $14.76 at the same prices, and a little output is missing there. So the total is about $22.
+
+**Limits.** The limits of the first test apply here too. We tested one pack of skills, with short texts in place of the real ones. "New" was set with an option and not with a fresh account, but the list was the same line by line. The [records](activation-crowded.jsonl) hold every session and the lists.
