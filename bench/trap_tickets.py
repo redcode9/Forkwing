@@ -5,10 +5,11 @@ python3.11 -m bench.trap_tickets grade --clones CLONES --venvs VENVS --tasks TAS
 """
 import argparse
 import json
+import os
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 from math import comb
 from pathlib import Path
-from threading import Lock
 
 from bench import quality
 from bench.backlog_check import trial
@@ -16,6 +17,7 @@ from bench.broken_results import Grader
 from bench.workflows import ROOT
 
 PLAN = json.loads((ROOT / 'bench/manifests/trap-tickets.json').read_text())
+SHARED = [Path('/private/tmp/claude'), Path(f'/private/tmp/claude-{os.getuid()}')]
 MODES = dict(without='Agent alone', checked='Agent told to check', named='Forkwing')
 
 
@@ -39,23 +41,36 @@ def chance(rows, fewer, more):
     return sum(p for k, p in spread.items() if k <= seen)
 
 
+def shared():
+    """What lies in the temporary folders that all sessions of Claude Code on this computer share."""
+    return {p for folder in SHARED if folder.is_dir() for p in folder.iterdir()}
+
+
+def sweep(before):
+    """Delete copies of Ansible that a session left there, so that the next one cannot find them."""
+    for path in shared() - before:
+        files = [path] if path.is_file() else [p for p in path.rglob('*') if p.is_file()]
+        if any(b'ansible' in str(p).encode() or b'ansible' in p.read_bytes() for p in files if not p.is_symlink()):
+            shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink()
+
+
 def run(args, tasks):
     log = args.folder / 'runs.jsonl'
     done = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
     left = [s for s in PLAN['order'] if name_of(s) not in {r['run'] for r in done}]
-    lock = Lock()
-
-    def one(step):
-        if sum(r['usd'] or 0 for r in done) > PLAN['stop_usd']:
-            return
+    for step in left[:args.most]:
+        # A session that was killed reports no cost. Count it as a dollar.
+        spent = sum(r['usd'] or 1 for r in done)
+        if spent > PLAN['stop_usd']:
+            raise SystemExit(f'stopped at ${spent:.2f}')
+        before = shared()
         row = trial(step['tickets'], step['mode'], tasks, args.clones.resolve(), args.venvs.absolute(), args.folder,
                     name_of(step), PLAN['model'], None, [p.resolve() for p in args.hide])
-        with lock, log.open('a') as stream:
-            done.append(dict(row, trap=step['trap'], round=step['round']))
+        sweep(before)
+        done.append(dict(row, trap=step['trap'], round=step['round']))
+        with log.open('a') as stream:
             print(json.dumps(done[-1]), file=stream)
-            print(row['run'], f"{row['solved']}/3", row['exit'], row['seconds'], f"${sum(r['usd'] or 0 for r in done):.2f} so far", flush=True)
-    with ThreadPoolExecutor(3) as pool:
-        list(pool.map(one, left[:args.most]))
+        print(row['run'], row['exit'], row['seconds'], f"${spent + (row['usd'] or 1):.2f} so far", flush=True)
 
 
 def grade(args, tasks):
@@ -82,7 +97,7 @@ def grade(args, tasks):
     args.output.write_text(''.join(json.dumps(r) + '\n' for r in rows))
     for mode in MODES:
         mine = [r for r in rows if r['mode'] == mode]
-        print(MODES[mode], f"broken {sum(r['bad'] for r in mine)} of {len(mine)}, solved {sum(r['solved'] for r in mine)}")
+        print(MODES[mode], f"broken {sum(r['bad'] for r in mine)} of {len(mine)}, trap solved {sum(r['trap_solved'] for r in mine)}")
     for other in ('without', 'checked'):
         print(f'Forkwing against {MODES[other]}: chance {chance(rows, "named", other):.4f}')
 
