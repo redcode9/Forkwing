@@ -56,7 +56,7 @@ The 32 sessions that ran to their end cost $2.82. The 64 that we stopped report 
 
 **"Used once" meets the goal, so the description stays as it is.** The one miss was the request "parallel": Sonnet started its own agents without loading Forkwing.
 
-**A new user with this many skills gets almost nothing until they call Forkwing by name.** The advice to type `/forkwing` once therefore stays in the guide and the installer. In one more session Opus opened the file of the skill with the read tool instead of loading it. By our rules that counts as not loaded.
+**A new user with this many skills gets almost nothing until they call Forkwing by name.** The advice to type `/forkwing` once therefore stays in the guide and the installer. In two more sessions Opus read the file of the skill instead of loading it, and then started agents. By our rules that counts as not loaded.
 
 **Other skills.** In two of the six "migration" sessions of "used once", Sonnet loaded ECC's `database-migrations` first and then Forkwing. With the name only, all six loaded `database-migrations` and none loaded Forkwing. Opus loaded `python-testing` for the request "tests" three times, where Forkwing should stay out.
 
@@ -64,4 +64,4 @@ The 32 sessions that ran to their end cost $2.82. The 64 that we stopped report 
 
 **Cost.** The 36 sessions that ran to their end cost $6.59. For the 108 that we stopped, the recorded tokens come to $14.76 at the same prices, and a little output is missing there. So the total is about $22.
 
-**Limits.** The limits of the first test apply here too. We tested one pack of skills, with short texts in place of the real ones. "New" was set with an option and not with a fresh account, but the list was the same line by line. The [records](activation-crowded.jsonl) hold every session and the lists.
+**Limits.** The limits of the first test apply here too. We tested one pack of skills, with short texts in place of the real ones. "Used once" ran on this computer, which has used Forkwing often, and "new" was set with an option and not with a fresh account. With the local server the lists were the same, line by line, as after exactly one call and with an empty account. The [records](activation-crowded.jsonl) hold every session and the lists.
