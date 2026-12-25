@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+**Fewer unclear answers with pytest.** The check compares the error of a failing test with the old code. pytest drops that error from its summary if the test name is long, and `--tb=line` or `| tail` hide the rest. The check then said UNKNOWN. It now also reads pytest's own report file. In two rebuilt sessions this turned both UNKNOWN answers into old failures.
+
 ## v1.8.7 · 2026-12-25
 
 **A faster search in big repositories.** The search for related tests asked Git for hundreds of names one after the other. It now asks for all of them at once and finds the same tests in the same order. In a rebuilt session with ten Ansible projects one check took 107 seconds instead of 229.
