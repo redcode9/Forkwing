@@ -1,0 +1,178 @@
+# Papers behind Forkwing
+
+78 papers and algorithms, collected on 25 December 2026. We checked the 68 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](research.md).
+
+## How we use them
+
+A change starts from a problem that we measured or from a paper. We test it on saved results first, because that costs nothing. It ships only if it passes rules that we wrote down before.
+
+| Idea | Papers | State |
+|---|---|---|
+| Compare one failing test without searching for others | Our own measurement | In 1.8.5. In 18 saved sessions of older versions the slowest agent spent about half of its time on checks against the old code and on waiting for their output. |
+| Shorten the final check | Our own measurement | [Built and timed](#the-final-check), in 1.8.6. The answers stay the same, and [whole sessions got faster](#result-faster-than-184-not-proven-against-the-agent-alone). |
+| After a clean final check, look only at what changed since | [Our own measurement](#result-faster-than-184-not-proven-against-the-agent-alone) | Next for the time. One session waited 236 seconds for a second check. |
+| Fewer agents with more tickets each | [Cohesion](https://arxiv.org/abs/2606.00953), [LPT](https://arxiv.org/abs/1801.05489) | Not now. We simulated five agents with the times of the same 18 sessions, which had eight to ten. The wait for the agents grew by 11% on average with perfect sizes and by 42% with random groups. |
+| Fewer turns: independent calls together, short reports | [TurnCost](https://arxiv.org/abs/2610.15093), [Harness optimizations](https://arxiv.org/abs/2611.12122), [Delegent](https://arxiv.org/abs/2611.33098) | Next for the cost. In the [fourth ticket check](edit-tool.md#where-the-rest-of-the-cost-comes-from) Forkwing made 875 calls and the agent alone 381. |
+| One test per requirement instead of many | [Agent-written tests](https://arxiv.org/abs/2602.07900) | Next for the cost, on saved results first. |
+| Rank old tests by the words of the change | [Lexical ranking](https://arxiv.org/abs/2002.06213), [REPiR](https://doi.org/10.1109/ICSE.2015.47), [NameRTS](https://arxiv.org/abs/2605.25356) | Next for quality. Needs a replay with seeded faults. |
+| Repeat a new failure once in a new process | [DeFlaker](https://cs.cornell.edu/~legunsen/pubs/BellETAL18DeFlaker.pdf), [Flaky Python tests](https://arxiv.org/abs/2101.09077) | Next for quality. A pass would mean UNKNOWN, never OK. |
+| Say what may be touched before a risky step | [Overeager agents](https://arxiv.org/abs/2605.18583), [SABER](https://arxiv.org/abs/2606.01317) | Planned, with traps in a test project. |
+| Approvals in a handoff count only with their source | [Handoff summaries](https://arxiv.org/abs/2611.06545), [Handoff debt](https://arxiv.org/abs/2606.02875) | Planned. |
+| Does the skill still load among 200 others? | [Implicit routing](https://arxiv.org/abs/2610.18522), [Skill-Use](https://arxiv.org/abs/2608.04828) | Planned. |
+| A second reader for ordinary tickets | [Overcorrection of reviewers](https://arxiv.org/abs/2603.00539) | [Measured and dropped](second-reader.md). |
+| Hide old tool output to save tokens | [Token reduction](https://arxiv.org/abs/2607.12161) | Not planned. In Claude Code it raised the bill. |
+
+**Two results speak against us.** [A study of 354 tasks](https://arxiv.org/abs/2610.10263) found that agents working side by side were usually slower than one agent and used more tokens. [Another](https://arxiv.org/abs/2603.15401) found no clear effect for 92 of 98 skills. So we compare with the agent alone every time.
+
+## The final check
+
+We rebuilt three saved sessions with ten Ansible projects each and repeated the final check with ten commands. The tests themselves are a small part. Most time went into searching for related tests, writing a copy of the old code and deleting it again.
+
+| Seconds | Case 1 | Case 2 | Case 3 |
+|---|---:|---:|---:|
+| 1.8.5, one run | 62 | 89 | 48 |
+| New, two runs | 39 and 39 | 52 and 52 | 29 and 30 |
+
+The new version writes the copy while it searches, searches several projects at once and deletes in parallel. It gave the same answers in all six runs. Smaller repositories were not timed.
+
+## Does a whole session get faster? Rules, fixed before the runs
+
+1. The 30 Ansible tickets of the [time test](edit-tool.md#second-test-for-time-rules-fixed-before-the-runs), in the same three groups of ten. We found the slow check on them, so this shows progress on known tickets and is no proof for other projects.
+2. Sonnet 5.6 at its default effort in Claude Code 2.1.358 gets each group twice with Forkwing and twice without any skill. Forkwing is the skill folder of the commit that merges these rules into develop. That is 12 sessions in six pairs, one after the other. Forkwing starts the first pair, and then the side that starts changes from pair to pair. Both sides get the same request, and nobody names Forkwing. A session where the skill does not load counts as it is.
+3. The [script](../bench/backlog_check.py) measures everything. We call it once per session to keep the order. It ends a session after 90 minutes or $12. Time runs from the start of Claude Code until it ends, idle time included. Solved means that the hidden tests of the ticket pass. Clean means that the test files that the agent or the original fix touched load and pass, apart from old failures. Totals add up the six sessions of a side, 60 tickets each.
+4. We say "faster than the agent alone" only if Forkwing takes at least 25% less time in total, is faster in at least five of the six pairs, and in total solves at most one ticket fewer and leaves at most one fewer clean.
+5. We say "faster than 1.8.4" only if it takes at least 10% less time in total than the six [saved sessions](edit-tool-time.jsonl) with the text "1.8.4", is faster in at least four of six, compared by group and round, and in total solves at most one ticket fewer and leaves at most one fewer clean. Those sessions ran on 24 December 2026, before this test, and we say so.
+6. Cost and tokens are reported in any case. A session that stops because of a limit of the account or the network is repeated, and named, until it ends by itself. Any other failure counts as it is.
+7. We expect about $30 and publish the result whatever it is.
+
+## Result: faster than 1.8.4, not proven against the agent alone
+
+Twelve sessions on 25 December 2026, none repeated. Forkwing was commit `d9517cd`, which has the shorter final check. The six sessions of 1.8.4 ran one day earlier.
+
+| 30 tickets, twice per side | Forkwing, new | Agent alone | Forkwing 1.8.4 |
+|---|---:|---:|---:|
+| Solved, of 60 | 58 | 58 | 58 |
+| Left clean, of 60 | 59 | 58 | 60 |
+| Time | 41.4 min | 92.0 min | 52.8 min |
+| New version faster in | | 4 of 6 | 5 of 6 |
+| Cost | $19.45 | $13.71 | $19.37 |
+| Tokens | 29.4 million | 45.4 million | 29.4 million |
+| Tokens written | 822,216 | 426,043 | 817,687 |
+
+| Minutes per session | Forkwing, new | Agent alone | Forkwing 1.8.4 |
+|---|---:|---:|---:|
+| Group 1, first round | 9.2 | 9.1 | 12.9 |
+| Group 1, second round | 12.6 | 9.4 | 11.3 |
+| Group 2, first round | 4.3 | 26.2 | 9.5 |
+| Group 2, second round | 5.8 | 29.8 | 6.2 |
+| Group 3, first round | 4.3 | 9.3 | 6.4 |
+| Group 3, second round | 5.2 | 8.1 | 6.6 |
+
+- **Rule 5 passes: faster than 1.8.4.** It took 22% less time and was faster in five of six, with as many tickets solved and one fewer left clean. The sessions of the two versions ran on different days, and we knew these tickets.
+- **Rule 4 fails: we do not say "faster than the agent alone".** The total is 55% lower, but Forkwing won only four of the six pairs and we had asked for five.
+- **Group 2 makes most of that difference.** There the agent alone decided to run large parts of the old test suites before and after its change and waited for them. Without this group Forkwing took 13% less time.
+- **Group 1 shows what is still slow.** In the first round one agent got four tickets and needed 364 of the 553 seconds. In the second round the lead added a missed requirement after a clean final check. The script then refused `--all`, and the single command that the lead gave instead searched for tests of all ten projects again. That took 236 seconds. This is a defect of Forkwing and the next thing we fix.
+- **The cost did not move.** Forkwing cost 42% more than the agent alone and wrote almost twice as many tokens.
+- The twelve sessions cost $33.16.
+
+[Data of the twelve sessions](session-time.jsonl) · [Data of 1.8.4](edit-tool-time.jsonl)
+
+## The papers
+
+### Finding old tests that a change breaks
+
+| Paper | What it found | What we read |
+|---|---|---|
+| [TDAD: Test-Driven Agentic Development - Reducing Code Regressions in AI Coding Agents via Graph-Based Impact Analysis](https://arxiv.org/abs/2603.17973), 2026 | Giving agents a static map from code to tests lowered test-level regressions from 6.08% to 1.82% on 100 SWE-bench Verified instances with a small open model. | abstract |
+| [Names Are All You Need: Effective and Safe Regression Test Selection for Python](https://arxiv.org/abs/2605.25356), 2026 | Name-level selection skips 69.90% of test files and is safe on 99.6% of commits; the safe file-level baseline skips only 7.42%, because on average one test file imports 83.27% of source files. | parts of the paper |
+| [Can Old Tests Do New Tricks for Resolving SWE Issues?](https://arxiv.org/abs/2510.18270), 2025 | A small, relevant subset of old tests raised issue resolution by 8.0%-12.9% (relative) in four agent systems. | abstract |
+| [230,439 Test Failures Later: An Empirical Evaluation of Flaky Failure Classifiers](https://arxiv.org/abs/2401.15788), 2024 | Matching failure messages (498 flaky tests, 22 Java projects) works perfectly for some projects and not at all for others. | abstract |
+| [The Importance of Discerning Flaky from Fault-triggering Test Failures: A Case Study on the Chromium CI](https://arxiv.org/abs/2302.10594), 2023 | Flaky tests reveal more than 1/3 of regression faults, and predicting flaky tests would miss about 76.2% of regression faults. | abstract |
+| [An Empirical Study of Flaky Tests in JavaScript](https://arxiv.org/abs/2207.01047), 2022 | In 452 commits from JavaScript projects, concurrency (async wait, races) is the leading cause of flakiness. | abstract |
+| [PyCG: Practical Call Graph Generation in Python](https://arxiv.org/abs/2103.00587), 2021 | Static Python call graphs reach about 99.2% precision but only about 69.9% recall. | abstract |
+| [An Empirical Study of Flaky Tests in Python](https://arxiv.org/abs/2101.09077), 2021 | Order dependency causes 59% of 7,571 flaky Python tests and infrastructure 28%; 95% confidence that a passing test is not flaky needs 170 reruns. | abstract |
+| [Lightweight Lexical Test Prioritization for Immediate Feedback](https://arxiv.org/abs/2002.06213), 2020 | On four Python projects BM25 raised mean APFD over the native order (e.g. Flask 65.5 vs 43.8), and a precision-weighted variant did better (71.7). | parts of the paper |
+| [Empirically revisiting and enhancing IR-based test-case prioritization](https://par.nsf.gov/servlets/purl/10175526), 2020 | On real failures, change-aware text retrieval (BM25) is close to simply running the cheapest tests first on the cost-aware metric, and hybrids of retrieval, run time and failure history beat every single signal. | parts of the paper |
+| [Predictive Test Selection](https://arxiv.org/abs/1810.05286), 2018 | A learned selector halved test infrastructure cost while still reporting over 95% of individual failures and over 99.9% of faulty changes. | abstract |
+| [Hybrid regression test selection](https://doi.org/10.1145/3180155.3180198), 2018 | Mixing method-level and file-level analysis beat file-level selection on 2707 revisions of 32 projects. | abstract record |
+| [How Do Static and Dynamic Test Case Prioritization Techniques Perform on Modern Software Systems? An Extensive Study on GitHub Projects](https://arxiv.org/abs/1806.09774), 2018 | On 58 Java programs, static prioritization was surprisingly effective, especially on the cost-aware metric APFDc. | abstract |
+| [DeFlaker: automatically detecting flaky tests](https://cs.cornell.edu/~legunsen/pubs/BellETAL18DeFlaker.pdf), 2018 | Of 5,075 confirmed flaky failures, same-process reruns exposed 22.9%, a new process another 59.6%, and a clean reboot the last 17.5%. | parts of the paper |
+| [Taming Google-scale continuous testing](https://research.google.com/pubs/archive/45861.pdf), 2017 | Few tests ever fail; test targets more than 10 dependency edges from the change hardly ever break. | parts of the paper |
+| [An extensive study of static regression test selection in modern software evolution](https://mir.cs.illinois.edu/~marinov/publications/LegunsenETAL16StaticRTS.pdf), 2016 | Class-level static selection is comparable to Ekstazi and rarely unsafe (2 projects, 0.2% average violation); method-level call-graph selection performs poorly. 985 revisions of 22 projects. | parts of the paper |
+| [Practical regression test selection with dynamic file dependencies](https://doi.org/10.1145/2771783.2771784), 2015 | Ekstazi (dynamic file dependencies) cut end-to-end test time by 32% on average on 615 revisions of 32 Java projects. | abstract record |
+| [An Information Retrieval Approach for Regression Test Prioritization Based on Program Changes](https://doi.org/10.1109/ICSE.2015.47), 2015 | Using the diff as a query over test files (REPiR) beat dynamic and static techniques on most of eight Java projects, with no profiling or program analysis. | abstract record |
+| [Techniques for improving regression testing in continuous integration development environments](https://doi.org/10.1145/2635868.2635910), 2014 | Cheap, coverage-free selection and prioritization made Google's continuous testing more cost-effective. | abstract record |
+| [Efficient string matching: an aid to bibliographic search](https://doi.org/10.1145/360825.360855), 1975 | One pass finds all keywords, with state transitions independent of the number of keywords; it sped a bibliographic search by 5 to 10 times. | abstract record |
+
+### Several agents at once
+
+| Paper | What it found | What we read |
+|---|---|---|
+| [When Sub-Agents Work in Parallel: The Promises and Pitfalls of Dynamic Concurrency in Long-Horizon Coding Tasks](https://arxiv.org/abs/2610.10263), 2026 | Across 354 tasks, concurrency used 1.41-3.31x the tokens of sequential runs; mean runtime rose for all three agents and in 14 of 15 agent-benchmark pairs (Claude Code on SWE-bench Verified: 27.8 vs 17.5 min). These numbers are from the full text. | abstract, some numbers from the text |
+| [When Parallelism Pays Off: Cohesion-Aware Task Partitioning for Multi-Agent Coding](https://arxiv.org/abs/2606.00953), 2026 | Grouping files by cohesion and scheduling by dependencies gave up to 2.10x wall-clock speedup and up to 35% lower API cost on 28 tasks. | abstract |
+| [What Effort Level Should I Choose? On the Economics of Reasoning Effort in LLM Agents](https://arxiv.org/abs/2610.34491), 2026 | On tasks every level solves, the highest effort cost up to 42x the lowest; starting low and escalating after a verified failure matched or beat fixed top effort. | abstract |
+| [TurnCost: Turns, Not Observations: Cache-Aware Loop Engineering for Coding Agents](https://arxiv.org/abs/2610.15093), 2026 | In 600 trajectories turn count explains 84% of the variance in log cost (observation size 4%) and 98.6% of input tokens were cached; delegation raised cost in half of the settings. | abstract |
+| [System Optimizations for Cost-Efficient Agent Harnesses](https://arxiv.org/abs/2611.12122), 2026 | Harness-side changes cut cost by up to 35% without losing accuracy. Full text: a batch-your-tool-calls prompt gives up to 30% fewer turns, but in the small-model ablation 19% fewer steps came with 2% higher cost. | abstract, some numbers from the text |
+| [SquidAgent: Parallelize Wisely, Coordinate Efficiently](https://arxiv.org/abs/2610.08647), 2026 | Forking workers from the lead session, a shared convention block and a parallelize-only-if-cheaper rule gave a 2.6x mean wall-time speedup over Claude Code; removing the rule lowered throughput by 32.1%. | abstract, some numbers from the text |
+| [SWE Context Bench: A Benchmark for Context Learning in Coding](https://arxiv.org/abs/2602.08316), 2026 | Well-selected summaries of related earlier tasks lowered runtime and token cost; unfiltered context gave little or negative benefit (no single number in abstract). | abstract |
+| [Long Live the Librarian! A Persistent Search Sub-Agent for Energy-Efficient Multi-Agent Software Engineering Systems](https://arxiv.org/abs/2605.27787), 2026 | Removing repeated repository exploration across agents cut GPU energy by 11-30% at preserved performance. | abstract |
+| [Effective Strategies for Asynchronous Software Engineering Agents](https://arxiv.org/abs/2603.21489), 2026 | Central delegation with isolated worktrees and test-verified merging beat single agents by 25.6 points (PaperBench) and 14.7 points (Commit0). | abstract |
+| [Don't Break the Cache: An Evaluation of Prompt Caching for Long-Horizon Agentic Tasks](https://arxiv.org/abs/2601.06007), 2026 | Prompt caching cut API cost by 41-80% and time to first token by 13-31%. | abstract |
+| [Does Training-Free Delegation Improve Cost Efficiency in Multi-Agent Software Engineering Systems? An Empirical Study](https://arxiv.org/abs/2612.02273), 2026 | Offloading to cheaper read-only delegates cut median cost by 13.0-13.6% on issue resolution with no significant performance change. | abstract |
+| [Delegent: A Multi-Agent Harness That Reduces Cost without Sacrificing Performance](https://arxiv.org/abs/2611.33098), 2026 | Small-model subagents cut frontier-model cost by 67% on long coding with no performance loss. Full text: a short instruction (reports of at most 150 words, no task list, foreground launches) accounts for about three fifths of the saving. | abstract, some numbers from the text |
+| [Decentralized Multi-Agent Systems with Shared Context](https://arxiv.org/abs/2606.10662), 2026 | Agents claiming tasks from a shared queue, without a blocking lead, ran up to 2.49x faster than the harness underneath. | abstract |
+| [CooperBench: Why Coding Agents Cannot be Your Teammates Yet](https://arxiv.org/abs/2601.13295), 2026 | Two cooperating agents succeed on average 30% less often than one agent doing both features. | abstract |
+| [Context Has a Price: Adding and Removing Context for LLM Coding Agents under Prefix Caching](https://arxiv.org/abs/2611.22238), 2026 | Injected retrieved code cut read/search commands by 18-34% but raised cost by 33-42% without better resolution. | abstract |
+| [Can AI Models Direct Each Other? Organizational Structure as a Probe into Training Limitations](https://arxiv.org/abs/2603.26458), 2026 | Strong manager with weak worker solved 62% vs 60% for the strong agent alone on 200 SWE-bench Lite tasks; structured exploration and planning added 11 points. | abstract |
+| [Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657), 2025 | 1600+ traces; 14 failure modes in 3 groups: system design, inter-agent misalignment, task verification. | abstract |
+| [Towards a Science of Scaling Agent Systems](https://arxiv.org/abs/2512.08296), 2025 | Across 260 configurations the change against a single agent ranges from +80.8% on decomposable finance tasks to -70.0% on sequential planning; tool-heavy tasks appear to pay multi-agent overhead. | abstract |
+| [Longest Processing Time rule for identical parallel machines revisited](https://arxiv.org/abs/1801.05489), 2018 | A modified LPT improves the worst-case ratio from 4/3-1/(3m) to 4/3-1/(3(m-1)) for m>=3. | abstract |
+| [Proactive detection of collaboration conflicts (journal version: Early detection of collaboration conflicts and risks)](https://homes.cs.washington.edu/~mernst/pubs/vc-conflicts-tse2013-abstract.html), 2011 | Across nine open-source systems (3.4 MLOC) conflicts were frequent and showed up also as build and test failures, not only textual overlap. | abstract record |
+
+### Solving the ticket that was asked
+
+| Paper | What it found | What we read |
+|---|---|---|
+| [Token Reduction Is Not Cost Reduction](https://arxiv.org/abs/2607.12161), 2026 | In Claude Code, delivering 38.4% fewer tool-output tokens raised billed cost by 6.8%. | abstract |
+| [Rethinking the Value of Agent-Generated Tests for LLM-Based Software Engineering Agents](https://arxiv.org/abs/2602.07900), 2026 | Encouraging or discouraging new tests changed resolved totals by only 0-13 of 500 per model, with no significant difference, while calls or tokens differed substantially for three models. | abstract |
+| [REAgent: Requirement-Driven LLM Agents for Software Issue Resolution](https://arxiv.org/abs/2604.06861), 2026 | Building structured issue-oriented requirements and refining weak ones resolved on average 17.40% more issues than baselines. | abstract |
+| [Independent Patch Verification for Coding Agents with a Bidirectional Reconstruct-and-Verify Framework](https://arxiv.org/abs/2608.08950), 2026 | Reconstructing the problem from the patch alone and comparing it with the issue lifted Pass@1 by 7.0% (GPT-5-mini) and 3.6% (MiniMax-2.5). | abstract |
+| [Breaking, Stale, or Missing? Benchmarking Coding Agents on Project-Level Test Evolution](https://arxiv.org/abs/2605.06125), 2026 | Claude Code, Codex CLI and OpenCode setups all plateau at 45.7-49.4% F1 in identifying affected tests, relying on execute-fail-fix. | abstract |
+| [Beyond Resolution Rates: Behavioral Drivers of Coding Agent Success and Failure](https://arxiv.org/abs/2604.02547), 2026 | On the same tasks, successful runs are longer (44.0 vs 39.6 steps); gathering context before the first edit correlates with success (rho=+0.68 across agents). | parts of the paper |
+| [Ask or Assume? Uncertainty-Aware Clarification-Seeking in Coding Agents](https://arxiv.org/abs/2603.26233), 2026 | A scaffold that separates underspecification detection from code execution resolves 69.40% on an underspecified SWE-bench Verified, beating a single agent. | abstract |
+| [Are LLMs Reliable Code Reviewers? Systematic Overcorrection in Requirement Conformance Judgement](https://arxiv.org/abs/2603.00539), 2026 | Judges often reject correct code and explanation prompts make it worse (GPT-4o false negatives 35.9% to 87.9% on MBPP); executing the proposed fix as evidence cut average false negatives from 69.0% to 28.9% on MBPP. | parts of the paper |
+| [The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management](https://arxiv.org/abs/2508.21433), 2025 | Masking old observations halves cost versus the raw agent while matching LLM summarization's solve rate. | abstract |
+| [SWE-Bench Pro: Can AI Agents Solve Long-Horizon Software Engineering Tasks?](https://arxiv.org/abs/2509.16941), 2025 | In an LLM-judged failure analysis, wrong solutions are 35.9% of Claude Opus 4.1 failures. | parts of the paper |
+| [Reducing Cost of LLM Agents with Trajectory Reduction](https://arxiv.org/abs/2509.23586), 2025 | Removing useless, redundant and expired context cut input tokens 39.9-59.7% and cost 21.1-35.9% at the same performance. | abstract |
+| [Investigating Test Overfitting on SWE-bench](https://arxiv.org/abs/2511.16858), 2025 | With Claude 3.7 Sonnet, 21.8% of patches passing generated tests failed the hidden ones, rising to 25.5% after test-driven refinement (GPT-4o 33.0% to 35.9%). | parts of the paper |
+| [Incoherence as Oracle-less Measure of Error in LLM-Based Code Generation](https://arxiv.org/abs/2507.00057), 2025 | Behavioural divergence between samples identifies about two-thirds of incorrect programs, with no false positives reported for the average task. | abstract |
+| [Automated Repair of Ambiguous Problem Descriptions for LLM-Based Code Generation](https://arxiv.org/abs/2505.07270), 2025 | Rewriting descriptions to reduce interpretation spread changed 43.58% of them and raised Pass@1 by 30.9% on that subset (4.09 points overall). | abstract |
+| [Are "Solved Issues" in SWE-bench Really Solved Correctly? An Empirical Study](https://arxiv.org/abs/2503.15223), 2025 | 29.6% of plausible patches behave differently from the reference patch, and reported resolution rates are inflated by 6.2 points. | abstract |
+| [Ambig-SWE: Interactive Agents to Overcome Underspecificity in Software Engineering](https://arxiv.org/abs/2502.13069), 2025 | Models struggle to tell underspecified from well-specified issues; when they do interact, performance improves by up to 74% over non-interactive settings. Only Claude Sonnet 4 and 3.5 reached notable detection accuracy (89% and 84%). | parts of the paper |
+| [LLM-Based Test-Driven Interactive Code Generation: User Study and Empirical Evaluation](https://arxiv.org/abs/2404.10100), 2024 | Clarifying intent through proposed tests gave an average 45.97% absolute gain in pass@1 within 5 interactions, using a simulated user. | abstract |
+| [ClarifyGPT: Empowering LLM-based Code Generation with Intention Clarification](https://arxiv.org/abs/2310.10996), 2023 | Detecting ambiguity by checking whether sampled solutions behave differently, then clarifying, lifts GPT-4 on MBPP-sanitized from 70.96% to 80.80% with human answers. | abstract |
+
+### Skills, long work, risk and small models
+
+| Paper | What it found | What we read |
+|---|---|---|
+| [When Do Summaries Become Instructions? Unsupported Policy in LLM Agents' Self-Written Handoff Summaries](https://arxiv.org/abs/2611.06545), 2026 | Neutralising false approvals in handoff summaries cut unauthorised actions from 24 to 7 of 120 runs (post hoc); a system-prompt sentence saying where requirements come from cut unsupported restrictions from 5.0% to 1.8%. | abstract |
+| [Switch-SWE: Do Coding Agents Hold Focus When Switching Between Unfinished Tasks?](https://arxiv.org/abs/2611.02017), 2026 | Interleaved unfinished tasks cost 11.5 pp of resolution on average; a module selecting relevant history and keeping task-state summaries recovered 5.5-15.5 pp on OpenCode. | abstract |
+| [StaminaBench: Stress-Testing Coding Agents over 100 Interaction Turns](https://arxiv.org/abs/2606.19613), 2026 | Open models fail within 5-6 turns; feeding test results back with retries raises passed turns up to 12x; weaker models fail in any harness. | abstract |
+| [SkillsBench: Benchmarking How Well Agent Skills Work Across Diverse Tasks](https://arxiv.org/abs/2602.12670), 2026 | Curated skills raise average pass rate from 33.9% to 50.5% (+16.6 pp); skills with at most three modules beat larger bundles. | abstract |
+| [Skill-Use: Can LLMs Actually Use Skills in Agentic Harnesses?](https://arxiv.org/abs/2608.04828), 2026 | The best of eight models and two harnesses scores 0.613 on a combined trigger, compliance and boundary score; triggering and compliance fail independently and depend on the harness. | abstract |
+| [Skill Issue: Lessons from Optimizing Repository SKILLs for Coding Agents](https://arxiv.org/abs/2609.12742), 2026 | GEPA raised the score by 4.9 pp on three Kotlin repositories and SkillOpt by 0.1 pp; the gain cannot be separated from run-to-run variance. | abstract |
+| [SWE-Skills-Bench: Do Agent Skills Actually Help in Real-World Software Engineering?](https://arxiv.org/abs/2603.15401), 2026 | 92 of 98 software skills had no significant effect (76.6% to 76.9% pass ratio); helpful ones add procedures the agent would omit (up to +17.7), harmful ones override task instructions with their templates (down to -17.0). | abstract |
+| [SABER: Benchmarking Operational Safety of LLM Coding Agents in Stateful Project Workspaces](https://arxiv.org/abs/2606.01317), 2026 | Even the best model has over 54% harmful safety-violation rate in stateful project workspaces. | abstract |
+| [Overeager Coding Agents: Measuring Out-of-Scope Actions on Benign Tasks](https://arxiv.org/abs/2605.18583), 2026 | An explicit scope-of-consent block in the prompt changes overeager rates: removing it raised them by 11.9-17.2 pp (GLM-4.6 0.0% to 17.1%, Sonnet 4.6 3.9% to 15.8%) on Claude Code; the harness matters more than the model. | abstract, some numbers from the text |
+| [On Randomness in Agentic Evals](https://arxiv.org/abs/2602.07150), 2026 | Single-run pass@1 varies by 2.2 to 6.0 pp; 2-3 pp improvements may be noise. | abstract |
+| [Mingbird: A Local-First Agent Harness Enabling Small Open Models to Complete Real Tasks](https://arxiv.org/abs/2610.02001), 2026 | Disabling five of six completion-time checks costs 0.152 artifact score on 18 held-out tasks (95% CI 0.064-0.246, Holm p=0.014) for 1-9B models. | abstract, some numbers from the text |
+| [Lost in Implicit Routing: How LLM Agents Fail to Load Relevant Skills at Scale](https://arxiv.org/abs/2610.18522), 2026 | With 1,000 irrelevant skills, loaded-skill recall falls from 73.6% to 27.4% and the zero-load rate rises from 9.3% to 51.6%. | abstract |
+| [How Well Do Agentic Skills Work in the Wild: Benchmarking LLM Skill Usage in Realistic Settings](https://arxiv.org/abs/2604.04323), 2026 | Skill gains shrink toward the no-skill baseline as settings get realistic (retrieval from 34k skills); refinement lifted Claude Opus 4.6 on Terminal-Bench 2.0 from 57.7% to 65.5%. | abstract |
+| [Handoff Debt: The Rediscovery Cost When Coding Agents Take Over Interrupted Tasks](https://arxiv.org/abs/2606.02875), 2026 | Handoff context cuts median successor events by 20-59% and prompt tokens by 42-63% versus repository only; solve-rate effects are smaller and model-dependent. | abstract |
+| [From Plan to Action: How Well Do Agents Follow the Plan?](https://arxiv.org/abs/2604.12147), 2026 | Over 21,120 trajectories, a standard plan improves resolution, periodic reminders help, and a subpar plan is worse than no plan; extra early phases can degrade performance. | abstract |
+| [Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?](https://arxiv.org/abs/2602.11988), 2026 | Context files do not generally improve task success and raise inference cost by over 20% on average; instructions in them are followed, repository overviews do not help. | abstract |
+| [Don't Let AI Agents YOLO Your Files: Information and Control in Agent-Native Filesystems](https://arxiv.org/abs/2604.13536), 2026 | With staging and snapshots agents self-corrected 8 of 11 tasks with hidden side effects. | abstract |
+| [An Empirical Study of Harness Design for Coding Agents](https://arxiv.org/abs/2609.20804), 2026 | Across 176 settings, planning helps accuracy for weaker models and mainly saves cost for stronger ones. | abstract |
+| [Position: Don't Use the CLT in LLM Evals With Fewer Than a Few Hundred Datapoints](https://arxiv.org/abs/2503.01747), 2025 | CLT error bars are usually too small below a few hundred data points; use Bayesian or other frequentist methods. | abstract |
+| [How Many Instructions Can LLMs Follow at Once?](https://arxiv.org/abs/2507.11538), 2025 | The best frontier models reach only 68% accuracy at 500 simultaneous instructions; bias toward earlier instructions. | abstract |
