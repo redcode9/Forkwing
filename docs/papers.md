@@ -9,7 +9,8 @@ A change starts from a problem that we measured or from a paper. We test it on s
 | Idea | Papers | State |
 |---|---|---|
 | Compare one failing test without searching for others | Our own measurement | In 1.8.5. In 18 saved sessions of older versions the slowest agent spent about half of its time on checks against the old code and on waiting for their output. |
-| Shorten the final check | Our own measurement | [Built and timed](#the-final-check). The answers stay the same. |
+| Shorten the final check | Our own measurement | [Built and timed](#the-final-check), in 1.8.6. The answers stay the same, and [whole sessions got faster](#result-faster-than-184-not-proven-against-the-agent-alone). |
+| After a clean final check, look only at what changed since | [Our own measurement](#result-faster-than-184-not-proven-against-the-agent-alone) | Next for the time. One session waited 236 seconds for a second check. |
 | Fewer agents with more tickets each | [Cohesion](https://arxiv.org/abs/2606.00953), [LPT](https://arxiv.org/abs/1801.05489) | Not now. We simulated five agents with the times of the same 18 sessions, which had eight to ten. The wait for the agents grew by 11% on average with perfect sizes and by 42% with random groups. |
 | Fewer turns: independent calls together, short reports | [TurnCost](https://arxiv.org/abs/2610.15093), [Harness optimizations](https://arxiv.org/abs/2611.12122), [Delegent](https://arxiv.org/abs/2611.33098) | Next for the cost. In the [fourth ticket check](edit-tool.md#where-the-rest-of-the-cost-comes-from) Forkwing made 875 calls and the agent alone 381. |
 | One test per requirement instead of many | [Agent-written tests](https://arxiv.org/abs/2602.07900) | Next for the cost, on saved results first. |
@@ -43,6 +44,38 @@ The new version writes the copy while it searches, searches several projects at 
 5. We say "faster than 1.8.4" only if it takes at least 10% less time in total than the six [saved sessions](edit-tool-time.jsonl) with the text "1.8.4", is faster in at least four of six, compared by group and round, and in total solves at most one ticket fewer and leaves at most one fewer clean. Those sessions ran on 24 December 2026, before this test, and we say so.
 6. Cost and tokens are reported in any case. A session that stops because of a limit of the account or the network is repeated, and named, until it ends by itself. Any other failure counts as it is.
 7. We expect about $30 and publish the result whatever it is.
+
+## Result: faster than 1.8.4, not proven against the agent alone
+
+Twelve sessions on 25 December 2026, none repeated. Forkwing was commit `d9517cd`, which has the shorter final check. The six sessions of 1.8.4 ran one day earlier.
+
+| 30 tickets, twice per side | Forkwing, new | Agent alone | Forkwing 1.8.4 |
+|---|---:|---:|---:|
+| Solved, of 60 | 58 | 58 | 58 |
+| Left clean, of 60 | 59 | 58 | 60 |
+| Time | 41.4 min | 92.0 min | 52.8 min |
+| New version faster in | | 4 of 6 | 5 of 6 |
+| Cost | $19.45 | $13.71 | $19.37 |
+| Tokens | 29.4 million | 45.4 million | 29.4 million |
+| Tokens written | 822,216 | 426,043 | 817,687 |
+
+| Minutes per session | Forkwing, new | Agent alone | Forkwing 1.8.4 |
+|---|---:|---:|---:|
+| Group 1, first round | 9.2 | 9.1 | 12.9 |
+| Group 1, second round | 12.6 | 9.4 | 11.3 |
+| Group 2, first round | 4.3 | 26.2 | 9.5 |
+| Group 2, second round | 5.8 | 29.8 | 6.2 |
+| Group 3, first round | 4.3 | 9.3 | 6.4 |
+| Group 3, second round | 5.2 | 8.1 | 6.6 |
+
+- **Rule 5 passes: faster than 1.8.4.** It took 22% less time and was faster in five of six, with as many tickets solved and one fewer left clean. The sessions of the two versions ran on different days, and we knew these tickets.
+- **Rule 4 fails: we do not say "faster than the agent alone".** The total is 55% lower, but Forkwing won only four of the six pairs and we had asked for five.
+- **Group 2 makes most of that difference.** There the agent alone decided to run large parts of the old test suites before and after its change and waited for them. Without this group Forkwing took 13% less time.
+- **Group 1 shows what is still slow.** In the first round one agent got four tickets and needed 364 of the 553 seconds. In the second round the lead added a missed requirement after a clean final check. The script then refused `--all`, and the single command that the lead gave instead searched for tests of all ten projects again. That took 236 seconds. This is a defect of Forkwing and the next thing we fix.
+- **The cost did not move.** Forkwing cost 42% more than the agent alone and wrote almost twice as many tokens.
+- The twelve sessions cost $33.16.
+
+[Data of the twelve sessions](session-time.jsonl) · [Data of 1.8.4](edit-tool-time.jsonl)
 
 ## The papers
 

@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## v1.8.6 · 2026-12-25
 
 **A shorter final check.** With ten Ansible projects in one repository it took 29 to 52 seconds instead of 48 to 89, with the same answers. It now writes the copy of the old code while it searches for related tests, searches several projects at once and deletes the copy in parallel.
 
+- Whole sessions got faster too. On 30 known tickets, each done twice, it took 41 minutes and 1.8.4 took 53, for the same cost. Both solved 58 of 60, and the new version left 59 clean instead of 60. The agent alone took 92 minutes, but it was faster in two of six pairs. We had asked for five wins, so [we do not claim to be faster than the agent alone](docs/papers.md#result-faster-than-184-not-proven-against-the-agent-alone). Forkwing cost 42% more.
 - New page: [78 papers and algorithms](docs/papers.md) and what we do with them.
 
 ## v1.8.5 · 2026-12-25
