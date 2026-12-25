@@ -1,6 +1,6 @@
 # Forkwing roadmap
 
-**Current release** [v1.8.5](https://github.com/redcode9/Forkwing/releases/tag/v1.8.5). It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
+**Current release** [v1.8.6](https://github.com/redcode9/Forkwing/releases/tag/v1.8.6). It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
 
 ## What works today
 
@@ -31,6 +31,7 @@ The labels name the release that contains the work.
 | [1.8.3](backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone) | Clear answers for Qt projects, workers on Hermes, a comparison on 40 new tickets | FW-33, FW-34, FW-39, FW-41 |
 | [1.8.4](edit-tool.md) | A corrected explanation of the cost, one sentence tested and left out | FW-42 |
 | [1.8.5](edit-tool.md#result-of-the-second-test) | No long wait to learn whether one failing test is old | FW-43, FW-44 |
+| [1.8.6](papers.md#the-final-check) | A shorter final check, measured in whole sessions, and the papers behind the next changes | FW-45, FW-46, FW-47 |
 | [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29 |
 | [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 
