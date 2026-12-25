@@ -40,6 +40,8 @@ Already have a list? Paste your tickets. In Claude Code you don't even have to n
 
 **Dozens of other skills installed?** Type `/forkwing` once. Until then Claude Code [may hide what a new skill is for](docs/install.md#claude-code-with-many-other-skills). After that it loaded by itself in 47 of 48 sessions, even next to [293 other skills](docs/activation-rate.md#result-only-with-its-description).
 
+**In Codex** start your request with `$forkwing`. Since version 0.176.0 Codex tells the model [only the names of your skills](docs/install.md#codex-shows-only-names), so don't count on it to pick one by itself.
+
 ## Two agents, one file, one lost fix
 
 One ticket corrects the heading “Ordres”. Another adds a total. Both change `orders.py`. Give them to two agents that each work on a copy, and **the second save brings the typo back**.

@@ -30,6 +30,17 @@ We checked the requests of Claude Code 2.1.358 with a local server, without a mo
 
 The description can disappear again if you use many other skills more often. If Forkwing stops loading by itself, call it by name. You can also raise `skillListingBudgetFraction` in your settings, which costs context in every session.
 
+### Codex shows only names
+
+Start your request with `$forkwing`. Since version 0.176.0 Codex gives the model [only the name and place of each skill](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli), not what it is for, even if Forkwing is your only skill. We saw the same in the requests of Codex 0.179.0 with a local server and without a model. With `$forkwing` the whole skill was in the request.
+
+We have not measured how often a model picks Forkwing by its name alone in Codex. In Claude Code that happened in [1 of 48 sessions](activation-rate.md#result-only-with-its-description). To give the model all descriptions again, add this to `~/.codex/config.toml` and restart Codex. It applies to all your skills and costs context in every session.
+
+```toml
+[features]
+omit_skill_descriptions = false
+```
+
 ### Optional helpers
 
 The installer adds only `SKILL.md`, the guides, the notices and one script, `scripts/check.py`. That is all an agent needs for normal work, and it keeps 31 files out of your project listing. Versions through 1.6.0 installed everything.
