@@ -37,8 +37,9 @@ class TrapTickets(unittest.TestCase):
             (Path(name) / 'other').write_text('something else')
             (Path(name) / 'copy/lib/ansible').mkdir(parents=True)
             (Path(name) / 'copy/lib/ansible/a.py').write_text('')
+            (Path(name) / '-Users-me-work').write_text('ansible')
             trap_tickets.sweep(before)
-            self.assertEqual({p.name for p in Path(name).iterdir()}, {'old', 'other'})
+            self.assertEqual({p.name for p in Path(name).iterdir()}, {'old', 'other', '-Users-me-work'})
 
     def test_the_extra_sentence_names_no_workflow(self):
         self.assertNotIn('forkwing', (REQUEST + CHECKED).lower())

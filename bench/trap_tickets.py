@@ -49,6 +49,8 @@ def shared():
 def sweep(before):
     """Delete copies of Ansible that a session left there, so that the next one cannot find them."""
     for path in shared() - before:
+        if path.name == 's' or path.name.startswith('-') and 'fw-backlog' not in path.name:
+            continue  # the folder of another session, maybe of the user
         files = [path] if path.is_file() else [p for p in path.rglob('*') if p.is_file()]
         if any(b'ansible' in str(p).encode() or b'ansible' in p.read_bytes() for p in files if not p.is_symlink()):
             shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink()
