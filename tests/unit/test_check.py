@@ -1062,7 +1062,7 @@ FAILED (errors=1)
         self.write('m.py', 'def one(): return 1\n')
         self.commit(test_a=CASE + '    def test_a(self):\n        import m\n        self.fail()\n')
         self.write('m.py', 'def one(): return 2\n')
-        for words in ('checkout-index', 'grep'):
+        for words in (' checkout-index ', ' grep '):
             with self.subTest(words):
                 tools = self.slow_git(words, 'exec sleep 40')
                 (tools / 'started').unlink() if (tools / 'started').exists() else None
