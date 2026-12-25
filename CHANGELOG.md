@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-**Fewer unclear answers with pytest.** The check compares the error of a failing test with the old code. pytest drops that error from its summary if the test name is long, and `--tb=line` or `| tail` hide the rest. The check then said UNKNOWN. It now also reads pytest's own report file. In two rebuilt sessions this turned both UNKNOWN answers into old failures.
+**Clearer advice for unclear answers.** If the output hides the error of a failing test, the check cannot compare it with the old code and says UNKNOWN. It now also says how to repeat the command so that the error is shown. Errors that contain a temporary path are no longer cut off at different places in the two runs.
 
 ## v1.8.7 · 2026-12-25
 

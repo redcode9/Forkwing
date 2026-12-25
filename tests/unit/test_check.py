@@ -993,48 +993,21 @@ FAILED (errors=1)
         self.assertEqual(process.wait(10), 128 + signal.SIGINT)
         os.killpg(process.pid, signal.SIGKILL)  # the program that was stuck
 
-    REPORT = ('<testsuites><testsuite><testcase classname="t.test_x.TestA" name="{leaf}"><failure message="{now}">E   {now}</failure></testcase>'
-              '</testsuite></testsuites>')
-
-    def pytest_run(self, before, now, name='t/test_x.py::TestA::test_a[a::b]'):
-        """A fake pytest whose output hides the error and whose report file has it."""
-        self.commit()
-        self.write('run.py', 'import os, shlex, sys, pathlib\n'
-                   'path = [w[11:] for w in shlex.split(os.environ["PYTEST_ADDOPTS"]) if w.startswith("--junitxml=")]\n'
-                   'if "no-report" in sys.argv:\n    if path: sys.exit(print("error: unrecognized arguments: --junitxml=x") or 4)\n'
-                   'else: pathlib.Path(path[0]).write_text(pathlib.Path("report.xml").read_text())\n'
-                   f'print("=== short test summary info ===\\nFAILED {name}\\n==== 1 failed in 0.02s ====")\nsys.exit(1)\n')
-        leaf = name.split('::', 2)[-1]
-        self.write('report.xml', self.REPORT.format(leaf=leaf, now=before))
-        self.git('add', '-A')
-        self.git('commit', '-q', '-m', 'Report')
-        self.write('report.xml', self.REPORT.format(leaf=leaf, now=now))
-
-    def test_an_error_that_the_output_hides_is_read_from_the_report_file(self):
-        self.pytest_run('KeyError: 1', 'KeyError: 1')
-        code, out = self.check('--alone', f'{PYTHON} run.py')
-        self.assertEqual(code, 0, out)
-        self.assertIn('OLD FAIL', out)
-        self.write('report.xml', self.REPORT.format(leaf='test_a[a::b]', now='KeyError: 2'))
-        code, out = self.check('--alone', f'{PYTHON} run.py')
-        self.assertEqual(code, 1, out)
-        self.assertIn('failed before for another reason', out)
-        self.write('report.xml', self.REPORT.format(leaf='test_other', now='KeyError: 1'))
-        self.assertIn('its error was not read', self.check('--alone', f'{PYTHON} run.py')[1])
-        self.write('report.xml', 'broken')
-        self.assertIn('its error was not read', self.check('--alone', f'{PYTHON} run.py')[1])
-
-    def test_a_pytest_without_report_files_still_runs(self):
-        self.pytest_run('KeyError: 1', 'KeyError: 1')
-        code, out = self.check('--alone', f'{PYTHON} run.py no-report')
-        self.assertIn('its error was not read', out)
-        self.assertNotIn('unrecognized', out)
-
     def test_both_runs_have_temporary_folders_of_the_same_length(self):
         self.commit(test_a=CASE + '    def test_a(self):\n        import os\n        self.fail(len(os.environ["TMPDIR"]))\n')
         code, out = self.check(f'{UNITTEST} test_a')
         self.assertEqual(code, 0, out)
         self.assertIn('OLD FAIL', out)
+
+    def test_an_error_that_was_not_read_comes_with_advice(self):
+        self.commit()
+        command = self.output('=== short test summary info ===\nFAILED t/test_x.py::test_a\n==== 1 failed in 0.02s ====\n')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Report')
+        code, out = self.check('--', command)
+        self.assertEqual(code, 1, out)
+        self.assertIn('its error was not read', out)
+        self.assertIn('without --tb', out)
 
     def test_colors_in_the_git_settings_do_not_hide_related_tests(self):
         self.git('init', '-q')

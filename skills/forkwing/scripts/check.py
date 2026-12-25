@@ -40,7 +40,6 @@ import sys
 import tempfile
 import threading
 import time
-from xml.etree import ElementTree
 
 DEPENDENCIES = ('node_modules', '.venv', 'venv', 'vendor', 'bower_components')
 NOISE = re.compile(r'(^|/)(__pycache__|\.pytest_cache|node_modules|\.venv)(/|$)|\.pyc$')
@@ -298,27 +297,6 @@ def qt_messages(name, lines, names):
     return None if not failed else [] if other else found
 
 
-def fill(result, report, root):
-    """Take the errors that the output does not show from pytest's own report file. Long names, --tb and "| tail" hide them."""
-    unread = [n for n, message in result['failed'].items() if not message and '::' in n]
-    if not unread:
-        return
-    try:
-        cases = list(ElementTree.parse(report).iter('testcase'))
-    except (OSError, ElementTree.ParseError):
-        return
-    for name in unread:
-        path, _, rest = name.partition('::')
-        *classes, leaf = rest.partition('[')[0].split('::')
-        leaf += rest[len(rest.partition('[')[0]):]
-        place = '.'.join([re.sub(r'\.py$', '', path).replace('/', '.'), *classes])
-        same = [c for c in cases if c.get('name') == leaf and c.get('classname') == place]
-        errors = [e for c in same for e in c if e.tag in ('failure', 'error')]
-        if len(same) == len(errors) == 1:
-            lines = [errors[0].get('message') or '', *[x.strip() for x in (errors[0].text or '').splitlines() if REASON.search(x)][:6]]
-            result['failed'][name] = ' '.join(' '.join(lines).replace(str(root) + os.sep, '').split())
-
-
 def run(command, cwd, env, log, limit, root):
     """Run one command in its own process group. A status of None means the time limit."""
     with log.open('wb') as out:
@@ -407,6 +385,8 @@ def judge(now, old, new_file, links=(), no_base=None):
                       if failed[n] else f'failed before too, but its error was not read: {cut(n)}')
     if other and lacks:
         detail.append(f'only the base run said: {cut(lacks[0])}')
+    if any(not failed[n] for n in other):
+        detail.append('to read such an error, repeat the command without --tb, --no-summary and "| tail"')
     if len(other) > 3:
         detail.append(f'{len(other)} of this kind in total')
     if before:
@@ -876,12 +856,10 @@ def main():
         check = checks[number - 1]
         command, home = check['command'], Path(check['folder'])
         # Names of the same length, because a runner may cut off a long message in the middle of the path.
-        scratch, report = temp / f"{'old' if side == 'base' else side}{number}", temp / f'{number}-{side}.xml'
+        scratch = temp / f"{'old' if side == 'base' else side}{number}"
         scratch.mkdir()
         env = dict(os.environ, TMPDIR=str(scratch), TMP=str(scratch), TEMP=str(scratch), PYTHONDONTWRITEBYTECODE='1')
         env['PYTEST_ADDOPTS'] = env.get('PYTEST_ADDOPTS', '') + ' -rfE'  # names every failure
-        if not re.search(r'\bno:junitxml\b', command + env['PYTEST_ADDOPTS']):
-            env['PYTEST_ADDOPTS'] += f' --junitxml={shlex.quote(str(report))}'
         env.update(check['env'])
         env.pop('OLDPWD', None)
         folder, top = home, root
@@ -902,23 +880,13 @@ def main():
                 limit = min(limit, max(1, until - time.monotonic()))
             else:  # a run that had to wait got less time, so the old code gets no more
                 limit = now[number - 1]['limit'] if now[number - 1]['status'] is None else min(limit, RELATED)
-
-        def attempt(env):
-            result = run(command, folder, env, log, limit, top)
-            if result and result['status'] == 4 and 'unrecognized arguments: --junitxml' in log.read_text('utf-8', 'replace'):
-                report_off = env['PYTEST_ADDOPTS'].replace(f' --junitxml={shlex.quote(str(report))}', '')
-                result = run(command, folder, dict(env, PYTEST_ADDOPTS=report_off), log, limit, top)
-            if result:
-                fill(result, report, top)
-            return result
-
         if number not in moved_home:
-            result = attempt(env)
+            result = run(command, folder, env, log, limit, top)
             if side == 'base' or not result or result['status'] in (0, None) or not result['denied']:
                 return result
             moved_home.add(number)
         # A sandbox often forbids writing to the home folder. Such a test gets an empty home of its own.
-        return attempt(dict(env, HOME=str(scratch)))
+        return run(command, folder, dict(env, HOME=str(scratch)), log, limit, top)
 
     def run_all(side, numbers):
         jobs = {i: pool.submit(start, i + 1, side) for i in numbers}
