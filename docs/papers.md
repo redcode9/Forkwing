@@ -10,7 +10,8 @@ A change starts from a problem that we measured or from a paper. We test it on s
 |---|---|---|
 | Compare one failing test without searching for others | Our own measurement | In 1.8.5. In 18 saved sessions of older versions the slowest agent spent about half of its time on checks against the old code and on waiting for their output. |
 | Shorten the final check | Our own measurement | [Built and timed](#the-final-check), in 1.8.6. The answers stay the same, and [whole sessions got faster](#result-faster-than-184-not-proven-against-the-agent-alone). |
-| After a clean final check, look only at what changed since | [Our own measurement](#result-faster-than-184-not-proven-against-the-agent-alone) | Next for the time. One session waited 236 seconds for a second check. |
+| After a clean final check, look only at what changed since | [Our own measurement](#result-faster-than-184-not-proven-against-the-agent-alone) | [Built and dropped](#a-shortcut-that-we-dropped), because it missed broken tests. |
+| Search for all names at once | [Our own measurement](#a-shortcut-that-we-dropped) | In 1.8.7. The same tests in about half the time of a check. |
 | Fewer agents with more tickets each | [Cohesion](https://arxiv.org/abs/2606.00953), [LPT](https://arxiv.org/abs/1801.05489) | Not now. We simulated five agents with the times of the same 18 sessions, which had eight to ten. The wait for the agents grew by 11% on average with perfect sizes and by 42% with random groups. |
 | Fewer turns: independent calls together, short reports | [TurnCost](https://arxiv.org/abs/2610.15093), [Harness optimizations](https://arxiv.org/abs/2611.12122), [Delegent](https://arxiv.org/abs/2611.33098) | Next for the cost. In the [fourth ticket check](edit-tool.md#where-the-rest-of-the-cost-comes-from) Forkwing made 875 calls and the agent alone 381. |
 | One test per requirement instead of many | [Agent-written tests](https://arxiv.org/abs/2602.07900) | Next for the cost, on saved results first. |
@@ -19,6 +20,7 @@ A change starts from a problem that we measured or from a paper. We test it on s
 | Say what may be touched before a risky step | [Overeager agents](https://arxiv.org/abs/2605.18583), [SABER](https://arxiv.org/abs/2606.01317) | Planned, with traps in a test project. |
 | Approvals in a handoff count only with their source | [Handoff summaries](https://arxiv.org/abs/2611.06545), [Handoff debt](https://arxiv.org/abs/2606.02875) | Planned. |
 | Does the skill still load among 200 others? | [Implicit routing](https://arxiv.org/abs/2610.18522), [Skill-Use](https://arxiv.org/abs/2608.04828) | Planned. |
+| Less effort for the agents | [Economics of effort](https://arxiv.org/abs/2610.34491) | [Not tested](#less-effort-for-the-agents-not-tested-and-why). Medium is already the default of Sonnet 5.6 in Claude Code. |
 | A second reader for ordinary tickets | [Overcorrection of reviewers](https://arxiv.org/abs/2603.00539) | [Measured and dropped](second-reader.md). |
 | Hide old tool output to save tokens | [Token reduction](https://arxiv.org/abs/2607.12161) | Not planned. In Claude Code it raised the bill. |
 
@@ -76,6 +78,35 @@ Twelve sessions on 25 December 2026, none repeated. Forkwing was commit `d9517cd
 - The twelve sessions cost $33.16.
 
 [Data of the twelve sessions](session-time.jsonl) · [Data of 1.8.4](edit-tool-time.jsonl)
+
+## A shortcut that we dropped
+
+One session of the test above waited 236 seconds for a second check after a small fix. We first let that check look only at files changed since the last clean one. In the rebuilt session it took 11 and 13 seconds instead of 229. An independent review then built four cases where it reported success and did not name a broken test that 1.8.6 finds: a longer chain of imports, a data file, a test in another folder, and a first check with other settings. So we removed it.
+
+The time had another cause. 179 of the 234 seconds went into the search for tests of the nine other projects, mostly because Git compared each line with 319 names one by one. With one pattern for all names Git needs 11 seconds instead of 129 for that step and lists the same 30,713 files. The whole check takes 107 seconds, measured once, and the related tests stay the same, in the same order.
+
+## Where the extra cost comes from now
+
+We split the bill of the six Forkwing sessions and the six of the agent alone from the [test above](#result-faster-than-184-not-proven-against-the-agent-alone). The tokens come from Claude Code. At list prices they add up to the bills within two cents.
+
+| Dollars | Forkwing | Agent alone |
+|---|---:|---:|
+| Text and calls written | 6.5 | 3.1 |
+| Reasoning | 1.7 | 1.2 |
+| Written to the cache | 8.7 | 5.1 |
+| Read from the cache | 2.5 | 4.4 |
+| **Total** | **19.4** | **13.7** |
+
+- Of the characters that Forkwing writes into calls, 38% are in calls that Claude Code refused, against 17% for the agent alone. Most are scripts that edit files. A sentence against this [failed its test for time](edit-tool.md#result-of-the-second-test), and by its rules we do not test it again.
+- The agents of Forkwing read 1.8 times as much text from files as the agent alone. Each one starts without knowing the project, which is a likely reason.
+
+## Less effort for the agents: not tested, and why
+
+We planned to start the agents at medium effort and wrote rules for a paid test. A review stopped it before the first session. In a small probe Claude Code 2.1.358 already ran an agent of Sonnet 5.6 at medium effort when nobody set one, so both sides would have been the same.
+
+The next step down is low effort. [A study](https://arxiv.org/abs/2610.34491) speaks against it: on one benchmark Claude Sonnet 5 solved 57% at low effort, 64% at medium and 71% at high. Starting at the lowest effort and repeating failures at the highest did save 8.7% of the cost there, but against always using the highest effort, and with a checker that knows the right answer. Our lead has only tests. Reasoning is also just $1.73 of the $19.45 that the six sessions cost. So we leave the effort to the host.
+
+One more lesson for the next cost test: the two rounds of the same Forkwing version cost $9.00 and $10.45. A single round per version cannot show a saving of 10%.
 
 ## The papers
 

@@ -1,6 +1,6 @@
 # Forkwing roadmap
 
-**Current release** [v1.8.6](https://github.com/redcode9/Forkwing/releases/tag/v1.8.6). It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
+**Current release** [v1.8.7](https://github.com/redcode9/Forkwing/releases/tag/v1.8.7). It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
 
 ## What works today
 
@@ -32,6 +32,7 @@ The labels name the release that contains the work.
 | [1.8.4](edit-tool.md) | A corrected explanation of the cost, one sentence tested and left out | FW-42 |
 | [1.8.5](edit-tool.md#result-of-the-second-test) | No long wait to learn whether one failing test is old | FW-43, FW-44 |
 | [1.8.6](papers.md#the-final-check) | A shorter final check, measured in whole sessions, and the papers behind the next changes | FW-45, FW-46, FW-47 |
+| [1.8.7](papers.md#a-shortcut-that-we-dropped) | A faster search for related tests in big repositories | FW-48, FW-49, FW-50 |
 | [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29 |
 | [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 
@@ -43,6 +44,7 @@ FW-01–05 passed within the controlled local scope. [Ledger v1](ledger.md) defi
 
 | Release | Commit | Checks | Distribution and limitations |
 |---|---|---|---|
+| [1.8.6](https://github.com/redcode9/Forkwing/releases/tag/v1.8.6) | [22f089c](https://github.com/redcode9/Forkwing/commit/22f089ca0819661f19ee28f8957d1ae7dafaaee5d28b94d545aefe18112539b4) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51746749285) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51747036913) passed. 500 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-186) verified, npm not published yet. Whole sessions measured on 30 known tickets only, faster than 1.8.4 and not proven against the agent alone. |
 | [1.8.5](https://github.com/redcode9/Forkwing/releases/tag/v1.8.5) | [aa9f4ae](https://github.com/redcode9/Forkwing/commit/aa9f4aeb10f0f3244ee43edf2fcf3fc0d36e4df5c472beb95faed719b00198eb) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51708450084) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51708766523) passed. 496 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-185) verified, npm not published yet. Faster check of one test, measured on three rebuilt sessions. The paid comparison was not repeated. |
 | [1.8.4](https://github.com/redcode9/Forkwing/releases/tag/v1.8.4) | [7db3160](https://github.com/redcode9/Forkwing/commit/7db31600c990f9e698ea091044ef7ad1d8981061e3cae781ae022fbbfbb95aae) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51579599878) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51579930664) passed. 494 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-184) verified, npm not published yet. Texts only, the skill is the same as in 1.8.3. [A tested sentence stayed out](edit-tool.md). |
 | [1.8.3](https://github.com/redcode9/Forkwing/releases/tag/v1.8.3) | [2ab0a63](https://github.com/redcode9/Forkwing/commit/2ab0a638f875473dd1c503bdf82a53e1458838051c5ce258bca10376ab51a466) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51564304302) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51564648119) passed. 494 Python and 6 npm tests. | [GitHub assets and npm package](experiments.md#distribution-183) verified. Old Qt failures are recognized. [Weak win over Superpowers, level with the agent alone](backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone), measured before that change. |

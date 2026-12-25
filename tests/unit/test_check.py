@@ -953,6 +953,73 @@ FAILED (errors=1)
         self.assertIn('Related', self.check(f'{UNITTEST} test_a')[1])
         self.assertEqual(self.check('--alone', '--all')[0], 2)
 
+    def test_a_stop_during_the_cleanup_leaves_nothing(self):
+        self.commit(test_a=CASE + '    def test_a(self): self.fail()\n')
+        tools = self.repo.parent / 'tools'
+        tools.mkdir()
+        (tools / 'rm').write_text(f'#!/bin/sh\ntouch "{tools}/started"; sleep 2\nexec {shutil.which("rm")} "$@"\n')
+        (tools / 'rm').chmod(0o755)
+        process = subprocess.Popen([sys.executable, str(SCRIPT), f'{UNITTEST} test_a'], cwd=self.repo,
+                                   env=dict(os.environ, TMPDIR=str(self.tmp), PATH=f'{tools}:{os.environ["PATH"]}'),
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(process.kill)
+        end = time.monotonic() + 20
+        while not (tools / 'started').exists() and time.monotonic() < end:
+            time.sleep(.05)
+        self.assertTrue((tools / 'started').exists())
+        process.send_signal(signal.SIGINT)
+        time.sleep(.1)
+        process.send_signal(signal.SIGINT)  # some programs send it twice
+        self.assertEqual(process.wait(20), 128 + signal.SIGINT)
+        self.assertEqual({p.name for p in self.tmp.glob('fw-check-*/*')}, {'logs'})
+
+    def test_a_second_stop_ends_a_stuck_cleanup(self):
+        self.commit(test_a=CASE + '    def test_a(self): self.fail()\n')
+        tools = self.repo.parent / 'tools'
+        tools.mkdir()
+        (tools / 'rm').write_text(f'#!/bin/sh\ntouch "{tools}/started"; trap "" INT; exec sleep 40\n')
+        (tools / 'rm').chmod(0o755)
+        process = subprocess.Popen([sys.executable, str(SCRIPT), f'{UNITTEST} test_a'], cwd=self.repo, start_new_session=True,
+                                   env=dict(os.environ, TMPDIR=str(self.tmp), PATH=f'{tools}:{os.environ["PATH"]}'),
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(process.kill)
+        end = time.monotonic() + 20
+        while not (tools / 'started').exists() and time.monotonic() < end:
+            time.sleep(.05)
+        for _ in range(2):  # as Ctrl-C in a terminal does, for the whole group
+            self.assertIsNone(process.poll())
+            os.killpg(process.pid, signal.SIGINT)
+            time.sleep(1)
+        self.assertEqual(process.wait(10), 128 + signal.SIGINT)
+        os.killpg(process.pid, signal.SIGKILL)  # the program that was stuck
+
+    def test_colors_in_the_git_settings_do_not_hide_related_tests(self):
+        self.git('init', '-q')
+        for part in ('ui', 'grep', 'diff'):
+            self.git('config', f'color.{part}', 'always')
+        code, out = self.related(test_b=self.USER.format(1))
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r'NEW FAIL \[related\]')
+
+    def test_the_search_finds_the_same_files_without_perl_patterns(self):
+        for name in ('m', 'a-b', 'm.x', 'été'):
+            self.write(f'src/{name}.js', 'x')
+        self.write('src/one.test.js', "require('./m')")
+        self.write('src/two.test.js', "require('./a-b')")
+        self.write('src/three.test.js', "require('./m.x')")
+        self.write('src/four.test.js', "require('./été')")
+        self.write('src/five.test.js', "require('./mm'); m_ = 1")
+        self.commit()
+        paths = [f'src/{n}.js' for n in ('m', 'a-b', 'm.x', 'été')]
+        fast = CHECK.users(self.repo, '.', paths)
+        self.assertEqual(sorted(fast), [f'src/{n}.test.js' for n in ('four', 'one', 'three', 'two')])
+        many = paths + [f'src/n{i}.js' for i in range(1200)]
+        self.assertEqual(CHECK.users(self.repo, '.', many), fast)
+        tools = self.slow_git('-lzP', 'exit 128')
+        with patch.dict(os.environ, PATH=f'{tools}:{os.environ["PATH"]}'):
+            self.assertEqual(CHECK.users(self.repo, '.', paths), fast)
+        self.assertTrue((tools / 'started').exists())
+
     def test_the_copy_is_deleted_but_nothing_outside(self):
         self.write('keep/file.txt', 'x')
         copy = self.repo / 'copy'
@@ -995,7 +1062,7 @@ FAILED (errors=1)
         self.write('m.py', 'def one(): return 1\n')
         self.commit(test_a=CASE + '    def test_a(self):\n        import m\n        self.fail()\n')
         self.write('m.py', 'def one(): return 2\n')
-        for words in ('checkout-index', 'grep'):
+        for words in (' checkout-index ', ' grep '):
             with self.subTest(words):
                 tools = self.slow_git(words, 'exec sleep 40')
                 (tools / 'started').unlink() if (tools / 'started').exists() else None

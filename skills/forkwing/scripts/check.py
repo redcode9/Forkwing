@@ -119,8 +119,11 @@ def stop():
                 os.kill(pid, signal.SIGKILL)
 
 
+PLAIN = [w for part in ('ui', 'grep', 'diff') for w in ('-c', f'color.{part}=false')]  # colors would hide names
+
+
 def git(root, *args, **env):
-    status, out = finish(start_tracked(['git', '--no-optional-locks', '-c', 'submodule.recurse=false', '-C', str(root), *args],
+    status, out = finish(start_tracked(['git', '--no-optional-locks', '-c', 'submodule.recurse=false', *PLAIN, '-C', str(root), *args],
                                        env=dict(os.environ, **env), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL))
     return None if status else os.fsdecode(out)
 
@@ -561,9 +564,15 @@ def users(root, area, paths):
     keys = {key(p) for p in paths}
     # Without a package around it, a Python file is imported by its bare name.
     keys |= {Path(p).stem for p in paths if p.endswith('.py') and not (root / p).with_name('__init__.py').exists()}
-    words = [w for name in sorted({Path(k).name for k in keys} | {Path(p).stem for p in paths if '/index.' in p}) for w in ('-e', name)]
+    names = sorted({Path(k).name for k in keys} | {Path(p).stem for p in paths if '/index.' in p})
+    words = [w for name in names for w in ('-e', name)]
+    # One pattern with all names. Git tries a list of names one by one, which took minutes for hundreds of them.
+    lists = ['|'.join(map(re.escape, names[i:i + 500])) for i in range(0, len(names), 500)]
+    patterns = [w for text in lists for w in ('-e', f'(?<![A-Za-z0-9_])(?:{text})(?![A-Za-z0-9_])')]
     # The present code always has the names that were searched, unless Git cannot search at all.
-    listed = git(root, '--literal-pathspecs', 'grep', '-lzwF', '--untracked', *words, '--', area)
+    listed = git(root, '--literal-pathspecs', 'grep', '-lzP', '--untracked', *patterns, '--', area)
+    if listed is None:  # not every Git knows -P
+        listed = git(root, '--literal-pathspecs', 'grep', '-lzwF', '--untracked', *words, '--', area)
     if listed is None:
         if git(root, 'grep', '-q', '--untracked', '-e', '', '--', '.') is None:
             raise OSError('git grep failed')
@@ -920,6 +929,8 @@ def main():
                 shutil.rmtree(copy, ignore_errors=True)
             old = run_all('base', failing)
     finally:
+        for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            signal.signal(number, finish_first)
         stop()
         pool.shutdown()
         copier.shutdown()
@@ -928,6 +939,10 @@ def main():
         for entry in temp.iterdir():
             if entry.name != 'logs':
                 shutil.rmtree(entry, ignore_errors=True) if entry.is_dir() else entry.unlink()
+        for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            signal.signal(number, interrupt)
+        if STOPPED:
+            raise SystemExit(128 + STOPPED[0][0])
 
     against = ('present code only' if args.task else f'base {commit[:7]}' if commit else
                'no base: ' + ('no commit yet' if found else 'no Git repository'))
@@ -990,6 +1005,16 @@ def main():
             if file.exists() and file.stat().st_mtime_ns == written:
                 file.unlink()
     return 1 if bad or outside else 0
+
+
+STOPPED = []
+
+
+def finish_first(number, _frame):
+    """The first signal during the cleanup lets it end, a later one stops it at once. Some programs send each signal twice."""
+    STOPPED.append((number, time.monotonic()))
+    if STOPPED[-1][1] - STOPPED[0][1] > .5:
+        os._exit(128 + number)
 
 
 def interrupt(number, _frame):
