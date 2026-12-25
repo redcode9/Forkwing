@@ -982,11 +982,11 @@ FAILED (errors=1)
         self.assertIn('Result:', out)
         self.assertNotIn('Traceback', out)
 
-    def slow_git(self, words, seconds):
-        """A PATH whose git waits before the commands with these words."""
+    def slow_git(self, words, wait):
+        """A PATH whose git first runs something else for the commands with these words."""
         tools = self.repo.parent / 'tools'
         tools.mkdir(exist_ok=True)
-        (tools / 'git').write_text(f'#!/bin/sh\ncase "$*" in *"{words}"*) touch "{tools}/started"; sleep {seconds};; esac\n'
+        (tools / 'git').write_text(f'#!/bin/sh\ncase "$*" in *"{words}"*) touch "{tools}/started"; {wait};; esac\n'
                                    f'exec {shutil.which("git")} "$@"\n')
         (tools / 'git').chmod(0o755)
         return tools
@@ -997,7 +997,7 @@ FAILED (errors=1)
         self.write('m.py', 'def one(): return 2\n')
         for words in ('checkout-index', 'grep'):
             with self.subTest(words):
-                tools = self.slow_git(words, 40)
+                tools = self.slow_git(words, 'exec sleep 40')
                 (tools / 'started').unlink() if (tools / 'started').exists() else None
                 process = subprocess.Popen([sys.executable, str(SCRIPT), f'{UNITTEST} test_a'], cwd=self.repo,
                                            env=dict(os.environ, TMPDIR=str(self.tmp), PATH=f'{tools}:{os.environ["PATH"]}'),
@@ -1017,7 +1017,7 @@ FAILED (errors=1)
         body = '    def test_a(self):\n        import m\n        self.assertEqual(m.one(), 1)\n'
         self.commit(test_a=CASE + '    def test_a(self): self.fail()\n', test_b=CASE + body)
         self.write('m.py', 'def one(): return 2\n')
-        tools = self.slow_git('ls-files -z --cached', 2)
+        tools = self.slow_git('ls-files -z --cached', 'sleep 2')
         with patch.dict(os.environ, PATH=f'{tools}:{os.environ["PATH"]}'):
             code, out = self.check(f'{UNITTEST} test_a')
         self.assertEqual(code, 1, out)

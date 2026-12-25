@@ -92,11 +92,11 @@ def some(items, most=8):
 
 
 def start_tracked(command, **options):
-    """Start a program in its own process group, so that stop() can end it."""
+    """Start a program that stop() can end."""
     with lock:
         if stopping.is_set():
             raise OSError('stopped')
-        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, start_new_session=True, **options)
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, **options)
         running.add(process.pid)
     return process
 
@@ -115,6 +115,8 @@ def stop():
         stopping.set()
         for pid in running:
             kill(pid)
+            with contextlib.suppress(ProcessLookupError):  # a search has no process group of its own
+                os.kill(pid, signal.SIGKILL)
 
 
 def git(root, *args, **env):
@@ -658,7 +660,9 @@ def base_files(root, commit, target, scratch):
     target.mkdir()
     parallel = f'-c checkout.workers={min(os.cpu_count() or 1, 8)}'.split()  # halves the time for many files
     for args in (['read-tree', commit], ['checkout-index', '-a', '-f', f'--prefix={target}/']):
-        if git(root, *parallel, *args, GIT_INDEX_FILE=str(scratch / 'index')) is None:
+        # Git starts helpers here, so they share a process group.
+        if finish(start_tracked(['git', '--no-optional-locks', '-C', str(root), *parallel, *args], env=dict(os.environ, GIT_INDEX_FILE=str(scratch / 'index')),
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True))[0]:
             raise OSError(f'git {args[0]} failed')
 
 
