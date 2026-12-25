@@ -1,17 +1,18 @@
 """Draw the README animations from the results of the replays and the published records.
 
-Run `python3.11 -m bench.demo.visuals` to rewrite the five files in docs/assets.
+Run `python3.11 -m bench.demo.visuals` to rewrite the seven files in docs/assets.
 Owners, files, tests, pages and responses come from bench.demo.tickets and bench.demo.readme.
-The minutes come from docs/shared-check.jsonl and docs/shared-check-2.jsonl.
+The minutes come from docs/shared-check.jsonl, docs/shared-check-2.jsonl and docs/backlog-check-4.jsonl.
 """
 import csv
 import io
 import json
 import re
+from base64 import b64encode
 from html import escape
 
 from bench.demo.readme import ROOT, access
-from bench.demo.tickets import ONLY_PRICES, TESTS, TICKETS, old_test, replay, same_file
+from bench.demo.tickets import ONLY_PRICES, TESTS, TICKETS, old_test, replay, same_file, two_red
 
 ASSETS = ROOT / "docs/assets"
 CLAIMS = "Agent reports are claims"
@@ -31,13 +32,13 @@ text{font:400 21px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,s
 .s{fill:%s}.u{fill:%s}.l{fill:%s}.r{fill:%s}.p{fill:%s}.h{font-size:28px;font-weight:500}.b{font-size:26px;font-weight:600}
 path.i{fill:none;stroke:%s;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 path.i.l{stroke:%s}path.i.r{stroke:%s}
-@media (prefers-reduced-motion:no-preference){.a{animation-duration:%ss;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}.n{animation-timing-function:linear}}
+@media (prefers-reduced-motion:no-preference){.a{animation-duration:%ss;animation-iteration-count:%s;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}.n{animation-timing-function:linear}}
 """
 
 
 class Card:
-    def __init__(self, title, about, height, seconds):
-        self.title, self.about, self.height, self.seconds = title, about, height, seconds
+    def __init__(self, title, about, height, seconds, plays=3):
+        self.title, self.about, self.height, self.seconds, self.plays = title, about, height, seconds, plays
         self.body, self.frames = [], []
 
     def key(self, markup, *steps, hidden=False, style="a"):
@@ -66,7 +67,7 @@ class Card:
             self.add(text(32, 50, value, f"h {style}".strip()), start, after[0] - .15 if after else None)
 
     def svg(self):
-        style = STYLE % (TEXT, SECOND, MUTED, LIME, RED, PRINT, SECOND, LIME, RED, self.seconds)
+        style = STYLE % (TEXT, SECOND, MUTED, LIME, RED, PRINT, SECOND, LIME, RED, self.seconds, self.plays)
         return "\n".join([
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 {self.height}" width="640" '
             f'height="{self.height}" role="img" aria-labelledby="t d">',
@@ -287,6 +288,8 @@ def forgotten():
              + text(384, 264, "The check ran it", "s"), 7, 10.8)
     card.add(file(384, 194, 224, "test_cart.py", "The check ran it") + icon(580, 223, CHECK, "l"), 11.2)
     card.add(box(20, 292, 600, 132, RAISED))
+    card.add(text(36, 326, "$ " + ONLY_PRICES, "m u"), 0, 5.8)
+    card.add(text(36, 362, "OK", "m l"), 2.2, 5.8)
     card.add(text(36, 326, "$ check.py", "m u") + text(168, 326, f'"{ONLY_PRICES}"', "m"), 6)
     card.add(text(36, 362, "OK", "m l") + text(168, 362, "test_prices", "m"), 6.6)
     card.add(text(36, 398, "NEW FAIL", "m r") + text(168, 398, "test_cart.py", "m") + text(604, 398, error[2], "m r", "end"),
@@ -296,37 +299,116 @@ def forgotten():
     return card
 
 
+def already():
+    """Two red tests. Only the comparison with the last commit tells which one is new."""
+    run = two_red()
+    verdicts = dict(re.findall(r"^(OLD FAIL|NEW FAIL|OK) .* (test_\w+)$", run["found"]["output"], re.M)[i][::-1] for i in range(3))
+    if verdicts != dict(test_tax="OLD FAIL", test_signup="NEW FAIL", test_search="OK") \
+            or run["after"] != ["test_tax", "test_signup"] or "nothing new fails" not in run["repaired"]["output"]:
+        raise SystemExit("The replay changed. Draw it again.")
+    card = Card("Two red tests, one new failure",
+                "Scripted replay. After a change test_tax and test_signup fail and test_search passes. The check command runs the "
+                "two failing tests on the last commit too. test_tax failed there as well, so it is an OLD FAIL. test_signup "
+                "passed there, so it is a NEW FAIL. After signup.py is repaired nothing new fails.", 444, 16)
+    card.titles((0, "Two of three tests are red", ""), (2.4, "Did you break them?", ""),
+                (4.6, "Ask the last commit", ""), (7.2, "One was red before you came", ""),
+                (9.6, "This one is yours", "r"), (12.4, "One fix, and nothing new fails", "l"))
+    card.add(text(300, 92, "Last commit", "s", "middle") + text(420, 92, "Now", "s", "middle"))
+    for i, name in enumerate(verdicts):
+        y = 108 + 60 * i
+        card.add(box(20, y, 600, 52, RAISED))
+        if name == "test_signup":
+            card.add(box(20, y, 600, 52, LEAK), 9.6, 12.4)
+        card.add(text(36, y + 33, name, "m"))
+        red, green = icon(413, y + 33, CROSS, "r"), icon(413, y + 33, CHECK, "l")
+        if name == "test_tax":
+            card.add(red)
+            card.add(icon(293, y + 33, CROSS, "r"), 5.2)
+            card.add(text(604, y + 33, "OLD FAIL", "m s", "end"), 7.2)
+        elif name == "test_signup":
+            card.add(red, 0, 12.4)
+            card.add(green, 12.6)
+            card.add(icon(293, y + 33, CHECK, "l"), 5.8)
+            card.add(text(604, y + 33, "NEW FAIL", "m r", "end"), 9.6, 12.4)
+            card.add(text(604, y + 33, "OK", "m l", "end"), 12.6)
+        else:
+            card.add(green)
+            card.add(text(300, y + 33, "no need", "u", "middle"), 6.2)
+            card.add(text(604, y + 33, "OK", "m l", "end"), 6.6)
+    card.add(box(20, 304, 600, 120, RAISED))
+    card.add(text(36, 344, "$ python3 -m unittest", "m u") + text(36, 390, "FAILED (failures=2)", "m r"), 0, 4.4)
+    card.add(text(36, 344, "$ check.py", "m u") + text(168, 344, "with the same three tests", "s"), 4.6)
+    card.add(text(36, 390, "Running the red ones on both versions", "s"), 4.9, 9.4)
+    card.add(text(36, 390, "Result: 1 NEW FAIL", "m r"), 9.6, 12.4)
+    card.add(text(36, 390, "Result: nothing new fails", "m l"), 12.6)
+    return card
+
+
 def finished():
-    """Time of both checks with several tickets in one repository."""
+    """Time of the three checks with several tickets at once."""
     names = dict(named="Forkwing", without="Agent alone", superpowers="Superpowers 7.1.0")
-    checks = (("13 tickets from Ansible", "shared-check.jsonl", 13), ("12 new tickets, each done twice", "shared-check-2.jsonl", 24))
+    checks = (("40 new tickets, ten at a time", "backlog-check-4.jsonl", 39),
+              ("12 new tickets, each done twice", "shared-check-2.jsonl", 24),
+              ("13 tickets from Ansible, most of them known to us", "shared-check.jsonl", 13))
     minutes = []
     for _, file, count in checks:
         runs = [json.loads(line) for line in (ROOT / "docs" / file).read_text(encoding="utf-8").splitlines()]
-        mine = {mode: [run for run in runs if run["mode"] == mode] for mode in names}
-        if {(sum(r["solved"] for r in m), sum(len(r["broken"]) for r in m)) for m in mine.values()} != {(count, 0)}:
+        mine = {mode: [run for run in runs if run["mode"].replace("installed", "named") == mode] for mode in names}
+        if {sum(r["solved"] for r in m) for m in mine.values()} != {count}:
             raise SystemExit("The records changed. Draw it again.")
         minutes.append({mode: sum(r["seconds"] for r in m) / 60 for mode, m in mine.items()})
     said = ". ".join(f"{label}: " + ", ".join(f"{names[mode]} {value:.0f} minutes" for mode, value in found.items())
                      for (label, *_), found in zip(checks, minutes))
-    card = Card("Same tickets, three ways", f"Bar chart. {said}. Every workflow solved every ticket.", 444, 9)
-    card.add(text(32, 50, "Same tickets, three ways", "h"))
+    card = Card("Same tickets, same number solved", f"Bar chart. {said}. In each check all three solved the same number of tickets.",
+                608, 6, plays=1)
+    card.add(text(32, 50, "Same tickets, same number solved", "h"))
     for panel, ((label, *_), found) in enumerate(zip(checks, minutes)):
         top = 92 + 164 * panel
         card.add(text(32, top, label, "s"))
         for i, (mode, value) in enumerate(found.items()):
             y, best, longest = top + 18 + 40 * i, mode == "named", max(found.values())
-            width, end = 290 * value / longest, .6 + 3 * panel + 3 * value / longest
+            width, start = 290 * value / longest, .3 + .5 * panel
             card.add(text(32, y + 20, names[mode], "" if best else "s"))
+            # The numbers and the outline of each bar are there from the start.
+            card.add(box(236, y + 3, f"{width:.1f}", 20, STEP, 4))
             bar = card.key(box(236, y + 3, f"{width:.1f}", 20, LIME if best else "#6f6b92", 4), (0, "transform:scaleX(0)"),
-                           (.6 + 3 * panel, "transform:scaleX(0)"), (end, "transform:none"), (9, "transform:none"), style="a n")
+                           (start, "transform:scaleX(0)"), (start + 3 * value / longest, "transform:none"), (6, "transform:none"),
+                           style="a n")
             card.add(bar.replace('style="', 'style="transform-origin:236px 0;', 1))
-            card.add(text(f"{248 + width:.1f}", y + 21, f"{value:.0f} min", "l" if best else ""), end)
-    card.add(text(32, 420, "Each workflow solved every ticket", "s"))
+            card.add(text(f"{248 + width:.1f}", y + 21, f"{value:.0f} min", "l" if best else ""))
+    card.add(text(32, 584, "Minutes of all sessions of a check, added up", "s"))
     return card
 
 
-VISUALS = {"tickets.svg": shared, "same-file.svg": samefile, "refused.svg": refused, "old-test.svg": forgotten, "minutes.svg": finished}
+BIRDS = ((1530, 120, 240, 194), (1367, 126, 130, 104), (1390, 282, 130, 104), (1205, 76, 130, 104), (1213, 354, 130, 104),
+         (1038, 25, 130, 104), (1044, 413, 130, 104))
+
+
+class Banner:
+    """The painted banner cut into the name and seven birds. They glide in, fly on the spot and come to rest."""
+
+    def svg(self):
+        picture = b64encode((ASSETS / "banner.webp").read_bytes()).decode()
+        birds = []
+        for i, (x, y, width, height) in enumerate(BIRDS):
+            row = (i + 1) // 2
+            birds.append(f'<g class="in" style="animation-delay:{.18 * row:.2f}s"><g class="fly" style="animation-delay:{-.55 * row:.2f}s">'
+                         f'<svg x="{x}" y="{y}" width="{width}" height="{height}" viewBox="{x} {y} {width} {height}"><use href="#p"/></svg></g></g>')
+        return "\n".join([
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 560" width="1800" height="560" role="img" aria-labelledby="t">',
+            '<title id="t">Forkwing. Six paper birds fly behind a lime lead bird</title>',
+            "<style>.in,.fly{transform-box:fill-box;transform-origin:center}@media (prefers-reduced-motion:no-preference){"
+            ".in{animation:in 1.5s cubic-bezier(.16,1,.3,1) both}.fly{animation:fly 3.2s ease-in-out 9 both}}"
+            "@keyframes in{0%{transform:translate(-150px,36px);opacity:.25}}"
+            "@keyframes fly{0%,100%{transform:none}25%{transform:translate(5px,-9px) rotate(-1.6deg) scaleY(1.05)}"
+            "75%{transform:translate(-5px,8px) rotate(1.3deg) scaleY(.94)}}</style>",
+            f'<defs><image id="p" width="1800" height="560" href="data:image/webp;base64,{picture}"/></defs>',
+            '<rect width="1800" height="560" rx="40" fill="#0d091f"/>',
+            '<svg x="80" y="180" width="850" height="200" viewBox="80 180 850 200"><use href="#p"/></svg>', *birds, "</svg>", ""])
+
+
+VISUALS = {"tickets.svg": shared, "same-file.svg": samefile, "refused.svg": refused, "old-test.svg": forgotten, "already-red.svg": already,
+           "minutes.svg": finished, "banner.svg": Banner}
 
 if __name__ == "__main__":
     for name, draw in VISUALS.items():

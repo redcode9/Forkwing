@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 444" width="640" height="444" role="img" aria-labelledby="t d">
+<title id="t">Two red tests, one new failure</title>
+<desc id="d">Scripted replay. After a change test_tax and test_signup fail and test_search passes. The check command runs the two failing tests on the last commit too. test_tax failed there as well, so it is an OLD FAIL. test_signup passed there, so it is a NEW FAIL. After signup.py is repaired nothing new fails.</desc>
+<style>
+text{font:400 21px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f4f3ee}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:20px}
+.s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.p{fill:#1b1830}.h{font-size:28px;font-weight:500}.b{font-size:26px;font-weight:600}
+path.i{fill:none;stroke:#b9b7cb;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
+@media (prefers-reduced-motion:no-preference){.a{animation-duration:16s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}.n{animation-timing-function:linear}}
+@keyframes k0{0%{opacity:1}14.06%{opacity:1}15.31%{opacity:0}100%{opacity:0}}
+@keyframes k1{0%{opacity:0}15%{opacity:0}17.19%{opacity:1}27.81%{opacity:1}29.06%{opacity:0}100%{opacity:0}}
+@keyframes k2{0%{opacity:0}28.75%{opacity:0}30.94%{opacity:1}44.06%{opacity:1}45.31%{opacity:0}100%{opacity:0}}
+@keyframes k3{0%{opacity:0}45%{opacity:0}47.19%{opacity:1}59.06%{opacity:1}60.31%{opacity:0}100%{opacity:0}}
+@keyframes k4{0%{opacity:0}60%{opacity:0}62.19%{opacity:1}76.56%{opacity:1}77.81%{opacity:0}100%{opacity:0}}
+@keyframes k5{0%{opacity:0}77.5%{opacity:0}79.69%{opacity:1}100%{opacity:1}}
+@keyframes k6{0%{opacity:0}32.5%{opacity:0}34.69%{opacity:1}100%{opacity:1}}
+@keyframes k7{0%{opacity:0}45%{opacity:0}47.19%{opacity:1}100%{opacity:1}}
+@keyframes k8{0%{opacity:0}60%{opacity:0}62.19%{opacity:1}77.5%{opacity:1}78.75%{opacity:0}100%{opacity:0}}
+@keyframes k9{0%{opacity:1}77.5%{opacity:1}78.75%{opacity:0}100%{opacity:0}}
+@keyframes k10{0%{opacity:0}78.75%{opacity:0}80.94%{opacity:1}100%{opacity:1}}
+@keyframes k11{0%{opacity:0}36.25%{opacity:0}38.44%{opacity:1}100%{opacity:1}}
+@keyframes k12{0%{opacity:0}60%{opacity:0}62.19%{opacity:1}77.5%{opacity:1}78.75%{opacity:0}100%{opacity:0}}
+@keyframes k13{0%{opacity:0}78.75%{opacity:0}80.94%{opacity:1}100%{opacity:1}}
+@keyframes k14{0%{opacity:0}38.75%{opacity:0}40.94%{opacity:1}100%{opacity:1}}
+@keyframes k15{0%{opacity:0}41.25%{opacity:0}43.44%{opacity:1}100%{opacity:1}}
+@keyframes k16{0%{opacity:1}27.5%{opacity:1}28.75%{opacity:0}100%{opacity:0}}
+@keyframes k17{0%{opacity:0}28.75%{opacity:0}30.94%{opacity:1}100%{opacity:1}}
+@keyframes k18{0%{opacity:0}30.63%{opacity:0}32.81%{opacity:1}58.75%{opacity:1}60%{opacity:0}100%{opacity:0}}
+@keyframes k19{0%{opacity:0}60%{opacity:0}62.19%{opacity:1}77.5%{opacity:1}78.75%{opacity:0}100%{opacity:0}}
+@keyframes k20{0%{opacity:0}78.75%{opacity:0}80.94%{opacity:1}100%{opacity:1}}</style>
+<rect x=".5" y=".5" width="639" height="443" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
+<g class="a" style="animation-name:k0" opacity="0"><text x="32" y="50" class="h">Two of three tests are red</text></g>
+<g class="a" style="animation-name:k1" opacity="0"><text x="32" y="50" class="h">Did you break them?</text></g>
+<g class="a" style="animation-name:k2" opacity="0"><text x="32" y="50" class="h">Ask the last commit</text></g>
+<g class="a" style="animation-name:k3" opacity="0"><text x="32" y="50" class="h">One was red before you came</text></g>
+<g class="a" style="animation-name:k4" opacity="0"><text x="32" y="50" class="h r">This one is yours</text></g>
+<g class="a" style="animation-name:k5"><text x="32" y="50" class="h l">One fix, and nothing new fails</text></g>
+<text x="300" y="92" class="s" text-anchor="middle">Last commit</text><text x="420" y="92" class="s" text-anchor="middle">Now</text>
+<rect x="20" y="108" width="600" height="52" rx="8" fill="#1c1a34"/>
+<text x="36" y="141" class="m">test_tax</text>
+<path class="i r" d="M1 1 13 13M13 1 1 13" transform="translate(413 127)"/>
+<g class="a" style="animation-name:k6"><path class="i r" d="M1 1 13 13M13 1 1 13" transform="translate(293 127)"/></g>
+<g class="a" style="animation-name:k7"><text x="604" y="141" class="m s" text-anchor="end">OLD FAIL</text></g>
+<rect x="20" y="168" width="600" height="52" rx="8" fill="#1c1a34"/>
+<g class="a" style="animation-name:k8" opacity="0"><rect x="20" y="168" width="600" height="52" rx="8" fill="#35172a"/></g>
+<text x="36" y="201" class="m">test_signup</text>
+<g class="a" style="animation-name:k9" opacity="0"><path class="i r" d="M1 1 13 13M13 1 1 13" transform="translate(413 187)"/></g>
+<g class="a" style="animation-name:k10"><path class="i l" d="M0 7 5 12 15 1" transform="translate(413 187)"/></g>
+<g class="a" style="animation-name:k11"><path class="i l" d="M0 7 5 12 15 1" transform="translate(293 187)"/></g>
+<g class="a" style="animation-name:k12" opacity="0"><text x="604" y="201" class="m r" text-anchor="end">NEW FAIL</text></g>
+<g class="a" style="animation-name:k13"><text x="604" y="201" class="m l" text-anchor="end">OK</text></g>
+<rect x="20" y="228" width="600" height="52" rx="8" fill="#1c1a34"/>
+<text x="36" y="261" class="m">test_search</text>
+<path class="i l" d="M0 7 5 12 15 1" transform="translate(413 247)"/>
+<g class="a" style="animation-name:k14"><text x="300" y="261" class="u" text-anchor="middle">no need</text></g>
+<g class="a" style="animation-name:k15"><text x="604" y="261" class="m l" text-anchor="end">OK</text></g>
+<rect x="20" y="304" width="600" height="120" rx="8" fill="#1c1a34"/>
+<g class="a" style="animation-name:k16" opacity="0"><text x="36" y="344" class="m u">$ python3 -m unittest</text><text x="36" y="390" class="m r">FAILED (failures=2)</text></g>
+<g class="a" style="animation-name:k17"><text x="36" y="344" class="m u">$ check.py</text><text x="168" y="344" class="s">with the same three tests</text></g>
+<g class="a" style="animation-name:k18" opacity="0"><text x="36" y="390" class="s">Running the red ones on both versions</text></g>
+<g class="a" style="animation-name:k19" opacity="0"><text x="36" y="390" class="m r">Result: 1 NEW FAIL</text></g>
+<g class="a" style="animation-name:k20"><text x="36" y="390" class="m l">Result: nothing new fails</text></g>
+</svg>
