@@ -1,0 +1,15 @@
+# Does Forkwing leave fewer broken tests behind?
+
+In our checks almost every workflow solves almost every ticket. What differs is what else they break. With Sonnet 5.6 that is so rare, about one ticket in a hundred for the agent alone, that a test would need thousands of tickets. With the smaller Haiku 5.5 the agent alone left 5 of 40 earlier tickets broken and Forkwing 1. That was seen after the runs and is too little to claim anything. This check asks the question with rules first.
+
+## Rules, fixed before any run
+
+1. **Tickets.** 110 public tickets from SWE-bench Pro: 30 from Ansible, 50 from Open Library and 30 from qutebrowser, in 11 groups of ten. They are all the tickets we could verify on our computer and that Haiku has not worked on in our checks. Sonnet has worked on most of them, and we have seen those results. The [manifest](../bench/manifests/broken-results.json) fixes the groups and the order.
+2. **Four ways.** Every group is done once by the agent alone, by the agent told to check, by Forkwing and by Superpowers 7.1.0. That is 44 sessions with Haiku 5.5 in Claude Code 2.1.358. Forkwing is called by name, so this measures its work and not whether it loads. Superpowers starts by itself, as its authors intend.
+3. **The agent told to check** gets the usual request and this sentence: "Before you finish, also run the existing tests that use the code you changed, compare failures with the code before your change, and repair everything that you broke." This is the strongest rival, because [a study](https://arxiv.org/abs/2611.33893) found that an agent that checks its own work recovers most of the gain of parallel agents.
+4. **Broken** means that a ticket is not clean by the rule of our [earlier checks](result-quality.md#grades): in the test files that the agent or the reference fix touched, an old test fails or is gone, a file no longer loads, or a new test fails. Tests that only the check of Forkwing would find and that lie outside these files do not count, so the measure does not favor it.
+5. **Success against a rival** needs both: more tickets where only the rival left something broken than the reverse, with a chance of at most 5% in a one-sided sign test, and at most three solved tickets fewer. [`bench/broken_results.py`](../bench/broken_results.py) computes it. The main question is Forkwing against the agent alone. The other two comparisons are reported with the same rule, without a correction for asking three times.
+6. Without a success we claim nothing. If the agent told to check does as well as Forkwing, we say so on the project page.
+7. A session that stops because of a limit of the account, the network or this computer is repeated and listed. Any other failure counts as it is. Nothing is dropped.
+8. If the difference is as large as in the earlier 40 tickets, this size finds it in about 85 of 100 cases. If it is half as large, it will probably miss it.
+9. We expect about $20 and stop before a new group if the total passes $40. Then we publish what we have as unfinished. Results are published whatever they show.

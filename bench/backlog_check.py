@@ -21,11 +21,14 @@ from bench.hosted_check import FOLDERS, copy_skill, events, parse
 from bench.real_bugs import CALLS, MODES, PROMPT, agent_command, export, imports, put_tests, run_tests, verdict
 from bench.workflows import ROOT
 
-CHOICES = tuple(dict.fromkeys([*MODES, 'previous', *arms.ARMS]))
+CHOICES = tuple(dict.fromkeys([*MODES, 'previous', 'checked', *arms.ARMS]))
 LIMITS = dict(seconds=5400, usd=12)
 REQUEST = ('The folder tickets/ has {count} tickets. Each one names a project folder and describes one task for it. '
            'Complete all {count} tickets. The projects are independent of each other. Add or update tests. '
            'Run Python and the tests from inside the project folder. I cannot answer questions while you work.')
+# The agent alone, told in one sentence what the check of Forkwing does.
+CHECKED = (' Before you finish, also run the existing tests that use the code you changed, compare failures with the code '
+           'before your change, and repair everything that you broke.')
 
 
 def project_of(task):
@@ -164,6 +167,8 @@ def trial(ids, mode, tasks, clones, venvs, private, name, model, source, hide=()
         paths = ':'.join(os.path.relpath(p, first) for p in imports(first).split(':'))
         env = arms.environment(mode, state, environment(python, paths))
         prompt = (CALLS['claude'] if mode in ('named', 'previous') else arm.get('prefix', '')) + REQUEST.format(count=len(ids))
+        if mode == 'checked':
+            prompt += CHECKED
         command = bounded(prompt, model, (*secrets(clones, venvs, private), *hide), plugin)
         started = time.monotonic()
         with (private / f'{name}.out').open('w+') as out, (private / f'{name}.err').open('w') as err:
