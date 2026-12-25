@@ -11,7 +11,7 @@ A change starts from a problem that we measured or from a paper. We test it on s
 | Compare one failing test without searching for others | Our own measurement | In 1.8.5. In 18 saved sessions of older versions the slowest agent spent about half of its time on checks against the old code and on waiting for their output. |
 | Shorten the final check | Our own measurement | [Built and timed](#the-final-check), in 1.8.6. The answers stay the same, and [whole sessions got faster](#result-faster-than-184-not-proven-against-the-agent-alone). |
 | After a clean final check, look only at what changed since | [Our own measurement](#result-faster-than-184-not-proven-against-the-agent-alone) | [Built and dropped](#a-shortcut-that-we-dropped), because it missed broken tests. |
-| Search for all names at once | [Our own measurement](#a-shortcut-that-we-dropped) | Built, not released yet. The same tests in about half the time of a check. |
+| Search for all names at once | [Our own measurement](#a-shortcut-that-we-dropped) | In 1.8.7. The same tests in about half the time of a check. |
 | Fewer agents with more tickets each | [Cohesion](https://arxiv.org/abs/2606.00953), [LPT](https://arxiv.org/abs/1801.05489) | Not now. We simulated five agents with the times of the same 18 sessions, which had eight to ten. The wait for the agents grew by 11% on average with perfect sizes and by 42% with random groups. |
 | Fewer turns: independent calls together, short reports | [TurnCost](https://arxiv.org/abs/2610.15093), [Harness optimizations](https://arxiv.org/abs/2611.12122), [Delegent](https://arxiv.org/abs/2611.33098) | Next for the cost. In the [fourth ticket check](edit-tool.md#where-the-rest-of-the-cost-comes-from) Forkwing made 875 calls and the agent alone 381. |
 | One test per requirement instead of many | [Agent-written tests](https://arxiv.org/abs/2602.07900) | Next for the cost, on saved results first. |
@@ -20,7 +20,7 @@ A change starts from a problem that we measured or from a paper. We test it on s
 | Say what may be touched before a risky step | [Overeager agents](https://arxiv.org/abs/2605.18583), [SABER](https://arxiv.org/abs/2606.01317) | Planned, with traps in a test project. |
 | Approvals in a handoff count only with their source | [Handoff summaries](https://arxiv.org/abs/2611.06545), [Handoff debt](https://arxiv.org/abs/2606.02875) | Planned. |
 | Does the skill still load among 200 others? | [Implicit routing](https://arxiv.org/abs/2610.18522), [Skill-Use](https://arxiv.org/abs/2608.04828) | Planned. |
-| Agents at medium effort, repairs at full effort | [Economics of effort](https://arxiv.org/abs/2610.34491) | [In test](#do-agents-with-less-effort-cost-less-rules-fixed-before-the-runs). |
+| Agents at medium effort, repairs at full effort | [Economics of effort](https://arxiv.org/abs/2610.34491) | [Not tested](#less-effort-for-the-agents-not-tested-and-why). Medium is already the default of Sonnet 5.6 in Claude Code. |
 | A second reader for ordinary tickets | [Overcorrection of reviewers](https://arxiv.org/abs/2603.00539) | [Measured and dropped](second-reader.md). |
 | Hide old tool output to save tokens | [Token reduction](https://arxiv.org/abs/2607.12161) | Not planned. In Claude Code it raised the bill. |
 
@@ -87,29 +87,26 @@ The time had another cause. 179 of the 234 seconds went into the search for test
 
 ## Where the extra cost comes from now
 
-We split the bill of the six Forkwing sessions and the six of the agent alone from the [test above](#result-faster-than-184-not-proven-against-the-agent-alone). The prices per token are fitted to the bills, and the reasoning tokens come from Claude Code itself.
+We split the bill of the six Forkwing sessions and the six of the agent alone from the [test above](#result-faster-than-184-not-proven-against-the-agent-alone). The tokens come from Claude Code. At list prices they add up to the bills within two cents.
 
 | Dollars | Forkwing | Agent alone |
 |---|---:|---:|
-| Text and calls written | 6.6 | 3.1 |
+| Text and calls written | 6.5 | 3.1 |
 | Reasoning | 1.7 | 1.2 |
-| Written to the cache | 8.2 | 5.1 |
-| Read from the cache | 3.0 | 4.4 |
-| **Total** | **19.5** | **13.7** |
+| Written to the cache | 8.7 | 5.1 |
+| Read from the cache | 2.5 | 4.4 |
+| **Total** | **19.4** | **13.7** |
 
 - Of the characters that Forkwing writes into calls, 38% are in calls that Claude Code refused, against 17% for the agent alone. Most are scripts that edit files. A sentence against this [failed its test for time](edit-tool.md#result-of-the-second-test), and by its rules we do not test it again.
-- The agents of Forkwing read 1.8 times as much text from files as the agent alone, because each one starts without knowing the project.
+- The agents of Forkwing read 1.8 times as much text from files as the agent alone. Each one starts without knowing the project, which is a likely reason.
 
-## Do agents with less effort cost less? Rules, fixed before the runs
+## Less effort for the agents: not tested, and why
 
-[A study](https://arxiv.org/abs/2610.34491) lets a model start at low effort and tries again at the highest effort after a failure that a checker confirmed. On one benchmark this cut the cost of Claude Sonnet 5 by 8.7% and solved more. Low effort alone solved fewer tasks there. So we try medium effort for the agents, while the lead keeps its own effort, checks everything and repairs what fails. Reasoning is a small part of the bill, so a gain must come from shorter work as a whole. We do not know whether there is one.
+We planned to start the agents at medium effort and wrote rules for a paid test. A review stopped it before the first session. In a small probe Claude Code 2.1.358 already ran an agent of Sonnet 5.6 at medium effort when nobody set one, so both sides would have been the same.
 
-1. The only change is one setting in step 2 of the skill: agents in Claude Code start with `effort: "medium"`. Both texts have the same scripts.
-2. First a screening on the 30 known Ansible tickets in their three groups, once per text: six sessions in three pairs, one after the other. The current text starts the first and the third pair. Sonnet 5.6 at default effort, Claude Code 2.1.358, 90 minutes and $12 at most per session, and nobody names Forkwing.
-3. The screening goes on only if the new text costs at least 10% less in total, takes at most 10% more time, solves at most one ticket fewer and leaves at most one fewer clean. If more than three of its agents start without the setting, it stops too.
-4. Then both texts get 30 tickets that no earlier test used, twice each, in twelve sessions. We publish the list before the runs. The setting ships only if the same limits hold there and the new text is cheaper in at least four of six pairs. The screening does not count towards this.
-5. Sessions that a limit of the account or the network stops are repeated and named. Any other failure counts. If either part fails, we drop the setting for Sonnet 5.6 and do not adjust the limits.
-6. The screening should cost about $20. We publish the result whatever it is.
+The next step down is low effort. [A study](https://arxiv.org/abs/2610.34491) speaks against it: on one benchmark Claude Sonnet 5 solved 57% at low effort, 64% at medium and 71% at high. Starting at the lowest effort and repeating failures at the highest did save 8.7% of the cost there, but against always using the highest effort, and with a checker that knows the right answer. Our lead has only tests. Reasoning is also just $1.73 of the $19.45 above. So we leave the effort to the host.
+
+One more lesson for the next cost test: the two rounds of the same Forkwing version cost $9.00 and $10.45. A single round per version cannot show a saving of 10%.
 
 ## The papers
 
