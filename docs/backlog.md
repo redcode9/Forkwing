@@ -6,7 +6,7 @@
 
 **Decision, 22 December 2026.** The owner left the choice of direction to the maintainer. We release the finished features without a claim of superiority. FW-27, FW-28 and FW-29 move out of this release, because [the joint gate is not feasible](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) on well-specified tasks for one agent. We do not run the efficiency study either. The agent alone already uses fewer tokens there, so a pass would not help a developer. The next measurements cover work split between agents, interrupted work and smaller models. The gate and its thresholds stay as they are, and no release may claim to beat another workflow before it passes.
 
-Versions through 1.8.8 are published on GitHub. npm has 1.8.3 and 1.8.8, but not the versions between them, 1.8.1 and 1.8.2. Releases go in order: 1.8.9 or 1.9.0 follows 1.8.8. The headings below name the release that contains each group of work.
+Versions through 1.8.9 are published on GitHub. npm has 1.8.3 and 1.8.8, but not the versions between them, 1.8.1 and 1.8.2. Releases go in order: 1.8.10 or 1.9.0 follows 1.8.9. The headings below name the release that contains each group of work.
 
 Release 1.7.0 brought together context selection and handoff (FW-18–21), host validation (FW-22–25), reversible workflow migration (FW-26) and a lighter skill and installation (part of FW-33). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates.An earlier 1.7.0 candidate with only the context changes was held back before tagging. This release replaces it.
 
@@ -114,6 +114,18 @@ A developer hands over a list of tasks and gets one checked result.
 FW-26 already shipped in 1.7.0.
 
 **Release evidence:** publish the ticket comparison even when another workflow wins.
+
+## Next · More agents and models
+
+Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look beyond that. Each one gets written rules before it runs, starts small and is published whatever it shows.
+
+| Done | ID | Priority | Area | Depends on | Outcome and acceptance |
+|---|---|---|---|---|---|
+| [ ] | FW-55 | P0 | Evaluation | none | Does the check prevent broken results? First replay saved sessions for free, then compare with an agent alone that is told to check its work. |
+| [ ] | FW-56 | P0 | Hosts | FW-53 | Run Forkwing in Codex with a real model. It must load, start agents and run the final check. |
+| [ ] | FW-57 | P1 | Local models | none | Find a local model for 16 GB of memory that can edit a file and run a test in OpenCode. If none passes, say so on the project page. |
+| [ ] | FW-58 | P1 | Evaluation | FW-55 | Use tasks from a public benchmark with several features per repository, such as [CooperBench](https://github.com/cooperbench/CooperBench). |
+| [ ] | FW-59 | P1 | Evaluation | FW-55 | Is Forkwing still worth it with Opus 5.6? |
 
 ## After v1.8.0 · Independent confirmation
 

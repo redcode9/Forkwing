@@ -37,7 +37,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## Project
 
 - [Roadmap and release log](roadmap.md), [backlog](backlog.md) and [goal](goal.md)
-- [Experiment log](experiments.md) and [checksums of each release](experiments.md#distribution-188)
+- [Experiment log](experiments.md) and [checksums of each release](experiments.md#distribution-189)
 - [Architecture and trust boundaries](architecture.md)
 
 ## Older studies and protocols
