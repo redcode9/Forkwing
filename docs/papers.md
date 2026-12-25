@@ -71,7 +71,7 @@ Twelve sessions on 25 December 2026, none repeated. Forkwing was commit `d9517cd
 - **Rule 5 passes: faster than 1.8.4.** It took 22% less time and was faster in five of six, with as many tickets solved and one fewer left clean. The sessions of the two versions ran on different days, and we knew these tickets.
 - **Rule 4 fails: we do not say "faster than the agent alone".** The total is 55% lower, but Forkwing won only four of the six pairs and we had asked for five.
 - **Group 2 makes most of that difference.** There the agent alone decided to run large parts of the old test suites before and after its change and waited for them. Without this group Forkwing took 13% less time.
-- **Group 1 shows what is still slow.** In the first round one agent got four tickets and needed 364 of the 553 seconds. In the second round the lead fixed a detail after a clean final check. The script then refused `--all`, and the single command that the lead gave instead searched for tests of all ten projects again. That took 236 seconds. This is a defect of Forkwing and the next thing we fix.
+- **Group 1 shows what is still slow.** In the first round one agent got four tickets and needed 364 of the 553 seconds. In the second round the lead added a missed requirement after a clean final check. The script then refused `--all`, and the single command that the lead gave instead searched for tests of all ten projects again. That took 236 seconds. This is a defect of Forkwing and the next thing we fix.
 - **The cost did not move.** Forkwing cost 42% more than the agent alone and wrote almost twice as many tokens.
 - The twelve sessions cost $33.16.
 
