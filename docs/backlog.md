@@ -6,7 +6,7 @@
 
 **Decision, 22 December 2026.** The owner left the choice of direction to the maintainer. We release the finished features without a claim of superiority. FW-27, FW-28 and FW-29 move out of this release, because [the joint gate is not feasible](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) on well-specified tasks for one agent. We do not run the efficiency study either. The agent alone already uses fewer tokens there, so a pass would not help a developer. The next measurements cover work split between agents, interrupted work and smaller models. The gate and its thresholds stay as they are, and no release may claim to beat another workflow before it passes.
 
-Versions through 1.8.3 are published on GitHub. npm has 1.8.3 too, but not 1.8.1 and 1.8.2. Releases go in order: 1.8.5 or 1.9.0 follows 1.8.4. The headings below name the release that contains each group of work.
+Versions through 1.8.4 are published on GitHub. npm has 1.8.3, but not 1.8.1, 1.8.2 and 1.8.4. Releases go in order: 1.8.6 or 1.9.0 follows 1.8.5. The headings below name the release that contains each group of work.
 
 Release 1.7.0 brought together context selection and handoff (FW-18–21), host validation (FW-22–25), reversible workflow migration (FW-26) and a lighter skill and installation (part of FW-33). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates.An earlier 1.7.0 candidate with only the context changes was held back before tagging. This release replaces it.
 
@@ -130,6 +130,8 @@ These tasks have no version yet. The next release takes the first group that is 
 | [x] | FW-40 | P0 | Docs | none | Rebuild the README from the v1.7.0 page. The owner judged the 1.8.0 page worse. New banner, four animations made from repeatable output, tables folded away. Compared as screenshots, wide and phone, light and dark. |
 | [x] | [FW-41](backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone) | P0 | Quality | FW-37 | Compare with the agent alone and with Superpowers on 40 tickets that no check has used. Nobody names a workflow. |
 | [x] | [FW-42](edit-tool.md) | P1 | Quality | FW-41 | Measure what makes Forkwing dearer than the agent alone, and test one change on 40 tickets that no check has used. |
+| [x] | [FW-43](edit-tool.md#result-of-the-second-test) | P1 | Quality | FW-42 | Test on 30 more tickets whether the same change saves time. It did not, so it is dropped. |
+| [x] | [FW-44](edit-tool.md#result-of-the-second-test) | P1 | Quality | FW-43 | Compare one test with the old code without searching for all related tests, and make that search faster. Measured on three rebuilt sessions, without a model. |
 | [x] | [FW-33](activation-rate.md) | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
 | [x] | [FW-34](compatibility.md#hermes-workers) | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 

@@ -12,7 +12,8 @@ You do one task while others work in the same checkout.
    `python3 [skill folder]/scripts/check.py --task [your task number] "cd [folder] && [test command]"`
 
    It shows the end of a failing run, and it helps when the home folder is not writable.
-   To learn whether a failure is older than your change, leave out `--task [number]`.
+   To learn whether a failure is older than your change, write `--alone` instead of
+   `--task [number]`.
    If a command is refused, report "tests not run" and try no variants.
 4. Stop after three failed repairs. Finish with one run of the tests around your change:
    the lead repeats your last command.
