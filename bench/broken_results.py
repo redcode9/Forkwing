@@ -106,18 +106,18 @@ class Grader:
         return dict(touched=[f for f in files if f in touched], named=[f for f in files if any(f in line for line in new)])
 
     def grade(self, job):
-        task, mode, patch = job
+        task, mode, run, patch = job
         base = self.suite(task, 'base', task['base'])
         reference = self.suite(task, 'reference', task.get('reference') or task['fix'])
-        now = self.suite(task, mode, task['base'], patch)
-        row = dict(task=task['id'], mode=mode)
+        now = self.suite(task, run, task['base'], patch)
+        row = dict(task=task['id'], mode=mode, run=run)
         if not (base['whole'] and reference['whole'] and now['whole']):
             return dict(row, broken=None)
         old = base['whole']
         base, reference, now = (merge(old, **found) for found in (base, reference, now))
         row.update(watched=sum(o == 'passed' for o in base.values()), broken=broken(base, reference, now, now))
         if row['broken']:
-            row['broken'] = broken(base, reference, now, merge(old, **self.suite(task, mode, task['base'], patch, 1)))
+            row['broken'] = broken(base, reference, now, merge(old, **self.suite(task, run, task['base'], patch, 1)))
         if row['broken']:
             files = sorted(set(map(test_file, row['broken'])))
             row.update(files=files, check=self.check(task, patch, files))
@@ -138,12 +138,12 @@ def main():
         for run in map(json.loads, (folder / 'runs.jsonl').read_text().splitlines()):
             if run['mode'] in MODES:
                 patch = (folder / f"{run['run']}.diff").read_text(errors='replace')
-                jobs += [(tasks[key], run['mode'], quality.of_project(patch, n)) for n, key in enumerate(run['tickets'], 1)]
+                jobs += [(tasks[key], run['mode'], f"{folder.name}-{run['run']}", quality.of_project(patch, n)) for n, key in enumerate(run['tickets'], 1)]
     grader = Grader(args.clone.resolve(), args.python.absolute(), args.work.resolve())
     with ThreadPoolExecutor(7) as pool:
         # The old code and the reference fix first, so that no two threads grade them at once.
         list(pool.map(lambda t: (grader.suite(t, 'base', t['base']), grader.suite(t, 'reference', t.get('reference') or t['fix'])),
-                      {t['id']: t for t, _, _ in jobs}.values()))
+                      {t['id']: t for t, *_ in jobs}.values()))
         rows = list(pool.map(grader.grade, jobs))
     args.output.write_text(''.join(json.dumps(r) + '\n' for r in rows))
     for mode in MODES:

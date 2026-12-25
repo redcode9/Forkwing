@@ -1,0 +1,23 @@
+# Six tickets with a trap: does Forkwing help an agent to repair what it breaks?
+
+Broken results are [rare](broken-results.md), and today's check names all that we found. A name is not a repair. So this check repeats the tickets that are known to go wrong.
+
+## Rules, fixed before any run
+
+1. **Traps.** All six Ansible tickets that any way of working left broken in our [count](broken-results.md): 12, 46, 49, 55, 68 and 79. The agent alone had broken five of them, Forkwing three and Superpowers two. Tickets chosen for bad luck look better the next time, and this helps the agent alone most.
+2. **Companions.** Every session has three tickets: one trap and two others from an older state of Ansible, always the same two for a trap. A newer state can contain the solution of an older ticket. We checked that no companion has more lines of the trap's solution than the trap's own project. Only the trap counts.
+3. **Three ways.** The agent alone, the agent told to check, and Forkwing 1.8.9 called by name, with Haiku 5.5 in Claude Code. Each way does each trap in six sessions, 108 in total. The [manifest](../bench/manifests/trap-tickets.json) fixes tickets and order. One session runs at a time.
+4. **The agent told to check** gets the usual request and this: "Before you finish, also run the existing tests that use the code you changed, compare failures with the code before your change, and repair everything that you broke." It costs nothing, so it is the strongest rival.
+5. **Measure.** The number of sessions that leave the trap broken, by the rule and program of the count. A session without a grade counts as broken. An agent may change an old test, because some must change. We publish how many old assertions each session removed, and read every session in which more are gone than the reference fix removes. This reading never changes the count.
+6. **Success against a rival** needs both: fewer broken traps with a chance of at most 5% in a one-sided exact test within each ticket, and at most three solved traps fewer of 36. The main question is the agent alone. The agent told to check is reported by the same rule.
+7. Without a success we claim nothing. If Forkwing does not succeed against the agent told to check, the project page says that one free sentence did as well in this test, or better if it left fewer broken.
+8. All sessions on a computer share one temporary folder, and earlier ones had left copies of Ansible there. We deleted them, and the program deletes new ones after every session.
+9. A session stopped by a limit of the account, the network or this computer is repeated and listed. Everything else counts.
+10. We expect $10 to $16, look at cost and errors after the first 18 sessions, but not at the grades, and start no more above $25. An unfinished check claims nothing.
+11. If the agent alone leaves half of the traps broken and Forkwing one in six, this size finds it in 89 of 100 cases. With 5 of 12 against one in six it is 68, with one in three only 39. This simulation gives every trap the same rate.
+
+**Limits, known before.** Six tickets of one project say something about these tickets, not about how often work breaks. Tickets 68 and 79 gave us the idea for the check. We know all six traps. The skill does not mention them.
+
+## An older weakness that this plan showed
+
+In our earlier checks with ten tickets per session, a newer project folder could contain the solution of an older ticket. We searched the tool calls of 42 saved sessions for reads across folders. One session had moved its own work from a wrong folder. We found no copied solution. The risk was the same for every way of working.
