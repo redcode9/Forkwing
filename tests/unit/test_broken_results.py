@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from bench.broken_results import broken, merge, near, test_file
+from bench.broken_results import broken, chance, merge, near, sessions, test_file
 from bench.workflows import ROOT
 
 
@@ -16,6 +16,12 @@ class BrokenResults(unittest.TestCase):
         whole, alone = {'a': 'passed', 'b': 'failed'}, {'a': 'failed', 'b': 'passed', 'c': 'passed'}
         self.assertEqual(merge(whole, {**whole, 'new': 'passed'}, alone),
                          {'a': 'passed', 'b': 'passed', 'c': 'passed', 'new': 'passed'})
+
+    def test_sessions_are_compared_and_not_tickets(self):
+        rows = [dict(run=run, mode='named', broken=b) for run, b in (('x', []), ('x', ['t']), ('y', None), ('z', []))]
+        self.assertEqual(sessions(rows, 'named'), [0, 1, 1])
+        self.assertEqual(chance([0, 0], [1, 1]), 1 / 6)
+        self.assertEqual(chance([1, 1], [1, 1]), 1)
 
     def test_names_become_paths(self):
         self.assertEqual(test_file('::test.units.a.test_b'), 'test/units/a/test_b.py')

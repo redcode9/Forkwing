@@ -1,0 +1,51 @@
+{
+ "source": "https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro",
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8
+ ],
+ "tasks": [
+  {
+   "id": "ansible-12",
+   "instance": "instance_ansible__ansible-5d253a13807e884b7ce0b6b57a963a45e2f0322c-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "14e7f05318ddc421330209eece0e891d0eaef10d",
+   "prompt_sha256": "f1f51240e9957019a4352b667a91d500270cdf15b9e609a3a28076664283b055"
+  },
+  {
+   "id": "ansible-46",
+   "instance": "instance_ansible__ansible-949c503f2ef4b2c5d668af0492a5c0db1ab86140-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "375d3889de9f437bc120ade623c170198629375d",
+   "prompt_sha256": "ef21034092def22952dd4a6e3a4dfa802f1288c33b1bc33a5af0f22a43660bdb"
+  },
+  {
+   "id": "ansible-49",
+   "instance": "instance_ansible__ansible-9a21e247786ebd294dafafca1105fcd770ff46c6-v67cdaa49f89b34e42b69d5b7830b3c3ad3d8803f",
+   "base": "4c8c40fd3d4a58defdc80e7d22aa8d26b731353e",
+   "prompt_sha256": "6eff11f5eb1c8288c6dc7ffeacc83880f2d4896afbbc2ab28800d124905bf955"
+  },
+  {
+   "id": "ansible-55",
+   "instance": "instance_ansible__ansible-8127abbc298cabf04aaa89a478fc5e5e3432a6fc-v30a923fb5c164d6cd18280c02422f75e611e8fb2",
+   "base": "3684b4824d367f866d038c5373f975503580d49e",
+   "prompt_sha256": "e6a3e64721fd4350f1ca0992d8c12a20bb5dd1cfb70c2f3be42525f0af3ebaa1"
+  },
+  {
+   "id": "ansible-68",
+   "instance": "instance_ansible__ansible-415e08c2970757472314e515cb63a51ad825c45e-v7eee2454f617569fd6889f2211f75bc02a35f9f8",
+   "base": "f05bcf569367904985c0e5796a4c14ce0b7d4be9",
+   "prompt_sha256": "433f4d8ef6c619f7ec8e7037cb0e313db4783098b9339a64703961769b0d3be7"
+  },
+  {
+   "id": "ansible-79",
+   "instance": "instance_ansible__ansible-f8ef34672b961a95ec7282643679492862c688ec-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "base": "e889b1063f60f6b99f5d031f7e903f7be5f58900",
+   "prompt_sha256": "411412d3ba1065d2caf5a5a594b68a463bbcd8865add6574b68e7d37fe1905a9"
+  }
+ ]
+}
