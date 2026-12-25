@@ -362,11 +362,12 @@ def finished():
     card = Card("Same tickets, same number solved", f"Bar chart. {said}. In each check all three solved the same number of tickets.",
                 608, 6, plays=1)
     card.add(text(32, 50, "Same tickets, same number solved", "h"))
+    longest = max(value for found in minutes for value in found.values())  # one scale for all bars
     for panel, ((label, *_), found) in enumerate(zip(checks, minutes)):
         top = 92 + 164 * panel
         card.add(text(32, top, label, "s"))
         for i, (mode, value) in enumerate(found.items()):
-            y, best, longest = top + 18 + 40 * i, mode == "named", max(found.values())
+            y, best = top + 18 + 40 * i, mode == "named"
             width, start = 290 * value / longest, .3 + .5 * panel
             card.add(text(32, y + 20, names[mode], "" if best else "s"))
             # The numbers and the outline of each bar are there from the start.

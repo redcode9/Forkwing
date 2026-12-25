@@ -11,12 +11,12 @@ path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
 @keyframes k0{0%{transform:scaleX(0)}5%{transform:scaleX(0)}30.75%{transform:none}100%{transform:none}}
 @keyframes k1{0%{transform:scaleX(0)}5%{transform:scaleX(0)}32.3%{transform:none}100%{transform:none}}
 @keyframes k2{0%{transform:scaleX(0)}5%{transform:scaleX(0)}55%{transform:none}100%{transform:none}}
-@keyframes k3{0%{transform:scaleX(0)}13.33%{transform:scaleX(0)}51.58%{transform:none}100%{transform:none}}
-@keyframes k4{0%{transform:scaleX(0)}13.33%{transform:scaleX(0)}57.59%{transform:none}100%{transform:none}}
-@keyframes k5{0%{transform:scaleX(0)}13.33%{transform:scaleX(0)}63.33%{transform:none}100%{transform:none}}
-@keyframes k6{0%{transform:scaleX(0)}21.67%{transform:scaleX(0)}38.54%{transform:none}100%{transform:none}}
-@keyframes k7{0%{transform:scaleX(0)}21.67%{transform:scaleX(0)}62.09%{transform:none}100%{transform:none}}
-@keyframes k8{0%{transform:scaleX(0)}21.67%{transform:scaleX(0)}71.67%{transform:none}100%{transform:none}}</style>
+@keyframes k3{0%{transform:scaleX(0)}13.33%{transform:scaleX(0)}38.68%{transform:none}100%{transform:none}}
+@keyframes k4{0%{transform:scaleX(0)}13.33%{transform:scaleX(0)}42.67%{transform:none}100%{transform:none}}
+@keyframes k5{0%{transform:scaleX(0)}13.33%{transform:scaleX(0)}46.47%{transform:none}100%{transform:none}}
+@keyframes k6{0%{transform:scaleX(0)}21.67%{transform:scaleX(0)}27.87%{transform:none}100%{transform:none}}
+@keyframes k7{0%{transform:scaleX(0)}21.67%{transform:scaleX(0)}36.53%{transform:none}100%{transform:none}}
+@keyframes k8{0%{transform:scaleX(0)}21.67%{transform:scaleX(0)}40.05%{transform:none}100%{transform:none}}</style>
 <rect x=".5" y=".5" width="639" height="607" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
 <text x="32" y="50" class="h">Same tickets, same number solved</text>
 <text x="32" y="92" class="s">40 new tickets, ten at a time</text>
@@ -34,29 +34,29 @@ path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
 <text x="538.0" y="211">70 min</text>
 <text x="32" y="256" class="s">12 new tickets, each done twice</text>
 <text x="32" y="294">Forkwing</text>
-<rect x="236" y="277" width="221.8" height="20" rx="4" fill="#2c2948"/>
-<g class="a n" style="transform-origin:236px 0;animation-name:k3"><rect x="236" y="277" width="221.8" height="20" rx="4" fill="#ccff4f"/></g>
-<text x="469.8" y="295" class="l">35 min</text>
+<rect x="236" y="277" width="147.0" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k3"><rect x="236" y="277" width="147.0" height="20" rx="4" fill="#ccff4f"/></g>
+<text x="395.0" y="295" class="l">35 min</text>
 <text x="32" y="334" class="s">Agent alone</text>
-<rect x="236" y="317" width="256.7" height="20" rx="4" fill="#2c2948"/>
-<g class="a n" style="transform-origin:236px 0;animation-name:k4"><rect x="236" y="317" width="256.7" height="20" rx="4" fill="#6f6b92"/></g>
-<text x="504.7" y="335">41 min</text>
+<rect x="236" y="317" width="170.1" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k4"><rect x="236" y="317" width="170.1" height="20" rx="4" fill="#6f6b92"/></g>
+<text x="418.1" y="335">41 min</text>
 <text x="32" y="374" class="s">Superpowers 7.1.0</text>
-<rect x="236" y="357" width="290.0" height="20" rx="4" fill="#2c2948"/>
-<g class="a n" style="transform-origin:236px 0;animation-name:k5"><rect x="236" y="357" width="290.0" height="20" rx="4" fill="#6f6b92"/></g>
-<text x="538.0" y="375">46 min</text>
+<rect x="236" y="357" width="192.2" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k5"><rect x="236" y="357" width="192.2" height="20" rx="4" fill="#6f6b92"/></g>
+<text x="440.2" y="375">46 min</text>
 <text x="32" y="420" class="s">13 tickets from Ansible, most of them known to us</text>
 <text x="32" y="458">Forkwing</text>
-<rect x="236" y="441" width="97.8" height="20" rx="4" fill="#2c2948"/>
-<g class="a n" style="transform-origin:236px 0;animation-name:k6"><rect x="236" y="441" width="97.8" height="20" rx="4" fill="#ccff4f"/></g>
-<text x="345.8" y="459" class="l">9 min</text>
+<rect x="236" y="441" width="36.0" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k6"><rect x="236" y="441" width="36.0" height="20" rx="4" fill="#ccff4f"/></g>
+<text x="284.0" y="459" class="l">9 min</text>
 <text x="32" y="498" class="s">Agent alone</text>
-<rect x="236" y="481" width="234.4" height="20" rx="4" fill="#2c2948"/>
-<g class="a n" style="transform-origin:236px 0;animation-name:k7"><rect x="236" y="481" width="234.4" height="20" rx="4" fill="#6f6b92"/></g>
-<text x="482.4" y="499">21 min</text>
+<rect x="236" y="481" width="86.2" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k7"><rect x="236" y="481" width="86.2" height="20" rx="4" fill="#6f6b92"/></g>
+<text x="334.2" y="499">21 min</text>
 <text x="32" y="538" class="s">Superpowers 7.1.0</text>
-<rect x="236" y="521" width="290.0" height="20" rx="4" fill="#2c2948"/>
-<g class="a n" style="transform-origin:236px 0;animation-name:k8"><rect x="236" y="521" width="290.0" height="20" rx="4" fill="#6f6b92"/></g>
-<text x="538.0" y="539">26 min</text>
+<rect x="236" y="521" width="106.6" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k8"><rect x="236" y="521" width="106.6" height="20" rx="4" fill="#6f6b92"/></g>
+<text x="354.6" y="539">26 min</text>
 <text x="32" y="584" class="s">Minutes of all sessions of a check, added up</text>
 </svg>
