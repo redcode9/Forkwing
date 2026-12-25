@@ -20,7 +20,7 @@ A change starts from a problem that we measured or from a paper. We test it on s
 | Say what may be touched before a risky step | [Overeager agents](https://arxiv.org/abs/2605.18583), [SABER](https://arxiv.org/abs/2606.01317) | Planned, with traps in a test project. |
 | Approvals in a handoff count only with their source | [Handoff summaries](https://arxiv.org/abs/2611.06545), [Handoff debt](https://arxiv.org/abs/2606.02875) | Planned. |
 | Does the skill still load among 200 others? | [Implicit routing](https://arxiv.org/abs/2610.18522), [Skill-Use](https://arxiv.org/abs/2608.04828) | Planned. |
-| Agents at medium effort, repairs at full effort | [Economics of effort](https://arxiv.org/abs/2610.34491) | [Not tested](#less-effort-for-the-agents-not-tested-and-why). Medium is already the default of Sonnet 5.6 in Claude Code. |
+| Less effort for the agents | [Economics of effort](https://arxiv.org/abs/2610.34491) | [Not tested](#less-effort-for-the-agents-not-tested-and-why). Medium is already the default of Sonnet 5.6 in Claude Code. |
 | A second reader for ordinary tickets | [Overcorrection of reviewers](https://arxiv.org/abs/2603.00539) | [Measured and dropped](second-reader.md). |
 | Hide old tool output to save tokens | [Token reduction](https://arxiv.org/abs/2607.12161) | Not planned. In Claude Code it raised the bill. |
 
@@ -104,7 +104,7 @@ We split the bill of the six Forkwing sessions and the six of the agent alone fr
 
 We planned to start the agents at medium effort and wrote rules for a paid test. A review stopped it before the first session. In a small probe Claude Code 2.1.358 already ran an agent of Sonnet 5.6 at medium effort when nobody set one, so both sides would have been the same.
 
-The next step down is low effort. [A study](https://arxiv.org/abs/2610.34491) speaks against it: on one benchmark Claude Sonnet 5 solved 57% at low effort, 64% at medium and 71% at high. Starting at the lowest effort and repeating failures at the highest did save 8.7% of the cost there, but against always using the highest effort, and with a checker that knows the right answer. Our lead has only tests. Reasoning is also just $1.73 of the $19.45 above. So we leave the effort to the host.
+The next step down is low effort. [A study](https://arxiv.org/abs/2610.34491) speaks against it: on one benchmark Claude Sonnet 5 solved 57% at low effort, 64% at medium and 71% at high. Starting at the lowest effort and repeating failures at the highest did save 8.7% of the cost there, but against always using the highest effort, and with a checker that knows the right answer. Our lead has only tests. Reasoning is also just $1.73 of the $19.45 that the six sessions cost. So we leave the effort to the host.
 
 One more lesson for the next cost test: the two rounds of the same Forkwing version cost $9.00 and $10.45. A single round per version cannot show a saving of 10%.
 
