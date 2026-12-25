@@ -6,7 +6,7 @@
 
 **Decision, 22 December 2026.** The owner left the choice of direction to the maintainer. We release the finished features without a claim of superiority. FW-27, FW-28 and FW-29 move out of this release, because [the joint gate is not feasible](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) on well-specified tasks for one agent. We do not run the efficiency study either. The agent alone already uses fewer tokens there, so a pass would not help a developer. The next measurements cover work split between agents, interrupted work and smaller models. The gate and its thresholds stay as they are, and no release may claim to beat another workflow before it passes.
 
-Versions through 1.8.7 are published on GitHub. npm has 1.8.3, but not 1.8.1, 1.8.2 and 1.8.4 to 1.8.7. Releases go in order: 1.8.8 or 1.9.0 follows 1.8.7. The headings below name the release that contains each group of work.
+Versions through 1.8.8 are published on GitHub. npm has 1.8.3 and 1.8.8, but not the versions between them, 1.8.1 and 1.8.2. Releases go in order: 1.8.9 or 1.9.0 follows 1.8.8. The headings below name the release that contains each group of work.
 
 Release 1.7.0 brought together context selection and handoff (FW-18–21), host validation (FW-22–25), reversible workflow migration (FW-26) and a lighter skill and installation (part of FW-33). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates.An earlier 1.7.0 candidate with only the context changes was held back before tagging. This release replaces it.
 
@@ -140,6 +140,8 @@ These tasks have no version yet. The next release takes the first group that is 
 | [x] | [FW-50](papers.md#less-effort-for-the-agents-not-tested-and-why) | P1 | Evaluation | FW-47 | Test whether agents at medium effort lower the cost. Cancelled before the runs, because medium is already the default there. |
 | [x] | [FW-51](papers.md#how-we-use-them) | P2 | Quality | none | Say how to show an error that the output hides. Reading it from a report file of pytest changed test results and is dropped. |
 | [x] | [FW-52](activation-rate.md#result-only-with-its-description) | P1 | Evaluation | none | Measure whether the skill still loads by itself among 293 other skills. |
+| [x] | [FW-53](install.md#codex-shows-only-names) | P1 | Hosts | FW-52 | Find out what Codex tells the model about skills. Only the names since 0.176.0, so users should type `$forkwing`. |
+| [x] | [FW-54](assets/replay.md#two-red-tests) | P1 | Docs | none | Keep the README current: flying banner, a scene for OLD FAIL and NEW FAIL, a chart of all three checks. |
 | [x] | [FW-33](activation-rate.md) | P0 | Hosts | FW-23 | Make Forkwing useful with paid models in Codex and Claude Code. Measure whether the skill loads without being named and compare tasks large enough to need planning with the native agent. Small edits must not get slower or more expensive. |
 | [x] | [FW-34](compatibility.md#hermes-workers) | P1 | Hosts | FW-22 | Check Hermes and Pi: installation, discovery, activation, then workers if the host has them. Add a guide per host and state each limit. Hosts without a check keep the generic guide. |
 

@@ -7,9 +7,9 @@ python3.11 -m bench.demo.readme
 python3.11 -m unittest discover -s tests -p test_readme.py -v
 ```
 
-The README animations are [tickets.svg](tickets.svg), [same-file.svg](same-file.svg), [refused.svg](refused.svg), [old-test.svg](old-test.svg) and [minutes.svg](minutes.svg). `python3.11 -m bench.demo.visuals` [draws all five](../../bench/demo/visuals.py), the first four from the replay and the last one from the published records of the [first](../shared-check.md) and [second](../shared-check-2.md) check. The [banner](banner.webp) joins the logo with paper birds from an image generator. They play three times and stop on the complete result. With reduced motion they show that result at once.
+The README animations are [tickets.svg](tickets.svg), [same-file.svg](same-file.svg), [refused.svg](refused.svg), [old-test.svg](old-test.svg), [already-red.svg](already-red.svg), [session.svg](session.svg), [minutes.svg](minutes.svg) and [banner.svg](banner.svg). `python3.11 -m bench.demo.visuals` [draws all eight](../../bench/demo/visuals.py). The first five come from the replay. The real session comes from [recorded times](../session-lanes.jsonl). The minutes come from the published records of three checks, with [13](../shared-check.md), [12](../shared-check-2.md) and [40](../backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone) tickets. The banner moves the parts of [one picture](banner.webp), which joins the logo with paper birds from an image generator. The scenes play three times, the chart plays once, and all stop on the complete result. With reduced motion they show that result at once.
 
-The [replay](../../bench/demo/readme.py) prints the data behind each visual. The [checks](../../tests/integration/test_readme.py) fail if those results change. These silent, captioned illustrations use fixed synthetic inputs. They reconstruct the CLI outputs and application responses. The replays contain no live agent footage, model ranking or measured speedup. Only minutes.svg shows measured time. Display durations give readers time to inspect the results. The labels below identify the reproducible cases in the JSON output.
+The [replay](../../bench/demo/readme.py) prints the data behind each visual. The [checks](../../tests/integration/test_readme.py) fail if those results change. These silent, captioned illustrations use fixed synthetic inputs. They reconstruct the CLI outputs and application responses. The replays contain no live agent footage, model ranking or measured speedup. Only minutes.svg and session.svg show measured time. Display durations give readers time to inspect the results. The labels below identify the reproducible cases in the JSON output.
 
 ## Six tickets
 
@@ -49,6 +49,26 @@ The same script makes one prepared edit to `prices.py` and to its test, then run
 | Cart repaired | OK | Nothing new fails |
 
 No agent or model runs. [What the check found in real results, and its limits](../result-quality.md#old-tests-that-no-agent-ran)
+
+## Two red tests
+
+[Animation](already-red.svg) · Run `python3.11 -m bench.demo.tickets` and read `two_red`
+
+The same script starts from a commit where `test_tax` and `test_search` already fail. One prepared edit repairs the search and another breaks the signup. Then it runs [check.py](../../skills/forkwing/scripts/check.py) with all three tests. The check repeats only the failing ones on the last commit. The verdicts and the result line come from its output, which we shortened.
+
+| Test | Last commit | Now | Verdict | After the signup is repaired |
+|---|---|---|---|---|
+| `test_tax` | Fails | Fails | OLD FAIL | OLD FAIL |
+| `test_signup` | Passes | Fails | NEW FAIL | OK |
+| `test_search` | Not run by the check | Passes | OK | OK |
+
+No agent or model runs.
+
+## Real session
+
+[Animation](session.svg) · Times of the six Forkwing sessions from the [test on 30 known tickets](../papers.md#result-faster-than-184-not-proven-against-the-agent-alone), in [session-lanes.jsonl](../session-lanes.jsonl)
+
+We show the third fastest of the six, next to the median. An agent's bar goes from its call to its last message. In this session ten agents worked for 13:27 in total, within 2:22. The lead took 0:40 before and 2:08 after them. The agent alone needed 8:05 for the same ten tickets in the same round, less than the ten agents together, because it reads the project only once. In the other five sessions the agents did 10 to 21 minutes of work within 2:10 to 6:04.
 
 ## File ownership
 
