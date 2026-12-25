@@ -184,6 +184,13 @@ At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timest
 
 On 22 December 2026 a second reader received the pinned date-fns and Zod entry files without the expected targets. The reader independently identified three and six direct paths respectively but could not access the tree listings. The [tree replay](../bench/js_imports.py) verified every path against both immutable inventories and reproduced 9 hits, 0 missing and 0 extra. The two selected files and the [synthetic controls](context-study.md) are development cases. Repeating the 30 context exchanges yielded 0 failed final checks and one cold dynamic omission. The [blind session handoff](session.md#blind-handoff-control) recovered the chosen compatibility constraint and both checks.
 
+## Distribution 1.8.5
+
+GitHub published the release on 25 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51708766523). With an empty cache, `npx 'redcode9/Forkwing#v1.8.5'` installed 16 files for Claude Code. npm has not published this version yet.
+
+- GitHub tarball SHA-256 `4b88e0fa7dc8e45494af208bd47593368142db9bc42f8bdab73ba1a0882901aa`
+- GitHub ZIP SHA-256 `044f7f4803305f795966bb54585e7472d617c94a00a716f6cb05118eb213281a`
+
 ## Distribution 1.8.4
 
 GitHub published the release on 24 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51579930664). With an empty cache, `npx 'redcode9/Forkwing#v1.8.4'` installed 16 files for Claude Code. The skill is the same as in 1.8.3, so the ZIP has the same hash. npm has not published this version yet.

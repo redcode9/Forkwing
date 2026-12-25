@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.8.5 · 2026-12-25
 
 **No more long waits for one test.** To learn whether a failing test is older than its change, an agent asked the check to compare that test. The check then also looked for every other test that uses a changed file, from all agents. With ten Ansible projects in one repository this took up to ten minutes.
 
