@@ -1007,7 +1007,7 @@ FAILED (errors=1)
         code, out = self.check('--', command)
         self.assertEqual(code, 1, out)
         self.assertIn('its error was not read', out)
-        self.assertIn('without --tb', out)
+        self.assertIn('use --tb=short', out)
 
     def test_colors_in_the_git_settings_do_not_hide_related_tests(self):
         self.git('init', '-q')

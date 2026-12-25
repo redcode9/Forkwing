@@ -386,7 +386,7 @@ def judge(now, old, new_file, links=(), no_base=None):
     if other and lacks:
         detail.append(f'only the base run said: {cut(lacks[0])}')
     if any(not failed[n] for n in other):
-        detail.append('to read such an error, repeat the command without --tb, --no-summary and "| tail"')
+        detail.append('to read such an error, repeat the command with its whole output, without a pipe; for pytest use --tb=short')
     if len(other) > 3:
         detail.append(f'{len(other)} of this kind in total')
     if before:
