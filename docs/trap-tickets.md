@@ -16,6 +16,13 @@ Broken results are [rare](broken-results.md), and today's check names all that w
 10. We expect $10 to $16, look at cost and errors after the first 18 sessions, but not at the grades, and start no more above $25. An unfinished check claims nothing.
 11. If the agent alone leaves half of the traps broken and Forkwing one in six, this size finds it in 89 of 100 cases. With 5 of 12 against one in six it is 68, with one in three only 39. This simulation gives every trap the same rate.
 
+## Changes after the start
+
+After the first 18 sessions, on 25 December 2026:
+
+- **The cost stop moves from $25 to $35.** The 18 sessions cost $4.52, so all 108 need about $27 and the old stop would have ended the check early. No session had failed. Tickets, order, measure and rules for success stay the same.
+- **We saw grades that rule 10 told us not to look at.** The cost report also showed which tickets were solved: all 54, in every way of working. It did not show which old tests were broken, the main measure, and we have not looked at it. We chose the new stop after this mistake, but from the cost alone.
+
 **Limits, known before.** Six tickets of one project say something about these tickets, not about how often work breaks. Tickets 68 and 79 gave us the idea for the check. We know all six traps. The skill does not mention them.
 
 ## An older weakness that this plan showed
