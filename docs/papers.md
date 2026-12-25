@@ -8,10 +8,10 @@ A change starts from a problem that we measured or from a paper. We test it on s
 
 | Idea | Papers | State |
 |---|---|---|
-| Compare one failing test without searching for others | Our own measurement | In 1.8.5. In 18 saved sessions the slowest agent spent a third of its time on this check and another fifth waiting for test output. |
+| Compare one failing test without searching for others | Our own measurement | In 1.8.5. In 18 saved sessions of older versions the slowest agent spent about half of its time on checks against the old code and on waiting for their output. |
 | Shorten the final check | Our own measurement | [Built and timed](#the-final-check). The answers stay the same. |
-| Fewer agents with more tickets each | [Cohesion](https://arxiv.org/abs/2606.00953), [LPT](https://arxiv.org/abs/1801.05489) | Not now. With the times of the same 18 sessions, five agents instead of ten would take 11% longer with perfect sizes and 42% longer with random groups. |
-| Fewer turns: independent calls together, short reports | [TurnCost](https://arxiv.org/abs/2610.15093), [Harness optimizations](https://arxiv.org/abs/2611.12122), [Delegent](https://arxiv.org/abs/2611.33098) | Next for the cost. Forkwing makes 875 calls where the agent alone makes 381. |
+| Fewer agents with more tickets each | [Cohesion](https://arxiv.org/abs/2606.00953), [LPT](https://arxiv.org/abs/1801.05489) | Not now. We simulated five agents with the times of the same 18 sessions, which had eight to ten. The wait for the agents grew by 11% on average with perfect sizes and by 42% with random groups. |
+| Fewer turns: independent calls together, short reports | [TurnCost](https://arxiv.org/abs/2610.15093), [Harness optimizations](https://arxiv.org/abs/2611.12122), [Delegent](https://arxiv.org/abs/2611.33098) | Next for the cost. In the [fourth ticket check](edit-tool.md#where-the-rest-of-the-cost-comes-from) Forkwing made 875 calls and the agent alone 381. |
 | One test per requirement instead of many | [Agent-written tests](https://arxiv.org/abs/2602.07900) | Next for the cost, on saved results first. |
 | Rank old tests by the words of the change | [Lexical ranking](https://arxiv.org/abs/2002.06213), [REPiR](https://doi.org/10.1109/ICSE.2015.47), [NameRTS](https://arxiv.org/abs/2605.25356) | Next for quality. Needs a replay with seeded faults. |
 | Repeat a new failure once in a new process | [DeFlaker](https://cs.cornell.edu/~legunsen/pubs/BellETAL18DeFlaker.pdf), [Flaky Python tests](https://arxiv.org/abs/2101.09077) | Next for quality. A pass would mean UNKNOWN, never OK. |
@@ -30,18 +30,19 @@ We rebuilt three saved sessions with ten Ansible projects each and repeated the 
 | Seconds | Case 1 | Case 2 | Case 3 |
 |---|---:|---:|---:|
 | 1.8.5, one run | 62 | 89 | 48 |
-| New, two runs | 39 and 40 | 53 and 55 | 31 and 31 |
+| New, two runs | 39 and 39 | 52 and 52 | 29 and 30 |
 
-The new version writes the copy while it searches, searches several projects at once and deletes in parallel. It gave the same answers in all six runs. In a small repository there is little to gain.
+The new version writes the copy while it searches, searches several projects at once and deletes in parallel. It gave the same answers in all six runs. Smaller repositories were not timed.
 
 ## Does a whole session get faster? Rules, fixed before the runs
 
 1. The 30 Ansible tickets of the [time test](edit-tool.md#second-test-for-time-rules-fixed-before-the-runs), in the same three groups of ten. We found the slow check on them, so this shows progress on known tickets and is no proof for other projects.
-2. Sonnet 5.6 in Claude Code gets each group twice with the new version of Forkwing and twice without any skill. That is 12 sessions in six pairs, one after the other. The side that starts changes from pair to pair. Nobody names Forkwing.
-3. We say "faster than the agent alone" only if Forkwing takes at least 25% less time in total, is faster in at least five of the six pairs and solves at most one ticket fewer.
-4. We say "faster than 1.8.4" only if it takes at least 10% less time than the six saved sessions of 1.8.4, is faster in at least four of six and solves at most one ticket fewer. Those sessions ran a day earlier, and we say so.
-5. Cost, clean results and tokens are reported in any case. A session that stops because of a limit of the account or the network is repeated once and named.
-6. We expect about $30 and publish the result whatever it is.
+2. Sonnet 5.6 at its default effort in Claude Code 2.1.358 gets each group twice with Forkwing and twice without any skill. Forkwing is the skill folder of the commit that merges these rules into develop. That is 12 sessions in six pairs, one after the other. The side that starts changes from pair to pair. Both sides get the same request, and nobody names Forkwing. A session where the skill does not load counts as it is.
+3. The [script](../bench/backlog_check.py) measures everything. Time runs from the start of Claude Code until it ends, idle time included. Solved means that the hidden tests of the ticket pass. Clean means that the test files that the agent or the original fix touched load and pass, apart from old failures. Totals add up the six sessions of a side, 60 tickets each.
+4. We say "faster than the agent alone" only if Forkwing takes at least 25% less time in total, is faster in at least five of the six pairs, and in total solves at most one ticket fewer and leaves at most one fewer clean.
+5. We say "faster than 1.8.4" only if it takes at least 10% less time in total than the six [saved sessions](edit-tool-time.jsonl) with the text "1.8.4", is faster in at least four of six, compared by group and round, and in total solves at most one ticket fewer and leaves at most one fewer clean. Those sessions ran a day earlier, and we say so.
+6. Cost and tokens are reported in any case. A session that stops because of a limit of the account or the network is repeated, and named, until it ends by itself. Any other failure counts as it is.
+7. We expect about $30 and publish the result whatever it is.
 
 ## The papers
 

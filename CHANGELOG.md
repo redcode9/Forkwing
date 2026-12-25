@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-**A shorter final check.** With ten Ansible projects in one repository it took 31 to 55 seconds instead of 48 to 89, with the same answers. It now writes the copy of the old code while it searches for related tests, searches several projects at once and deletes the copy in parallel.
+**A shorter final check.** With ten Ansible projects in one repository it took 29 to 52 seconds instead of 48 to 89, with the same answers. It now writes the copy of the old code while it searches for related tests, searches several projects at once and deletes the copy in parallel.
 
 - New page: [78 papers and algorithms](docs/papers.md) and what we do with them.
 

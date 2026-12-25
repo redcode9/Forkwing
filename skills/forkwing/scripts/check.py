@@ -22,6 +22,7 @@ temporary folder. Ignored files are not listed as changed. Exit status: 0 nothin
 fails and every command ran, 1 otherwise, 2 wrong use. In doubt the verdict is UNKNOWN. Python 3.9+, Linux or macOS.
 """
 import argparse
+import contextlib
 from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatch
 import hashlib
@@ -90,10 +91,36 @@ def some(items, most=8):
     return ', '.join(cut(i, 100) for i in items[:most]) + (f' (+{len(items) - most} more)' if len(items) > most else '')
 
 
+def start_tracked(command, **options):
+    """Start a program in its own process group, so that stop() can end it."""
+    with lock:
+        if stopping.is_set():
+            raise OSError('stopped')
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, start_new_session=True, **options)
+        running.add(process.pid)
+    return process
+
+
+def finish(process):
+    """Wait for a tracked program. Return its status and its output."""
+    out = process.communicate()[0]
+    with lock:
+        running.discard(process.pid)
+    return process.returncode, out
+
+
+def stop():
+    """End every program that this script started. Nothing new starts afterwards."""
+    with lock:
+        stopping.set()
+        for pid in running:
+            kill(pid)
+
+
 def git(root, *args, **env):
-    done = subprocess.run(['git', '--no-optional-locks', '-c', 'submodule.recurse=false', '-C', str(root), *args], env=dict(os.environ, **env),
-                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    return None if done.returncode else os.fsdecode(done.stdout)
+    status, out = finish(start_tracked(['git', '--no-optional-locks', '-c', 'submodule.recurse=false', '-C', str(root), *args],
+                                       env=dict(os.environ, **env), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL))
+    return None if status else os.fsdecode(out)
 
 
 def read(text, command):
@@ -572,7 +599,11 @@ def related(root, commit, changed, checks):
         areas.setdefault(max(inside, key=lambda f: len(f.parts), default=root), []).append((status, name))
     tests = [n for n in (git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard') or '').split('\0') if TEST.search(n)]
     with ThreadPoolExecutor(4) as pool:  # Git searches outside of Python, so several projects gain from it
-        found = list(pool.map(lambda area: affected(root, str(area), commit, areas[area]), areas))
+        try:
+            found = list(pool.map(lambda area: affected(root, str(area), commit, areas[area]), areas))
+        except SystemExit:  # leaving the pool waits for its searches
+            stop()
+            raise
     todo = [[root / n for n in names] for names in found]
     todo = [f for row in zip_longest(*todo) for f in row if f]  # the best of every project first
     for file in dict.fromkeys(f for f in todo if not any(p.covers(f) for p in plans)):
@@ -627,27 +658,19 @@ def base_files(root, commit, target, scratch):
     target.mkdir()
     parallel = f'-c checkout.workers={min(os.cpu_count() or 1, 8)}'.split()  # halves the time for many files
     for args in (['read-tree', commit], ['checkout-index', '-a', '-f', f'--prefix={target}/']):
-        with lock:
-            if stopping.is_set():
-                raise OSError('stopped')
-            process = subprocess.Popen(['git', '--no-optional-locks', '-C', str(root), *parallel, *args], env=dict(os.environ, GIT_INDEX_FILE=str(scratch / 'index')),
-                                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-            running.add(process.pid)
-        status = process.wait()
-        with lock:
-            running.discard(process.pid)
-        if status:
+        if git(root, *parallel, *args, GIT_INDEX_FILE=str(scratch / 'index')) is None:
             raise OSError(f'git {args[0]} failed')
 
 
 def remove(folder):
     """Delete a folder with many files, several parts at a time."""
+    if folder.is_symlink():  # a command replaced the copy
+        return folder.unlink()
     parts = []
-    for top in folder.iterdir():
-        try:
-            parts += [str(p) for p in top.iterdir()] if top.is_dir() and not top.is_symlink() else [str(top)]
-        except OSError:  # a test locked this folder
-            pass
+    with contextlib.suppress(OSError):  # a test may lock a folder
+        for top in folder.iterdir():
+            with contextlib.suppress(OSError):
+                parts += [str(p) for p in top.iterdir()] if top.is_dir() and not top.is_symlink() else [str(top)]
     with ThreadPoolExecutor(8) as pool:
         list(pool.map(lambda names: subprocess.run(['rm', '-rf', '--', *names], stderr=subprocess.DEVNULL),
                       [parts[i:i + 20] for i in range(0, len(parts), 20)]))
@@ -866,7 +889,8 @@ def main():
             return commit and reason_against_base(checks[i]['command'], root, Path(checks[i]['folder']), dict(clean, **dict(checks[i]['env'])))
 
         files_ready = None
-        if commit and not args.task and any(unclear(i) and not blocked(i) for i in range(given)):
+        # A copy inside the project would show up in the search, so it has to wait there.
+        if commit and not args.task and root not in temp.parents and any(unclear(i) and not blocked(i) for i in range(given)):
             files_ready = copier.submit(base_files, root, commit, copy, temp)  # while the search goes on
         if commit and not args.task and not args.alone:
             try:
@@ -892,13 +916,10 @@ def main():
                 shutil.rmtree(copy, ignore_errors=True)
             old = run_all('base', failing)
     finally:
-        with lock:
-            stopping.set()
-            for pid in running:
-                kill(pid)
+        stop()
         pool.shutdown()
         copier.shutdown()
-        if copy.is_dir():
+        if copy.is_symlink() or copy.is_dir():
             remove(copy)
         for entry in temp.iterdir():
             if entry.name != 'logs':
