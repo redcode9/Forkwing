@@ -2,11 +2,10 @@
 
 ## Unreleased
 
-**No second long search after a clean check.** When the lead fixes a detail after a clean final check, the next check only looks for tests that use the files changed since then. In a rebuilt session with ten Ansible projects this took 12 seconds instead of 229.
+**A faster search in big repositories.** The search for related tests asked Git for hundreds of names one after the other. It now asks for all of them at once and finds the same tests in the same order. In a rebuilt session with ten Ansible projects one check took 107 seconds instead of 229.
 
-- A file that went back to its old content counts as changed. Tests that no command could run before are tried again. The report still names every test that did not run.
-- The check does not see changes in files that Git ignores, such as installed packages. After 12 hours, or with another base commit, it searches for everything again.
-- Stopping the check while it cleans up no longer leaves a copy of the project in the temporary folder.
+- Stopping the check while it cleans up no longer leaves a copy of the project in the temporary folder. A second stop ends it at once.
+- We dropped a faster idea. After a clean check, the next one looked only at later changes and took 12 seconds, but [a review](docs/papers.md#a-shortcut-that-we-dropped) found four cases where it missed a broken test.
 
 ## v1.8.6 · 2026-12-25
 
