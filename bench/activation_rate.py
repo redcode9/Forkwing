@@ -100,8 +100,8 @@ def session(name, model, rep, hidden, others=None, name_only=False):
             subprocess.run(['git', '-c', 'user.name=x', '-c', 'user.email=x@example.org', '-c', 'core.hooksPath=/dev/null', *args],
                            cwd=project, check=True)
         env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
-        env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1')
-        lines, ended, usage, count, first = [], 'no work', Counter(), 0, []
+        env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', DISABLE_AUTOUPDATER='1')
+        lines, ended, usage, count, first, version = [], 'no work', Counter(), 0, [], None
         with subprocess.Popen(agent_command('claude', PROMPTS[name][1], model, hidden), cwd=project, env=env, text=True,
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                               start_new_session=True) as process:
@@ -113,7 +113,7 @@ def session(name, model, rep, hidden, others=None, name_only=False):
                     lines.append(line)
                     for event in events(line):
                         if event.get('subtype') == 'init':
-                            count = len(event.get('skills', []))
+                            count, version = len(event.get('skills', [])), event.get('claude_code_version')
                         if event.get('type') == 'assistant':
                             first += [b['input'].get('skill') for b in event['message'].get('content', [])
                                       if b.get('type') == 'tool_use' and b['name'] == 'Skill']
@@ -136,10 +136,11 @@ def session(name, model, rep, hidden, others=None, name_only=False):
                 except (ProcessLookupError, PermissionError):
                     pass
         changed = subprocess.run(['git', 'status', '--porcelain'], cwd=project, capture_output=True, text=True).stdout.splitlines()
+        changed = [c for c in changed if '__pycache__' not in c and '.pytest_cache' not in c]
         for row in seen.values():
             usage.update({k: v for k, v in row.items() if k.endswith('_tokens') and isinstance(v, int)})
         return ''.join(lines), dict(prompt=name, model=model, rep=rep, expected=PROMPTS[name][0], ended=ended,
-                                    listed=listed, skills=count, asked_for=first, name_only=name_only, changed=changed, tokens=dict(usage))
+                                    listed=listed, skills=count, asked_for=first, name_only=name_only, changed=changed, version=version, tokens=dict(usage))
 
 
 def main():
@@ -153,6 +154,8 @@ def main():
     args = parser.parse_args()
     args.output.mkdir(mode=0o700, parents=True, exist_ok=True)
     log = args.output / 'sessions.jsonl'
+    if log.exists() and any(r.get('name_only', False) != args.name_only for r in events(log.read_text())):
+        parser.error('--name-only needs an output folder of its own')
     done = {(r['prompt'], r['model'], r['rep']) for r in events(log.read_text()) if r['ended'] != 'error'} if log.exists() else set()
     todo = [(p, m, r) for r in range(1, args.reps + 1) for m in args.models for p in args.prompts if (p, m, r) not in done]
     lock = threading.Lock()
