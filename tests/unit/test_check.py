@@ -968,6 +968,8 @@ FAILED (errors=1)
             time.sleep(.05)
         self.assertTrue((tools / 'started').exists())
         process.send_signal(signal.SIGINT)
+        time.sleep(.1)
+        process.send_signal(signal.SIGINT)  # some programs send it twice
         self.assertEqual(process.wait(20), 128 + signal.SIGINT)
         self.assertEqual({p.name for p in self.tmp.glob('fw-check-*/*')}, {'logs'})
 
@@ -987,9 +989,17 @@ FAILED (errors=1)
         for _ in range(2):  # as Ctrl-C in a terminal does, for the whole group
             self.assertIsNone(process.poll())
             os.killpg(process.pid, signal.SIGINT)
-            time.sleep(.5)
+            time.sleep(1)
         self.assertEqual(process.wait(10), 128 + signal.SIGINT)
         os.killpg(process.pid, signal.SIGKILL)  # the program that was stuck
+
+    def test_colors_in_the_git_settings_do_not_hide_related_tests(self):
+        self.git('init', '-q')
+        for part in ('ui', 'grep', 'diff'):
+            self.git('config', f'color.{part}', 'always')
+        code, out = self.related(test_b=self.USER.format(1))
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r'NEW FAIL \[related\]')
 
     def test_the_search_finds_the_same_files_without_perl_patterns(self):
         for name in ('m', 'a-b', 'm.x', 'été'):

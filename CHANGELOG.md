@@ -4,7 +4,8 @@
 
 **A faster search in big repositories.** The search for related tests asked Git for hundreds of names one after the other. It now asks for all of them at once and finds the same tests in the same order. In a rebuilt session with ten Ansible projects one check took 107 seconds instead of 229.
 
-- Stopping the check while it cleans up no longer leaves a copy of the project in the temporary folder. A second stop ends it at once.
+- Stopping the check while it cleans up no longer leaves a copy of the project in the temporary folder. If the cleanup hangs, another stop ends it.
+- The search also works if your Git settings always print colors. Before, it then found no related tests and did not say so.
 - We dropped a faster idea. After a clean check, the next one looked only at later changes and took 12 seconds, but [a review](docs/papers.md#a-shortcut-that-we-dropped) found four cases where it missed a broken test.
 
 ## v1.8.6 · 2026-12-25

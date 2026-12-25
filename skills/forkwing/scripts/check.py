@@ -119,8 +119,11 @@ def stop():
                 os.kill(pid, signal.SIGKILL)
 
 
+PLAIN = [w for part in ('ui', 'grep', 'diff') for w in ('-c', f'color.{part}=false')]  # colors would hide names
+
+
 def git(root, *args, **env):
-    status, out = finish(start_tracked(['git', '--no-optional-locks', '-c', 'submodule.recurse=false', '-C', str(root), *args],
+    status, out = finish(start_tracked(['git', '--no-optional-locks', '-c', 'submodule.recurse=false', *PLAIN, '-C', str(root), *args],
                                        env=dict(os.environ, **env), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL))
     return None if status else os.fsdecode(out)
 
@@ -939,7 +942,7 @@ def main():
         for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             signal.signal(number, interrupt)
         if STOPPED:
-            raise SystemExit(128 + STOPPED[0])
+            raise SystemExit(128 + STOPPED[0][0])
 
     against = ('present code only' if args.task else f'base {commit[:7]}' if commit else
                'no base: ' + ('no commit yet' if found else 'no Git repository'))
@@ -1008,9 +1011,9 @@ STOPPED = []
 
 
 def finish_first(number, _frame):
-    """The first signal during the cleanup lets it end, the next one stops it at once."""
-    STOPPED.append(number)
-    if len(STOPPED) > 1:
+    """The first signal during the cleanup lets it end, a later one stops it at once. Some programs send each signal twice."""
+    STOPPED.append((number, time.monotonic()))
+    if STOPPED[-1][1] - STOPPED[0][1] > .5:
         os._exit(128 + number)
 
 
