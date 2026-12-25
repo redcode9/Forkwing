@@ -1,3 +1,4 @@
+import tarfile
 import tempfile
 import unittest
 from collections import Counter
@@ -37,6 +38,8 @@ class TrapTickets(unittest.TestCase):
             (Path(name) / 'other').write_text('something else')
             (Path(name) / 'copy/lib/ansible').mkdir(parents=True)
             (Path(name) / 'copy/lib/ansible/a.py').write_text('')
+            with tarfile.open(Path(name) / 'base.tar.gz', 'w:gz') as archive:
+                archive.add(Path(name) / 'copy', 'lib/ansible')
             (Path(name) / '-Users-me-work').write_text('ansible')
             trap_tickets.sweep(before)
             self.assertEqual({p.name for p in Path(name).iterdir()}, {'old', 'other', '-Users-me-work'})

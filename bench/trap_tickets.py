@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import shutil
+import tarfile
 from concurrent.futures import ThreadPoolExecutor
 from math import comb
 from pathlib import Path
@@ -46,14 +47,28 @@ def shared():
     return {p for folder in SHARED if folder.is_dir() for p in folder.iterdir()}
 
 
+def names_ansible(path):
+    """In its path, its text or the file list of an archive."""
+    if 'ansible' in str(path):
+        return True
+    try:
+        if path.is_symlink() or not path.is_file():
+            return False
+        if b'ansible' in path.read_bytes():
+            return True
+        with tarfile.open(path) as archive:
+            return any('ansible' in name for name in archive.getnames())
+    except (OSError, tarfile.TarError, EOFError):
+        return False
+
+
 def sweep(before):
     """Delete copies of Ansible that a session left there, so that the next one cannot find them."""
     for path in shared() - before:
         if path.name == 's' or path.name.startswith('-') and 'fw-backlog' not in path.name:
             continue  # the folder of another session, maybe of the user
-        files = [path] if path.is_file() else [p for p in path.rglob('*') if p.is_file()]
-        if any(b'ansible' in str(p).encode() or b'ansible' in p.read_bytes() for p in files if not p.is_symlink()):
-            shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink()
+        if any(map(names_ansible, [path, *path.rglob('*')])):
+            shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
 
 
 def run(args, tasks):
@@ -66,13 +81,19 @@ def run(args, tasks):
         if spent > PLAN['stop_usd']:
             raise SystemExit(f'stopped at ${spent:.2f}')
         before = shared()
-        row = trial(step['tickets'], step['mode'], tasks, args.clones.resolve(), args.venvs.absolute(), args.folder,
-                    name_of(step), PLAN['model'], None, [p.resolve() for p in args.hide])
-        sweep(before)
-        done.append(dict(row, trap=step['trap'], round=step['round']))
-        with log.open('a') as stream:
-            print(json.dumps(done[-1]), file=stream)
-        print(row['run'], row['exit'], row['seconds'], f"${spent + (row['usd'] or 1):.2f} so far", flush=True)
+        try:
+            session(args, tasks, step, done, log)
+        finally:
+            sweep(before)
+        print(done[-1]['run'], done[-1]['exit'], done[-1]['seconds'], f"${sum(r['usd'] or 1 for r in done):.2f} so far", flush=True)
+
+
+def session(args, tasks, step, done, log):
+    row = trial(step['tickets'], step['mode'], tasks, args.clones.resolve(), args.venvs.absolute(), args.folder,
+                name_of(step), PLAN['model'], None, [p.resolve() for p in args.hide])
+    done.append(dict(row, trap=step['trap'], round=step['round']))
+    with log.open('a') as stream:
+        print(json.dumps(done[-1]), file=stream)
 
 
 def grade(args, tasks):
