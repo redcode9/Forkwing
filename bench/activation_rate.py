@@ -3,6 +3,8 @@
 Each session starts in a small shop with Forkwing installed and ends when the skill loads, at the first edit or
 agent, or when the model stops. Example: python3.11 -m bench.activation_rate --output PRIVATE
 With --others FOLDER, the names and descriptions of the skills in that folder are installed next to it.
+With --name-only, Claude Code lists Forkwing without its description, as it does for a new skill among many.
+Run the same command again to repeat sessions that ended with an error.
 """
 import argparse
 import json
@@ -62,7 +64,7 @@ def decide(event):
     if event.get('type') == 'assistant' and not event.get('parent_tool_use_id'):
         for block in event['message'].get('content', []):
             if block.get('type') == 'tool_use':
-                if block['name'] == 'Skill' and 'forkwing' in json.dumps(block['input']):
+                if block['name'] == 'Skill' and block['input'].get('skill') == 'forkwing':
                     return 'loaded'
                 if block['name'] in STARTS:
                     return block['name']
@@ -83,7 +85,7 @@ def add_others(source, target):
     return count
 
 
-def session(name, model, rep, hidden, others=None):
+def session(name, model, rep, hidden, others=None, name_only=False):
     with tempfile.TemporaryDirectory(prefix='fw-rate-') as folder:
         project = Path(folder).resolve() / 'shop'
         for path, text in {**BASE, **FILES}.items():
@@ -92,6 +94,8 @@ def session(name, model, rep, hidden, others=None):
         copy_skill(project / FOLDERS['claude'])
         if others:
             add_others(others, (project / FOLDERS['claude']).parent)
+        if name_only:
+            (project / '.claude/settings.json').write_text('{"skillOverrides": {"forkwing": "name-only"}}\n')
         for args in (['init', '-q'], ['add', '-A'], ['commit', '-qm', 'Start']):
             subprocess.run(['git', '-c', 'user.name=x', '-c', 'user.email=x@example.org', '-c', 'core.hooksPath=/dev/null', *args],
                            cwd=project, check=True)
@@ -131,10 +135,11 @@ def session(name, model, rep, hidden, others=None):
                     os.killpg(process.pid, signal.SIGKILL)
                 except (ProcessLookupError, PermissionError):
                     pass
+        changed = subprocess.run(['git', 'status', '--porcelain'], cwd=project, capture_output=True, text=True).stdout.splitlines()
         for row in seen.values():
             usage.update({k: v for k, v in row.items() if k.endswith('_tokens') and isinstance(v, int)})
         return ''.join(lines), dict(prompt=name, model=model, rep=rep, expected=PROMPTS[name][0], ended=ended,
-                                    listed=listed, skills=count, asked_for=first, tokens=dict(usage))
+                                    listed=listed, skills=count, asked_for=first, name_only=name_only, changed=changed, tokens=dict(usage))
 
 
 def main():
@@ -142,17 +147,18 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--models', nargs='+', default=['claude-sonnet-5-6', 'claude-opus-5-6'])
     parser.add_argument('--others', type=Path, help='a folder with other skills')
+    parser.add_argument('--name-only', action='store_true', help='list Forkwing without its description')
     parser.add_argument('--reps', type=int, default=3)
     parser.add_argument('--prompts', nargs='+', default=list(PROMPTS), choices=PROMPTS)
     args = parser.parse_args()
     args.output.mkdir(mode=0o700, parents=True, exist_ok=True)
     log = args.output / 'sessions.jsonl'
-    done = {(r['prompt'], r['model'], r['rep']) for r in events(log.read_text())} if log.exists() else set()
+    done = {(r['prompt'], r['model'], r['rep']) for r in events(log.read_text()) if r['ended'] != 'error'} if log.exists() else set()
     todo = [(p, m, r) for r in range(1, args.reps + 1) for m in args.models for p in args.prompts if (p, m, r) not in done]
     lock = threading.Lock()
 
     def run(key):
-        raw, row = session(*key, [args.output.resolve(), Path.home() / '.claude/projects'], args.others)
+        raw, row = session(*key, [args.output.resolve(), Path.home() / '.claude/projects'], args.others, args.name_only)
         with lock:
             (args.output / '{}-{}-{}.out'.format(*key)).write_text(raw)
             with log.open('a') as stream:

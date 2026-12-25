@@ -57,7 +57,8 @@ test('packed npm binary installs all targets offline and protects edits', t => {
   const options = {cwd:consumer, env, encoding:'utf8'};
   for (const [agent, folder] of [['codex','.agents'], ['claude-code','.claude'], ['opencode','.opencode']]) {
     const install = agent === 'codex' ? args : [...args, 'install', '--agent', agent];
-    execFileSync(process.execPath, install, options);
+    const said = execFileSync(process.execPath, install, options);
+    assert.equal(said.includes('type /forkwing once'), agent === 'claude-code');
     const dest = join(consumer, folder, 'skills', 'forkwing');
     // The base installation holds the instructions and one script.
     const installed = () => readdirSync(dest, {recursive:true, withFileTypes:true})

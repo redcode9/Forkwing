@@ -22,6 +22,12 @@ The installer writes one project directory, leaves global settings alone and ref
 | `--agent claude-code` | `.claude/skills/forkwing` |
 | `--agent opencode` | `.opencode/skills/forkwing` |
 
+### Claude Code with many other skills
+
+Type `/forkwing` once after the installation if you have more than about 50 other skills. Forkwing loads by itself because the model reads its description. Claude Code gives the list of all skills [1% of the model's context](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short) and drops descriptions beyond that, first those of the skills that you use least. A new skill then shows only its name.
+
+We checked the requests of Claude Code 2.1.358 with a local server, without a model. With 60 more skills of a public pack every description was there, and with 80 the first ones were missing. With 293 Forkwing had lost its own. After one `/forkwing` it was back, also in the next session. A model with a smaller context has room for fewer skills. You can also raise `skillListingBudgetFraction` in your settings, which costs context in every session.
+
 ### Optional helpers
 
 The installer adds only `SKILL.md`, the guides, the notices and one script, `scripts/check.py`. That is all an agent needs for normal work, and it keeps 31 files out of your project listing. Versions through 1.6.0 installed everything.
