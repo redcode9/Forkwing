@@ -100,6 +100,9 @@ function install(agent) {
     throw error;
   }
   console.log(`Installed Forkwing v${version} for ${agent} in ${dest}`);
+  if (agent === 'claude-code') {
+    console.log('With many other skills installed, type /forkwing once. Until then Claude Code may hide what it is for.');
+  }
 }
 
 function main(args) {
