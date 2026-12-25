@@ -100,6 +100,7 @@ function install(agent) {
     throw error;
   }
   console.log(`Installed Forkwing v${version} for ${agent} in ${dest}`);
+  if (agent === 'codex') console.log('In Codex, start your request with $forkwing. It shows the model only the names of skills.');
   if (agent === 'claude-code') {
     console.log('With many other skills installed, type /forkwing once. Until then Claude Code may hide what it is for.');
   }

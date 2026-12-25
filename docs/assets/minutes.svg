@@ -1,46 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 444" width="640" height="444" role="img" aria-labelledby="t d">
-<title id="t">Same tickets, three ways</title>
-<desc id="d">Bar chart. 13 tickets from Ansible: Forkwing 9 minutes, Agent alone 21 minutes, Superpowers 7.1.0 26 minutes. 12 new tickets, each done twice: Forkwing 35 minutes, Agent alone 41 minutes, Superpowers 7.1.0 46 minutes. Every workflow solved every ticket.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 608" width="640" height="608" role="img" aria-labelledby="t d">
+<title id="t">Same tickets, same number solved</title>
+<desc id="d">Bar chart. 40 new tickets, ten at a time: Forkwing 36 minutes, Agent alone 38 minutes, Superpowers 7.1.0 70 minutes. 12 new tickets, each done twice: Forkwing 35 minutes, Agent alone 41 minutes, Superpowers 7.1.0 46 minutes. 13 tickets from Ansible, most of them known to us: Forkwing 9 minutes, Agent alone 21 minutes, Superpowers 7.1.0 26 minutes. In each check all three solved the same number of tickets.</desc>
 <style>
 text{font:400 21px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#f4f3ee}
 .m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:20px}
 .s{fill:#b9b7cb}.u{fill:#9c9ab3}.l{fill:#ccff4f}.r{fill:#ff9a94}.p{fill:#1b1830}.h{font-size:28px;font-weight:500}.b{font-size:26px;font-weight:600}
 path.i{fill:none;stroke:#b9b7cb;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 path.i.l{stroke:#ccff4f}path.i.r{stroke:#ff9a94}
-@media (prefers-reduced-motion:no-preference){.a{animation-duration:9s;animation-iteration-count:3;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}.n{animation-timing-function:linear}}
-@keyframes k0{0%{transform:scaleX(0)}6.667%{transform:scaleX(0)}17.91%{transform:none}100%{transform:none}}
-@keyframes k1{0%{opacity:0}17.91%{opacity:0}21.8%{opacity:1}100%{opacity:1}}
-@keyframes k2{0%{transform:scaleX(0)}6.667%{transform:scaleX(0)}33.61%{transform:none}100%{transform:none}}
-@keyframes k3{0%{opacity:0}33.61%{opacity:0}37.5%{opacity:1}100%{opacity:1}}
-@keyframes k4{0%{transform:scaleX(0)}6.667%{transform:scaleX(0)}40%{transform:none}100%{transform:none}}
-@keyframes k5{0%{opacity:0}40%{opacity:0}43.89%{opacity:1}100%{opacity:1}}
-@keyframes k6{0%{transform:scaleX(0)}40%{transform:scaleX(0)}65.5%{transform:none}100%{transform:none}}
-@keyframes k7{0%{opacity:0}65.5%{opacity:0}69.39%{opacity:1}100%{opacity:1}}
-@keyframes k8{0%{transform:scaleX(0)}40%{transform:scaleX(0)}69.51%{transform:none}100%{transform:none}}
-@keyframes k9{0%{opacity:0}69.51%{opacity:0}73.39%{opacity:1}100%{opacity:1}}
-@keyframes k10{0%{transform:scaleX(0)}40%{transform:scaleX(0)}73.33%{transform:none}100%{transform:none}}
-@keyframes k11{0%{opacity:0}73.33%{opacity:0}77.22%{opacity:1}100%{opacity:1}}</style>
-<rect x=".5" y=".5" width="639" height="443" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
-<text x="32" y="50" class="h">Same tickets, three ways</text>
-<text x="32" y="92" class="s">13 tickets from Ansible</text>
+@media (prefers-reduced-motion:no-preference){.a{animation-duration:6s;animation-iteration-count:1;animation-fill-mode:both;animation-timing-function:cubic-bezier(.22,1,.36,1)}.n{animation-timing-function:linear}}
+@keyframes k0{0%{transform:scaleX(0)}5%{transform:scaleX(0)}30.75%{transform:none}100%{transform:none}}
+@keyframes k1{0%{transform:scaleX(0)}5%{transform:scaleX(0)}32.3%{transform:none}100%{transform:none}}
+@keyframes k2{0%{transform:scaleX(0)}5%{transform:scaleX(0)}55%{transform:none}100%{transform:none}}
+@keyframes k3{0%{transform:scaleX(0)}13.33%{transform:scaleX(0)}38.68%{transform:none}100%{transform:none}}
+@keyframes k4{0%{transform:scaleX(0)}13.33%{transform:scaleX(0)}42.67%{transform:none}100%{transform:none}}
+@keyframes k5{0%{transform:scaleX(0)}13.33%{transform:scaleX(0)}46.47%{transform:none}100%{transform:none}}
+@keyframes k6{0%{transform:scaleX(0)}21.67%{transform:scaleX(0)}27.87%{transform:none}100%{transform:none}}
+@keyframes k7{0%{transform:scaleX(0)}21.67%{transform:scaleX(0)}36.53%{transform:none}100%{transform:none}}
+@keyframes k8{0%{transform:scaleX(0)}21.67%{transform:scaleX(0)}40.05%{transform:none}100%{transform:none}}</style>
+<rect x=".5" y=".5" width="639" height="607" rx="16" fill="#0d0b22" stroke="#f4f3ee" stroke-opacity=".12"/>
+<text x="32" y="50" class="h">Same tickets, same number solved</text>
+<text x="32" y="92" class="s">40 new tickets, ten at a time</text>
 <text x="32" y="130">Forkwing</text>
-<g class="a n" style="transform-origin:236px 0;animation-name:k0"><rect x="236" y="113" width="97.8" height="20" rx="4" fill="#ccff4f"/></g>
-<g class="a" style="animation-name:k1"><text x="345.8" y="131" class="l">9 min</text></g>
+<rect x="236" y="113" width="149.3" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k0"><rect x="236" y="113" width="149.3" height="20" rx="4" fill="#ccff4f"/></g>
+<text x="397.3" y="131" class="l">36 min</text>
 <text x="32" y="170" class="s">Agent alone</text>
-<g class="a n" style="transform-origin:236px 0;animation-name:k2"><rect x="236" y="153" width="234.4" height="20" rx="4" fill="#6f6b92"/></g>
-<g class="a" style="animation-name:k3"><text x="482.4" y="171">21 min</text></g>
+<rect x="236" y="153" width="158.3" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k1"><rect x="236" y="153" width="158.3" height="20" rx="4" fill="#6f6b92"/></g>
+<text x="406.3" y="171">38 min</text>
 <text x="32" y="210" class="s">Superpowers 7.1.0</text>
-<g class="a n" style="transform-origin:236px 0;animation-name:k4"><rect x="236" y="193" width="290.0" height="20" rx="4" fill="#6f6b92"/></g>
-<g class="a" style="animation-name:k5"><text x="538.0" y="211">26 min</text></g>
+<rect x="236" y="193" width="290.0" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k2"><rect x="236" y="193" width="290.0" height="20" rx="4" fill="#6f6b92"/></g>
+<text x="538.0" y="211">70 min</text>
 <text x="32" y="256" class="s">12 new tickets, each done twice</text>
 <text x="32" y="294">Forkwing</text>
-<g class="a n" style="transform-origin:236px 0;animation-name:k6"><rect x="236" y="277" width="221.8" height="20" rx="4" fill="#ccff4f"/></g>
-<g class="a" style="animation-name:k7"><text x="469.8" y="295" class="l">35 min</text></g>
+<rect x="236" y="277" width="147.0" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k3"><rect x="236" y="277" width="147.0" height="20" rx="4" fill="#ccff4f"/></g>
+<text x="395.0" y="295" class="l">35 min</text>
 <text x="32" y="334" class="s">Agent alone</text>
-<g class="a n" style="transform-origin:236px 0;animation-name:k8"><rect x="236" y="317" width="256.7" height="20" rx="4" fill="#6f6b92"/></g>
-<g class="a" style="animation-name:k9"><text x="504.7" y="335">41 min</text></g>
+<rect x="236" y="317" width="170.1" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k4"><rect x="236" y="317" width="170.1" height="20" rx="4" fill="#6f6b92"/></g>
+<text x="418.1" y="335">41 min</text>
 <text x="32" y="374" class="s">Superpowers 7.1.0</text>
-<g class="a n" style="transform-origin:236px 0;animation-name:k10"><rect x="236" y="357" width="290.0" height="20" rx="4" fill="#6f6b92"/></g>
-<g class="a" style="animation-name:k11"><text x="538.0" y="375">46 min</text></g>
-<text x="32" y="420" class="s">Each workflow solved every ticket</text>
+<rect x="236" y="357" width="192.2" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k5"><rect x="236" y="357" width="192.2" height="20" rx="4" fill="#6f6b92"/></g>
+<text x="440.2" y="375">46 min</text>
+<text x="32" y="420" class="s">13 tickets from Ansible, most of them known to us</text>
+<text x="32" y="458">Forkwing</text>
+<rect x="236" y="441" width="36.0" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k6"><rect x="236" y="441" width="36.0" height="20" rx="4" fill="#ccff4f"/></g>
+<text x="284.0" y="459" class="l">9 min</text>
+<text x="32" y="498" class="s">Agent alone</text>
+<rect x="236" y="481" width="86.2" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k7"><rect x="236" y="481" width="86.2" height="20" rx="4" fill="#6f6b92"/></g>
+<text x="334.2" y="499">21 min</text>
+<text x="32" y="538" class="s">Superpowers 7.1.0</text>
+<rect x="236" y="521" width="106.6" height="20" rx="4" fill="#2c2948"/>
+<g class="a n" style="transform-origin:236px 0;animation-name:k8"><rect x="236" y="521" width="106.6" height="20" rx="4" fill="#6f6b92"/></g>
+<text x="354.6" y="539">26 min</text>
+<text x="32" y="584" class="s">Minutes of all sessions of a check, added up</text>
 </svg>

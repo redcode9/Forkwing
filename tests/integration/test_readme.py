@@ -1,4 +1,5 @@
 """Keep the claims in the illustrated walkthrough tied to the software."""
+import json
 import re
 import subprocess
 import sys
@@ -6,7 +7,7 @@ import unittest
 from xml.etree import ElementTree
 
 from bench.demo.readme import ROOT, access, decisions, retry
-from bench.demo.tickets import TICKETS, old_test, replay, same_file, share
+from bench.demo.tickets import TICKETS, old_test, replay, same_file, share, two_red
 from bench.demo.visuals import ASSETS, QUOTES, VISUALS
 
 README = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -66,6 +67,24 @@ class Walkthrough(unittest.TestCase):
         self.assertIn("TypeError", broken["output"])
         self.assertIn("ran 1 more test file(s) that use the changed code, nothing new fails", repaired["output"])
 
+    def test_two_red_tests(self):
+        run = two_red()
+        self.assertEqual((run["before"], run["after"]), (["test_tax", "test_search"], ["test_tax", "test_signup"]))
+        self.assertEqual((run["found"]["status"], run["repaired"]["status"]), (1, 0))
+        self.assertRegex(run["found"]["output"], r"(?m)^OLD FAIL .*test_tax$")
+        self.assertRegex(run["found"]["output"], r"(?m)^NEW FAIL .*test_signup$")
+        self.assertIn("Result: 1 NEW FAIL", run["found"]["output"])
+        self.assertRegex(run["repaired"]["output"], r"(?m)^OLD FAIL .*test_tax$")
+        self.assertIn("Result: nothing new fails", run["repaired"]["output"])
+
+    def test_real_session(self):
+        runs = [json.loads(line) for line in (ROOT / "docs/session-lanes.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(runs), 6)
+        run = sorted(runs, key=lambda r: r["seconds"])[2]
+        start, end = min(a["start"] for a in run["agents"]), max(a["end"] for a in run["agents"])
+        work = sum(a["end"] - a["start"] for a in run["agents"])
+        self.assertEqual([round(v) for v in (start, end - start, work, run["seconds"] - end)], [40, 142, 807, 128])
+
     def test_at_most_ten_agents(self):
         owners = share([dict(id=n, file=f"{n}.py") for n in range(12)])
         self.assertEqual(len(set(owners.values())), 10)
@@ -87,11 +106,11 @@ class Page(unittest.TestCase):
         images = re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', README)
         badges = re.findall(r'<img src="https://img.shields.io/[^"]+" alt="[^"]+">', README)
         self.assertEqual(len(images) + len(badges), README.count("<img "))
-        self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS, "banner.webp"})
+        self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS})
         for source, alt in images:
             # A full commit id, so that npm and old releases keep showing the same picture.
             self.assertRegex(source, r"^https://raw\.githubusercontent\.com/redcode9/Forkwing/[0-9a-f]{40,64}/docs/assets/")
-            self.assertGreater(len(alt), 80 if not source.endswith("banner.webp") else 0)
+            self.assertGreater(len(alt), 80 if not source.endswith("banner.svg") else 0)
             self.assertLess((ASSETS / source.rsplit("/", 1)[1]).stat().st_size, 40_000)
 
     def test_printed_output_is_real(self):

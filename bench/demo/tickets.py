@@ -196,6 +196,66 @@ def old_test():
         return dict(broken=broken, repaired=check())
 
 
+# Two tests fail after the change. One of them failed before it too.
+SHOP = {
+    "tax.py": "def vat(cents):\n    return cents * 22 // 100\n",
+    "signup.py": "def allowed(email):\n    return bool(email.strip())\n",
+    "search.py": "def find(names, word):\n    return [name for name in names if word in name]\n",
+    "test_tax.py": """import unittest
+from tax import vat
+
+
+class Tax(unittest.TestCase):
+    def test_rounding(self): self.assertEqual(vat(199), 44)
+""",
+    "test_signup.py": """import unittest
+from signup import allowed
+
+
+class Signup(unittest.TestCase):
+    def test_empty(self): self.assertFalse(allowed(" "))
+""",
+    "test_search.py": """import unittest
+from search import find
+
+
+class Search(unittest.TestCase):
+    def test_case(self): self.assertEqual(find(["Pen"], "pen"), ["Pen"])
+""",
+}
+CHANGES = [("search.py", "word in name", "word.lower() in name.lower()"), ("signup.py", "bool(email.strip())", "bool(email)")]
+UNDO = [("signup.py", "bool(email)", "bool(email.strip())")]
+
+
+def two_red():
+    """Run check.py on three tests: one repaired by the change, one broken by it and one that failed before."""
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp).resolve()
+        for name, text in SHOP.items():
+            (root / name).write_text(text)
+        git(root, "init", "-q")
+        git(root, "add", ".")
+        git(root, "commit", "-qm", "base")
+        names = ["test_tax", "test_signup", "test_search"]
+
+        def failed():
+            return [n for n in names if subprocess.run([sys.executable, "-B", "-m", "unittest", n], cwd=root,
+                                                       capture_output=True, timeout=60).returncode]
+
+        def check():
+            run = subprocess.run([sys.executable, "-B", str(CHECK), *(f"python3 -m unittest {n}" for n in names)], cwd=root,
+                                 capture_output=True, text=True, timeout=60)
+            return dict(status=run.returncode, output=run.stdout)
+
+        before = failed()
+        for change in CHANGES:
+            edit(root, change)
+        after, found = failed(), check()
+        for change in UNDO:
+            edit(root, change)
+        return dict(before=before, after=after, found=found, repaired=check())
+
+
 def replay():
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
@@ -215,4 +275,4 @@ def replay():
 
 
 if __name__ == "__main__":
-    print(json.dumps(dict(replay(), same_file=same_file(), old_test=old_test()), indent=2))
+    print(json.dumps(dict(replay(), same_file=same_file(), old_test=old_test(), two_red=two_red()), indent=2))
