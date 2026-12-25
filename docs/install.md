@@ -12,7 +12,7 @@ npx forkwing@latest
 
 The badge in the [README](../README.md) shows the version on npm.
 
-For a reproducible installation, replace `@latest` with `@1.8.8`. To select another host, append `--agent claude-code` or `--agent opencode`.
+For a reproducible installation, replace `@latest` with `@1.8.9`. To select another host, append `--agent claude-code` or `--agent opencode`.
 
 The installer writes one project directory, leaves global settings alone and refuses to replace an existing installation.
 
@@ -34,7 +34,7 @@ The description can disappear again if you use many other skills more often. If 
 
 Start your request with `$forkwing`. Since version 0.176.0 Codex gives the model [only the name and place of each skill](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli), not what it is for, even if Forkwing is your only skill. We saw the same in the requests of Codex 0.179.0 with a local server and without a model. With `$forkwing` the whole skill was in the request.
 
-We have not measured how often a model picks Forkwing by its name alone in Codex. In Claude Code that happened in [1 of 48 sessions](activation-rate.md#result-only-with-its-description). To give the model all descriptions again, add this to `~/.codex/config.toml` and restart Codex. It applies to all your skills and costs context in every session.
+We have not measured how often a model picks Forkwing by its name alone in Codex. In Claude Code that happened in [1 of 48 sessions](activation-rate.md#result-only-with-its-description). To put descriptions back into the list, add this to `~/.codex/config.toml` and restart Codex. It applies to all your skills and costs context in every session. With hundreds of skills Codex still cuts them short, and next to 293 others only the first words of ours were left.
 
 ```toml
 [features]
@@ -53,7 +53,7 @@ Some guides offer optional Python tools, for example to move from another workfl
 npx forkwing@latest add-helpers
 ```
 
-Use the version that you installed. For 1.8.8 that is `npx forkwing@1.8.8 add-helpers`. Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
+Use the version that you installed. For 1.8.9 that is `npx forkwing@1.8.9 add-helpers`. Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
 
 ## Move from another workflow
 
@@ -64,13 +64,13 @@ Already using Superpowers or Oh My OpenAgent? The [migration guide](../skills/fo
 For a local archive, use the absolute path to the downloaded file.
 
 ```sh
-npx --offline --yes --package=/path/to/forkwing-1.8.8.tgz -- forkwing install
+npx --offline --yes --package=/path/to/forkwing-1.8.9.tgz -- forkwing install
 ```
 
-Install the [v1.8.8 release](https://github.com/redcode9/Forkwing/releases/tag/v1.8.8) directly from its Git tag.
+Install the [v1.8.9 release](https://github.com/redcode9/Forkwing/releases/tag/v1.8.9) directly from its Git tag.
 
 ```sh
-npx redcode9/Forkwing#v1.8.8 install --agent claude-code
+npx redcode9/Forkwing#v1.8.9 install --agent claude-code
 ```
 
 ## Skills CLI

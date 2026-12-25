@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/3ea24c3794c5f44ae20c384c6a6711cb68efe796fe9f253f9d597d2a1efb3e2a/docs/assets/banner.svg" width="900" alt="Forkwing. Six paper birds fly behind a lime lead bird."></p>
+<p align="center"><a href="https://github.com/redcode9/Forkwing"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/3ea24c3794c5f44ae20c384c6a6711cb68efe796fe9f253f9d597d2a1efb3e2a/docs/assets/banner.svg" width="900" alt="Forkwing. Six paper birds fly behind a lime lead bird."></a></p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/forkwing"><img src="https://img.shields.io/npm/v/forkwing?logo=npm&amp;label=npm&amp;color=cb3837" alt="npm version"></a>
@@ -40,7 +40,7 @@ Already have a list? Paste your tickets. In Claude Code you don't even have to n
 
 **Dozens of other skills installed?** Type `/forkwing` once. Until then Claude Code [may hide what a new skill is for](docs/install.md#claude-code-with-many-other-skills). After that it loaded by itself in 47 of 48 sessions, even next to [293 other skills](docs/activation-rate.md#result-only-with-its-description).
 
-**In Codex** start your request with `$forkwing`. Since version 0.176.0 Codex tells the model [only the names of your skills](docs/install.md#codex-shows-only-names), so don't count on it to pick one by itself.
+**In Codex** start your request with `$forkwing`, also the one above. Since version 0.176.0 Codex tells the model [only the names of your skills](docs/install.md#codex-shows-only-names), so don't count on it to pick one by itself.
 
 ## Two agents, one file, one lost fix
 
@@ -66,7 +66,13 @@ An agent that sees red either repairs things that were broken last week or shrug
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/3ea24c3794c5f44ae20c384c6a6711cb68efe796fe9f253f9d597d2a1efb3e2a/docs/assets/already-red.svg" width="640" alt="Animation of a table with three tests. Two of them are red. The check command runs the red ones on the last commit too. test_tax failed there as well and is an OLD FAIL. test_signup passed there and is a NEW FAIL. After one fix the result says that nothing new fails."></p>
 
-You get `NEW FAIL` for what this change broke and `OLD FAIL` for what was broken before. If the output doesn't tell, it says `UNKNOWN` instead of guessing. You can run the check yourself too, without any agent. [Replay it](docs/assets/replay.md#two-red-tests)
+You get `NEW FAIL` for what this change broke and `OLD FAIL` for what was broken before. If the output doesn't tell, it says `UNKNOWN` instead of guessing. [Replay it](docs/assets/replay.md#two-red-tests)
+
+Try it on your own changes, without any agent. Put your test command between the quotes.
+
+```sh
+python3 .claude/skills/forkwing/scripts/check.py "python3 -m pytest -q"
+```
 
 ## Would you merge this export?
 
@@ -76,7 +82,7 @@ The admin gets the file. A regular user sees no download button. It looks finish
 
 When a change touches access, money or stored data, the skill tells the agent to test what must be refused too.
 
-[▶ Watch the same check as a video, 19 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/direct-request.mp4) · [Read the patch and its tests](bench/demo/README.md#inspect-a-local-review-packet)
+[▶ Watch the same check as a video, 19 seconds](https://github.com/redcode9/Forkwing/blob/8a4818a5b6c8ac5b60f544d89809b26d844f9e8429a785947a118e013600918e/docs/assets/direct-request.mp4) · [Read the patch and its tests](bench/demo/README.md#inspect-a-local-review-packet)
 
 <details>
 <summary>Catch three wrong changes on your machine, without a model</summary>
@@ -111,15 +117,16 @@ We wrote these five changes, three of them wrong on purpose. The review adds [fo
 
 ## 65 real tickets, three ways
 
-We gave Claude Code with Sonnet 5.6 real tickets from Ansible, Open Library and qutebrowser, three to ten at a time. Hidden tests scored the results. All three ways solved the same number, 64 of 65. **Forkwing took the least total time in every check.**
+We gave Claude Code with Sonnet 5.6 real tickets from Ansible, Open Library and qutebrowser, three to ten at a time. Hidden tests scored the results. All three ways solved the same number, 64 of 65. **Forkwing took the least total time in all three checks.**
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/3ea24c3794c5f44ae20c384c6a6711cb68efe796fe9f253f9d597d2a1efb3e2a/docs/assets/minutes.svg" width="640" alt="Bar chart of the time in three checks. For 40 new tickets, ten at a time, Forkwing took 36 minutes, the agent alone 38 and Superpowers 7.1.0 70. For 12 new tickets, each done twice, 35, 41 and 46. For 13 tickets from Ansible, most of them known to us, 9, 21 and 26. In each check all three solved the same number of tickets."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/bab7117d0e844dc1806d2da16642fdcbd6bfd622ceb113e51b690758bcd70988/docs/assets/minutes.svg" width="640" alt="Bar chart of the time in three checks. For 40 new tickets, ten at a time, Forkwing took 36 minutes, the agent alone 38 and Superpowers 7.1.0 70. For 12 new tickets, each done twice, 35, 41 and 46. For 13 tickets from Ansible, most of them known to us, 9, 21 and 26. In each check all three solved the same number of tickets."></p>
 
-Before you believe a chart from the people who made the tool, read this.
+Before you believe a chart from the people who made the tool, read this. The checks ran on 1.8.0, on 1.8.1 and on a build after 1.8.2.
 
 - **Against Superpowers** Forkwing needed about half the time on the 40 tickets. One long session of Superpowers makes up most of that gap.
 - **Against the agent alone** we claim no win. We had asked for 25% less time on new tickets and got 14% and 6%. We called Forkwing by name in the two smaller checks.
-- **It costs more.** The 40 tickets came to $11.74, against $8.70 for the agent alone and $8.90 for Superpowers. Forkwing used a third fewer tokens, but its agents wrote almost twice as much text.
+- **It costs more.** The 40 tickets came to $11.74, against $8.70 for the agent alone and $8.90 for Superpowers. Forkwing used a third fewer tokens, but it wrote almost twice as much text as the agent alone.
+- **Solved is not the same as clean.** On the 40 tickets Forkwing and Superpowers each left 38 without broken tests, the agent alone 39.
 - **It is getting faster.** On 30 known tickets, each done twice, version 1.8.6 took 41 minutes and 1.8.4 took 53. The agent alone took 92 there but won two of six pairs, so that isn't a win by our rules either.
 
 Every session is public. [40 tickets](docs/backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone) · [12 tickets](docs/shared-check-2.md#result-every-ticket-solved-by-all-forkwing-fastest-in-total-but-no-win-by-our-rule) · [13 tickets](docs/shared-check.md) · [30 known tickets](docs/papers.md#result-faster-than-184-not-proven-against-the-agent-alone)
@@ -178,7 +185,7 @@ Hermes loads Forkwing since 1.8.1, from the Codex folder after `hermes skills tr
 
 Then you don't need a team, and the skill says so. It tells your agent to make the change, test it and stop. In [20 single tasks](docs/real-bugs.md#third-set-swe-bench-pro), Sonnet 5.6 solved all of them without any workflow.
 
-It can't rescue a very small model either. Qwen3 4B changed nothing on its own when we asked for the export. With Forkwing it broke the file. [▶ Watch it go wrong, 68 seconds](https://raw.githubusercontent.com/redcode9/Forkwing/4f7065fbad5f406540f3c1c18d0634d8d62a90d12bbb6ad224f5c8eb810da13c/docs/assets/local-pair.mp4) · [Read the records](docs/local-pair.md)
+It can't rescue a very small model either. Qwen3 4B changed nothing on its own when we asked for the export. With Forkwing it broke the file. [▶ Watch it go wrong, 68 seconds](https://github.com/redcode9/Forkwing/blob/4f7065fbad5f406540f3c1c18d0634d8d62a90d12bbb6ad224f5c8eb810da13c/docs/assets/local-pair.mp4) · [Read the records](docs/local-pair.md)
 
 ## Go further
 

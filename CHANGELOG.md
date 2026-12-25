@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.8.9 · 2026-12-25
 
 **Advice for Codex.** Since version 0.176.0 Codex tells the model only the names of your skills and not what they are for. So start your request with `$forkwing`. The installer, the README and the [guide](docs/install.md#codex-shows-only-names) now say so, and the guide names the setting that brings the descriptions back.
 
