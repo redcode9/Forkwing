@@ -1,6 +1,6 @@
 # Forkwing roadmap
 
-**Current release** [v1.8.8](https://github.com/redcode9/Forkwing/releases/tag/v1.8.8). It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
+**Current release** [v1.8.9](https://github.com/redcode9/Forkwing/releases/tag/v1.8.9). It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
 
 ## What works today
 
@@ -34,6 +34,8 @@ The labels name the release that contains the work.
 | [1.8.6](papers.md#the-final-check) | A shorter final check, measured in whole sessions, and the papers behind the next changes | FW-45, FW-46, FW-47 |
 | [1.8.7](papers.md#a-shortcut-that-we-dropped) | A faster search for related tests in big repositories | FW-48, FW-49, FW-50 |
 | [1.8.8](activation-rate.md#result-only-with-its-description) | Load by itself among hundreds of other skills, clearer advice for unclear answers | FW-51, FW-52 |
+| [1.8.9](../README.md) | A README that shows a real session and the ideas behind it, advice for Codex | FW-53, FW-54 |
+| [Next](backlog.md#next--more-agents-and-models) | Measure more agents and models, and whether the check prevents broken results | FW-55 to FW-59 |
 | [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29 |
 | [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 
@@ -45,6 +47,7 @@ FW-01–05 passed within the controlled local scope. [Ledger v1](ledger.md) defi
 
 | Release | Commit | Checks | Distribution and limitations |
 |---|---|---|---|
+| [1.8.9](https://github.com/redcode9/Forkwing/releases/tag/v1.8.9) | [4b25b84](https://github.com/redcode9/Forkwing/commit/4b25b84cb979134f5e2e6eea898df6178b51582f0b3c9dcd56b11d147d8a3c80) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51782836758) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51783109063) passed. 509 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-189) verified, npm not published yet. Texts, images and installer messages only, the skill is the same as in 1.8.8. |
 | [1.8.8](https://github.com/redcode9/Forkwing/releases/tag/v1.8.8) | [22ed0f5](https://github.com/redcode9/Forkwing/commit/22ed0f5898e5fc8e71e6c998fde67270cfaa50472d12f22d88170712fc2bd3cb) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51776407617) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51776642975) passed. 507 Python and 6 npm tests. | [GitHub and npm](experiments.md#distribution-188) verified, both hold the same file. Loading among 293 skills is measured with one pack, in one small project and in Claude Code only. |
 | [1.8.7](https://github.com/redcode9/Forkwing/releases/tag/v1.8.7) | [0e7b32a](https://github.com/redcode9/Forkwing/commit/0e7b32a57c91d10827403dcd8782b1fc6cdc5fc277dc55f19ad17336af8eef3f) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51762725365) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51763040329) passed. 504 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-187) verified, not on npm. The faster search is timed on one rebuilt session only. |
 | [1.8.6](https://github.com/redcode9/Forkwing/releases/tag/v1.8.6) | [22f089c](https://github.com/redcode9/Forkwing/commit/22f089ca0819661f19ee28f8957d1ae7dafaaee5d28b94d545aefe18112539b4) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51746749285) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51747036913) passed. 500 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-186) verified, not on npm. Whole sessions measured on 30 known tickets only, faster than 1.8.4 and not proven against the agent alone. |

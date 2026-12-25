@@ -1,6 +1,6 @@
 # Papers behind Forkwing
 
-78 papers and algorithms, collected on 25 December 2026. We checked the 68 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](research.md).
+86 papers and algorithms, collected on 25 December 2026. We checked the 76 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](research.md).
 
 ## How we use them
 
@@ -161,6 +161,11 @@ One more lesson for the next cost test: the two rounds of the same Forkwing vers
 | [Towards a Science of Scaling Agent Systems](https://arxiv.org/abs/2512.08296), 2025 | Across 260 configurations the change against a single agent ranges from +80.8% on decomposable finance tasks to -70.0% on sequential planning; tool-heavy tasks appear to pay multi-agent overhead. | abstract |
 | [Longest Processing Time rule for identical parallel machines revisited](https://arxiv.org/abs/1801.05489), 2018 | A modified LPT improves the worst-case ratio from 4/3-1/(3m) to 4/3-1/(3(m-1)) for m>=3. | abstract |
 | [Proactive detection of collaboration conflicts (journal version: Early detection of collaboration conflicts and risks)](https://homes.cs.washington.edu/~mernst/pubs/vc-conflicts-tse2013-abstract.html), 2011 | Across nine open-source systems (3.4 MLOC) conflicts were frequent and showed up also as build and test failures, not only textual overlap. | abstract record |
+| [When Are Parallel Subagents Effective for Coding? An Empirical Study on Repository Construction](https://arxiv.org/abs/2611.33893), 2026 | Parallel agents added 1 to 5 points at up to 3.8 times the cost. An agent that checks its own work recovers most of that. So FW-55 compares with such an agent. | abstract |
+| [Passes Alone, Fails Together: Benchmarking Semantic Coordination in Parallel LLM-Agent Development](https://arxiv.org/abs/2609.25396), 2026 | Changes that disturb each other were rare in real pairs of pull requests and common in constructed ones. | abstract |
+| [Verifying Coordination in Parallel Coding Agents: NP-Bench and a Scheduling Planner](https://arxiv.org/abs/2610.07261), 2026 | Plans which files each agent may touch and in which order they work. | abstract |
+| [Decentralized Multi-Agent Coordination and Communication in Shared Codebases](https://arxiv.org/abs/2611.00314), 2026 | Tasks that contradict each other break agents that work side by side. | abstract |
+| [Asymmetric Repository Lineage Modeling and Verifier-Guided Coordination in Concurrent AI Coding Agents](https://arxiv.org/abs/2610.04779), 2026 | Changes in different files can still conflict if they start from different versions. | abstract |
 
 ### Solving the ticket that was asked
 
@@ -209,3 +214,6 @@ One more lesson for the next cost test: the two rounds of the same Forkwing vers
 | [An Empirical Study of Harness Design for Coding Agents](https://arxiv.org/abs/2609.20804), 2026 | Across 176 settings, planning helps accuracy for weaker models and mainly saves cost for stronger ones. | abstract |
 | [Position: Don't Use the CLT in LLM Evals With Fewer Than a Few Hundred Datapoints](https://arxiv.org/abs/2503.01747), 2025 | CLT error bars are usually too small below a few hundred data points; use Bayesian or other frequentist methods. | abstract |
 | [How Many Instructions Can LLMs Follow at Once?](https://arxiv.org/abs/2507.11538), 2025 | The best frontier models reach only 68% accuracy at 500 simultaneous instructions; bias toward earlier instructions. | abstract |
+| [Agent Skills Can Be Harmful: An Empirical Study of Skill-Induced Failures in LLM Agents](https://arxiv.org/abs/2608.11888), 2026 | Too much checking is a major cause of failures that skills add. | abstract |
+| [An Empirical Study of Agent Skills' Downstream Utility](https://arxiv.org/abs/2610.08875), 2026 | The same skills help some agents and models and hurt others. So results need the host and model next to them. | abstract |
+| [Agent Skill Evolution: How Revisions Affect Coding Agents](https://arxiv.org/abs/2610.04832), 2026 | Rules that name an exact command work better. | abstract |
