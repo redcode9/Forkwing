@@ -121,7 +121,7 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 
 | Done | ID | Priority | Area | Depends on | Outcome and acceptance |
 |---|---|---|---|---|---|
-| [ ] | FW-55 | P0 | Evaluation | none | Does the check prevent broken results? First replay saved sessions for free, then compare with an agent alone that is told to check its work. |
+| [ ] | FW-55 | P0 | Evaluation | none | Does the check prevent broken results? The [free part](broken-results.md) is done: broken results are too rare for a fair paid comparison, and today's check names all 10 that we found. Next: does an agent repair what the check names, compared with an agent alone that is told to check its work? |
 | [ ] | FW-56 | P0 | Hosts | FW-53 | Run Forkwing in Codex with a real model. It must load, start agents and run the final check. |
 | [ ] | FW-57 | P1 | Local models | none | Find a local model for 16 GB of memory that can edit a file and run a test in OpenCode. If none passes, say so on the project page. |
 | [ ] | FW-58 | P1 | Evaluation | FW-55 | Use tasks from a public benchmark with several features per repository, such as [CooperBench](https://github.com/cooperbench/CooperBench). |

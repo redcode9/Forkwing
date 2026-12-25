@@ -15,6 +15,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 - Several tickets in one repository, [first check](shared-check.md) and [second check](shared-check-2.md)
 - [How good are the results, beyond the hidden tests?](result-quality.md)
 - [Does it load when you do not name it?](activation-rate.md)
+- [Does it leave fewer broken tests behind?](broken-results.md)
 - [Real bugs, one at a time](real-bugs.md)
 - [Interrupted work](interrupt-check.md)
 - [Replay the README animations](assets/replay.md)
