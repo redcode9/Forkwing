@@ -14,30 +14,34 @@ from bench.hosted_check import events
 
 def is_complete(command, output):
     """True for a check that looks for old tests and printed its result."""
-    # Codex wraps commands in /bin/zsh -lc "...", with inner quotes escaped. What is quoted there belongs to the tests.
-    own = re.sub(r'\\"[^"]*\\"|\'"\'"\'.*?\'"\'"\'', 'TESTS', command)
+    own = re.sub(r'"[^"]*"|\'[^\']*\'', 'TESTS', command)  # what is quoted belongs to the tests
     return any(not PART.search(re.split(r'[|;&]', own[m.start():])[0]) for m in CALL.finditer(own)) and \
         bool(re.search(r'command\(s\), base \w+; logs', output) and re.search(r'(?m)^Result: ', output))
 
 
-def lead(text):
-    """What the lead's event stream shows: agents started, and a complete check after the first of them."""
-    started, checked = set(), False
+def agents(text):
+    """The lead's event stream names its own thread and the agents that it started."""
+    lead, started = '', set()
     for event in events(text):
         item = event.get('item') or {}
-        if event.get('type') != 'item.completed':
-            continue
-        if item.get('type') == 'collab_tool_call' and item.get('tool') == 'spawn_agent' and item.get('status') == 'completed':
+        lead = event.get('thread_id') or lead if event.get('type') == 'thread.started' else lead
+        if event.get('type') == 'item.completed' and item.get('tool') == 'spawn_agent' and item.get('status') == 'completed':
             started |= set(item.get('receiver_thread_ids') or [])
-        if item.get('type') == 'command_execution' and started:
-            checked |= is_complete(str(item.get('command')), str(item.get('aggregated_output')))
-    return started, checked
+    return lead, started
 
 
-def reported(folder, started):
-    """Agents whose own saved session ends with a completed task."""
-    return sum(any((e.get('payload') or {}).get('type') == 'task_complete' for e in events(path.read_text(errors='replace')))
-               for path in folder.rglob('rollout-*.jsonl') if any(path.stem.endswith(name) for name in started))
+def reports(text, count):
+    """How many agents the lead heard from, and whether a complete check came after the last of them."""
+    heard, checked = set(), False
+    for event in events(text):
+        load = event.get('payload') or {}
+        item = load.get('item') or {}
+        if load.get('type') == 'agent_message' and 'FINAL_ANSWER' in json.dumps(load.get('content')):
+            heard.add(load.get('author'))
+        if load.get('type') == 'item_completed' and item.get('command') and len(heard) >= count > 0:
+            command = item['command'][-1] if isinstance(item['command'], list) else item['command']
+            checked |= is_complete(command, str(item.get('aggregated_output')))
+    return len(heard), checked
 
 
 def main():
@@ -48,9 +52,10 @@ def main():
     rows = []
     for run in events((args.folder / 'runs.jsonl').read_text()):
         saved = args.folder / f"{run['run']}.sessions"
-        started, checked = lead((args.folder / f"{run['run']}.out").read_text(errors='replace'))
+        lead, started = agents((args.folder / f"{run['run']}.out").read_text(errors='replace'))
+        own, = saved.rglob(f'rollout-*{lead}.jsonl')
+        back, checked = reports(own.read_text(errors='replace'), len(started))
         used = usages(saved)
-        back = reported(saved, started)
         rows.append(dict(run, agents=len(started), reported=back, complete=checked, works=run['exit'] == 0 and back > 1 and checked,
                          tokens=sum(u['total_tokens'] for u in used), written=sum(u['output_tokens'] for u in used),
                          usd=round(sum(map(dollars, used)), 2)))

@@ -13,10 +13,10 @@ Until now we had checked Codex with scripted answers only. This small test asks 
 
 **Forkwing works in Codex by our rules.** In each session the lead gave every ticket to its own agent, waited, and ran the complete check. Hidden tests accept all 12 tickets.
 
-- **The first check often failed for a silly reason.** In three sessions the lead entered `project-02` and then told the check to `cd project-02`. That folder does not exist there, so the answer was UNKNOWN and the lead tried again. In one session the check also called allowed files "outside" for the same reason. We are repairing both.
-- **Reads outside the project.** One lead searched the computer for `pytest` and saw 20 folder names of our earlier tests. They belong to other tickets, and no command opened them.
+- **The first try of the check often failed for a silly reason.** Before the agents started, the lead of three sessions entered a project folder and told the check to enter it again. The folder does not exist there, so the answer was UNKNOWN and the lead tried again. In one session the complete check also called allowed files "outside" for the same reason. The check should explain this mistake (FW-65).
+- **Reads outside the project.** One lead started a search of the whole computer for `pytest`. It was still running when the session ended. Its log names 20 folders of our earlier tests, for other tickets, but the lead never got that list. Leads also listed the folder above the project and `/opt`, and two used the Python of our test setup, which is outside the project.
 - The list price comes from third-party pages that agree: $8, $0.40 and $40 for a million tokens of input, cached input and output. The sum is $5.39. A ChatGPT plan paid with its allowance.
-- The program that reads the answers was written after the first session. The skill and the rules did not change.
+- The program that reads the answers was written after the first session. After a review it got stricter: the check must come after the last report that the lead received. The results stayed the same. The skill and the rules did not change.
 
 The [records](codex-check.jsonl) have one line per session.
 
