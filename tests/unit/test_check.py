@@ -635,6 +635,10 @@ FAILED (errors=1)
         for cwd, command in ((self.repo, 'cd web && true'), (self.repo / 'web', 'cd missing && true'), (self.repo / 'web', 'cd . && true')):
             self.assertNotIn('where you are', self.check(command, cwd=cwd)[1])
         self.assertNotIn('Traceback', self.check('--allow', 'a' * 300, 'true', cwd=self.repo / 'web')[1])
+        with patch.dict(os.environ, GIT_DIR=str(self.repo / '.git'), GIT_WORK_TREE=str(self.repo)):
+            code, out = self.check('--allow', 'web', 'true', cwd=self.tmp)  # a folder outside the repository
+        self.assertEqual(code, 1, out)
+        self.assertNotIn('Traceback', out)
 
     def test_the_base_copy_reads_shallow_and_sha256_history(self):
         body = '    def test_a(self):\n        import subprocess\n        self.fail(subprocess.check_output(["git", "log", "--format=%s"], text=True))\n'

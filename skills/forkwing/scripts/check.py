@@ -654,8 +654,8 @@ def related(root, commit, changed, checks):
 def above(paths, cwd, root):
     """Explain paths that are missing here and exist in the main folder. It is only a hint: the path may be deleted here."""
     names = [p for p in dict.fromkeys(paths) if p and not os.path.isabs(p) and '..' not in Path(p).parts
-             and not os.path.lexists(cwd / p) and os.path.exists(root / p)] if cwd != root else []
-    return [f'no {some(names, 3)} in {cut(str(cwd.relative_to(root)), 60)}, where you are. '
+             and not os.path.lexists(cwd / p) and os.path.exists(root / p)] if root in cwd.parents else []
+    return [f'no {some([cut(n, 40) for n in names], 2)} in {cut(str(cwd.relative_to(root)), 60)}, where you are. '
             'If you mean the main folder, run this command there'] if names else []
 
 
