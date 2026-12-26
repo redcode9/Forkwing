@@ -1038,9 +1038,9 @@ def main():
     bad = [v for v in verdicts if v not in ('OK', 'OLD FAIL')]
     good = f"nothing{' new' * (not args.task)} fails"
     if lost:
-        places = 'this folder' if lost == ['.'] else some(lost, 4)
+        places = some([p if p != '.' else 'the main folder' for p in lost], 4)
         good = (f"these commands show no new failure, but no known test command ran the old tests that use the changed code in {places}. "
-                'Repeat this with a test command for them')
+                'Check again with a test command for them' + ' instead of --all' * args.all)
     print('Result: ' + (good if not bad else ', '.join(
         f'{bad.count(v)} {v}' for v in dict.fromkeys(bad))) + (', files outside --allow' if outside else ''))
     if args.all and not bad and not outside:
