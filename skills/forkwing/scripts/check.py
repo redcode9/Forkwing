@@ -20,7 +20,8 @@ Give one check per command (cargo: add --no-fail-fast). The base commit is writt
 run only for commands that fail now. Commands run through the shell with your own rights,
 so this permits nothing that you could not run yourself. The script writes only below the
 temporary folder. Ignored files are not listed as changed. Exit status: 0 nothing new
-fails and every command ran, 1 otherwise, 2 wrong use. In doubt the verdict is UNKNOWN. Python 3.9+, Linux or macOS.
+fails and every command ran, 1 otherwise, 2 wrong use. Read the result also after 0: it says if
+old tests had no command. In doubt the verdict is UNKNOWN. Python 3.9+, Linux or macOS.
 """
 import argparse
 import contextlib
@@ -78,6 +79,7 @@ APART = re.compile(r'(?i)(^|[/_.-])(e2e(tests?)?|end[_-]?(2|to)[_-]?end|integrat
 MARKED = re.compile(r'(?i)\bmark\.\w*(e2e|end_?(2|to)_?end|benchmark|integration|functional|acceptance|smoke|live|network|external)')
 PLACE = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
          'GIT_NAMESPACE', 'GIT_PREFIX', 'GIT_DEFAULT_REF_FORMAT')  # they point Git to the real repository
+PYTHON = ('pytest', 'py.test', 'unittest')
 MOST = 40  # related test files to run in each project
 RELATED = 60  # seconds for all of them, and for each base run of them
 BASH = shutil.which('bash')
@@ -442,7 +444,7 @@ class Plan:
         self.head, self.keep, self.paths, self.runner, self.part = [], [], [], None, False
         while first := re.match(rf'cd\s+({WORD.pattern}?)\s*(&&|;)\s*', command):
             self.head.append(first[0].strip())
-            self.folder = Path(os.path.normpath(self.folder / unquote(first[1])))
+            self.folder = Path(os.path.realpath(self.folder / unquote(first[1])))
             command = command[first.end():]
         if re.search(r'(^|[\s;&(])(cd|pushd)\s', command):
             return  # the folder is not certain
@@ -509,12 +511,12 @@ class Plan:
         return (path if path.exists() else None), rest
 
     def covers(self, file):
-        python = self.runner in ('pytest', 'py.test', 'unittest')
+        python = self.runner in PYTHON
         return not self.part and (not self.runner or python == (file.suffix == '.py')) and any(p in (file, *file.parents) for p in self.paths)
 
     def runs(self, file, tests):
         """True if this command can run the file and nothing that may touch real services."""
-        python = self.runner in ('pytest', 'py.test', 'unittest')
+        python = self.runner in PYTHON
         if not self.runner or self.folder not in file.parents or python != (file.suffix == '.py'):
             return False
         name = str(file.relative_to(self.folder))
@@ -605,7 +607,7 @@ def affected(root, area, commit, changed):
 
 def related(root, commit, changed, checks):
     """Commands for the related test files that no check covers, the files that no command can run,
-    and the projects whose old tests did not run because no command there is a known test command."""
+    and the folders with old tests that did not run because no command there is a known test command."""
     plans, groups, left, more = [Plan(c) for c in checks], {}, [], []
     areas = {}  # several projects in one repository may have files of the same name
     for status, name in changed:
@@ -630,12 +632,19 @@ def related(root, commit, changed, checks):
             used[home[file]] = used.get(home[file], 0) + 1
         else:
             left.append(str(file.relative_to(root)))
-    def blind(area, names):
-        """True if a test command would help: some files are ordinary tests, and nothing here can run them."""
-        return not any(p.runner and area in (p.folder, *p.folder.parents) for p in plans) and any(
-            n in left and not APART.search(n) and not MARKED.search((root / n).read_text('utf-8', 'replace')) for n in names)
+    def reached(file):
+        """True if a known test command works above this file, so there was another reason to leave it out."""
+        return any(p.runner and p.folder in file.parents and (p.runner in PYTHON) == (file.suffix == '.py') for p in plans)
 
-    lost = [os.path.relpath(area, root) for area, names in zip(areas, found) if blind(area, names)]
+    lost = []
+    for name in left:
+        file = root / name
+        if not reached(file) and not APART.search(name) and not MARKED.search(file.read_text('utf-8', 'replace')):
+            area = home[file]
+            if area == root and any(p.folder != root for p in plans):  # name the part of the repository
+                area = root / Path(name).parts[0] if len(Path(name).parts) > 1 else root
+            lost.append(os.path.relpath(area, root))
+    lost = list(dict.fromkeys(lost))
     parts = [[(n, files[i:i + 5]) for i in range(0, len(files), 5)] for n, files in groups.items()]
     for n, part in [p for row in zip_longest(*parts) for p in row if p]:  # a slow file usually costs only its own group
         more.append(dict(checks[n], name='related', command=plans[n].swap(part), files=[str(f.relative_to(root)) for f in part]))
@@ -813,13 +822,19 @@ def main():
             part = kept / f'{args.task}.{os.getpid()}.part'
             part.write_text(json.dumps(checks))
             part.replace(kept / f'{args.task}.json')
+            return checks
+
+        def kept_now():
+            try:
+                return json.loads((kept / f'{args.task}.json').read_text())
+            except (OSError, ValueError):
+                return []
 
         if args.task:
             mine, before = [dict(c, name=args.task) for c in checks], []
             if not any(Plan(c).runner for c in checks):  # a quick try does not replace the last test that passed
-                with contextlib.suppress(OSError):
-                    before = [c for c in json.loads((kept / f'{args.task}.json').read_text()) if c.get('passed')]
-            keep(before + mine)
+                before = [c for c in kept_now() if c.get('passed')]
+            written = keep(before + [dict(c, run=os.getpid()) for c in mine])
         else:
             files = {p: p.stat().st_mtime_ns for p in sorted(kept.glob('*.json'))}
             checks = [dict(c, age=(time.time() - t / 1e9) // 60) for p, t in files.items() for c in json.loads(p.read_text())]
@@ -912,7 +927,7 @@ def main():
     try:
         given = len(checks)
         now, old, no_base, left, lost, failed_search = run_all('now', range(given)), {}, {}, [], [], None
-        if args.task:
+        if args.task and kept_now() == json.loads(json.dumps(written)):  # no newer run of this task in between
             keep(before + [dict(c, passed=bool(Plan(c).runner) and judge(now[i], None, lambda name: False)[0] == 'OK')
                            for i, c in enumerate(mine)])
         clean = {k: v for k, v in os.environ.items() if k not in ('PWD', 'OLDPWD', 'HOME')}
@@ -1023,11 +1038,12 @@ def main():
     bad = [v for v in verdicts if v not in ('OK', 'OLD FAIL')]
     good = f"nothing{' new' * (not args.task)} fails"
     if lost:
-        good = (f"these commands {'show no new failure' if 'OLD FAIL' in verdicts else 'pass'}, but no old test that uses the changed code ran in "
-                f'{some(lost, 4)}. Give a test command for it'.replace('ran in .', 'ran here.'))
+        places = 'this folder' if lost == ['.'] else some(lost, 4)
+        good = (f"these commands show no new failure, but no known test command ran the old tests that use the changed code in {places}. "
+                'Repeat this with a test command for them')
     print('Result: ' + (good if not bad else ', '.join(
         f'{bad.count(v)} {v}' for v in dict.fromkeys(bad))) + (', files outside --allow' if outside else ''))
-    if args.all and not bad and not outside and not lost:
+    if args.all and not bad and not outside:
         for file, written in files.items():  # the round is over; the next one starts empty
             if file.exists() and file.stat().st_mtime_ns == written:
                 file.unlink()

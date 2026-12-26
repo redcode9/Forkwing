@@ -768,6 +768,32 @@ FAILED (errors=1)
         self.assertIn('test_old', out)
         self.assertEqual((code, out.count('OK       [1]')), (1, 2), out)
 
+    def test_a_project_without_any_command_is_named_too(self):
+        self.two_projects()
+        for quick in ([], [f'{PYTHON} -c "print(1)"']):
+            code, out = self.check(f'cd a && {UNITTEST} test_x', *quick)
+            self.assertNotIn('nothing new fails', out)
+            self.assertIn('the changed code in b. Repeat', out)
+
+    def test_the_only_project_is_called_this_folder(self):
+        code, out = self.related('true', test_b=self.USER.format(1))
+        self.assertIn('the changed code in this folder. Repeat', out)
+
+    def test_a_linked_folder_is_the_same_folder(self):
+        self.two_projects()
+        link = self.repo.parent / 'link'
+        link.symlink_to(self.repo)
+        code, out = self.check(f'cd "{link}/b" && {UNITTEST} test_new')
+        # The path leads to the present code, so nothing can say whether the failure is new.
+        self.assertIn('unknown whether new (1): test_old', out)
+        self.assertNotIn('no known test command', out)
+
+    def test_tests_for_real_services_need_no_other_command(self):
+        self.commit(b__y='V = 1\n', b__e2e__test_y='import y\n')
+        self.write('b/y.py', 'V = 2\n')
+        code, out = self.check('true')
+        self.assertIn('Result: nothing new fails', out)
+
     def test_a_test_that_did_not_pass_is_not_kept_behind_a_quick_try(self):
         self.two_projects()
         self.check('--task', '1', f'cd b && {UNITTEST} test_wrong_name')
@@ -780,7 +806,7 @@ FAILED (errors=1)
         code, out = self.check(f'cd a && {UNITTEST} test_x', f'cd b && {PYTHON} -c "import y"')
         self.assertIn('not run (1): b/test_old.py', out)
         self.assertNotIn('nothing new fails', out)
-        self.assertIn('Result: these commands pass, but no old test that uses the changed code ran in b. Give a test command for it', out)
+        self.assertIn('no known test command ran the old tests that use the changed code in b. Repeat this with a test command for them', out)
 
     def test_a_command_may_change_the_folder_twice(self):
         self.two_projects()

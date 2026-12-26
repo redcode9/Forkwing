@@ -45,9 +45,9 @@ each other's result. On a local model, or without agents, do them yourself in tu
 
    `python3 [this skill's folder]/scripts/check.py --all --allow [path] --allow [path]`
 
-   It repeats the last command of every task, also runs other tests that use the changed
-   files, and names the failures that the old code does not have. In the same turn read
-   the diffs and look for missing tasks. Without agents, give the test commands instead of
+   It repeats the last command and the last good test of every task, also runs other tests
+   that use the changed files, and names the failures that the old code does not have. In
+   the same turn read the diffs and look for missing tasks. Without agents, give the test commands instead of
    `--all`. Without Python, run the tests yourself.
 4. If nothing new fails and nothing is missing, you are done: report, and test no more.
    Only report old failures and related tests that did not run. For UNKNOWN, NOT RUN
