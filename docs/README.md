@@ -7,6 +7,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [Install, upgrade or remove](install.md)
 - [How it works](how-it-works.md), in one picture
 - [What we tested on each host](compatibility.md)
+- [Does it work in Codex with a real model?](codex-check.md) In 4 of 4 sessions
 - [Resume a reviewed change](journal.md), [recover an integration](recovery.md) and [disposable workspaces](workspaces.md), all with the optional helpers
 
 ## Does it work?
