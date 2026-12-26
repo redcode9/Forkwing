@@ -35,7 +35,7 @@ The labels name the release that contains the work.
 | [1.8.7](papers.md#a-shortcut-that-we-dropped) | A faster search for related tests in big repositories | FW-48, FW-49, FW-50 |
 | [1.8.8](activation-rate.md#result-only-with-its-description) | Load by itself among hundreds of other skills, clearer advice for unclear answers | FW-51, FW-52 |
 | [1.8.9](../README.md) | A README that shows a real session and the ideas behind it, advice for Codex | FW-53, FW-54 |
-| [Next](backlog.md#next--more-agents-and-models) | Measure more agents and models, and whether the check prevents broken results | FW-55 to FW-59 |
+| [Next](backlog.md#next--more-agents-and-models) | Measure more agents and models, and make the complete check hard to skip | FW-56 to FW-61 |
 | [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29 |
 | [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 
