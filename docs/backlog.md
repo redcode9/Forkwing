@@ -122,8 +122,10 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | Done | ID | Priority | Area | Depends on | Outcome and acceptance |
 |---|---|---|---|---|---|
 | [x] | FW-55 | P0 | Evaluation | none | Does the check prevent broken results? [Not shown](trap-tickets.md). In 108 sessions with six known traps the agent alone left 1 of 36 broken, the agent told to check 1 and Forkwing 3. |
-| [ ] | FW-60 | P0 | Skill | none | Make the complete check hard to skip. In 12 of 36 sessions the lead never ran it. New instructions are ready, and a [test with fixed rules](final-check.md) compares them with 1.8.9. |
+| [x] | FW-60 | P0 | Skill | none | Make the complete check hard to skip. In a [test with fixed rules](final-check.md) the lead ran it in 36 of 36 sessions, with 1.8.9 in 30. |
 | [x] | FW-61 | P0 | Check | none | Keep a real test command for each task, not only the last command, and do not write "nothing new fails" if old tests had no test command. Old tests that crash before and after the change are still only listed. |
+| [ ] | FW-62 | P1 | Evaluation | none | Count a moved old test as kept if it still passes, and a ticket without a grade apart from the broken ones. Today the count calls both broken. |
+| [ ] | FW-63 | P2 | Check | none | Do not repeat the warning about old tests without a command, if an earlier check of the same changes already ran them. |
 | [ ] | FW-56 | P0 | Hosts | FW-53 | Run Forkwing in Codex with a real model. It must load, start agents and run the final check. |
 | [ ] | FW-57 | P1 | Local models | none | Find a local model for 16 GB of memory that can edit a file and run a test in OpenCode. If none passes, say so on the project page. |
 | [ ] | FW-58 | P1 | Evaluation | FW-55 | Use tasks from a public benchmark with several features per repository, such as [CooperBench](https://github.com/cooperbench/CooperBench). |
