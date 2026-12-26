@@ -1064,7 +1064,7 @@ FAILED (errors=1)
         self.commit(test_a=CASE + '    def test_a(self): self.fail()\n')
         tools = self.repo.parent / 'tools'
         tools.mkdir()
-        (tools / 'rm').write_text(f'#!/bin/sh\ntouch "{tools}/started"; trap "" INT; exec sleep 40\n')
+        (tools / 'rm').write_text(f'#!/bin/sh\ntrap "" INT; touch "{tools}/started"; exec sleep 40\n')
         (tools / 'rm').chmod(0o755)
         process = subprocess.Popen([sys.executable, str(SCRIPT), f'{UNITTEST} test_a'], cwd=self.repo, start_new_session=True,
                                    env=dict(os.environ, TMPDIR=str(self.tmp), PATH=f'{tools}:{os.environ["PATH"]}'),
