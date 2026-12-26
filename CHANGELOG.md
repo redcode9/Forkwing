@@ -7,7 +7,7 @@
 **Fewer false "nothing new fails".** If no known test command ran the old tests that use the changed code, the result now says so and asks for one.
 
 - A quick try after the tests no longer hides them. The check keeps the last test that passed for each task.
-- Each project in a repository gets its own share of up to 40 related test files. Before, all projects shared 40. The check takes longer for it, in half of the measured cases more than 26 seconds instead of 16.
+- Each project in a repository gets its own share of up to 40 related test files. Before, all projects shared 40. In the paid test half of the complete checks took more than 26 seconds, with 1.8.9 more than 16.
 - We also publish a [test that Forkwing did not win](docs/trap-tickets.md). On six tickets that had gone wrong before, 1.8.9 left old tests broken in 3 of 36 sessions, the agent alone in 1.
 
 ## v1.8.9 · 2026-12-25

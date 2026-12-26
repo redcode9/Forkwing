@@ -70,7 +70,7 @@ That is no independent test, because those ten gave us the idea and come from tw
 
 **Finding a broken test is not the same as repairing it.** We repeated six tickets that had gone wrong before, with Haiku 5.5 and 36 sessions for each way of working. **The agent alone left old tests broken in one session, Forkwing in three.** An agent that got one more sentence, to run the existing tests and repair what it broke, also failed once. So a free sentence did better than Forkwing here. [Read the test](docs/trap-tickets.md)
 
-A likely reason is that Forkwing 1.8.9 skipped its own complete check in a third of those sessions. **Version 1.8.10 ran it in 36 of 36**, and 1.8.9 in 30 of 36 on the same other tickets. That proves that the check runs, not yet that fewer tests break. [Read the second test](docs/final-check.md)
+A likely reason is that Forkwing 1.8.9 skipped its own complete check in a third of those sessions. In a second test with 36 other tickets, **version 1.8.10 ran it in 36 of 36 sessions** and 1.8.9 in 30 of 36. That shows that the check runs, not yet that fewer tests break. [Read the second test](docs/final-check.md)
 
 [See all numbers and limits](docs/result-quality.md#old-tests-that-no-agent-ran) · [Replay the cart](docs/assets/replay.md#old-test)
 

@@ -13,17 +13,18 @@ In our [test with six traps](trap-tickets.md) the lead skipped the complete chec
 
 **It does not show fewer broken tests.** Five against four is no difference, and the count says little here:
 
-- Six of the nine are ansible-48, three in each version. Its unit tests give no result on our computer, even with the old code, and the program counts a missing grade as broken.
+- Six of the nine are ansible-48, three in each version. Its unit tests give no result on our computer, even with the old code, and the program counts a missing grade as broken. In all six sessions the agent only added files to that project and changed none.
 - Two are ansible-29, one in each version. The agent put a new test class into the middle of a file, so four old tests now belong to another class. They still pass.
-- One is ansible-20 with 1.8.9. The agent wrote the test file again in another folder. The old tests could not stay as they were, because the ticket removes what they use.
+- One is ansible-20 with 1.8.9. The agent deleted a test file and wrote new tests in another folder. The two tests that the program counts would still pass on the new code, but they are no longer there under their old names. A third test had to go, because the ticket removes what it tests.
 
-So in these 72 sessions we found no old test that fails because of a change. We read these cases after the grades, and the table keeps the numbers of the program.
+So in these 72 sessions we found no old test that now fails although the ticket's own solution keeps it. We read these cases after the grades, and the table keeps the numbers of the program.
 
 - **1.8.9 did better than before.** It ran the check in 30 of 36 sessions, and in 24 of 36 in the trap test. The tickets are different, so we do not know why.
 - **The check takes longer.** Half of the complete checks took more than 26 seconds, with 1.8.9 more than 16. More old tests run now. Whole sessions did not get longer.
-- **More honest answers.** In five checks the new version said that no known test command ran some old tests. 1.8.9 has no such answer.
+- **The new warning came at the wrong time.** The new version can say that no known test command ran some old tests. It did so five times in three sessions, always in a later check of only some projects, after a first check had covered them all. So the warning was right for that call and unnecessary for the session. It caught no real gap in this test.
 - All 72 sessions ended normally, for $7.35 in total. None was repeated or left out.
 - One record of 1.8.9 says `"leak": true`. The agent's command was refused, and the refusal named a hidden folder. It read nothing, so the session counts. We decided that before we saw any grade.
+- After the commit with the first version of these rules, and before the first session, a review led to two more repairs of the skill. The tested version contains them.
 - The grading stopped once, before it printed anything, because Git still wrote into a temporary copy that was being deleted. We turned that off and continued from the saved test runs.
 
 The [records](final-check.jsonl) have one line per session.
