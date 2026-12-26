@@ -17,6 +17,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [Does it load when you do not name it?](activation-rate.md)
 - [Does it leave fewer broken tests behind?](broken-results.md)
 - [Does it help an agent to repair what it breaks?](trap-tickets.md) Not in this test
+- [Does the lead run the complete check?](final-check.md) Rules, before the runs
 - [Real bugs, one at a time](real-bugs.md)
 - [Interrupted work](interrupt-check.md)
 - [Replay the README animations](assets/replay.md)

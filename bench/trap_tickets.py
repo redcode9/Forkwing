@@ -71,26 +71,31 @@ def sweep(before):
             shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
 
 
-def run(args, tasks):
+def run(args, tasks, plan=PLAN, source=None):
     log = args.folder / 'runs.jsonl'
     done = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
-    left = [s for s in PLAN['order'] if name_of(s) not in {r['run'] for r in done}]
+    left = [s for s in plan['order'] if name_of(s) not in {r['run'] for r in done}]
     for step in left[:args.most]:
         # A session that was killed reports no cost. Count it as a dollar.
         spent = sum(r['usd'] or 1 for r in done)
-        if spent > PLAN['stop_usd']:
+        if spent > plan['stop_usd']:
             raise SystemExit(f'stopped at ${spent:.2f}')
         before = shared()
         try:
-            session(args, tasks, step, done, log)
+            session(args, tasks, step, done, log, plan, source)
         finally:
             sweep(before)
         print(done[-1]['run'], done[-1]['exit'], done[-1]['seconds'], f"${sum(r['usd'] or 1 for r in done):.2f} so far", flush=True)
 
 
-def session(args, tasks, step, done, log):
+def same_tasks(tasks, plan):
+    if any(tasks[t['id']]['prompt_sha256'] != t['prompt_sha256'] for t in plan['tasks']):
+        raise SystemExit('the tasks are not those of the manifest')
+
+
+def session(args, tasks, step, done, log, plan, source):
     row = trial(step['tickets'], step['mode'], tasks, args.clones.resolve(), args.venvs.absolute(), args.folder,
-                name_of(step), PLAN['model'], None, [p.resolve() for p in args.hide])
+                name_of(step), plan['model'], source, [p.resolve() for p in args.hide])
     done.append(dict(row, trap=step['trap'], round=step['round']))
     with log.open('a') as stream:
         print(json.dumps(done[-1]), file=stream)
@@ -137,8 +142,7 @@ def main():
     args = parser.parse_args()
     args.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     tasks = {t['id']: t for path in args.tasks for t in json.loads(path.read_text())}
-    if any(tasks[t['id']]['prompt_sha256'] != t['prompt_sha256'] for t in PLAN['tasks']):
-        raise SystemExit('the tasks are not those of the manifest')
+    same_tasks(tasks, PLAN)
     (run if args.action == 'run' else grade)(args, tasks)
 
 
