@@ -10,27 +10,27 @@ Broken results are [rare](broken-results.md), and today's check names all that w
 | Agent told to check | 1 | 36 | 8.1 | $15.45 |
 | **Forkwing 1.8.9** | **3** | **36** | **3.8** | **$3.47** |
 
-**Forkwing did not succeed against either rival.** The chance that Forkwing gets a result at least this good without any real effect is 94% in both comparisons, and our limit was 5%. One free sentence did better than Forkwing here. Three against one is also too little to say that Forkwing breaks more.
+**Forkwing did not succeed against either rival.** The chance that Forkwing gets a result at least this good without any real effect is 94% in both comparisons, and our limit was 5%. One free sentence did better than Forkwing here. It needs no tool, but its sessions cost 41% more than those of the agent alone. Three against one is also too little to say that Forkwing breaks more.
 
-- **The traps were mostly bad luck.** In the count the agent alone had broken five of these six tickets. Here it broke 1 of 36. Shorter sessions, with three tickets instead of ten, may also help. We cannot separate the two.
+- **The traps caught almost nobody this time.** In the count the agent alone had broken five of these six tickets. Here it broke 1 of 36. The first time may have been bad luck, or three tickets instead of ten may help. We cannot separate the two.
 - **Time and cost were not the question.** Forkwing took about half the time and a third of the cost of the agent alone. With ten tickets and Sonnet 5.6 it [cost more](backlog-check.md), so this says something about three tickets with Haiku 5.5 only.
 - All 108 sessions ended normally, for $29.90 in total. None was repeated or left out. No session removed more old assertions than the reference fix.
 
-The [records](trap-tickets.jsonl) have one line per session. The program of the count graded them after the last session.
+The [records](trap-tickets.jsonl) have one line per session. The program that graded our [earlier count](broken-results.md) graded them, after the last session.
 
 ### Why Forkwing failed three times
 
 We read the 36 sessions of Forkwing after the grades, so this explains the result and proves nothing.
 
-| Did the session run the complete check? | Sessions | Left broken |
+| Did the lead run the complete check? | Sessions | Left broken |
 |---|---:|---:|
 | Yes | 24 | 1 |
 | No | 12 | 2 |
 
 "Complete" means that `check.py` also looked for old tests that use the changed code.
 
-- **Where it ran, it could help.** Four sessions with ansible-79 ran it before their report. It named a new failure each time, and all four ended with nothing broken.
-- **A third of the sessions skipped it.** The lead repeated some tests of each project, by hand or with the short form of the script, and stopped there. Two of the three failures come from these sessions.
+- **Where it ran, it could help.** In five sessions with ansible-79 the lead ran it. It named a new failure each time, and all five ended with nothing broken.
+- **In a third of the sessions the lead skipped it.** The lead repeated some tests of each project, by hand or with a call that does not look for old tests, and stopped there. Two of the three failures come from these sessions.
 - **Once it ran and could not see.** The script keeps only the last command of each task. In that session it was a short Python line, not a test. So the script had no way to start the old tests of that project. It listed them as "not run" next to "nothing new fails", and the agent delivered.
 
 The next version has to repair both: the complete check must not depend on one more step at the end, and a check without tests must not look like a good one. New tickets have to show whether that works.

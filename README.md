@@ -68,7 +68,7 @@ Forkwing's check finds old tests that use the changed files and runs them too. I
 
 That is no independent test, because those ten gave us the idea and come from two tickets. On 120 other results it named four of five. It usually added about five seconds, but slow test suites can take a minute or two. It runs up to 40 related files and lists the rest, together with end-to-end tests.
 
-**Finding a broken test is not the same as repairing it.** We repeated six tickets that had gone wrong before, with Haiku 5.5 and 36 sessions for each way of working. **The agent alone left old tests broken in one session, Forkwing in three.** An agent that got one more sentence, to run the existing tests and repair what it broke, also failed once. So a free sentence did better than Forkwing here. The main reason we found: in a third of the sessions the agent skipped our check. [Read the test](docs/trap-tickets.md)
+**Finding a broken test is not the same as repairing it.** We repeated six tickets that had gone wrong before, with Haiku 5.5 and 36 sessions for each way of working. **The agent alone left old tests broken in one session, Forkwing in three.** An agent that got one more sentence, to run the existing tests and repair what it broke, also failed once. So a free sentence did better than Forkwing here. A likely reason is that the agent skipped our complete check in a third of the sessions. [Read the test](docs/trap-tickets.md)
 
 [See all numbers and limits](docs/result-quality.md#old-tests-that-no-agent-ran) · [Replay the cart](docs/assets/replay.md#old-test)
 
