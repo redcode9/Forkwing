@@ -88,9 +88,9 @@ def idle(text):
 
 
 def commit(work):
-    for args in (['init', '-q'], ['add', '-A', '-f'], ['commit', '-q', '-m', 'Start']):
+    for args in (['init', '-q'], ['config', 'maintenance.auto', 'false'], ['config', 'gc.auto', '0'], ['add', '-A', '-f'], ['commit', '-q', '-m', 'Start']):
         subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x', '-c', 'gc.auto=0',
-                        '-c', 'user.email=x@example.org', *args], cwd=work, check=True)
+                        '-c', 'maintenance.auto=false', '-c', 'user.email=x@example.org', *args], cwd=work, check=True)
 
 
 def environment(python, sources='lib:test/lib'):
