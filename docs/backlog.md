@@ -130,6 +130,7 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [ ] | FW-64 | P1 | Hosts | FW-56 | Ten tickets in Codex, where only three agents fit next to the lead. No ticket may be forgotten. |
 | [x] | FW-65 | P1 | Check | FW-56 | Explain a path that is missing here but exists in the main folder. Do not follow it, because a deleted folder could then be mixed up with another one. In the version after 1.8.10. |
 | [x] | FW-66 | P1 | Skill | none | Ask about a decision that a ticket leaves open, before building it. The new text [asked about 7 of 12](open-decisions.md), 1.8.10 about none. One sentence in the request does as well. |
+| [ ] | FW-68 | P2 | Skill | FW-66 | Tell an agent what to leave out when its task has an open decision. Its rules do not mention this yet. |
 | [x] | FW-67 | P2 | Evaluation | none | Do the rules of the user survive when a long session is summarized? We looked for nine rules by keywords in 16 summaries of our own sessions. Twelve had all nine. In the other four, all early ones, one or two were missing, and we cannot tell whether the user had given them yet. Too little reason for a paid test in Claude Code. |
 | [ ] | FW-57 | P1 | Local models | none | Find a local model for 16 GB of memory that can edit a file and run a test in OpenCode. If none passes, say so on the project page. |
 | [ ] | FW-58 | P1 | Evaluation | FW-55 | Use tasks from a public benchmark with several features per repository, such as [CooperBench](https://github.com/cooperbench/CooperBench). |

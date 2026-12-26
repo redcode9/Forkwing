@@ -14,12 +14,13 @@ People often write tickets that leave out a decision or contradict themselves. A
 Twelve decisions for each way. What the rules say:
 
 - **There is no gap.** Sonnet 5.6 alone never asked, but it named 11 of its 12 choices in the last message. We expected more hidden guesses. We stop here and claim no advantage.
-- **The new text helps Forkwing.** It asked about seven decisions more than 1.8.10, hid none, solved all complete tickets and asked nothing needless. So we keep it. For a ticket like "clean up old backups", a question comes before the code that deletes them.
+- **The new text helps Forkwing.** It asked about seven decisions more than 1.8.10, hid none, solved all complete tickets and asked nothing needless. By the first rule we stop testing. Keeping the text is our own choice: we prefer a question to a choice that has to be undone. We claim no advantage for it.
+- **It is not always obeyed.** For "clean up old backups" the agent wrote the code that deletes old copies, left it switched off and asked how many to keep and whether to switch it on. The text says not to build such a part at all.
 - **One sentence is enough.** The agent alone with this sentence did as well: "If a ticket leaves open or contradicts a decision that changes behavior, do not choose for me: ask me in your last message and do not build that part."
 
-Asking cost less here only because less was built. The answers and the rest of the work would come later, and we did not measure that.
+**The new text also changed how the work was shared.** Forkwing 1.8.10 started three agents in each session. With the new text the lead set the unclear ticket aside in two of three sessions, had two tickets left and did them itself, without agents and once without `check.py`. That is what the skill says for fewer than three tasks. So the lower cost comes from fewer agents and from parts that were not built. It is no saving: the answers and the rest of the work would come later, and we did not measure that.
 
-**How it was read.** Two readers labelled all 36 cases without knowing the way of working. They agreed on every label. Both were unsure about two or three cases, such as a message that says "Dependencies are kept" but not what happens to a collection that others need. Both readers are the same model, so they can share a mistake. We wrote the six tickets and chose their open decisions ourselves. The [records](open-decisions.jsonl) have one line per session.
+**How it was read.** Two readers labelled all 36 cases without knowing the way of working. They agreed on every label. Both were unsure about two or three cases, such as a message that says "Dependencies are kept" but not what happens to a collection that others need. Both readers are the same model, so they can share a mistake. A later review doubted two cases of the new text, in which code was written but not switched on. Read strictly, their three "asked" labels become "told". Then the new text asked about 4 instead of 7, just enough for the rule of four more than 1.8.10. We wrote the six tickets and chose their open decisions ourselves. The [records](open-decisions.jsonl) have one line per session.
 
 ## Rules, fixed before the first session
 
@@ -43,6 +44,6 @@ We stop starting sessions after $25.
 
 ## What went wrong on the way
 
-The usage limit of our account cut off all sessions of rounds 3 and 4 on the first try, before they could finish. Their last message is only the notice about the limit. We kept these files and ran both rounds again with the same texts. The clean-up of a temporary folder also crashed, because Git still wrote to it in the background. We switched that background work off for the repeated rounds. No answer had been judged by then.
+The usage limit of our account cut off all sessions of rounds 3 and 4 on the first try, before they could finish. The three sessions of round 3 had worked for about a minute and cost $1.09, which is not in the table. Those of round 4 had not begun. The last message of all six is only the notice about the limit. We kept these files and ran both rounds again with the same texts. The clean-up of a temporary folder also crashed, because Git still wrote to it in the background. We switched that background work off for the repeated rounds. No answer had been judged by then.
 
 The computer then deleted old temporary files, and with them the Python packages of the test. We installed the same versions again. The reference solutions pass all hidden tests of the three complete tickets there.
