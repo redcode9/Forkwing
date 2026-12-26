@@ -25,3 +25,5 @@ We stop starting sessions after $25.
 ## What went wrong on the way
 
 The usage limit of our account cut off all sessions of rounds 3 and 4 on the first try, before they could finish. Their last message is only the notice about the limit. We kept these files and ran both rounds again with the same texts. The clean-up of a temporary folder also crashed, because Git still wrote to it in the background. We switched that background work off for the repeated rounds. No answer had been judged by then.
+
+The computer then deleted old temporary files, and with them the Python packages of the test. We installed the same versions again. The reference solutions pass all hidden tests of the three complete tickets there.
