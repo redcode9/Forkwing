@@ -40,7 +40,8 @@ each other's result. On a local model, or without agents, do them yourself in tu
 
    If they can only run in the background, they wake you. Set no timer, do not poll and
    check nothing until the last one has reported.
-3. Then check everything with this one call instead of testing the projects one by one:
+3. When the reports are in, make this your next call. Do not test the projects by hand
+   first: that misses old tests that the changes broke. Allow it ten minutes.
 
    `python3 [this skill's folder]/scripts/check.py --all --allow [path] --allow [path]`
 
@@ -49,10 +50,10 @@ each other's result. On a local model, or without agents, do them yourself in tu
    the diffs and look for missing tasks. Without agents, give the test commands instead of
    `--all`. Without Python, run the tests yourself.
 4. If nothing new fails and nothing is missing, you are done: report, and test no more.
-   Only report old failures and related tests that did not run. For UNKNOWN or NOT RUN,
-   follow the reason that the script gives and repeat that one command. Send new failures,
-   with output, back to the agent that made the change, all at once. After this one round
-   check again, fix small leftovers and report the rest.
+   Only report old failures and related tests that did not run. For UNKNOWN, NOT RUN
+   or a result that asks for a test command, follow the reason and repeat that one
+   command. Send new failures, with output, back to the agent that made the change, all
+   at once. After this one round check again, fix small leftovers and report the rest.
 
 ## Unclear request
 
