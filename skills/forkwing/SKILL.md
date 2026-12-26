@@ -57,8 +57,13 @@ each other's result. On a local model, or without agents, do them yourself in tu
 
 ## Unclear request
 
-Look in the code and documents first. Ask only when answers differ in access, data,
-cost or behavior, all in one message. Otherwise choose the usual option and report it.
+Look in the code and documents first. They show what is true today, not what the user
+wants. A decision is open if the task leaves it out or contradicts itself, and the answer
+changes access, data, cost or behavior. Do not choose for the user and do not build that
+part, even with a note. Do everything that does not depend on it. Then ask all open
+questions in one message: the task, the choices and the one you suggest. Before sharing
+out tasks, look for such decisions in each one. Details that the user can change later
+without harm are yours: take the usual option and report it.
 
 ## Interrupted or long work
 

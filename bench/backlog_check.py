@@ -148,7 +148,7 @@ def delivered(task, patch, clones, python):
     return {k: len(v) for k, v in state.items()}
 
 
-def trial(ids, mode, tasks, clones, venvs, private, name, model, source, hide=()):
+def trial(ids, mode, tasks, clones, venvs, private, name, model, source, hide=(), request=REQUEST):
     """source is the checkout of a compared workflow or the skill folder of an earlier Forkwing."""
     project = project_of(tasks[ids[0]])
     python = venvs / project / 'bin/python'
@@ -166,7 +166,7 @@ def trial(ids, mode, tasks, clones, venvs, private, name, model, source, hide=()
         first = work / 'project-01'
         paths = ':'.join(os.path.relpath(p, first) for p in imports(first).split(':'))
         env = arms.environment(mode, state, environment(python, paths))
-        prompt = (CALLS['claude'] if mode in ('named', 'previous') else arm.get('prefix', '')) + REQUEST.format(count=len(ids)) + (CHECKED if mode == 'checked' else '')
+        prompt = (CALLS['claude'] if mode in ('named', 'previous') else arm.get('prefix', '')) + request.format(count=len(ids)) + (CHECKED if mode == 'checked' else '')
         command = bounded(prompt, model, (*secrets(clones, venvs, private), *hide), plugin)
         started = time.monotonic()
         with (private / f'{name}.out').open('w+') as out, (private / f'{name}.err').open('w') as err:
