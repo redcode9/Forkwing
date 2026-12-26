@@ -66,7 +66,13 @@ In this scripted replay, an agent changes how prices look and runs its own test.
 
 Forkwing's check finds old tests that use the changed files and runs them too. In 140 saved results on real tickets, agents had left ten broken test files that their last test command never ran. **The check named all ten, with no false alarm.**
 
-That is no independent test, because those ten gave us the idea and come from two tickets. On 120 other results it named four of five. It usually added about five seconds, but slow test suites can take a minute or two. It runs up to 40 related files and lists the rest, together with end-to-end tests. [See all numbers and limits](docs/result-quality.md#old-tests-that-no-agent-ran) · [Replay the cart](docs/assets/replay.md#old-test)
+That is no independent test, because those ten gave us the idea and come from two tickets. On 120 other results it named four of five. With three tickets the whole check usually takes about half a minute, and slow test suites can take two minutes. It runs up to 40 related files per project and lists the rest, together with end-to-end tests.
+
+**Finding a broken test is not the same as repairing it.** We repeated six tickets that had gone wrong before, with Haiku 5.5 and 36 sessions for each way of working. **The agent alone left old tests broken in one session, Forkwing in three.** An agent that got one more sentence, to run the existing tests and repair what it broke, also failed once. So a free sentence did better than Forkwing here. [Read the test](docs/trap-tickets.md)
+
+A likely reason is that Forkwing 1.8.9 skipped its own complete check in a third of those sessions. In a second test with 36 other tickets, **version 1.8.10 ran it in 36 of 36 sessions** and 1.8.9 in 30 of 36. That shows that the check runs, not yet that fewer tests break. [Read the second test](docs/final-check.md)
+
+[See all numbers and limits](docs/result-quality.md#old-tests-that-no-agent-ran) · [Replay the cart](docs/assets/replay.md#old-test)
 
 ## Two tests are red. Did you break both?
 
@@ -134,7 +140,7 @@ Nothing here is magic. Forkwing puts four old ideas into words that a coding age
 | **Test what the change can reach** | If you replace a pipe, you check every tap behind it, not the whole city. [Researchers call it test selection](https://doi.org/10.1145/2771783.2771784). | The check finds old tests that use the changed files |
 | **Compare before and after** | Was the lamp already broken when you moved in? Look at the photo from the first day. | The check repeats failing tests on your last commit |
 
-We collected [78 papers and algorithms](docs/papers.md), most of them read only as a summary, and we test an idea before it ships. Several didn't make it, and that page says why.
+We collected [86 papers and algorithms](docs/papers.md), most of them read only as a summary, and we test an idea before it ships. Several didn't make it, and that page says why.
 
 ## 65 real tickets, three ways
 

@@ -1,6 +1,6 @@
 # Evidence and decisions · v1.0.0
 
-The current list with 78 papers is in [Papers behind Forkwing](papers.md).
+The current list with 86 papers is in [Papers behind Forkwing](papers.md).
 
 Reviewed primary abstracts on 2026-12-21. These findings motivate tests. No published effect size is a Forkwing measurement.
 

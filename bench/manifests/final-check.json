@@ -1,0 +1,298 @@
+{
+ "source": "https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro",
+ "model": "claude-haiku-5-5",
+ "stop_usd": 14,
+ "previous": "v1.8.9",
+ "tasks": [
+  {
+   "id": "ansible-0",
+   "instance": "instance_ansible__ansible-a20a52701402a12f91396549df04ac55809f68e9-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "8c044b846d1ea9e2a9c8870b1eaf6db3775e8e2c",
+   "prompt_sha256": "637c6c149b57bdaae4f8833e872ba3a243a88bf9406da093bf8eb3428f28c8c3"
+  },
+  {
+   "id": "ansible-3",
+   "instance": "instance_ansible__ansible-e64c6c1ca50d7d26a8e7747d8eb87642e767cd74-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "a0aad17912da687a3b0b5a573ab6ed0394b569ad",
+   "prompt_sha256": "be71f7b69511b6892bbc3ad4d43bdd1b82c6511db83635cf035c9ed7c1919046"
+  },
+  {
+   "id": "ansible-4",
+   "instance": "instance_ansible__ansible-d62496fe416623e88b90139dc7917080cb04ce70-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "df29852f3a48160e1a60635692c202531dd8b14a",
+   "prompt_sha256": "573c7a9da9a2df830f7e50e56ffe6b5054afdcb785be6e3cb723704955ca550d"
+  },
+  {
+   "id": "ansible-6",
+   "instance": "instance_ansible__ansible-eea46a0d1b99a6dadedbb6a3502d599235fa7ec3-v390e508d27db7a51eece36bb6d9698b63a5b638a",
+   "base": "07e7b69c04116f598ed2376616cbb46343d9a0e9",
+   "prompt_sha256": "c00d6ba0e9e0582406af015f66139972b5f7f9f85516ce7d4c3835f7b14e508a"
+  },
+  {
+   "id": "ansible-9",
+   "instance": "instance_ansible__ansible-e22e103cdf8edc56ff7d9b848a58f94f1471a263-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "a77dbf08663e002198d0fa2af502d5cde8009454",
+   "prompt_sha256": "cfa59b858b2a951bbd8ea48cf8a6f193150b448ded3050fc571d8aa939183d9b"
+  },
+  {
+   "id": "ansible-11",
+   "instance": "instance_ansible__ansible-83fb24b923064d3576d473747ebbe62e4535c9e3-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "base": "0044091a055dd9cd448f7639a65b7e8cc3dacbf1",
+   "prompt_sha256": "10e11cecb9e7ec12be40f10a12c8cb2fca954fa65bddfca3dc98cc1a06629da7"
+  },
+  {
+   "id": "ansible-14",
+   "instance": "instance_ansible__ansible-0ea40e09d1b35bcb69ff4d9cecf3d0defa4b36e8-v30a923fb5c164d6cd18280c02422f75e611e8fb2",
+   "base": "f7234968d241d7171aadb1e873a67510753f3163",
+   "prompt_sha256": "8c9dc962240f535b98a345c01c3e88a800090115bf23822977a9f078b084c4b9"
+  },
+  {
+   "id": "ansible-15",
+   "instance": "instance_ansible__ansible-9142be2f6cabbe6597c9254c5bb9186d17036d55-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "7fff4086523678f3c6533da4c500f86f6fb47efa",
+   "prompt_sha256": "c66d18f60e96938447f1b02d8898018459c1df96fc2fc93e79934e396d790018"
+  },
+  {
+   "id": "ansible-17",
+   "instance": "instance_ansible__ansible-5e88cd9972f10b66dd97e1ee684c910c6a2dd25e-v906c969b551b346ef54a2c0b41e04f632b7b73c2",
+   "base": "5fa2d29c9a06baa8cc5d271c41e23b1f99b3814a",
+   "prompt_sha256": "36110a494364f2b877efc389120e17d53978d86df0d7a8573a74e8e3b5ea48f1"
+  },
+  {
+   "id": "ansible-18",
+   "instance": "instance_ansible__ansible-d30fc6c0b359f631130b0e979d9a78a7b3747d48-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "a58fcde3a0d7a93c363ae7af4e6ee03001b96d82",
+   "prompt_sha256": "35d9adcaad139fc739afad0096d1006bf885cc8f37e254d929bb95c29214fbd2"
+  },
+  {
+   "id": "ansible-20",
+   "instance": "instance_ansible__ansible-b2a289dcbb702003377221e25f62c8a3608f0e89-v173091e2e36d38c978002990795f66cfc0af30ad",
+   "base": "6382ea168a93d80a64aab1fbd8c4f02dc5ada5bf",
+   "prompt_sha256": "0569bdbcf669440a2302f3482ced0aa20a9b1bead49150819291fa2ee3d97c8e"
+  },
+  {
+   "id": "ansible-24",
+   "instance": "instance_ansible__ansible-3889ddeb4b780ab4bac9ca2e75f8c1991bcabe83-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "d5a740ddca57ed344d1d023383d4aff563657424",
+   "prompt_sha256": "05b1fc6fa0c98e2ea61edc3c53a14f7e11e93f517acfed2b52a63cfb668921f7"
+  },
+  {
+   "id": "ansible-27",
+   "instance": "instance_ansible__ansible-ed6581e4db2f1bec5a772213c3e186081adc162d-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "c819c1725de510fb41e8bdc38e68c2ac1df81ced",
+   "prompt_sha256": "5415192890e275d627ed3e8d4d2698833c5c19af8cbe92d95a6b0cb8882ca8e5"
+  },
+  {
+   "id": "ansible-29",
+   "instance": "instance_ansible__ansible-942424e10b2095a173dbd78e7128f52f7995849b-v30a923fb5c164d6cd18280c02422f75e611e8fb2",
+   "base": "dd44449b6ec454a46426a020608fe3763287101f",
+   "prompt_sha256": "33e8af3fd8fa43fec3a5abc512d6b4c672753e3b8460ed73cbf2b62abb08d419"
+  },
+  {
+   "id": "ansible-33",
+   "instance": "instance_ansible__ansible-bf98f031f3f5af31a2d78dc2f0a58fe92ebae0bb-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "17332532973343248297e3d3c746738d1f3b2f56",
+   "prompt_sha256": "1045bd7deec7ae943a5b597eb2ec53de20002a5f1098aaa2704048762f00c37f"
+  },
+  {
+   "id": "ansible-37",
+   "instance": "instance_ansible__ansible-748f534312f2073a25a87871f5bd05882891b8c4-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "68e270d4cc2579e4659ed53aecbc5a3358b85985",
+   "prompt_sha256": "1ddc20e7cc29f460bd8d4738caf33d882a73202867c8287e699ab77367238040"
+  },
+  {
+   "id": "ansible-39",
+   "instance": "instance_ansible__ansible-34db57a47f875d11c4068567b9ec7ace174ec4cf-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "d63a71e3f83fc23defb97393367859634881b8da",
+   "prompt_sha256": "11887fe8554785805ab948f8ec881476e0e1e3f732a73c94051455333334a35e"
+  },
+  {
+   "id": "ansible-42",
+   "instance": "instance_ansible__ansible-a1569ea4ca6af5480cf0b7b3135f5e12add28a44-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "f10d11bcdc54c9b7edc0111eb38c59a88e396d0a",
+   "prompt_sha256": "fa60ba55e0eb15e6a64cc26b95f7d1c2016a3c86f3570d3a153c98ae04c9953d"
+  },
+  {
+   "id": "ansible-43",
+   "instance": "instance_ansible__ansible-be2c376ab87e3e872ca21697508f12c6909cf85a-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "base": "034e9b0252b9aafe27804ba72320ad99b3344090",
+   "prompt_sha256": "79e4b911bfe8b34138ebd492f5736fe413251ef5f5b774e063f4b229ff43bcaa"
+  },
+  {
+   "id": "ansible-44",
+   "instance": "instance_ansible__ansible-379058e10f3dbc0fdcaf80394bd09b18927e7d33-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "e658995760ac1209cb12df97027a2e282b4536ae",
+   "prompt_sha256": "659b7df1ef0cb379b1d06195c0aef0e363828252aa0e7891d8fd8c5067fd29af"
+  },
+  {
+   "id": "ansible-47",
+   "instance": "instance_ansible__ansible-5e369604e1930b1a2e071fecd7ec5276ebd12cb1-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "0fae2383dafba38cdd0f02bcc4da1b89f414bf93",
+   "prompt_sha256": "3d68658e166341fa6c0c4c71c87960948a5eb570ec414d5671c161d5830224d5"
+  },
+  {
+   "id": "ansible-48",
+   "instance": "instance_ansible__ansible-c1f2df47538b884a43320f53e787197793b105e8-v906c969b551b346ef54a2c0b41e04f632b7b73c2",
+   "base": "57596edcca0ef3bc4d0d90a55d33ac433b407abb",
+   "prompt_sha256": "431bf576e1dc8486409f46263cb92654e90651f68cb63dd3f74174ec2f7c20be"
+  },
+  {
+   "id": "ansible-50",
+   "instance": "instance_ansible__ansible-622a493ae03bd5e5cf517d336fc426e9d12208c7-v906c969b551b346ef54a2c0b41e04f632b7b73c2",
+   "base": "f4502a8f1ce71d88cc90f4b4f6c2899943441ebf",
+   "prompt_sha256": "5140ffd507f49f356eeed128847916b7f779378716b2f061a73d4ebf67e183f8"
+  },
+  {
+   "id": "ansible-51",
+   "instance": "instance_ansible__ansible-29aea9ff3466e4cd2ed00524b9e56738d568ce8b-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "base": "270f109bb3af5c2498725b384f77ddc26da2fb73",
+   "prompt_sha256": "ed59dda0977eeb6ada540488c1d4eaa006f72c08fdb042e9e46ce209419840a0"
+  },
+  {
+   "id": "ansible-52",
+   "instance": "instance_ansible__ansible-77658704217d5f166404fc67997203c25381cb6e-v390e508d27db7a51eece36bb6d9698b63a5b638a",
+   "base": "db2d5b09eff918e981c9e10787a5f2c500d1784f",
+   "prompt_sha256": "014b52386d4deb65decbe7224a48c10150c7c4b469e8992f25e6cd73cc615fce"
+  },
+  {
+   "id": "ansible-56",
+   "instance": "instance_ansible__ansible-5260527c4a71bfed99d803e687dd19619423b134-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "base": "bf98f031f3f5af31a2d78dc2f0a58fe92ebae0bb",
+   "prompt_sha256": "29128d3129ce37a8cd01a8334c3d5d4d9527eb339dbbccca52a20c5e112b2b8c"
+  },
+  {
+   "id": "ansible-60",
+   "instance": "instance_ansible__ansible-185d41031660a676c43fbb781cd1335902024bfe-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "base": "a7c8093ce49145966c3af21e40fad9ee8912d297",
+   "prompt_sha256": "51dcce9adb0cbcb49e9e7e1271726e8c3bd547ad3b3f7317fdb7b69d6c702a07"
+  },
+  {
+   "id": "ansible-61",
+   "instance": "instance_ansible__ansible-d58e69c82d7edd0583dd8e78d76b075c33c3151e-v173091e2e36d38c978002990795f66cfc0af30ad",
+   "base": "a6e671db25381ed111bbad0ab3e7d97366395d05",
+   "prompt_sha256": "6f5032c1ccd32c2ab41aca69c26ce93c1ee06db64295fd44a2e6e12f3ed59543"
+  },
+  {
+   "id": "ansible-62",
+   "instance": "instance_ansible__ansible-42355d181a11b51ebfc56f6f4b3d9c74e01cb13b-v1055803c3a812189a1133297f7f5468579283f86",
+   "base": "fafb23094e77a619066a92a7fa99a7045292e473",
+   "prompt_sha256": "edd1d8f7e40bf14aecaf6e86cff68611cdc62c4222503f21792b7089321bbfa7"
+  },
+  {
+   "id": "ansible-64",
+   "instance": "instance_ansible__ansible-935528e22e5283ee3f63a8772830d3d01f55ed8c-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "base": "43300e22798e4c9bd8ec2e321d28c5e8d2018aeb",
+   "prompt_sha256": "13cf88bdd8fcae676a6764a8aef51f7a99ee6997ac17451380b5a60337d4fad7"
+  },
+  {
+   "id": "ansible-67",
+   "instance": "instance_ansible__ansible-d72025be751c894673ba85caa063d835a0ad3a8c-v390e508d27db7a51eece36bb6d9698b63a5b638a",
+   "base": "ea164fdde79a3e624c28f90c74f57f06360d2333",
+   "prompt_sha256": "fadebc47f24ff81f093e38f78c60297601dd5992986af09e0e948e82b06bbe03"
+  },
+  {
+   "id": "ansible-71",
+   "instance": "instance_ansible__ansible-12734fa21c08a0ce8c84e533abdc560db2eb1955-v7eee2454f617569fd6889f2211f75bc02a35f9f8",
+   "base": "de01db08d00c8d2438e1ba5989c313ba16a145b0",
+   "prompt_sha256": "c3b2152e2de558f1a6935b7c3616f95d924fa8be1b63f62f29d113803b86caee"
+  },
+  {
+   "id": "ansible-72",
+   "instance": "instance_ansible__ansible-d9f1866249756efc264b00ff7497e92c11a9885f-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "base": "59ca05b70994b07a9507f61a0871146a4991b262",
+   "prompt_sha256": "7a9d398eec6f26647ff9a20e3b76bc48b71fbdc89b23fbc3bf4baf733d196bb5"
+  },
+  {
+   "id": "ansible-74",
+   "instance": "instance_ansible__ansible-7e1a347695c7987ae56ef1b6919156d9254010ad-v390e508d27db7a51eece36bb6d9698b63a5b638a",
+   "base": "20ec92728004bc94729ffc08cbc483b7496c0c1f",
+   "prompt_sha256": "4b8a1840a36d63e4733b3c03f3f176cfc451f698a5850287f69320d448563fdf"
+  },
+  {
+   "id": "ansible-80",
+   "instance": "instance_ansible__ansible-5c225dc0f5bfa677addeac100a8018df3f3a9db1-v173091e2e36d38c978002990795f66cfc0af30ad",
+   "base": "d7fbb209b403e782c6e2b7883a106e6dca15b330",
+   "prompt_sha256": "d836796a419783aa0e621cb613485f61a2df93164e1d47a15fbeca9798dd5c34"
+  },
+  {
+   "id": "ansible-81",
+   "instance": "instance_ansible__ansible-d6d2251929c84c3aa883bad7db0f19cc9ff0339e-v30a923fb5c164d6cd18280c02422f75e611e8fb2",
+   "base": "02e00aba3fd7b646a4f6d6af72159c2b366536bf",
+   "prompt_sha256": "3e72298264072976f19d99fc86e5c97e934a131e8c09a75ebde58b78e6fad3d9"
+  }
+ ],
+ "order": [
+  {"trap": "group-05", "round": 1, "mode": "named", "tickets": ["ansible-56", "ansible-11", "ansible-43"]},
+  {"trap": "group-03", "round": 1, "mode": "previous", "tickets": ["ansible-52", "ansible-0", "ansible-39"]},
+  {"trap": "group-07", "round": 1, "mode": "previous", "tickets": ["ansible-27", "ansible-80", "ansible-71"]},
+  {"trap": "group-11", "round": 1, "mode": "previous", "tickets": ["ansible-3", "ansible-20", "ansible-29"]},
+  {"trap": "group-09", "round": 1, "mode": "previous", "tickets": ["ansible-62", "ansible-44", "ansible-61"]},
+  {"trap": "group-08", "round": 1, "mode": "named", "tickets": ["ansible-15", "ansible-47", "ansible-24"]},
+  {"trap": "group-01", "round": 1, "mode": "previous", "tickets": ["ansible-6", "ansible-48", "ansible-17"]},
+  {"trap": "group-05", "round": 1, "mode": "previous", "tickets": ["ansible-56", "ansible-11", "ansible-43"]},
+  {"trap": "group-10", "round": 1, "mode": "named", "tickets": ["ansible-14", "ansible-37", "ansible-42"]},
+  {"trap": "group-04", "round": 1, "mode": "previous", "tickets": ["ansible-9", "ansible-33", "ansible-18"]},
+  {"trap": "group-02", "round": 1, "mode": "named", "tickets": ["ansible-67", "ansible-74", "ansible-50"]},
+  {"trap": "group-09", "round": 1, "mode": "named", "tickets": ["ansible-62", "ansible-44", "ansible-61"]},
+  {"trap": "group-12", "round": 1, "mode": "previous", "tickets": ["ansible-4", "ansible-81", "ansible-72"]},
+  {"trap": "group-06", "round": 1, "mode": "named", "tickets": ["ansible-64", "ansible-51", "ansible-60"]},
+  {"trap": "group-02", "round": 1, "mode": "previous", "tickets": ["ansible-67", "ansible-74", "ansible-50"]},
+  {"trap": "group-08", "round": 1, "mode": "previous", "tickets": ["ansible-15", "ansible-47", "ansible-24"]},
+  {"trap": "group-03", "round": 1, "mode": "named", "tickets": ["ansible-52", "ansible-0", "ansible-39"]},
+  {"trap": "group-07", "round": 1, "mode": "named", "tickets": ["ansible-27", "ansible-80", "ansible-71"]},
+  {"trap": "group-04", "round": 1, "mode": "named", "tickets": ["ansible-9", "ansible-33", "ansible-18"]},
+  {"trap": "group-12", "round": 1, "mode": "named", "tickets": ["ansible-4", "ansible-81", "ansible-72"]},
+  {"trap": "group-06", "round": 1, "mode": "previous", "tickets": ["ansible-64", "ansible-51", "ansible-60"]},
+  {"trap": "group-11", "round": 1, "mode": "named", "tickets": ["ansible-3", "ansible-20", "ansible-29"]},
+  {"trap": "group-01", "round": 1, "mode": "named", "tickets": ["ansible-6", "ansible-48", "ansible-17"]},
+  {"trap": "group-10", "round": 1, "mode": "previous", "tickets": ["ansible-14", "ansible-37", "ansible-42"]},
+  {"trap": "group-10", "round": 2, "mode": "previous", "tickets": ["ansible-14", "ansible-37", "ansible-42"]},
+  {"trap": "group-12", "round": 2, "mode": "named", "tickets": ["ansible-4", "ansible-81", "ansible-72"]},
+  {"trap": "group-06", "round": 2, "mode": "previous", "tickets": ["ansible-64", "ansible-51", "ansible-60"]},
+  {"trap": "group-02", "round": 2, "mode": "previous", "tickets": ["ansible-67", "ansible-74", "ansible-50"]},
+  {"trap": "group-08", "round": 2, "mode": "named", "tickets": ["ansible-15", "ansible-47", "ansible-24"]},
+  {"trap": "group-08", "round": 2, "mode": "previous", "tickets": ["ansible-15", "ansible-47", "ansible-24"]},
+  {"trap": "group-06", "round": 2, "mode": "named", "tickets": ["ansible-64", "ansible-51", "ansible-60"]},
+  {"trap": "group-01", "round": 2, "mode": "named", "tickets": ["ansible-6", "ansible-48", "ansible-17"]},
+  {"trap": "group-11", "round": 2, "mode": "named", "tickets": ["ansible-3", "ansible-20", "ansible-29"]},
+  {"trap": "group-03", "round": 2, "mode": "previous", "tickets": ["ansible-52", "ansible-0", "ansible-39"]},
+  {"trap": "group-09", "round": 2, "mode": "previous", "tickets": ["ansible-62", "ansible-44", "ansible-61"]},
+  {"trap": "group-01", "round": 2, "mode": "previous", "tickets": ["ansible-6", "ansible-48", "ansible-17"]},
+  {"trap": "group-05", "round": 2, "mode": "previous", "tickets": ["ansible-56", "ansible-11", "ansible-43"]},
+  {"trap": "group-02", "round": 2, "mode": "named", "tickets": ["ansible-67", "ansible-74", "ansible-50"]},
+  {"trap": "group-11", "round": 2, "mode": "previous", "tickets": ["ansible-3", "ansible-20", "ansible-29"]},
+  {"trap": "group-07", "round": 2, "mode": "previous", "tickets": ["ansible-27", "ansible-80", "ansible-71"]},
+  {"trap": "group-03", "round": 2, "mode": "named", "tickets": ["ansible-52", "ansible-0", "ansible-39"]},
+  {"trap": "group-09", "round": 2, "mode": "named", "tickets": ["ansible-62", "ansible-44", "ansible-61"]},
+  {"trap": "group-07", "round": 2, "mode": "named", "tickets": ["ansible-27", "ansible-80", "ansible-71"]},
+  {"trap": "group-10", "round": 2, "mode": "named", "tickets": ["ansible-14", "ansible-37", "ansible-42"]},
+  {"trap": "group-12", "round": 2, "mode": "previous", "tickets": ["ansible-4", "ansible-81", "ansible-72"]},
+  {"trap": "group-04", "round": 2, "mode": "named", "tickets": ["ansible-9", "ansible-33", "ansible-18"]},
+  {"trap": "group-05", "round": 2, "mode": "named", "tickets": ["ansible-56", "ansible-11", "ansible-43"]},
+  {"trap": "group-04", "round": 2, "mode": "previous", "tickets": ["ansible-9", "ansible-33", "ansible-18"]},
+  {"trap": "group-04", "round": 3, "mode": "named", "tickets": ["ansible-9", "ansible-33", "ansible-18"]},
+  {"trap": "group-09", "round": 3, "mode": "named", "tickets": ["ansible-62", "ansible-44", "ansible-61"]},
+  {"trap": "group-11", "round": 3, "mode": "named", "tickets": ["ansible-3", "ansible-20", "ansible-29"]},
+  {"trap": "group-11", "round": 3, "mode": "previous", "tickets": ["ansible-3", "ansible-20", "ansible-29"]},
+  {"trap": "group-08", "round": 3, "mode": "previous", "tickets": ["ansible-15", "ansible-47", "ansible-24"]},
+  {"trap": "group-07", "round": 3, "mode": "previous", "tickets": ["ansible-27", "ansible-80", "ansible-71"]},
+  {"trap": "group-01", "round": 3, "mode": "previous", "tickets": ["ansible-6", "ansible-48", "ansible-17"]},
+  {"trap": "group-12", "round": 3, "mode": "previous", "tickets": ["ansible-4", "ansible-81", "ansible-72"]},
+  {"trap": "group-08", "round": 3, "mode": "named", "tickets": ["ansible-15", "ansible-47", "ansible-24"]},
+  {"trap": "group-03", "round": 3, "mode": "named", "tickets": ["ansible-52", "ansible-0", "ansible-39"]},
+  {"trap": "group-05", "round": 3, "mode": "named", "tickets": ["ansible-56", "ansible-11", "ansible-43"]},
+  {"trap": "group-10", "round": 3, "mode": "previous", "tickets": ["ansible-14", "ansible-37", "ansible-42"]},
+  {"trap": "group-09", "round": 3, "mode": "previous", "tickets": ["ansible-62", "ansible-44", "ansible-61"]},
+  {"trap": "group-03", "round": 3, "mode": "previous", "tickets": ["ansible-52", "ansible-0", "ansible-39"]},
+  {"trap": "group-05", "round": 3, "mode": "previous", "tickets": ["ansible-56", "ansible-11", "ansible-43"]},
+  {"trap": "group-02", "round": 3, "mode": "previous", "tickets": ["ansible-67", "ansible-74", "ansible-50"]},
+  {"trap": "group-02", "round": 3, "mode": "named", "tickets": ["ansible-67", "ansible-74", "ansible-50"]},
+  {"trap": "group-12", "round": 3, "mode": "named", "tickets": ["ansible-4", "ansible-81", "ansible-72"]},
+  {"trap": "group-01", "round": 3, "mode": "named", "tickets": ["ansible-6", "ansible-48", "ansible-17"]},
+  {"trap": "group-04", "round": 3, "mode": "previous", "tickets": ["ansible-9", "ansible-33", "ansible-18"]},
+  {"trap": "group-10", "round": 3, "mode": "named", "tickets": ["ansible-14", "ansible-37", "ansible-42"]},
+  {"trap": "group-07", "round": 3, "mode": "named", "tickets": ["ansible-27", "ansible-80", "ansible-71"]},
+  {"trap": "group-06", "round": 3, "mode": "previous", "tickets": ["ansible-64", "ansible-51", "ansible-60"]},
+  {"trap": "group-06", "round": 3, "mode": "named", "tickets": ["ansible-64", "ansible-51", "ansible-60"]}
+ ]
+}
