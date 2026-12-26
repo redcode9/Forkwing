@@ -55,7 +55,7 @@ def deliver(clone, tree, patch, folder, commit=False):
     export(clone, tree, folder)
     text = ''.join(s['text'] for s in quality.sections(patch) if not s['binary'])
     if commit:
-        git = ['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x', '-c', 'user.email=x@example.org', '-c', 'gc.auto=0']
+        git = ['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x', '-c', 'user.email=x@example.org', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false']
         for args in (['init', '-q'], ['add', '-A', '-f'], ['commit', '-q', '-m', 'Start']):
             subprocess.run([*git, *args], cwd=folder, check=True)
     if text:

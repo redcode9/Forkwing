@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.8.10 · 2026-12-26
+
+**The complete check now runs.** After all agents report, the lead must repeat their tests together with old tests that use the changed code. In an earlier test 1.8.9 skipped this step in 12 of 36 sessions. The skill now makes it the next call after the reports, and every agent reminds the lead. In a [paid test with fixed rules](docs/final-check.md) the lead ran it in 36 of 36 sessions, and in 30 of 36 with 1.8.9. This shows that the check runs, not that fewer tests break.
+
+**Fewer false "nothing new fails".** If no known test command ran the old tests that use the changed code, the result now says so and asks for one.
+
+- A quick try after the tests no longer hides them. The check keeps the last test that passed for each task.
+- Each project in a repository gets its own share of up to 40 related test files. Before, all projects shared 40. The check takes longer for it, in half of the measured cases more than 26 seconds instead of 16.
+- We also publish a [test that Forkwing did not win](docs/trap-tickets.md). On six tickets that had gone wrong before, 1.8.9 left old tests broken in 3 of 36 sessions, the agent alone in 1.
+
 ## v1.8.9 · 2026-12-25
 
 **Advice for Codex.** Since version 0.176.0 Codex tells the model only the names of your skills and not what they are for. So start your request with `$forkwing`. The installer, the README and the [guide](docs/install.md#codex-shows-only-names) now say so, and the guide names the setting that brings the descriptions back.
