@@ -126,7 +126,8 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [x] | FW-61 | P0 | Check | none | Keep a real test command for each task, not only the last command, and do not write "nothing new fails" if old tests had no test command. Old tests that crash before and after the change are still only listed. |
 | [ ] | FW-62 | P1 | Evaluation | none | Count a moved old test as kept if it still passes, and a ticket without a grade apart from the broken ones. Today the count calls both broken. |
 | [ ] | FW-63 | P2 | Check | none | Do not repeat the warning about old tests without a command, if an earlier check of the same changes already ran them. |
-| [ ] | FW-56 | P0 | Hosts | FW-53 | Run Forkwing in Codex with a real model. It must load, start agents and run the final check. |
+| [x] | FW-56 | P0 | Hosts | FW-53 | Run Forkwing in Codex with a real model. It must load, start agents and run the final check. [It did in 4 of 4 sessions](codex-check.md) with three tickets each. |
+| [ ] | FW-64 | P1 | Hosts | FW-56 | Ten tickets in Codex, where only three agents fit next to the lead. No ticket may be forgotten. |
 | [ ] | FW-57 | P1 | Local models | none | Find a local model for 16 GB of memory that can edit a file and run a test in OpenCode. If none passes, say so on the project page. |
 | [ ] | FW-58 | P1 | Evaluation | FW-55 | Use tasks from a public benchmark with several features per repository, such as [CooperBench](https://github.com/cooperbench/CooperBench). |
 | [ ] | FW-59 | P1 | Evaluation | FW-55 | Is Forkwing still worth it with Opus 5.6? |

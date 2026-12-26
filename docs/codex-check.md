@@ -1,6 +1,24 @@
 # Does Forkwing work in Codex with a real model?
 
-So far we checked Codex with scripted answers only. This small test asks a real model. It compares nothing and cannot show that Forkwing is better or faster in Codex.
+Until now we had checked Codex with scripted answers only. This small test asks a real model. It compares nothing and cannot show that Forkwing is better or faster in Codex.
+
+## Result: it works in all four sessions
+
+| Session | Agents that reported back | Complete check | Normal end | Solved | Seconds | Tokens | List price |
+|---:|---:|---|---|---:|---:|---:|---:|
+| 1 | 3 of 3 | yes | yes | 3 of 3 | 100 | 1.0M | $1.20 |
+| 2 | 3 of 3 | yes | yes | 3 of 3 | 140 | 1.4M | $1.44 |
+| 3 | 3 of 3 | yes | yes | 3 of 3 | 154 | 1.0M | $1.15 |
+| 4 | 3 of 3 | yes | yes | 3 of 3 | 197 | 1.5M | $1.60 |
+
+**Forkwing works in Codex by our rules.** In each session the lead gave every ticket to its own agent, waited, and ran the complete check. Hidden tests accept all 12 tickets.
+
+- **The first check often failed for a silly reason.** In three sessions the lead entered `project-02` and then told the check to `cd project-02`. That folder does not exist there, so the answer was UNKNOWN and the lead tried again. In one session the check also called allowed files "outside" for the same reason. We are repairing both.
+- **Reads outside the project.** One lead searched the computer for `pytest` and saw 20 folder names of our earlier tests. They belong to other tickets, and no command opened them.
+- The list price comes from third-party pages that agree: $8, $0.40 and $40 for a million tokens of input, cached input and output. The sum is $5.39. A ChatGPT plan paid with its allowance.
+- The program that reads the answers was written after the first session. The skill and the rules did not change.
+
+The [records](codex-check.jsonl) have one line per session.
 
 ## What we saw before the first session
 
