@@ -752,6 +752,93 @@ FAILED (errors=1)
         self.assertEqual(code, 0, out)
         self.assertIn('Related, not run (1): test_b.py', out)
 
+    def two_projects(self):
+        """A change in b breaks an old test that its agent does not run."""
+        self.commit(a__x='V = 1\n', a__test_x=CASE + '    def test_x(self): import x\n',
+                    b__y='V = 1\n', b__test_new=CASE + '    def test_new(self): pass\n',
+                    b__test_old=CASE + '    def test_old(self):\n        import y\n        self.assertEqual(y.V, 1)\n')
+        self.write('b/y.py', 'V = 2\n')
+
+    def test_a_quick_try_does_not_replace_the_last_test_of_a_task(self):
+        self.two_projects()
+        self.check('--task', '1', f'cd b && {UNITTEST} test_new')
+        self.check('--task', '1', f'cd b && {PYTHON} -c "import y"')
+        code, out = self.check('--all')
+        self.assertIn('NEW FAIL [related]', out)
+        self.assertIn('test_old', out)
+        self.assertEqual((code, out.count('OK       [1]')), (1, 2), out)
+
+    def test_a_project_without_any_command_is_named_too(self):
+        self.two_projects()
+        for quick in ([], [f'{PYTHON} -c "print(1)"']):
+            code, out = self.check(f'cd a && {UNITTEST} test_x', *quick)
+            self.assertNotIn('nothing new fails', out)
+            self.assertIn('the changed code in b. Check', out)
+
+    def test_the_main_folder_has_a_name(self):
+        code, out = self.related('true', test_b=self.USER.format(1))
+        self.assertIn('the changed code in the main folder. Check', out)
+
+    def test_a_linked_folder_is_the_same_folder(self):
+        self.two_projects()
+        link = self.repo.parent / 'link'
+        link.symlink_to(self.repo)
+        code, out = self.check(f'cd "{link}/b" && {UNITTEST} test_new')
+        # The path leads to the present code, so nothing can say whether the failure is new.
+        self.assertIn('unknown whether new (1): test_old', out)
+        self.assertNotIn('no known test command', out)
+
+    def test_tests_for_real_services_need_no_other_command(self):
+        self.commit(b__y='V = 1\n', b__e2e__test_y='import y\n')
+        self.write('b/y.py', 'V = 2\n')
+        code, out = self.check('true')
+        self.assertIn('Result: nothing new fails', out)
+
+    def test_the_advice_after_all_is_a_command_that_works(self):
+        self.two_projects()
+        self.check('--task', '1', f'cd b && {PYTHON} -c "import y"')
+        self.assertIn('Check again with a test command for them instead of --all', self.check('--all')[1])
+
+    def test_a_test_that_did_not_pass_is_not_kept_behind_a_quick_try(self):
+        self.two_projects()
+        self.check('--task', '1', f'cd b && {UNITTEST} test_wrong_name')
+        self.check('--task', '1', f'cd b && {PYTHON} -c "import y"')
+        code, out = self.check('--all')
+        self.assertNotIn('test_wrong_name', out)
+
+    def test_the_result_says_that_old_tests_of_a_project_did_not_run(self):
+        self.two_projects()
+        code, out = self.check(f'cd a && {UNITTEST} test_x', f'cd b && {PYTHON} -c "import y"')
+        self.assertIn('not run (1): b/test_old.py', out)
+        self.assertNotIn('nothing new fails', out)
+        self.assertIn('no known test command ran the old tests that use the changed code in b. Check again with a test command for them', out)
+
+    def test_a_command_may_change_the_folder_twice(self):
+        self.two_projects()
+        code, out = self.check(f'cd "{self.repo}" && cd b && {UNITTEST} test_new')
+        self.assertIn('NEW FAIL [related]', out)
+        self.assertIn('test_old', out)
+
+    def test_every_project_has_its_own_share_of_old_tests(self):
+        files = {f'{p}__test_{n}': CASE + '    def test_n(self):\n        import m\n' for p in 'ab' for n in range(3)}
+        self.commit(a__m='V = 1\n', b__m='V = 1\n', a__test_z=CASE, b__test_z=CASE, **files)
+        self.write('a/m.py', 'V = 2\n')
+        self.write('b/m.py', 'V = 2\n')
+        checks = [dict(command=f'cd {p} && {UNITTEST} test_z', folder=str(self.repo)) for p in 'ab']
+        with patch.object(CHECK, 'MOST', 3):
+            more, left, lost = CHECK.related(self.repo, 'HEAD', [('M', 'a/m.py'), ('M', 'b/m.py')], checks)
+        self.assertEqual((sum(len(m['files']) for m in more), left, lost), (6, [], []))
+        with patch.object(CHECK, 'MOST', 2):
+            more, left, lost = CHECK.related(self.repo, 'HEAD', [('M', 'a/m.py'), ('M', 'b/m.py')], checks)
+        self.assertEqual((sorted(f[0] for m in more for f in m['files']), lost), (['a', 'a', 'b', 'b'], []))
+
+    def test_a_working_test_command_for_each_project_is_enough(self):
+        self.two_projects()
+        self.write('b/y.py', 'V = 1  # same\n')
+        code, out = self.check(f'cd a && {UNITTEST} test_x', f'cd b && {UNITTEST} test_new')
+        self.assertEqual(code, 0, out)
+        self.assertIn('Result: nothing new fails', out)
+
     def test_related_tests_that_cannot_run_here_are_only_named(self):
         code, out = self.related(test_b='import m, os\nos._exit(3)\n')
         self.assertEqual(code, 0, out)
