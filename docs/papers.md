@@ -24,7 +24,7 @@ A change starts from a problem that we measured or from a paper. We test it on s
 | Does the skill still load among 293 others? | [Implicit routing](https://arxiv.org/abs/2610.18522), [Skill-Use](https://arxiv.org/abs/2608.04828) | [Yes, in 47 of 48 sessions, but only while the host shows its description](activation-rate.md#result-only-with-its-description). |
 | Less effort for the agents | [Economics of effort](https://arxiv.org/abs/2610.34491) | [Not tested](#less-effort-for-the-agents-not-tested-and-why). Medium is already the default of Sonnet 5.6 in Claude Code. |
 | Ask about open decisions in a ticket | [HiL-Bench](https://arxiv.org/abs/2604.09408) | [Tested](open-decisions.md). Sonnet 5.6 alone names its choices, and one sentence makes it ask. The skill now asks too. |
-| Keep the rules of the user when a session is summarized | [Compaction-friendly benchmarks](https://arxiv.org/abs/2610.31778), [Lost in compaction](https://arxiv.org/abs/2608.11242) | No paid test. In 16 summaries of our own sessions no rule was lost. |
+| Keep the rules of the user when a session is summarized | [Compaction-friendly benchmarks](https://arxiv.org/abs/2610.31778), [Lost in compaction](https://arxiv.org/abs/2608.11242) | No paid test. Of 16 summaries of our own sessions 12 had all nine rules that we looked for. In the others one or two were missing, maybe because they came later. |
 | A second reader for ordinary tickets | [Overcorrection of reviewers](https://arxiv.org/abs/2603.00539) | [Measured and dropped](second-reader.md). |
 | Hide old tool output to save tokens | [Token reduction](https://arxiv.org/abs/2607.12161) | Not planned. In Claude Code it raised the bill. |
 
