@@ -619,29 +619,22 @@ FAILED (errors=1)
         self.git('checkout', '-q', '--detach')
         self.assertIn('OLD FAIL', self.check(f'{UNITTEST} test_a')[1])
 
-    def test_a_path_from_the_main_folder_works_inside_a_project(self):
-        """Agents often enter a project and then write paths as if they were still above it."""
-        self.commit(one__test_a=ADD.format('True'), two__test_b=ADD.format('True'))
-        inside = self.repo / 'one'
-        self.write('one/test_a.py', ADD.format('False'))
-        code, out = self.check('--allow', 'one', f'cd one && {UNITTEST}', cwd=inside)
-        self.assertEqual(code, 1, out)
-        self.assertRegex(out, r'new: test_new')
-        self.assertRegex(out, r'failed before too \(1\): test_old')
-        self.assertIn('from the main folder', out)
-        self.assertNotIn('Outside --allow', out)
-        self.assertIn('Outside --allow (1): one/test_a.py', self.check('--allow', 'two', UNITTEST, cwd=inside)[1])
-        self.check('--task', '1', f'cd one && {UNITTEST}', cwd=inside)
-        self.assertRegex(self.check('--all', cwd=self.repo / 'two')[1], r'new: test_new')
-
-    def test_a_deleted_folder_is_not_mixed_up_with_one_in_the_main_folder(self):
+    def test_a_path_from_the_main_folder_is_explained_and_not_followed(self):
+        """Following it could test another folder with the same name, when the right one is deleted."""
         self.commit(api__test_a=ADD.format('True'), web__api__test_b=ADD.format('True'), web__test_c=ADD.format('True'))
-        (self.repo / 'web/api/test_b.py').unlink()
-        (self.repo / 'web/api').rmdir()
+        self.write('api/test_a.py', ADD.format('True') + '# edited')
+        code, out = self.check('--allow', 'api', f'cd web && {UNITTEST}', cwd=self.repo / 'web')
+        self.assertEqual(code, 1, out)
+        self.assertIn('Note: no web in web, where you are.', out)
+        self.assertIn('Outside --allow (1): api/test_a.py', out)
+        self.git('rm', '-qr', 'web/api')
         code, out = self.check('--allow', 'api', f'cd api && {UNITTEST}', cwd=self.repo / 'web')
         self.assertEqual(code, 1, out)
-        self.assertNotIn('from the main folder', out)
-        self.assertNotIn('Outside --allow', out)
+        self.assertIn('Note: no api in web, where you are.', out)
+        self.assertIn('api/test_a.py', out.split('Outside --allow')[1])
+        for cwd, command in ((self.repo, 'cd web && true'), (self.repo / 'web', 'cd missing && true'), (self.repo / 'web', 'cd . && true')):
+            self.assertNotIn('where you are', self.check(command, cwd=cwd)[1])
+        self.assertNotIn('Traceback', self.check('--allow', 'a' * 300, 'true', cwd=self.repo / 'web')[1])
 
     def test_the_base_copy_reads_shallow_and_sha256_history(self):
         body = '    def test_a(self):\n        import subprocess\n        self.fail(subprocess.check_output(["git", "log", "--format=%s"], text=True))\n'

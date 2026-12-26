@@ -651,12 +651,12 @@ def related(root, commit, changed, checks):
     return more, left, lost
 
 
-def from_top(path, cwd, root):
-    """True for a path that exists in the main folder only. Agents enter a project and then write paths from above it."""
-    here = cwd / path
-    if cwd == root or not path or path[0] in '-/~$' or '..' in Path(path).parts or os.path.lexists(here) or not (root / path).exists():
-        return False
-    return not git(root, 'ls-files', '--', f':(literal){here}')  # else somebody deleted what the command means
+def above(paths, cwd, root):
+    """Explain paths that are missing here and exist in the main folder. It is only a hint: the path may be deleted here."""
+    names = [p for p in dict.fromkeys(paths) if p and not os.path.isabs(p) and '..' not in Path(p).parts
+             and not os.path.lexists(cwd / p) and os.path.exists(root / p)] if cwd != root else []
+    return [f'no {some(names, 3)} in {cut(str(cwd.relative_to(root)), 60)}, where you are. '
+            'If you mean the main folder, run this command there'] if names else []
 
 
 def reason_against_base(command, root, cwd, env):
@@ -823,14 +823,9 @@ def main():
     commit = found and (git(root, 'rev-parse', '--verify', '-q', args.base + '^{commit}') or '').strip()
     if found and not commit and (args.base != 'HEAD' or git(root, 'rev-parse', '--verify', '-q', 'HEAD')):
         parser.error(f'unknown base commit: {args.base}')
-    allowed = [os.path.relpath(root / a if found and from_top(a, cwd, root) else os.path.abspath(a), root) for a in args.allow]
-    checks, moves = [], []
-    for number, command in enumerate(args.commands, 1):
-        first = re.match(rf'\s*cd\s+({WORD.pattern}?)\s*(&&|;)', command)
-        above = bool(found and first and from_top(unquote(first[1]), cwd, root))
-        if above:
-            moves.append(f'[{number}] ran from the main folder, because {unquote(first[1])} is not in this one')
-        checks.append(dict(name=str(number), command=command, folder=str(root if above else cwd), env=args.env))
+    checks = [dict(name=str(n), command=c, folder=str(cwd), env=args.env) for n, c in enumerate(args.commands, 1)]
+    starts = [re.match(rf'\s*cd\s+({WORD.pattern}?)\s*(&&|;)', c) for c in args.commands]
+    hints = above([*(unquote(s[1]) or '' for s in starts if s), *args.allow], cwd, root)
     if args.task or args.all:
         kept = shared_folder(f'{root} {commit}')
         def keep(checks):
@@ -1037,11 +1032,12 @@ def main():
         moved_names = ', '.join(dict.fromkeys(checks[n - 1]['name'] for n in sorted(moved_home)))
         print(f'Note: {moved_names} ran with a temporary home folder, '
               'because the real one is not writable here')
-    for note in [*[failed_search] * bool(failed_search), *moves, *notes[:5]]:
+    for note in [*[failed_search] * bool(failed_search), *hints, *notes[:5]]:
         print(f'Note: {cut(note, 200)}')
     outside = []
     if found and not args.task:
         print(f'Changed ({len(changed)}): {some([f"{s} {n}" for s, n in changed]) or "nothing"}')
+        allowed = [os.path.relpath(os.path.abspath(a), root) for a in args.allow]
         outside = [n for _, n in changed if allowed and not any(
             a == '.' or n == a or n.startswith(a + '/') or fnmatch(n, a) for a in allowed)]
         if outside:
