@@ -1,6 +1,7 @@
 """The same wish of a user, built from an empty folder in several ways. Rules: docs/showcase.md.
 
 python3.11 -m bench.showcase game --folder PRIVATE --arms CHECKOUTS --hide FOLDER... [--most N]
+python3.11 -m bench.showcase CASE --plan look --only before --before OLD_SKILL --folder ...    (rules: docs/look.md)
 
 While a session works, every change of its files is copied with its time, so that a video can show how the result grows."""
 import argparse
@@ -19,8 +20,9 @@ from bench.hosted_check import CALLS, events, parse
 from bench.real_bugs import agent_command
 from bench.workflows import ROOT
 
-PLAN = json.loads((ROOT / 'bench/manifests/showcase.json').read_text())
-SKIP = {'.git', '.claude', 'node_modules', '__pycache__'}
+PLANS = {name: json.loads((ROOT / f'bench/manifests/{name}.json').read_text()) for name in ('showcase', 'look')}
+PLAN = PLANS['showcase']
+SKIP = {'.git', '.claude', '.look', 'node_modules', '__pycache__'}
 
 
 def state(work):
@@ -48,7 +50,7 @@ def keep(work, target):
             pass
 
 
-def session(case, mode, checkouts, private, hide=()):
+def session(case, mode, checkouts, private, hide=(), plan=PLAN, before=None):
     name = f'{case}-{mode}'
     steps = private / name
     shutil.rmtree(steps, ignore_errors=True)
@@ -57,17 +59,17 @@ def session(case, mode, checkouts, private, hide=()):
         work, own = Path(folder).resolve() / ('night-fox' if case == 'game' else case), Path(folder).resolve() / 'state'
         work.mkdir()
         own.mkdir()
-        if mode == 'named':
-            add_skill(work)
+        if mode in ('named', 'before'):
+            add_skill(work, before if mode == 'before' else None)
         (work / '.gitkeep').touch()  # an empty folder has nothing to commit
         commit(work)
         arm = arms.ARMS.get(mode, {})
         plugin = arms.prepare(mode, checkouts / arm['folder'], Path(folder).resolve() / 'plugin') if arm else None
         env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
         env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', CLAUDE_CODE_TMPDIR=str(own))
-        prompt = (CALLS['claude'] if mode == 'named' else arm.get('prefix', '')) + PLAN['cases'][case]['prompt']
-        command = agent_command('claude', prompt, PLAN['model'], (private.resolve(), checkouts.resolve(), *hide), plugin)
-        command[command.index('--max-budget-usd') + 1] = str(PLAN['limits']['usd'])
+        prompt = (CALLS['claude'] if mode in ('named', 'before') else arm.get('prefix', '')) + plan['cases'][case]['prompt']
+        command = agent_command('claude', prompt, plan['model'], (private.resolve(), checkouts.resolve(), *hide), plugin)
+        command[command.index('--max-budget-usd') + 1] = str(plan['limits']['usd'])
         started, last, ended = time.monotonic(), state(work), None
         with (private / f'{name}.out').open('w') as out, (private / f'{name}.err').open('w') as err:
             process = subprocess.Popen(command, cwd=work, env=arms.environment(mode, own, env), stdin=subprocess.DEVNULL,
@@ -76,7 +78,7 @@ def session(case, mode, checkouts, private, hide=()):
                 try:
                     ended = process.wait(2)
                 except subprocess.TimeoutExpired:
-                    if time.monotonic() - started > PLAN['limits']['seconds']:
+                    if time.monotonic() - started > plan['limits']['seconds']:
                         ended = 'timeout'
                 if (now := state(work)) != last:
                     last = now
@@ -97,17 +99,23 @@ def session(case, mode, checkouts, private, hide=()):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('case', choices=PLAN['cases'])
+    parser.add_argument('case', choices=[c for plan in PLANS.values() for c in plan['cases']])
+    parser.add_argument('--plan', choices=PLANS, default='showcase')
+    parser.add_argument('--only', help='one way, so that two can run at the same time')
+    parser.add_argument('--before', type=Path, help='skill folder of the older version')
     parser.add_argument('--folder', type=Path, required=True, help='private folder for the results')
     parser.add_argument('--arms', type=Path, required=True, help='folder with the checkouts of the other workflows')
     parser.add_argument('--hide', type=Path, nargs='*', default=[], help='more folders the agent must not read')
     parser.add_argument('--most', type=int, default=4)
     args = parser.parse_args()
+    plan = PLANS[args.plan]
+    if (args.only == 'before') != bool(args.before):
+        parser.error('--only before and --before belong together')
     args.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     log = args.folder / 'runs.jsonl'
     done = {(r['case'], r['mode']) for r in map(json.loads, log.read_text().splitlines())} if log.exists() else set()
-    for mode in [m for m in PLAN['cases'][args.case]['order'] if (args.case, m) not in done][:args.most]:
-        row = session(args.case, mode, args.arms, args.folder, [p.resolve() for p in args.hide])
+    for mode in [m for m in plan['cases'][args.case]['order'] if (args.case, m) not in done and args.only in (None, m)][:args.most]:
+        row = session(args.case, mode, args.arms, args.folder, [p.resolve() for p in args.hide], plan, args.before)
         with log.open('a') as stream:
             print(json.dumps(row), file=stream)
         print(mode, row['exit'], f"{row['seconds']} s, ${row['usd'] or 0:.2f}, {row['workers']} agents, {row['files']} files", flush=True)
