@@ -77,7 +77,9 @@ Two preferences were equal. All three rules are met, so we keep this version. Th
 - The testers were AI agents with Sonnet 5.6, not people.
 - The testers also read what each maker told the user. In four of the six wishes the older version said there that nobody had seen the result in a browser. That does not name a version, but it can move a judgement.
 
-**A second look because of the last point, rule fixed before it began:** two new testers get the same programs with new letters, and messages without any word about tests or about whether somebody saw the result. We release this version only if at least 8 of these 12 preferences are for it too.
+**A second look because of the last point, rule fixed before it began:** two new testers get the same programs with new letters, and messages without any word about tests or browsers. We release this version only if at least 8 of these 12 preferences are for it too.
+
+One remark from later: the messages still name the browser where they explain how to use the program.
 
 | Second look, two new testers | Forkwing 1.8.11 | With `look.py` 2 and plain commands |
 |---|---:|---:|
@@ -88,4 +90,53 @@ It passed again. The report from messy data was split one to one, and so was the
 
 **Faults that stayed in the new version:** many requests at the same moment are cut off instead of refused, a printed month table breaks over two pages, an empty folder replaces a good report with zeros, an empty file gets no message, a changed time of a medicine asks for a second dose, and a booking over midnight is drawn at the wrong hour. None of them shows in one picture of the main path. That is the next thing to improve.
 
-The [records](look.jsonl) have one line for each session of both rounds.
+## A shorter text and its test, rules fixed before the first session
+
+The version that passed was too long. Its instructions had 6974 bytes, and we allow 6144, because every session pays for reading them. Our automatic test stopped the release. We kept the limit and shortened the text without taking out a rule. `look.py` is the same file.
+
+Shorter words can still change what an agent does. So the six wishes of set 3 are built once more, with the shorter text and with commit `18ad038` at the same moment, under rules 2 to 4 above. This is a check that nothing got worse, not a new claim. The testers get messages without a word about tests or about whether somebody saw the result. We release the shorter text only if all of this is true:
+
+- **Not worse:** each of the two testers finds at most two fewer checks met in the results of the shorter text than in those of the longer one. Of the 12 preferences, the longer text gets at most two more than the shorter one.
+- **Not slower or dearer:** time and price in total are at most 10% higher.
+- **Still used:** `look.py` opens the page at least once in the office booking, the report, the medicine diary and the change watcher. A call that the host refused does not count.
+- **Several tasks still work:** one session with the ten Ansible tickets of the [small model test](small-first.md), Sonnet 5.6, no request for low cost, at most 90 minutes and $12. At least three agents start, all report, the final check runs after the last report, and hidden tests accept at least nine tickets.
+
+A session that ends because of a limit of the account or a fault of our program is repeated once, with its partner. If one point fails, we do not release the shorter text.
+
+### Result: did not pass
+
+| Set 3 once more | Longer text | Shorter text |
+|---|---:|---:|
+| Seconds in total | 1555 | 1676 |
+| Price in total | $3.66 | $3.79 |
+| Refused calls | 2 | 6 |
+| Sessions with a page in which `look.py` opened it | 4 of 4 | **2 of 4** |
+
+Time and price stayed within the limit. In the session with ten tickets ten agents worked, the final check ran after the last report and hidden tests accepted nine tickets. But in the office booking and the change watcher nobody saw the page. So the shorter text is not released, and no testers were needed.
+
+**The cause:** the agent started the script with `python3.11` instead of `python3`, and the host refused it. Over all our sessions with `look.py`, a direct call with `python3` ran 27 of 27 times and one with `python3.11` 0 of 2 times. The longer text did not say this either and had more luck. Now the text says it.
+
+### Second try, rules fixed before the first session
+
+The new text has 6144 bytes and says that the scripts start with plain `python3`. We know set 3 too well now. So another agent, which did not know why, wrote the six wishes of [set 4](../bench/manifests/everyday.json). Two of them start from a program that exists already. The longer text of commit `18ad038` is on the other side again.
+
+The rules of the first try stay, with two differences. The sessions in which `look.py` must open the page are the trip costs, the flash cards, the CV maker and the to-do list. And we do not repeat the session with ten tickets, because the part about several tasks says the same as in the text that passed it.
+
+### Result: passed
+
+| Set 4 | Longer text | Shorter text |
+|---|---:|---:|
+| Checks met of 72, tester 1 and 2 | 68 and 68 | 68 and 69 |
+| Preferred by a tester, of 12 | 4 | **8** |
+| Seconds in total | 1220 | 1297 |
+| Price in total | $3.19 | $3.49 |
+| Refused calls | 2 | 5 |
+| Sessions with a page in which `look.py` opened it | 4 of 4 | 4 of 4 |
+
+All rules are met, so we release the shorter text. Both testers chose the same version in every wish: the longer text won the trip costs and the flash cards, the shorter one the other four. In the two programs that existed already, the old functions and the old data survived with both texts.
+
+**What this does not show:** the shorter text is not cheaper. It took 6% more time and cost 9.6% more here, just inside the limit of 10%, and it was also a little slower and dearer in the first try. More of its calls were refused both times. With one session for each side we cannot say if this is chance.
+
+**Faults of both texts:** if two people have the same name, removing one removes both, though both can be brought back. The list of birthdays shows an age one year too high before the birthday, as the old program did. Both belong to the next improvement: try what no picture shows.
+
+The [records](look.jsonl) have one line for each session of all rounds.
