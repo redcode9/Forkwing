@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.8.11 · 2026-12-27
+
+**Ask for low cost and pay a third.** If you tell Forkwing to keep the cost low, a small model now does every ticket, and your strong model reads the changes and repairs what is wrong. In a [paid test with fixed rules](docs/small-first.md) Haiku 5.5 worked and Opus 5.6 checked. This solved 20 of 20 tickets for $4.88. Opus alone solved 19 for $14.77, and 19 for $11.49 with the same request. These are ten known tickets from one project, done twice, so it is no proof yet. Nothing changes if you do not ask for low cost.
+
+**It asks about open decisions.** If a ticket leaves out something that changes access, data, cost or behavior, the skill now tells the agent to build the rest and ask. In a [paid test](docs/open-decisions.md) it asked about 7 of 12 such decisions, 1.8.10 about none. One sentence in your request does the same.
+
+- **Codex works with a real model.** In [four sessions](docs/codex-check.md) with GPT-6.3 Astra every agent reported back, the final check ran and hidden tests accepted all 12 tickets. If more tickets than places are left, the lead now starts the next agent when one reports.
+- If a path is missing in the current folder but exists in the main folder of the repository, the check now says so.
+- We also publish a [test that did not reach its goal](docs/small-agents.md). Cheap agents for the clear tickets only saved 20%, and we had asked for 25%.
+
 ## v1.8.10 · 2026-12-26
 
 **The complete check now runs.** After all agents report, the lead must repeat their tests together with old tests that use the changed code. In an earlier test 1.8.9 skipped this step in 12 of 36 sessions. The skill now makes it the next call after the reports, and every agent reminds the lead. In a [paid test with fixed rules](docs/final-check.md) the lead ran it in 36 of 36 sessions, and in 30 of 36 with 1.8.9. This shows that the check runs, not that fewer tests break.
