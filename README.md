@@ -20,7 +20,37 @@ A person who can't read code asked for a browser game. We gave the same words to
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/748541e931ff7bf30f06fb8ac9a867820899f9b0ad8cf319224d46b31f0eb9cc/docs/assets/game.webp" width="800" alt="Film. Someone types a wish for a game about a fox in a dark forest. Four agents build it side by side. Then the same keys play all four games. Forkwing took 6:33 and $0.94, Claude Code alone 8:07 and $1.29, Superpowers 11:21 and $1.18, mattpocock/skills 9:39 and $1.40. All four met 16 of 16 checks."></p>
 
-All four games work, and Forkwing finished first and cost the least. The tester, who didn't know which game was whose, liked the one by Claude Code alone best. It is one try each, so look at it as an example. [All checks and faults](docs/showcase.md)
+We did the same with four more wishes, each built once in each way. An AI tester that didn't know who built what then used all twenty results.
+
+| Five programs together | Checks met | Time | Cost | Tester's favourite |
+|---|---:|---:|---:|---:|
+| **Forkwing** | 79 of 80 | **37 min** | **$5.04** | 1 of 5 |
+| Claude Code alone | 79 of 80 | 41 min | $5.62 | **3 of 5** |
+| Superpowers | 76 of 80 | 44 min | $5.93 | 0 of 5 |
+| mattpocock/skills | 79 of 80 | 47 min | $7.85 | 1 of 5 |
+
+Watch them being built:
+
+<details>
+<summary>A program for a bicycle shop</summary>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/shop.webp" width="800" alt="Film. Four agents build a program with products, customers and invoices. Then the same invoice is made in all four. Forkwing took 9:08 and $0.91. The tester liked its program best."></p>
+</details>
+<details>
+<summary>A website for a restaurant</summary>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/restaurant.webp" width="800" alt="Film. Four agents build a website with a menu and bookings. Then the same table is booked in all four, and the booking fails in the site by Superpowers. Forkwing took 6:09 and $0.98. The tester liked the site by Claude Code alone best."></p>
+</details>
+<details>
+<summary>An app for your money</summary>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/money.webp" width="800" alt="Film. Four agents build an app for income, spending and budgets. Then the same entries are made in all four. Forkwing took 7:11 and $1.12. The tester liked the app by Claude Code alone best."></p>
+</details>
+<details>
+<summary>A tool that cleans a Mac</summary>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/cleaner.webp" width="800" alt="Film. Four agents build a tool that moves caches to the Trash. Then the same files are cleaned in all four. Forkwing took 8:05 and $1.08. The tester liked the tool by mattpocock/skills best."></p>
+</details>
+
+Forkwing was the fastest and cheapest, but Claude Code alone made the favourite more often. One try each is an example, not a proof. [All checks and faults](docs/showcase.md)
+
+So we gave Forkwing eyes. It now opens what it built, on a computer and a phone, clicks through it and repairs what looks wrong. We tested this on six new programs against Forkwing without it: four AI testers preferred the new results in 20 of 24 comparisons, and the work took 20% less time. We have not repeated the comparison with the others yet. [How we tested](docs/look.md)
 
 ## Start
 
