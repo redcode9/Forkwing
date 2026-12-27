@@ -1,0 +1,28 @@
+{
+  "model": "claude-sonnet-5-6",
+  "limits": {"seconds": 5400, "usd": 15},
+  "order": ["without", "named", "superpowers", "mattpocock-skills"],
+  "cases": {
+    "game": {
+      "prompt": "I want to make a small browser game and I start with an empty folder. I cannot read code.\n\nThe game is called Night Fox. A fox runs through a dark forest and collects fireflies.\n\n1. The fox runs with the arrow keys and jumps with the space bar. It can stand on platforms.\n2. There are three levels. Each one looks different and is harder than the one before.\n3. Owls fly around. If one touches the fox, I lose one of three lives. Without lives the game is over.\n4. Every firefly gives points. My best score is still there when I close the browser and open the game again.\n5. There is a title screen, P pauses the game, and I see an end screen when I win.\n6. There are sounds for jumping, collecting and getting hit. M turns them off.\n7. On a phone I play with buttons on the screen.\n8. It has to look beautiful. Draw everything yourself and download nothing.\n\nI start the game with a double click on index.html. Do not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to play.\n",
+      "checks": [
+        "A double click on index.html opens a title screen, without an error in the console",
+        "The arrow keys move the fox and the space bar makes it jump",
+        "The fox stands on platforms and does not fall through or get stuck",
+        "Level 1 can be finished by playing",
+        "Level 2 and level 3 exist, look different and can be finished",
+        "An owl that touches the fox costs exactly one life",
+        "Without lives a game over screen comes, and a new game can start from it",
+        "A firefly gives points and disappears",
+        "The best score is still there after closing and opening the page",
+        "P pauses and continues the game",
+        "After level 3 an end screen says that I won",
+        "Jumping, collecting and getting hit each start a sound",
+        "M turns the sounds off and on",
+        "On a phone screen buttons move the fox and make it jump, and the game fits the screen",
+        "Nothing is loaded from the internet",
+        "The last message explains in simple words how to play"
+      ]
+    }
+  }
+}
