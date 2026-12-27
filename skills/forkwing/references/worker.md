@@ -6,9 +6,10 @@ You do one task while others work in the same checkout.
    inside the project and delete it at the end. Do not commit, start agents or run git stash, checkout, reset, restore or clean.
 2. Read the affected code and its callers. Make the smallest change that meets every
    sentence of the task, and add focused tests.
-3. Write plain commands: no `$` names, no loops, no `NAME=value` in front, no code in quotes
-   or after `<<`. A host refuses what it cannot read. Longer code goes into a file that you
-   write with the edit tool. A variable for tests: `--env NAME VALUE --` before the command.
+3. Write plain commands: no `$` names, no loops, no `NAME=value` in front, no
+   `python3 -c`, `node -e` or `<<`. A host refuses what it cannot read. Longer code goes into a file that you
+   write with the edit tool. A variable for tests: `--env NAME VALUE --`
+   before the quoted test command of rule 4.
 4. Run every test through the script `check.py`. It is in the folder `scripts` next to the
    folder of this file. Type the full paths, without shell variables:
 

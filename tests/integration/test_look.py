@@ -126,8 +126,22 @@ class Look(unittest.TestCase):
     @unittest.skipUnless(look.browsers(), 'no browser here')
     def test_a_full_screen_layer_is_the_screen(self):
         page = '''<!DOCTYPE html><button style="margin:300px;min-height:44px">Below</button><div style="height:2000px"></div><div style="position:fixed;inset:0;background:#000;color:#fff">%s</div>'''
-        self.assertEqual(self.run_look(page % 'The film', '--only', 'computer').returncode, 0)
-        self.assertIn('covered by something else: Below', self.run_look(page % '', '--only', 'computer').stdout)
+        self.assertEqual(self.run_look(page % 'The film <button style="min-height:44px">Close</button>', '--only', 'computer').returncode, 0)
+        self.assertIn('covered by something else: Below', self.run_look(page % 'Loading', '--only', 'computer').stdout)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_a_visit_that_breaks_is_no_clean_page(self):
+        run = self.run_look(GOOD, 'hold a inf')
+        self.assertEqual((run.returncode, run.stdout.count('no fault'), run.stderr), (1, 0, ''), run.stdout)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_it_takes_the_right_field_and_only_what_it_accepts(self):
+        page = '''<!DOCTYPE html><label>Profile photo<input type=file onchange="document.title = 'profile'"></label><label>Photo<input type=file onchange="document.title = files[0].name"></label>
+            <label>Old<input type=file disabled></label>'''
+        (self.folder / 'Smith, Ann.csv').write_text('a')
+        self.assertIn('-> "Smith, Ann.csv"', self.run_look(page, '--only', 'computer', 'choose Photo = Smith, Ann.csv', 'js document.title').stdout)
+        self.assertIn('takes only one file', self.run_look(page, '--only', 'computer', 'choose Photo = 2 pictures').stdout)
+        self.assertIn('is disabled', self.run_look(page, '--only', 'computer', 'choose Old = 1 picture').stdout)
 
     def test_it_never_uses_a_live_site(self):
         run = subprocess.run([sys.executable, str(LOOK), 'https://example.com'], cwd=self.folder, capture_output=True, text=True, timeout=20)

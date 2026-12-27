@@ -76,12 +76,12 @@ FILL = r'''(value) => {
 FILES = r'''want => {
   const all = [...document.querySelectorAll('input[type=file]')], w = want.toLowerCase();
   if (/^[#.\[]/.test(want)) return document.querySelector(want + '[type=file]') || document.querySelector(want + ' input[type=file]');
-  const near = e => [...(e.labels || [])].map(l => l.textContent).concat(e.getAttribute('aria-label'), e.id, e.name, e.title).filter(Boolean).join(' ').toLowerCase();
-  return all.find(e => near(e).includes(w));
+  const tidy = t => t.trim().replace(/\s+/g, ' ').toLowerCase(), names = e => [...(e.labels || [])].map(l => l.textContent).concat(e.getAttribute('aria-label'), e.id, e.name, e.title).filter(Boolean).map(tidy);
+  return all.find(e => names(e).includes(w)) || all.find(e => names(e).some(n => n.includes(w)));
 }'''
-# A fixed layer over everything that shows something itself, such as a film or a menu, is the present screen.
+# A visible fixed layer over everything, with its own buttons or pictures, is the present screen.
 LAYER = r'''() => { for (let p = document.elementFromPoint(innerWidth / 2, innerHeight / 2); p && p != document.body; p = p.parentElement) {
-  const r = p.getBoundingClientRect(); if (getComputedStyle(p).position == 'fixed' && r.width >= innerWidth * .95 && r.height >= innerHeight * .95) return p.innerText.trim() || p.querySelector('canvas,img,video,svg') ? p : null } return null }'''
+  const r = p.getBoundingClientRect(); if (getComputedStyle(p).position == 'fixed' && r.width >= innerWidth * .95 && r.height >= innerHeight * .95) return p.querySelector('canvas,img,video,svg,button,a,input') && (p.checkVisibility?.({opacityProperty: true, checkOpacity: true}) ?? true) ? p : null } return null }'''
 # Faults that a program can see. A picture drawn on a canvas has to be judged by eye.
 FAULTS = r'''(phone, W) => {
   const out = [], name = e => (e.labels?.[0]?.firstChild?.textContent.trim() || e.innerText || e.getAttribute('aria-label') || e.id || e.className || e.tagName).toString().trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -261,6 +261,9 @@ class Page:
                 raise Failed(f'"{one}" and "{other}" are not on the screen at the same time')
         way = [dict(x=start['x'] + (end['x'] - start['x']) * n / 12, y=start['y'] + (end['y'] - start['y']) * n / 12) for n in range(13)]
         if self.phone:
+            if self.js("(x, y) => !!document.elementFromPoint(x, y)?.closest('[draggable=true]')", start['x'], start['y']):
+                self.said.append(f'Phone: "{one}" uses draggable=true. A finger cannot be tested on that here, so this step did nothing.')
+                return
             self.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[start])
         else:
             self.call('Input.dispatchMouseEvent', type='mouseMoved', **start)
@@ -278,6 +281,8 @@ class Page:
             self.call('Input.dispatchMouseEvent', type='mouseReleased', button='left', clickCount=1, **end)
 
     def choose(self, want, names):
+        if want in '#.[':
+            raise Failed('say which field: choose LABEL = FILE')
         field = self.call('Runtime.evaluate', expression=f'({FILES})({json.dumps(want)})')['result']
         target = dict(objectId=field.get('objectId'))
         if not target['objectId']:  # a button that opens the choice, like for a person
@@ -289,10 +294,14 @@ class Page:
                 raise Failed(f'"{want}" opens no choice of files')
             target = dict(backendNodeId=opened[-1]['backendNodeId'])
         number = re.fullmatch(r'(\d+) pictures?', names)
-        files = self.browser.pictures(int(number[1])) if number else [str(Path(name.strip()).resolve()) for name in names.split(',')]
+        files = self.browser.pictures(int(number[1])) if number else [str(Path(name.strip()).resolve()) for name in ([names] if Path(names).is_file() else names.split(','))]
         for file in files:
             if not Path(file).is_file():
                 raise Failed(f'there is no file {file}')
+        node = self.call('DOM.resolveNode', backendNodeId=target['backendNodeId'])['object'] if 'backendNodeId' in target else field
+        able = self.call('Runtime.callFunctionOn', objectId=node['objectId'], functionDeclaration='function() { return [this.disabled, this.multiple] }', returnByValue=True)['result']['value']
+        if able[0] or len(files) > 1 and not able[1]:
+            raise Failed(f'"{want}" ' + ('is disabled' if able[0] else 'takes only one file'))
         self.call('DOM.setFileInputFiles', files=files, **target)
 
     def click(self, want, field=False):
@@ -317,7 +326,14 @@ class Page:
         if what == 'click':
             self.click(rest)
         elif what == 'drag' and ' to ' in rest:
-            self.drag(*(part.strip() for part in rest.split(' to ', 1)))
+            words = rest.split(' to ')
+            for n in range(1, len(words)):  # a name can have "to" in it
+                try:
+                    self.drag(' to '.join(words[:n]).strip(), ' to '.join(words[n:]).strip())
+                    break
+                except Failed:
+                    if n == len(words) - 1:
+                        raise
         elif what == 'fill' and '=' in rest:
             label, value = (part.strip() for part in rest.split('=', 1))
             self.click(label, True)
@@ -449,8 +465,8 @@ def visit(browser, view, address, args, one):
                 break
             browser.wait(.3)
             take()
-    except (Failed, OSError, ValueError) as problem:
-        stopped = stopped or str(problem)
+    except Exception as problem:  # never end a visit without saying so
+        stopped = stopped or str(problem) or type(problem).__name__
     one['found'] = [*([stopped] if stopped else []), *(page.notes if page else []), *notes(browser.events), *dict.fromkeys(faults)]
 
 
@@ -485,7 +501,7 @@ def main():
     try:
         for view in views:
             running.append(start(folder))
-            seen.append(dict(pictures=[], found=[], said=[]))
+            seen.append(dict(pictures=[], found=['the visit did not end'], said=[]))
         # Both at once, because a visit is mostly waiting.
         work = [threading.Thread(target=visit, args=(browser, view, address, args, one), daemon=True) for browser, view, one in zip(running, views, seen)]
         for thread in work:

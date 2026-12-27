@@ -26,9 +26,10 @@ A host lets a command run only if it can read what it does. With nobody there to
 all others are lost, with everything you wrote in them. So from the first command on:
 
 - No `$` names, no loops, no `$( )`: `cat tickets/*`, not `for f in tickets/*`.
-- No `NAME=value` before a command: `check.py --env NAME VALUE -- "[command]"` sets it.
-- Code goes into a file: write it inside the project with the edit tool, run that file and
-  delete it. No code in quotes or after `<<`, and nothing in `/tmp`.
+- No `NAME=value` before a command. `check.py`, below, sets it: `--env NAME VALUE -- "[command]"`.
+- Program code goes into a file: write it inside the project with the edit tool, run that
+  file and delete it. No `python3 -c`, `node -e` or `<<`, and nothing in `/tmp`. The quoted
+  steps and test commands of the scripts here are fine.
 
 ## Something people see: use it once like they will
 
@@ -39,8 +40,9 @@ steps of a real visit: the main path, one mistake that people make, and the end.
 
 It does the steps on a computer and a phone, names faults and joins all pictures into
 `.look/look.png`. Steps: `click`, `fill LABEL = VALUE`, `press KEY`, `hold KEY 900`,
-`drag ONE to OTHER`, `choose LABEL = 3 pictures`, `wait 500`, `reload`, `shot`, `js CODE`.
-Give a file or a `http://localhost` address, with test data only: every question gets OK.
+`drag ONE to OTHER`, `choose LABEL = 3 pictures`, `wait 500`, `reload`, `shot`,
+`js CODE`; `--help` has the rest. Give a file or a `http://localhost` address, with test
+data only: every question of the page gets OK.
 
 This is a look, not a second test suite, so it takes two or three calls in all. Test rules
 and numbers in your tests, and write no own browser script. Open the picture and be a
