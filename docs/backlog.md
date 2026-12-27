@@ -128,7 +128,7 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [ ] | FW-63 | P2 | Check | none | Do not repeat the warning about old tests without a command, if an earlier check of the same changes already ran them. |
 | [x] | FW-56 | P0 | Hosts | FW-53 | Run Forkwing in Codex with a real model. It must load, start agents and run the final check. [It did in 4 of 4 sessions](codex-check.md) with three tickets each. |
 | [ ] | FW-64 | P1 | Hosts | FW-56 | Ten tickets in Codex, where only three agents fit next to the lead. No ticket may be forgotten. |
-| [x] | FW-65 | P1 | Check | FW-56 | Explain a path that is missing here but exists in the main folder. Do not follow it, because a deleted folder could then be mixed up with another one. In the version after 1.8.10. |
+| [x] | FW-65 | P1 | Check | FW-56 | Explain a path that is missing here but exists in the main folder. Do not follow it, because a deleted folder could then be mixed up with another one. Since 1.8.11. |
 | [x] | FW-66 | P1 | Skill | none | Ask about a decision that a ticket leaves open, before building it. The new text [asked about 7 of 12](open-decisions.md), 1.8.10 about none. One sentence in the request does as well. |
 | [ ] | FW-68 | P2 | Skill | FW-66 | Tell an agent what to leave out when its task has an open decision. Its rules do not mention this yet. |
 | [x] | FW-67 | P2 | Evaluation | none | Do the rules of the user survive when a long session is summarized? We looked for nine rules by keywords in 16 summaries of our own sessions. Twelve had all nine. In the other four, all early ones, one or two were missing, and we cannot tell whether the user had given them yet. Too little reason for a paid test in Claude Code. |

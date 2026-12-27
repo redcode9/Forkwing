@@ -38,6 +38,8 @@ couldn't verify.
 
 Already have a list? Paste your tickets. In Claude Code you don't even have to name Forkwing. It [loaded by itself in 48 of 48 sessions](docs/activation-rate.md) with several tickets, unfinished work or a migration, and stayed out of all 48 with one small change or a question.
 
+**Does a ticket leave something open?** If the answer changes access, data, cost or behavior, the skill tells the agent to build the rest and ask you. In a small test it [asked about 7 of 12 such decisions](docs/open-decisions.md), or 4 if you read the answers strictly.
+
 **Dozens of other skills installed?** Type `/forkwing` once. Until then Claude Code [may hide what a new skill is for](docs/install.md#claude-code-with-many-other-skills). After that it loaded by itself in 47 of 48 sessions, even next to [293 other skills](docs/activation-rate.md#result-only-with-its-description).
 
 **In Codex** start your request with `$forkwing`, also the one above. Since version 0.176.0 Codex tells the model [only the names of your skills](docs/install.md#codex-shows-only-names), so don't count on it to pick one by itself. In [four real sessions](docs/codex-check.md) with GPT-6.3 Astra and three tickets each, every agent reported back, the final check ran and hidden tests accepted all 12 tickets.
