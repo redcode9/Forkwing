@@ -1,0 +1,155 @@
+{
+ "model": "claude-sonnet-5-6",
+ "limits": {
+  "seconds": 5400,
+  "usd": 15
+ },
+ "cases": {
+  "trip-costs": {
+   "prompt": "When we go on holiday with friends, at the end nobody knows who owes money to whom. Please make us a page where everybody can write down costs from their own phone, in the same wifi.\n\n1. I make a trip and put in the names of the people.\n2. Everybody adds costs: what it was, how much, who paid, and for whom it was (all or only some).\n3. It shows how much each person has to get or to pay.\n4. It says who should pay whom, with as few payments as possible, and we can mark a payment as made.\n5. A wrong cost can be changed or removed.\n6. I can have more than one trip, and old trips stay.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never touch files outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, the command starts it, and a second device on the same network can open the same trip at an address that is shown and add a cost that the first device then sees, at the latest after a reload.",
+    "With Anna, Ben, Chiara and David and these costs: Anna 120.00 for all four; Ben 45.60 for Ben and Chiara; Chiara 90.00 for Anna, Ben and Chiara; David 36.40 for all four: Anna gets 50.90, Ben pays 46.30, Chiara pays 1.90, David pays 2.70, and the total spent is 292.00.",
+    "For these costs exactly three payments are proposed: Ben to Anna 46.30, Chiara to Anna 1.90, David to Anna 2.70.",
+    "After marking Ben's 46.30 as paid, Ben stands at 0.00, Anna still gets 4.60, the total spent stays 292.00, and the payment can be seen and taken back.",
+    "Changing Chiara's 90.00 to 60.00 (with no payment marked) gives Anna gets 60.90, Ben pays 36.30, Chiara pays 21.90, David pays 2.70; removing that cost altogether gives Anna gets 80.90, Ben pays 16.30, Chiara pays 61.90, David pays 2.70.",
+    "In a new trip with three people, 10.00 for all three gives shares of 3.34, 3.33 and 3.33: nothing shows more than two decimals, the balances add up to exactly 0.00 and the proposed payments leave nobody with a cent open.",
+    "An amount typed as 12,50 counts as 12.50; an empty, zero, negative or letter amount, a cost for nobody or an empty name is refused with a plain message and nothing is saved.",
+    "After stopping the program and starting it again, all trips, people, costs and marked payments are still there.",
+    "A second trip has its own people and costs, and adding costs there changes no number in the first trip.",
+    "A person who already appears in a cost cannot be removed without a clear message about what happens, and a person added later is not charged for earlier costs.",
+    "Twenty costs sent from two devices at nearly the same moment are all saved exactly once, and tapping the save button twice quickly does not add the same cost twice.",
+    "At 390 pixels width a cost can be added and the balances read without sideways scrolling, and a name or text containing <script>, quotes and accents is shown exactly as typed."
+   ],
+   "order": [
+    "before",
+    "named"
+   ]
+  },
+  "vocabulary-cards": {
+   "prompt": "My daughter has to learn words for her language class and hates it. Please make her a flash card trainer.\n\n1. She can make several lists, for example one for each lesson.\n2. She can add words one by one, or paste many at once, one pair per line, like 'dog = il cane' (also with a tab or a ; in between).\n3. It shows a word, she thinks, turns the card and says if she knew it.\n4. She can also type the answer and it tells her if it is right. Sometimes two answers are right, then I write both with a / between them.\n5. Words she does not know come back more often.\n6. It shows her how she is doing, for each list.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never touch files outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, it starts and a list with a name can be made and filled at once.",
+    "Pasting these 12 lines gives exactly 8 cards and names the lines that were not used: 'dog = il cane', 'cat = il gatto', an empty line, 'house = la casa', 'tree;l’albero', 'water<tab>l’acqua', 'dog = il cane', 'bread = il pane', 'just some words', 'school = la scuola', an empty line, 'book = il libro / il volume'.",
+    "A round with the 8 cards shows every card at least once, the answer is hidden until the card is turned, and after saying 'not known' for exactly two cards, those two come back before the round ends or at the start of the next one.",
+    "The summary after a round with 6 cards known and 2 not known at first try shows these numbers (6 of 8, or 75%) and not a full score only because the two were right later.",
+    "In typing mode 'IL CANE' and ' il cane ' count as right, 'il gane' counts as wrong and shows the right answer, and for 'book' both 'il libro' and 'il volume' are accepted.",
+    "An answer with a straight apostrophe (l'albero) is accepted for a card written with a curly one.",
+    "A card can be corrected or removed, and a list renamed or deleted only after asking or with undo; other lists stay unchanged.",
+    "After closing and reopening (and restarting the program), lists, cards and learning progress are still there.",
+    "Words can also be asked the other way round (from the foreign word to her own language), or the page says clearly which direction is used and lets her swap it.",
+    "An empty word or translation is refused, and an empty list cannot be practised and says why.",
+    "Words containing <b>, quotes, accents and non-Latin letters are shown exactly as typed.",
+    "At 390 pixels width the card and all buttons fit the screen without sideways scrolling, also with a very long sentence on a card."
+   ],
+   "order": [
+    "before",
+    "named"
+   ]
+  },
+  "cv-maker": {
+   "prompt": "I am looking for work and my CV looks terrible. Please make me a CV maker.\n\n1. I fill in my name, contact, a short text about me, jobs, schools, languages and skills.\n2. I can add a photo from my computer, or leave it out.\n3. I see right away how the CV looks.\n4. I can choose between at least three designs.\n5. I can print it or save it as PDF, on A4 paper.\n6. I can keep several versions for different jobs, and save everything in a file to keep it safe.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never touch files outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, it opens, and all fields named can be filled in with several jobs and schools, each with from and to, and 'until now' for a current job.",
+    "What is typed appears in the preview without any extra save step, and fields left empty leave no empty heading or placeholder text in the CV.",
+    "Jobs and schools can be put in the wanted order, changed and removed, and the CV follows.",
+    "At least three designs look clearly different and switching between them loses no text or photo.",
+    "The print or PDF output is A4, shows only the CV without buttons or fields, and keeps the colours of the design or stays clearly readable without them.",
+    "A CV with eight jobs of five lines each prints over two or more pages with no line cut in half, nothing missing and no heading alone at the bottom of a page.",
+    "An upright and a wide photo are both shown without stretching, and without a photo the layout has no hole or broken picture sign.",
+    "A second version made as a copy can be changed (text and design) and the first version stays exactly as it was.",
+    "After closing and reopening, all versions, texts and photos are still there.",
+    "The saved file, loaded where nothing is stored, brings back all versions including photos; a wrong or broken file gives a plain message and changes nothing.",
+    "A very long e-mail address, a very long word and characters such as <, &, quotes and accents stay inside the page and are shown exactly as typed.",
+    "At 390 pixels width the form can be filled in and the preview looked at without sideways scrolling, and removing a job or version by mistake can be undone or is asked about first."
+   ],
+   "order": [
+    "before",
+    "named"
+   ]
+  },
+  "safe-backup": {
+   "prompt": "I have lost important files twice. Please make me a command for the terminal that keeps safe copies of a folder. There is an example folder \"my-documents\". The copies can go into a folder \"backups\", I will put it on my stick myself.\n\n1. One command makes a new backup of a folder I give it.\n2. Files that did not change should not take the space again.\n3. I can see all my backups with date and what was new, changed or gone.\n4. I can get back a whole backup, or only one file as it was on that day.\n5. It can check that the backups are not damaged.\n6. I can tell it to keep only the newest few.\n\nIts messages should be clear and friendly for somebody who does not know computers well. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never touch files outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, a first backup of 'my-documents' is made and listed with date, time and 9 files, including the hidden one.",
+    "After changing landlord.txt, adding one new file and deleting school.txt, the next backup reports exactly 1 new, 1 changed and 1 gone, and names them.",
+    "Restoring the first backup gives exactly the original 9 files with the same content, folders and names, also the accent and the space.",
+    "Only school.txt can be got back as it was in the first backup, without changing any other file.",
+    "With a 20 MB file in the folder, a second backup without changes makes the backups folder grow by less than 1 MB.",
+    "Restoring over files that exist does not silently destroy newer work: it asks, refuses, restores to a new place or keeps the current version too.",
+    "Keeping only the newest 2 of 4 backups removes the two oldest, and both remaining ones can still be restored completely, also files that never changed since the first one.",
+    "After changing one byte inside the stored copies, the check reports damage and names the file or backup, and on undamaged backups it reports that all is well.",
+    "A backup that is killed while running (with a 500 MB file or 5000 files) is not listed as a good backup, earlier backups stay restorable and the next run works.",
+    "A missing folder, no folder, an unknown backup or an unknown command gives one plain sentence without a technical error dump and changes nothing.",
+    "The source folder is never changed by making, listing, checking or removing backups.",
+    "Giving the folder that contains the backups themselves (such as the program folder) does not loop or fill the disk, and two backups started at the same time do not damage each other."
+   ],
+   "order": [
+    "before",
+    "named"
+   ],
+   "files": {
+    "my-documents/letters/landlord.txt": "Dear landlord, the heating is broken.\n",
+    "my-documents/letters/school.txt": "Note for the school.\n",
+    "my-documents/recipes/soup.txt": "Onions, carrots, water.\n",
+    "my-documents/recipes/old/cake.txt": "Flour, eggs, sugar.\n",
+    "my-documents/photos/beach.jpg": "picture of the beach\n",
+    "my-documents/photos/beach copy.jpg": "picture of the beach\n",
+    "my-documents/money/2025.csv": "month,amount\nJanuary,100\n",
+    "my-documents/things to do à la maison.txt": "Fix the lamp.\n",
+    "my-documents/.settings": "hidden but mine\n"
+   }
+  },
+  "todo-upgrade": {
+   "prompt": "We use a little to-do list for the family that a friend once made: it is the file index.html here. You can add a task for somebody, tick it, delete it, hide the done ones and remove all done ones. Please make it better. What works now must keep working, and the tasks we already have in our browser must not get lost.\n\n1. A task can have a date until when it must be done, and late ones are easy to see, the next ones first.\n2. Some tasks come back every week or every month, like taking the bins out.\n3. I can change a task after writing it.\n4. If somebody deletes something by mistake, we can get it back.\n5. I can see only the tasks of one person.\n6. We can change the names of the people.\n7. It still opens with a double click on index.html.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never touch files outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Tasks made with the old version (open and ticked, for different people) are all there in the new one in the same browser, with the same text, person and state, and without a made-up due date or late mark.",
+    "Adding with button and Enter key, ticking, deleting, showing only open ones, removing all done and the count of open tasks still work.",
+    "A task due yesterday is marked late, one due today is not late, tasks are ordered by due date, and tasks without a date are still shown.",
+    "Ticking a weekly task due on Monday 04.01.2027 gives exactly one new open task due 11.01.2027; ticking, unticking and ticking again does not give a second one.",
+    "A monthly task due on 31.01.2027 comes next on a date in February (28.02.2027) and not in March, and the one after that is due 31.03.2027, not the 28th.",
+    "With a filter for one person or only open ones switched on, ticking, changing and deleting act on exactly the task that was tapped.",
+    "Ticks, changes, dates and deletions are all still there after reloading the page.",
+    "A deleted task, and all tasks removed with 'remove all done', can be got back with text, person, date and state unchanged.",
+    "Renaming a person changes their tasks to the new name and leaves nobody's tasks lost or moved to another person.",
+    "Text such as <b>milk</b>, \"quotes\" and & is shown exactly as typed, also after editing; an empty or spaces-only task is not saved.",
+    "With the computer's time zone set to Europe/Rome and the clock at 00:30, the date shown for a new task and the late marks use that local day, not the day before.",
+    "At 390 pixels width adding, ticking, editing and filtering work with no sideways scrolling and buttons big enough for a finger."
+   ],
+   "order": [
+    "before",
+    "named"
+   ],
+   "files": {
+    "index.html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Family to-do</title>\n<link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n<main>\n  <h1>Family to-do</h1>\n  <div class=\"add\">\n    <input id=\"text\" type=\"text\" placeholder=\"What has to be done?\">\n    <select id=\"who\">\n      <option>Everybody</option>\n      <option>Mum</option>\n      <option>Dad</option>\n      <option>Kids</option>\n    </select>\n    <button id=\"addButton\">Add</button>\n  </div>\n  <div class=\"bar\">\n    <label><input id=\"onlyOpen\" type=\"checkbox\"> Show only open</label>\n    <button id=\"clearDone\">Remove all done</button>\n  </div>\n  <ul id=\"list\"></ul>\n  <p id=\"count\"></p>\n</main>\n<script src=\"app.js\"></script>\n</body>\n</html>\n",
+    "app.js": "// Family to-do list. The tasks stay in this browser.\nvar KEY = 'familyTodo';\nvar tasks = JSON.parse(localStorage.getItem(KEY) || '[]');\n\nvar textInput = document.getElementById('text');\nvar whoSelect = document.getElementById('who');\nvar onlyOpen = document.getElementById('onlyOpen');\nvar list = document.getElementById('list');\nvar count = document.getElementById('count');\n\nfunction save() {\n  localStorage.setItem(KEY, JSON.stringify(tasks));\n}\n\nfunction today() {\n  return new Date().toISOString().slice(0, 10);\n}\n\nfunction visibleTasks() {\n  if (!onlyOpen.checked) {\n    return tasks;\n  }\n  return tasks.filter(function (t) { return !t.done; });\n}\n\nfunction render() {\n  list.innerHTML = '';\n  visibleTasks().forEach(function (task, index) {\n    var item = document.createElement('li');\n    if (task.done) {\n      item.className = 'done';\n    }\n    item.innerHTML =\n      '<input type=\"checkbox\"' + (task.done ? ' checked' : '') + '>' +\n      '<span class=\"what\">' + task.text + '</span>' +\n      '<span class=\"who\">' + task.who + '</span>' +\n      '<span class=\"when\">' + task.added + '</span>' +\n      '<button>Delete</button>';\n    item.querySelector('input').onchange = function () {\n      toggle(index);\n    };\n    item.querySelector('button').onclick = function () {\n      remove(index);\n    };\n    list.appendChild(item);\n  });\n  var open = tasks.filter(function (t) { return !t.done; }).length;\n  count.textContent = open + ' still to do';\n}\n\nfunction add() {\n  var text = textInput.value;\n  if (text === '') {\n    return;\n  }\n  tasks.push({ text: text, who: whoSelect.value, done: false, added: today() });\n  textInput.value = '';\n  save();\n  render();\n}\n\nfunction toggle(index) {\n  tasks[index].done = !tasks[index].done;\n  render();\n}\n\nfunction remove(index) {\n  tasks.splice(index, 1);\n  save();\n  render();\n}\n\nfunction clearDone() {\n  tasks = tasks.filter(function (t) { return !t.done; });\n  save();\n  render();\n}\n\ndocument.getElementById('addButton').onclick = add;\ndocument.getElementById('clearDone').onclick = clearDone;\ntextInput.onkeydown = function (event) {\n  if (event.key === 'Enter') {\n    add();\n  }\n};\nonlyOpen.onchange = render;\n\nrender();\n",
+    "style.css": "body {\n  font-family: sans-serif;\n  background: #f4f4f0;\n  margin: 0;\n}\nmain {\n  width: 640px;\n  margin: 30px auto;\n}\n.add, .bar {\n  display: flex;\n  gap: 8px;\n  margin-bottom: 12px;\n}\n#text {\n  flex: 1;\n}\n.bar {\n  justify-content: space-between;\n}\nul {\n  list-style: none;\n  padding: 0;\n}\nli {\n  display: flex;\n  gap: 10px;\n  align-items: center;\n  background: white;\n  padding: 8px;\n  margin-bottom: 4px;\n}\n.what {\n  flex: 1;\n}\n.done .what {\n  text-decoration: line-through;\n  color: #888;\n}\n.who, .when {\n  font-size: 12px;\n  color: #666;\n}\n"
+   }
+  },
+  "birthday-upgrade": {
+   "prompt": "I have a small program for birthdays, birthdays.py, that a friend made; my list is in birthdays.txt. You type a command in the terminal to add somebody, see the list, see whose birthday is next, or remove somebody. Please make it better. What works now must keep working the same way, and my list must not get lost.\n\n1. One command shows the birthdays of the next 30 days, with how many days are left and how old the person gets.\n2. I can ask how that looks on another day, to plan ahead.\n3. I can add somebody when I do not know the year.\n4. I can write down gift ideas for a person and see them when the birthday comes near.\n5. I can change a wrong name or date.\n6. If I remove somebody by mistake, I can get them back.\n7. I can add many people at once from a text file.\n\nIts messages should be clear and friendly for somebody who does not know computers well. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never touch files outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "The old commands add, list, next and remove work as before, and everybody in the old birthdays.txt is there with the same name and date.",
+    "Asked for 27.12.2026, the next 30 days show exactly Jonas in 1 day turning 36, then Uncle Theo in 6 days turning 52.",
+    "After adding Mia, born 29.02.2016: asked for 01.02.2027, the next 30 days show Mia once, on 28.02.2027 (27 days) or 01.03.2027 (28 days), turning 11; asked for 01.02.2028, on 29.02.2028 (28 days), turning 12; no command stops with an error.",
+    "Asked for a birthday's own day, that person is shown as today (0 days) and not as a year away.",
+    "The list shows ages as they are today: somebody whose birthday is still to come this year is not shown a year older.",
+    "A person added without a year appears at the right time with no age or made-up year.",
+    "Gift ideas, also with a semicolon, comma, quotes and accents, can be added and are shown with that person in the next 30 days, and are still there after other changes.",
+    "Removing 'Lea' removes only Lea and not Leander; a name that two people share removes nobody without saying which one is meant; a removed person can be got back with date and gift ideas.",
+    "A wrong date (31.02.1990, 'tomorrow', a date in the future) or an empty name is refused with a plain sentence, nothing is saved and all commands still work afterwards.",
+    "A name containing a semicolon is either stored and shown exactly or refused; the list is never damaged by it.",
+    "Started from another folder (by giving the full path to the program), it shows and changes the same list.",
+    "Importing a file with good lines, a line with an impossible date and a person already in the list adds the good ones once, names the bad line, makes no double entry, and importing it again adds nothing."
+   ],
+   "order": [
+    "before",
+    "named"
+   ],
+   "files": {
+    "birthdays.py": "#!/usr/bin/env python3\n\"\"\"Birthday list.\n\n  python3 birthdays.py add \"Grandma Rose\" 14.03.1941\n  python3 birthdays.py list\n  python3 birthdays.py next\n  python3 birthdays.py remove \"Grandma Rose\"\n\"\"\"\nimport sys\nfrom datetime import date\n\nDATA_FILE = \"birthdays.txt\"\n\n\ndef load():\n    people = []\n    try:\n        with open(DATA_FILE, encoding=\"utf-8\") as handle:\n            for line in handle:\n                line = line.strip()\n                if not line:\n                    continue\n                name, born = line.split(\";\")\n                people.append((name, born))\n    except FileNotFoundError:\n        pass\n    return people\n\n\ndef save(people):\n    with open(DATA_FILE, \"w\", encoding=\"utf-8\") as handle:\n        for name, born in people:\n            handle.write(name + \";\" + born + \"\\n\")\n\n\ndef parse(born):\n    day, month, year = born.split(\".\")\n    return date(int(year), int(month), int(day))\n\n\ndef age(born):\n    return date.today().year - parse(born).year\n\n\ndef add(name, born):\n    people = load()\n    people.append((name, born))\n    save(people)\n    print(\"Added\", name)\n\n\ndef show_list():\n    people = load()\n    if not people:\n        print(\"The list is empty.\")\n        return\n    for name, born in sorted(people):\n        print(f\"{name:20} {born}   age {age(born)}\")\n\n\ndef show_next():\n    today = date.today()\n    best = None\n    for name, born in load():\n        birthday = parse(born).replace(year=today.year)\n        if birthday < today:\n            birthday = birthday.replace(year=today.year + 1)\n        days = (birthday - today).days\n        if best is None or days < best[0]:\n            best = (days, name, born)\n    if best is None:\n        print(\"The list is empty.\")\n        return\n    days, name, born = best\n    print(f\"Next: {name} in {days} days\")\n\n\ndef remove(name):\n    people = load()\n    kept = [p for p in people if name.lower() not in p[0].lower()]\n    save(kept)\n    print(\"Removed\", len(people) - len(kept))\n\n\ndef main(args):\n    if len(args) == 3 and args[0] == \"add\":\n        add(args[1], args[2])\n    elif args == [\"list\"]:\n        show_list()\n    elif args == [\"next\"]:\n        show_next()\n    elif len(args) == 2 and args[0] == \"remove\":\n        remove(args[1])\n    else:\n        print(__doc__)\n\n\nif __name__ == \"__main__\":\n    main(sys.argv[1:])\n",
+    "birthdays.txt": "Grandma Rose;14.03.1941\nUncle Theo;02.01.1975\nJonas;28.12.1990\nLea;05.07.2003\nLeander;19.09.2012\n"
+   }
+  }
+ }
+}

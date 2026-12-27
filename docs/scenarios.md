@@ -7,6 +7,7 @@ Does a new version of Forkwing really give better results? Only the same test ca
 | [Set 1](../bench/manifests/showcase.json) | a game, a program for a shop, a tool that cleans a Mac, a restaurant website, an app for money | 16 |
 | [Set 2](../bench/manifests/look.json) | a seating plan, a workout timer, a recipe box, a quiz show, a photo show, a painting studio for children | 12 |
 | [Set 3](../bench/manifests/programs.json) | a booking page with logins and a database, a command that tidies files, a report from messy data, an interface for other programs, an app without internet, a program that watches pages | 12 |
+| [Set 4](../bench/manifests/everyday.json) | shared costs of a trip, a flash card trainer, a CV maker, a backup command, and two small programs that exist already and shall do more: a family to-do list and a birthday reminder | 12 |
 
 ## Rules
 
@@ -18,6 +19,6 @@ Does a new version of Forkwing really give better results? Only the same test ca
 
 Results: [set 1](showcase.md), [sets 2 and 3](look.md). We worked out the expected numbers of the report in set 3 by hand before we fixed it.
 
-Next kinds to add: an existing program with things to repair and extend, and a move to a new version of a library.
+Next kind to add: a move to a new version of a library.
 
 The first testers of set 1 worked with longer instructions written for the game and the shop. From set 2 on everybody gets the fixed text.

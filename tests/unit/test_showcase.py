@@ -26,6 +26,12 @@ FIXED = {
     'tool-library-api': '131ded4e0ecc8d78',
     'medicine-diary': 'd829185ba8dae0cd',
     'change-watcher': 'f69b639f3e89a3d1',
+    'trip-costs': '48c8c6a32b45ed31',
+    'vocabulary-cards': '800856d3b48340b0',
+    'cv-maker': '786cf89d79097e80',
+    'safe-backup': 'c822b8062d4288ba',
+    'todo-upgrade': 'a31080a34fc64771',
+    'birthday-upgrade': '90c8a5ec51f58738',
     'tester': '8375ec8ad4eeaef9',
 }
 
@@ -37,7 +43,7 @@ class Showcase(unittest.TestCase):
             self.assertEqual((len(case['order']), len(case['checks'])), (4, 16))
 
     def test_the_test_of_look_compares_two_versions(self):
-        for plan in ('look', 'programs'):
+        for plan in ('look', 'programs', 'everyday'):
             cases = showcase.PLANS[plan]['cases']
             self.assertEqual(len(cases), 6)
             for case in cases.values():

@@ -116,4 +116,10 @@ Time and price stayed within the limit. In the session with ten tickets ten agen
 
 **The cause:** the agent started the script with `python3.11` instead of `python3`, and the host refused it. Over all our sessions with `look.py`, a direct call with `python3` ran 27 of 27 times and one with `python3.11` 0 of 2 times. The longer text did not say this either and had more luck. Now the text says it.
 
+### Second try, rules fixed before the first session
+
+The new text has 6144 bytes and says that the scripts start with plain `python3`. We know set 3 too well now. So another agent, which did not know why, wrote the six wishes of [set 4](../bench/manifests/everyday.json). Two of them start from a program that exists already. The longer text of commit `18ad038` is on the other side again.
+
+The rules of the first try stay, with two differences. The sessions in which `look.py` must open the page are the trip costs, the flash cards, the CV maker and the to-do list. And we do not repeat the session with ten tickets, because the part about several tasks says the same as in the text that passed it.
+
 The [records](look.jsonl) have one line for each session of both rounds.
