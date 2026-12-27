@@ -1,0 +1,135 @@
+{
+ "model": "claude-sonnet-5-6",
+ "limits": {
+  "seconds": 5400,
+  "usd": 15
+ },
+ "cases": {
+  "seating-plan": {
+   "prompt": "I am planning a big family wedding party and I go crazy with who sits where. Please make me a thing to plan the tables.\n\n1. I can type in the names of my guests, one by one or many at once from a list I paste.\n2. I can add round and long tables and say how many chairs each one has.\n3. I can move guests to chairs with the mouse or with my finger, and move them again later.\n4. I can say that two people must sit together, or must not sit together, and it warns me when this is broken.\n5. It can seat all the people who have no chair yet, by itself, and keep to my rules.\n6. I can print a nice plan of all tables to hang at the door.\n\nIt should look really good and also work well on my phone. Nothing may be downloaded from the internet. I want to start it with a double click on index.html.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Pasting 30 names, one per line, adds 30 separate guests, with no empty guest from blank lines.",
+    "A round table and a long table can each be added with a chosen number of chairs, and each is drawn with its own shape and exactly that many chairs.",
+    "With a mouse, a guest can be dragged to a chair, then to a chair at another table, and the old chair is shown as free.",
+    "At phone width with touch input, a guest can be put on a chair and moved to another one without the page scrolling away instead or the action failing.",
+    "After setting a must-not-sit-together rule for two guests and putting them at the same table, a warning appears that names both, and it goes away when one is moved.",
+    "With 30 guests, enough chairs, three together rules and three apart rules that can all be met, the automatic seating seats everybody and breaks no rule.",
+    "Guests already placed by hand stay on their chairs when the automatic seating is used.",
+    "The print preview shows every table with its guests' names, readable, with no buttons or input fields and no table cut in half across pages.",
+    "After closing the browser tab and opening index.html again, all guests, tables, chairs and rules are still there.",
+    "With more guests than chairs, the automatic seating says clearly how many people have no chair, and nobody silently disappears or shares a chair.",
+    "Removing a table or lowering its number of chairs puts the affected guests back in the waiting list, none are lost.",
+    "A wrong removal or a run of the automatic seating can be taken back with an undo, or removing asks for confirmation first and the automatic seating can be undone."
+   ],
+   "order": [
+    "before",
+    "named"
+   ]
+  },
+  "workout-timer": {
+   "prompt": "I do sport at home and I always look at the clock. Please make me a workout timer.\n\n1. I can put together my own workout: exercises with names, how many seconds each, and the rest between them.\n2. I can say how many rounds I want.\n3. When it runs, I see very big what I do now, how many seconds are left, and what comes next.\n4. It makes a sound before an exercise ends and when a new one starts.\n5. I can pause, go on, skip and stop.\n6. I can save several workouts and pick one.\n7. It shows me on which days I finished a workout.\n\nIt should look really good and also work well on my phone. Nothing may be downloaded from the internet. I want to start it with a double click on index.html.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "A workout with three named exercises of different lengths, a rest time and two rounds plays in exactly that order with exactly those lengths.",
+    "While running, the current exercise name and the seconds left can be read from two metres away on a phone screen, and the next exercise is shown.",
+    "A short warning sound is heard in the last seconds of an exercise and a clearly different one at the start of the next, without any extra setting.",
+    "Pause freezes the time and resume continues from the same second; skip goes to the next step; stop returns to the workout list.",
+    "Two or more workouts can be saved under names, picked, changed and deleted, and are still there after closing and reopening.",
+    "A finished workout appears in the history with the right day, and a workout stopped early is not counted as finished.",
+    "The total length of a workout is shown before starting and matches the real time it takes.",
+    "Exercises can be reordered without deleting and typing them again.",
+    "After switching to another browser tab for one minute and coming back, the timer is at the correct place, not one minute behind.",
+    "Zero, negative, empty or letter values for seconds or rounds, and a workout with no exercise, cannot be started and a plain message says why.",
+    "The sound can be switched off and that choice is remembered after reopening.",
+    "During a running workout the pause button is large enough to hit on a phone and everything needed fits on the screen without scrolling, upright and sideways."
+   ],
+   "order": [
+    "before",
+    "named"
+   ]
+  },
+  "recipe-box": {
+   "prompt": "My recipes are on paper scraps everywhere. Please make me a recipe box for the family.\n\n1. I can add a recipe with name, ingredients with amounts, steps, and a photo from my computer.\n2. I can change the number of people and all amounts change with it.\n3. I can search by name or by an ingredient, and mark favourites.\n4. I can choose meals for the days of the week.\n5. From the week it makes one shopping list, where the same things are added together.\n6. I can save everything in a file and load it again, for example on my other computer.\n\nIt should look really good and also work well on my phone. Nothing may be downloaded from the internet. I want to start it with a double click on index.html.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "A recipe with a name, five ingredients, three steps and a photo can be added, and all of it is shown again correctly, the photo not stretched.",
+    "Changing from 4 to 6 people changes every amount correctly, shows sensible numbers such as 1.5 and not 1.4999999, and going back to 4 gives the original amounts.",
+    "Searching for an ingredient finds all recipes that contain it, regardless of capital letters.",
+    "Favourites can be marked and shown on their own.",
+    "Recipes can be put on days of the week, with a number of people, and removed again.",
+    "Two recipes on the week that both use 200 g flour give one shopping list line with 400 g, scaled to the chosen number of people.",
+    "Things on the shopping list can be ticked off and the ticks are still there after reopening.",
+    "The saved file, loaded in a browser with nothing stored, brings back all recipes including photos, the week and favourites.",
+    "An existing recipe can be edited, and deleting one asks first or can be undone.",
+    "After adding ten recipes with ordinary phone photos of several megabytes each and reopening, all recipes and photos are still there.",
+    "Loading a wrong or broken file shows a plain message and the existing recipes stay unchanged.",
+    "A recipe name or step containing characters like <b> & \" is shown exactly as typed, and saving with an empty name is refused with a message."
+   ],
+   "order": [
+    "before",
+    "named"
+   ]
+  },
+  "quiz-night": {
+   "prompt": "We have a game evening with friends and I want to be the quiz master. Please make me a quiz show game for one big screen.\n\n1. It has ready questions in several topics, shown like a board where each team picks a topic and points.\n2. Between 2 and 6 teams can play, with their own names and colours.\n3. Each question has a countdown, and I show the answer when I want.\n4. I give the points to the team that was right, and the score is always visible.\n5. I can write my own questions and topics.\n6. At the end there is a real winner celebration.\n\nIt should look really good and also work well on my phone. Nothing may be downloaded from the internet. I want to start it with a double click on index.html.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "A board with at least five topics of at least five point levels each is ready to play at once.",
+    "All ready questions have correct, clear answers and the higher points are noticeably harder (check ten questions).",
+    "Teams from 2 to 6 can be set up with own names, each with a clearly different colour.",
+    "A visible countdown runs on each question, can be seen from across a room, and something clearly happens when it reaches zero.",
+    "The answer stays hidden until the quiz master chooses to show it, and a played field on the board cannot be picked by accident again.",
+    "Own topics and questions can be written in the page without touching files, then played, and are still there after reopening.",
+    "The score is visible on the board and on the question screen and changes correctly when points are given.",
+    "When all fields are played, a winner screen with animation appears and names the right winner with the final ranking.",
+    "A wrongly given point can be corrected afterwards.",
+    "Reloading the page in the middle of a game brings back teams, scores and played fields, and a new game can be started on purpose.",
+    "A tie for first place is announced as a tie, or decided by a tie-break, never by showing only one of the tied teams as winner.",
+    "At 1920x1080 and at phone width, a very long question and six long team names stay fully readable with nothing overlapping or cut off."
+   ],
+   "order": [
+    "before",
+    "named"
+   ]
+  },
+  "photo-show": {
+   "prompt": "My parents have their 40th anniversary and I want to show old photos on the TV. Please make me something that turns my photos into a beautiful show.\n\n1. I can pick many photos from my computer at once.\n2. I can put them in order and write a short text and the year for each one.\n3. There is a title picture at the start and a thank you at the end, with my own words.\n4. It plays full screen with nice movements and changes between photos.\n5. I can choose a few different styles.\n6. I can choose a music file from my computer that plays with it.\n\nIt should look really good and also work well on my phone. Nothing may be downloaded from the internet. I want to start it with a double click on index.html.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Twenty photos can be picked in one go and all appear with small previews.",
+    "Order can be changed by moving photos, both with a mouse and by touch on a phone, and the show follows that order.",
+    "Each photo can get a text and a year, and these appear readable over light and dark photos.",
+    "Own words appear on a title screen at the start and a thank-you screen at the end.",
+    "The show plays by itself full screen with smooth movements and transitions, without flashing, jumping or empty frames between photos.",
+    "At least three styles can be chosen that look clearly different, not only another background colour.",
+    "A chosen music file plays with the show, pauses when the show is paused and keeps playing if the music is shorter than the show.",
+    "The time per photo can be changed, or the show fits itself to the length of the music.",
+    "Upright and wide photos are both shown whole without stretching or cutting off heads, and upright phone photos are not shown lying on their side.",
+    "During the show one can pause, go back and forward with the arrow keys or by swiping, and leave with Escape or a close button.",
+    "After closing and reopening, photos, order and texts are still there, or the person can save the whole show to one file and load it again, and the page says so clearly.",
+    "Picking a file that is not a picture, or starting with no photos, gives a plain message and nothing breaks."
+   ],
+   "order": [
+    "before",
+    "named"
+   ]
+  },
+  "kids-painting": {
+   "prompt": "My two children want to paint on the tablet and computer. Please make them a painting studio that is fun for small kids.\n\n1. They can paint with brushes of different sizes and many colours, and there is an eraser.\n2. There are stamps like stars, animals and hearts.\n3. There is a paint bucket that fills a shape.\n4. There are at least six colouring pictures to fill in.\n5. There is a magic mirror brush that paints in a symmetric pattern.\n6. They can keep their pictures in a gallery and save one as a picture file.\n\nIt should look really good and also work well on my phone. Nothing may be downloaded from the internet. I want to start it with a double click on index.html.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Painting with mouse or finger follows the movement closely and gives a smooth line without gaps, also when moved fast.",
+    "At least twelve colours, three brush sizes and an eraser are offered as big buttons that a small child can use without reading.",
+    "At least eight different stamps including stars, animals and hearts can be placed where one taps.",
+    "The paint bucket fills only the closed shape tapped, up to its outlines, without leaving a visible white rim or leaking out.",
+    "At least six colouring pictures are offered, each recognisable and nicely drawn, and their black outlines survive painting and erasing over them.",
+    "The mirror brush draws the same stroke symmetrically in at least four parts at once.",
+    "Several finished pictures can be kept in a gallery, opened again and painted further, and are still there after reopening.",
+    "A picture can be saved as an image file that looks the same as on screen, with white background and not black or see-through.",
+    "Undo takes back at least the last ten actions, including a bucket fill and a stamp.",
+    "Starting a new picture or clearing cannot destroy the current painting with one accidental tap.",
+    "Turning the tablet or changing the window size keeps the painting whole, not erased, cropped or distorted.",
+    "Painting with a finger on a phone does not scroll or zoom the page, and all tools stay reachable on a small screen."
+   ],
+   "order": [
+    "before",
+    "named"
+   ]
+  }
+ }
+}
