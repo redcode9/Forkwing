@@ -31,11 +31,13 @@ All four games work. A program won each of them from start to end with key press
 - **Superpowers:** water costs a life, which nobody asked for.
 - **mattpocock/skills:** you can win the whole game by holding the right arrow.
 
-The first session of the game with Forkwing was cut off after 162 seconds by the usage limit of our account, so we ran it once more. The film shortens the request. The [records](showcase.jsonl) have one line per session.
+The first session of the game with Forkwing was cut off after 162 seconds by the usage limit of our account, so we ran it once more. The films shorten the requests, and the last part shows each step of the same job as a picture. The film of the Mac cleaner does not show the Trash being emptied, which fails in the tool by Forkwing. The [records](showcase.jsonl) have one line per session.
 
 ## The bicycle shop
 
 A small program for products, customers, stock and invoices.
+
+![Four agents build the program for a bicycle shop side by side](assets/shop.webp)
 
 | | Checks met | Time | Cost |
 |---|---:|---:|---:|
@@ -55,6 +57,8 @@ A small program for products, customers, stock and invoices.
 
 A tool that shows what fills the disk and moves it to the Trash. We ran all four with a made-up home folder that they could not leave. They could not reach the Finder either, so a few answers come from reading the code. In all four, documents, pictures and passwords stayed as they were.
 
+![Four agents build the Mac cleaner side by side](assets/cleaner.webp)
+
 | | Checks met | Time | Cost |
 |---|---:|---:|---:|
 | **Forkwing** | 15 of 16 | 8:05 | $1.08 |
@@ -73,6 +77,8 @@ A tool that shows what fills the disk and moves it to the Trash. We ran all four
 
 A website with a menu, bookings and a page for the owner, in Italian and English.
 
+![Four agents build the restaurant website side by side](assets/restaurant.webp)
+
 | | Checks met | Time | Cost |
 |---|---:|---:|---:|
 | **Forkwing** | 16 of 16 | 6:09 | $0.98 |
@@ -90,6 +96,8 @@ A website with a menu, bookings and a page for the owner, in Italian and English
 ## The money app
 
 An app for income, spending and budgets that reads files from a bank.
+
+![Four agents build the money app side by side](assets/money.webp)
 
 | | Checks met | Time | Cost |
 |---|---:|---:|---:|
