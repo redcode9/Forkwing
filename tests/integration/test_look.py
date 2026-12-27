@@ -11,6 +11,7 @@ sys.path.insert(0, str(LOOK.parent))
 import look  # noqa: E402
 
 GOOD = '''<!DOCTYPE html><meta name=viewport content="width=device-width"><title>Names</title><style>button,input,select{min-height:44px;font-size:16px}</style>
+<form><input type=hidden name=title><input type=hidden name=name><input type=hidden name=id></form>
 <label>Name <input id=n></label><label>Size <select><option>Small<option>Large</select></label>
 <button onclick="list.textContent = n.value + ' ' + document.querySelector('select').value; localStorage.x = (+localStorage.x || 0) + 1">Save</button><p id=list></p>
 <script>addEventListener('keydown', e => { if (e.code == 'Space') document.title = 'held'; }); addEventListener('keyup', e => { if (e.code == 'Space') document.title += ' done' })</script>'''

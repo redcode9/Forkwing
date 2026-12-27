@@ -41,7 +41,7 @@ FIND = r'''(want, field) => {
   const seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility != 'hidden' && s.display != 'none' };
   const label = l => { const c = l.cloneNode(true); c.querySelectorAll('select,textarea,script,style').forEach(x => x.remove()); return c.textContent };
   const plain = e => [...[...(e.labels || [])].map(label), e.tagName == 'SELECT' ? '' : e.innerText, e.getAttribute('aria-label'), e.placeholder, e.title,
-    e.type == 'submit' || e.type == 'button' ? e.value : '', e.name, e.id].filter(Boolean).map(t => t.trim().replace(/\s+/g, ' ')).filter(Boolean);
+    e.type == 'submit' || e.type == 'button' ? e.value : '', e.name, e.id].filter(t => t && typeof t == 'string').map(t => t.trim().replace(/\s+/g, ' ')).filter(Boolean);
   const words = e => plain(e).map(t => t.toLowerCase());
   const usable = 'button,a,input,select,textarea,summary,label,[role],[onclick],[tabindex]', w = want.trim().toLowerCase();
   let all = [...document.querySelectorAll(/^[#.\[]/.test(want) ? want : field ? 'input,select,textarea,[contenteditable]' : '*')].filter(seen);
