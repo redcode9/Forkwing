@@ -137,7 +137,7 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [x] | FW-59 | P1 | Evaluation | FW-55 | Is Forkwing still worth it with Opus 5.6? On [20 known tickets](small-agents.md) both ways solved all and left all clean. Forkwing 1.8.10 took 42 minutes instead of 62 on a busy computer. It cost 10% more. |
 | [x] | FW-69 | P1 | Skill | none | Let a strong lead give clear tickets to a small model. [Tested and not adopted](small-agents.md), because it saved less than our rules ask for. |
 | [x] | FW-70 | P0 | Evaluation | FW-69 | Let the small model do every ticket first. [Adopted for people who ask for low cost](small-first.md): 20 of 20 solved for 67% less than Opus alone. |
-| [ ] | FW-71 | P0 | Evaluation | FW-70 | Repeat the low-cost way with new tickets from more than one project. Do the results stay as good and the price at most half? |
+| [ ] | FW-71 | P0 | Evaluation | FW-70 | Repeat the low-cost way with new tickets from more than one project. Do the results stay as good and the price at most half? Say in the skill who repairs a new failure then: the text for low cost names the lead, the step after it the agent. |
 
 ## After v1.8.0 · Independent confirmation
 

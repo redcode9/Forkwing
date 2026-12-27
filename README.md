@@ -63,9 +63,9 @@ worse.
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/6ff61db2b21e6ab3ea722a496f64a2fdf7f8be222860784f11069ed194b2ff82/docs/assets/prices.svg" width="640" alt="Bar chart of the price of ten tickets, done twice. Opus alone cost $14.77 and solved 19 of 20. Opus alone, asked for low cost, cost $11.49 and solved 19. Forkwing, where Haiku works and Opus checks, cost $4.88 and solved 20. Forkwing with Haiku only cost $0.87 and solved 18. Haiku alone cost $0.88 and solved 17."></p>
 
-In this test Claude Code did ten tickets from Ansible twice in each way. With Forkwing the bill was **67% lower than for Opus 5.6 alone** and 58% lower than for Opus with the same request to save. Reading the changes paid off. In both sessions Opus found that the small model's code could have reset every network interface by mistake, although its tests had passed.
+In this test Claude Code did ten tickets from Ansible twice in each way. With Forkwing the bill was **67% lower than for Opus 5.6 alone** and 58% lower than for Opus with the same request to save. Reading the changes paid off. In one session Opus found that the small model's code could have reset every network interface by mistake, although its tests had passed. Forkwing took 48 minutes, Opus alone 51 and Opus with the request 40.
 
-It is a small test. We knew the tickets from earlier tests, and ten tickets done twice prove no advantage. Haiku alone costs even less if you can live with a missed ticket now and then. [Read the test](docs/small-first.md)
+It is a small test. We knew the tickets from earlier tests, and ten tickets done twice prove no advantage. Haiku without Opus costs even less if you can live with a missed ticket now and then. [Read the test](docs/small-first.md)
 
 ## Two agents, one file, one lost fix
 
@@ -169,7 +169,7 @@ Before you believe a chart from the people who made the tool, read this. The che
 
 - **Against Superpowers** Forkwing needed about half the time on the 40 tickets. One long session of Superpowers makes up most of that gap.
 - **Against the agent alone** we claim no win. We had asked for 25% less time on new tickets and got 14% and 6%. We called Forkwing by name in the two smaller checks.
-- **It costs more.** The 40 tickets came to $11.74, against $8.70 for the agent alone and $8.90 for Superpowers. Forkwing used a third fewer tokens, but it wrote almost twice as much text as the agent alone. That was without a [request for low cost](#ask-for-low-cost-pay-a-third).
+- **It costs more.** The 40 tickets came to $11.74, against $8.70 for the agent alone and $8.90 for Superpowers. Forkwing used a third fewer tokens, but it wrote almost twice as much text as the agent alone.
 - **Solved is not the same as clean.** On the 40 tickets Forkwing and Superpowers each left 38 without broken tests, the agent alone 39.
 - **It is getting faster.** On 30 known tickets, each done twice, version 1.8.6 took 41 minutes and 1.8.4 took 53. The agent alone took 92 there but won two of six pairs, so that isn't a win by our rules either.
 

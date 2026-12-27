@@ -40,6 +40,13 @@ SETTINGS = dict(sandbox=dict(enabled=True, autoAllowBashIfSandboxed=True, allowU
 SHARED = [Path('/private/tmp/claude'), Path(f'/private/tmp/claude-{os.getuid()}')]
 
 
+def age(path):
+    try:
+        return path.lstat().st_mtime
+    except FileNotFoundError:  # another session has just deleted it
+        return 0
+
+
 def foreign(folders=None):
     """What other sessions keep in the temporary folder that Claude Code shares between all of them.
 
@@ -49,7 +56,7 @@ def foreign(folders=None):
         if folder.is_dir():
             # The scratch folders and the project folders of all sessions, then the newest of the loose files.
             # Naming all of them, thousands on our computer, makes the command line too long to start.
-            loose = sorted((p for p in folder.iterdir() if p.name != 's' and p.name[0] != '-'), key=lambda p: p.lstat().st_mtime)
+            loose = sorted((p for p in folder.iterdir() if p.name != 's' and p.name[0] != '-'), key=age)
             found += [f'{folder}/s', f'{folder}/-*', *map(str, loose[-300:])]
     return found
 
