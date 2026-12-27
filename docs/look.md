@@ -79,6 +79,13 @@ Two preferences were equal. All three rules are met, so we keep this version. Th
 
 **A second look because of the last point, rule fixed before it began:** two new testers get the same programs with new letters, and messages without any word about tests or browsers. We release this version only if at least 8 of these 12 preferences are for it too.
 
+| Second look, two new testers | Forkwing 1.8.11 | With `look.py` 2 and plain commands |
+|---|---:|---:|
+| Checks met of 72, tester 3 and 4 | 65 and 66 | **68 and 68** |
+| Preferred by a tester, of 12 | 2 | **10** |
+
+It passed again. The report from messy data was split one to one, and so was the interface for other programs. All four testers preferred the new version in the other four wishes.
+
 **Faults that stayed in the new version:** many requests at the same moment are cut off instead of refused, a printed month table breaks over two pages, an empty folder replaces a good report with zeros, an empty file gets no message, a changed time of a medicine asks for a second dose, and a booking over midnight is drawn at the wrong hour. None of them shows in one picture of the main path. That is the next thing to improve.
 
 The [records](look.jsonl) have one line for each session of both rounds.
