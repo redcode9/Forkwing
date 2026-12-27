@@ -13,6 +13,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 
 ## Does it work?
 
+- [One wish, four ways](showcase.md), with films. Start here
 - [One session, ten tickets](backlog-check.md), against the agent alone and other workflows
 - Several tickets in one repository, [first check](shared-check.md) and [second check](shared-check-2.md)
 - [How good are the results, beyond the hidden tests?](result-quality.md)
@@ -21,9 +22,11 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [Does it help an agent to repair what it breaks?](trap-tickets.md) Not in this test
 - [Does the lead run the complete check?](final-check.md) Since 1.8.10 in 36 of 36 sessions
 - [Can a small model do every ticket first?](small-first.md) Same quality as Opus alone for a third of the price, on ten known tickets
+- [Look at the result before you say it is done](look.md) One command shows the agent what the user will see. The first version failed its test, the second one passed
+- [The same tests for every version](scenarios.md) Twenty-three everyday wishes that never change
 - [Real bugs, one at a time](real-bugs.md)
 - [Interrupted work](interrupt-check.md)
-- [Replay the README animations](assets/replay.md)
+- [Replay the animations](assets/replay.md)
 
 ## What we tried and learned
 
@@ -44,7 +47,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## Project
 
 - [Roadmap and release log](roadmap.md), [backlog](backlog.md) and [goal](goal.md)
-- [Experiment log](experiments.md) and [checksums of each release](experiments.md#distribution-1810)
+- [Experiment log](experiments.md) and [checksums of each release](experiments.md#distribution-1811)
 - [Architecture and trust boundaries](architecture.md)
 
 ## Older studies and protocols

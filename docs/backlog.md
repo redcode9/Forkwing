@@ -6,7 +6,7 @@
 
 **Decision, 22 December 2026.** The owner left the choice of direction to the maintainer. We release the finished features without a claim of superiority. FW-27, FW-28 and FW-29 move out of this release, because [the joint gate is not feasible](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) on well-specified tasks for one agent. We do not run the efficiency study either. The agent alone already uses fewer tokens there, so a pass would not help a developer. The next measurements cover work split between agents, interrupted work and smaller models. The gate and its thresholds stay as they are, and no release may claim to beat another workflow before it passes.
 
-Versions through 1.8.10 are published on GitHub. Of the 1.8 versions npm has 1.8.0, 1.8.3, 1.8.8 and 1.8.10 only. Releases go in order: 1.8.11 or 1.9.0 follows 1.8.10. The headings below name the release that contains each group of work.
+Versions through 1.8.11 are published on GitHub. Of the 1.8 versions npm has 1.8.0, 1.8.3, 1.8.8 and 1.8.10 only. Releases go in order: 1.8.12 or 1.9.0 follows 1.8.11. The headings below name the release that contains each group of work.
 
 Release 1.7.0 brought together context selection and handoff (FW-18–21), host validation (FW-22–25), reversible workflow migration (FW-26) and a lighter skill and installation (part of FW-33). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates.An earlier 1.7.0 candidate with only the context changes was held back before tagging. This release replaces it.
 
@@ -138,6 +138,10 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [x] | FW-69 | P1 | Skill | none | Let a strong lead give clear tickets to a small model. [Tested and not adopted](small-agents.md), because it saved less than our rules ask for. |
 | [x] | FW-70 | P0 | Evaluation | FW-69 | Let the small model do every ticket first. [Adopted for people who ask for low cost](small-first.md): 20 of 20 solved for 67% less than Opus alone. |
 | [ ] | FW-71 | P0 | Evaluation | FW-70 | Repeat the low-cost way with new tickets from more than one project. Do the results stay as good and the price at most half? Say in the skill who repairs a new failure then: the text for low cost names the lead, the step after it the agent. |
+| [x] | FW-72 | P0 | Skill | none | Look at the result like a user. [Adopted](look.md): 10 of 12 and again 10 of 12 blind preferences, 20% less time and 14% less cost on six new programs. A first version failed. |
+| [x] | FW-73 | P1 | Skill | none | Write commands that a host does not refuse. [Adopted together with FW-72](look.md): 2 refused commands instead of 11. |
+| [ ] | FW-74 | P0 | Evaluation | FW-72 | Build the [five programs](showcase.md) again, with Forkwing as it is now and with Claude Code alone, Superpowers and mattpocock/skills at the same time. Does it now make the favourite most often? |
+| [ ] | FW-75 | P0 | Skill | FW-72 | Try what no picture shows: undo, change something that was already used, an empty or wrong entry, two at the same time. Keep it only if new programs get better at the same time and price. |
 
 ## After v1.8.0 · Independent confirmation
 

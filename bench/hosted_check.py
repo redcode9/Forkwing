@@ -62,12 +62,13 @@ def foreign(folders=None):
 
 
 def copy_skill(target, source=None):
-    """Copy what the installer adds by default: the guides and check.py."""
+    """Copy what the installer adds by default: the guides, check.py and look.py."""
     source = source or ROOT / 'skills/forkwing'
     shutil.copytree(source, target, ignore=shutil.ignore_patterns('__pycache__', *HELPERS))
-    if (source / 'scripts/check.py').exists():  # new in 1.8.0
-        (target / 'scripts').mkdir()
-        shutil.copy(source / 'scripts/check.py', target / 'scripts')
+    for script in ('check.py', 'look.py'):  # older versions have one or none
+        if (source / 'scripts' / script).exists():
+            (target / 'scripts').mkdir(exist_ok=True)
+            shutil.copy(source / 'scripts' / script, target / 'scripts')
 
 
 def sources(folder):

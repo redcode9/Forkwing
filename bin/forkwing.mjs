@@ -16,11 +16,11 @@ Usage: forkwing [install] [--agent codex|claude-code|opencode]
        forkwing --version
 
 Run in the target project. The default agent is Codex.
-Installs the instructions and check.py. add-helpers adds the optional Python tools.
+Installs the instructions, check.py and look.py. add-helpers adds the optional Python tools.
 Existing files are never overwritten.`;
 const skill = join(root, 'skills', 'forkwing');
 const helpers = ['profiles', 'schemas', 'scripts'];
-const check = join('scripts', 'check.py'); // the one script of the default installation
+const scripts = ['check.py', 'look.py']; // the scripts of the default installation
 
 function copy(from, to, types) {
   cpSync(from, to, {
@@ -51,9 +51,9 @@ function addHelpers(agent) {
   const entry = lstatSync(dest, { throwIfNoEntry: false });
   if (!entry) throw new Error('Install Forkwing first.');
   if (!entry.isDirectory()) throw new Error(`Expected a real directory at ${dest}`);
-  // A scripts folder that holds nothing but check.py comes from the default installation.
+  // A scripts folder that holds nothing but these scripts comes from the default installation.
   const base = name => name === 'scripts' && lstatSync(join(dest, name)).isDirectory()
-    && readdirSync(join(dest, name)).every(file => ['check.py', '__pycache__'].includes(file));
+    && readdirSync(join(dest, name)).every(file => [...scripts, '__pycache__'].includes(file));
   const missing = helpers.filter(name => !lstatSync(join(dest, name), { throwIfNoEntry: false }) || base(name));
   const kept = helpers.filter(name => !missing.includes(name)).join(', ');
   if (!missing.length) throw new Error(`Nothing added. ${dest} already has ${kept}.`);
@@ -63,8 +63,10 @@ function addHelpers(agent) {
       copy(join(skill, name), join(staging, name), /\.(json|py)$/);
       chmodSync(join(staging, name), 0o755); // a read-only package store
       if (lstatSync(join(dest, name), { throwIfNoEntry: false })) {
-        // Keep the installed check.py, which may hold your changes.
-        if (lstatSync(join(dest, check), { throwIfNoEntry: false })) cpSync(join(dest, check), join(staging, check));
+        // Keep the installed scripts, which may hold your changes.
+        for (const file of scripts.map(script => join('scripts', script))) {
+          if (lstatSync(join(dest, file), { throwIfNoEntry: false })) cpSync(join(dest, file), join(staging, file));
+        }
         renameSync(join(dest, name), join(staging, 'replaced'));
       }
       renameSync(join(staging, name), join(dest, name));
@@ -89,7 +91,7 @@ function install(agent) {
     copy(join(skill, 'SKILL.md'), join(staging, 'SKILL.md'), /\.md$/);
     copy(join(skill, 'references'), join(staging, 'references'), /\.md$/);
     mkdirSync(join(staging, 'scripts'));
-    copy(join(skill, check), join(staging, check), /\.py$/);
+    for (const script of scripts) copy(join(skill, 'scripts', script), join(staging, 'scripts', script), /\.py$/);
     for (const name of ['NOTICE', 'LICENSE']) {
       const file = join(root, name);
       if (lstatSync(file, { throwIfNoEntry: false })?.isFile()) cpSync(file, join(staging, name));
