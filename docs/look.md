@@ -90,4 +90,15 @@ It passed again. The report from messy data was split one to one, and so was the
 
 **Faults that stayed in the new version:** many requests at the same moment are cut off instead of refused, a printed month table breaks over two pages, an empty folder replaces a good report with zeros, an empty file gets no message, a changed time of a medicine asks for a second dose, and a booking over midnight is drawn at the wrong hour. None of them shows in one picture of the main path. That is the next thing to improve.
 
+## A shorter text and its test, rules fixed before the first session
+
+The version that passed was too long. Its instructions had 6974 bytes, and we allow 6144, because every session pays for reading them. Our automatic test stopped the release. We kept the limit and shortened the text without taking out a rule. `look.py` is the same file.
+
+Shorter words can still change what an agent does. So the six wishes of set 3 are built once more, with the shorter text and with commit `18ad038` at the same moment, under rules 2 to 4 above. This is a check that nothing got worse, not a new claim. The testers get messages without a word about tests or about whether somebody saw the result. We release the shorter text only if all of this is true:
+
+- **Not worse:** each tester finds at most two fewer checks met in total, and at most 7 of the 12 preferences are for the longer text.
+- **Not slower or dearer:** time and price in total are at most 10% higher.
+- **Still used:** `look.py` runs in every session with a page.
+- **Several tasks still work:** in one session with ten known tickets, the agents start, all report, the final check runs and hidden tests accept at least nine.
+
 The [records](look.jsonl) have one line for each session of both rounds.
