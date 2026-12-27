@@ -15,7 +15,7 @@ An agent can pass all its own tests and still deliver text that nobody can read.
 | Using the program finds more than reading its code: 75.5% of broken requirements were repaired within five attempts, against 55.4%. So the tool does the steps of a visit. | [Interaction-as-a-Judge](https://arxiv.org/abs/2610.17895) |
 | A repair can also make a page worse. So the agent looks again after it. | [ReLook](https://arxiv.org/abs/2510.11498) |
 
-These numbers are from the papers, with other models and tasks. They say nothing about Forkwing yet.
+These numbers are from the papers, with other models and tasks. They say nothing about Forkwing. Our own results are below.
 
 ## Test, rules fixed before the first session
 
@@ -52,3 +52,27 @@ It cost 11% less but took 19% longer. The rule asked for no more time, so this v
 The second version looks at both sizes at once, can drag and choose files, makes test photos itself, and the skill names a limit of two or three calls. The skill also says how to write commands that a host does not refuse. See [which helpers are worth it](helpers.md).
 
 We know the first six wishes now and repaired faults that they showed. So the second version gets the six wishes of [set 3](../bench/manifests/programs.json), which nobody has built yet. Rules 2 to 6 above stay the same, with Forkwing 1.8.11 on the other side and Forkwing as the skill folder of the commit that the result will name. Two of the six have no page to look at, so there `look.py` cannot help. For set 3 the testers may also use a terminal and send requests, inside the folder of the program only.
+
+## Second result: passed
+
+Twelve sessions on 27 December 2026, none repeated. The new version was commit `18ad038`.
+
+| Six new wishes | Forkwing 1.8.11 | With `look.py` 2 and plain commands |
+|---|---:|---:|
+| Checks met of 72, tester 1 and 2 | 66 and 65 | **68 and 68** |
+| Preferred by a tester, of 12 | 0 | **10** |
+| Seconds in total | 2072 | **1665** |
+| Price in total | $4.62 | **$3.97** |
+| Refused commands | 14 | **2** |
+
+Two preferences were equal. All three rules are met, so we keep this version. The testers disagreed on one check of the older version. No third tester was needed, because it cannot change the decision.
+
+**What this does not show:**
+
+- Two wishes, the office booking and the change watcher, bring all of the saved time. In the other four the new version took 2 to 26 seconds longer.
+- Two of the five wishes that it won have no page, and `look.py` was not used there. So the picture is not the only cause. The plain commands, or chance with one session for each side, can be others.
+- The skill asks for two or three calls of `look.py`. The three wishes with an app needed four to seven.
+
+**Faults that stayed in the new version:** many requests at the same moment are cut off instead of refused, a printed month table breaks over two pages, an empty folder replaces a good report with zeros, an empty file gets no message, a changed time of a medicine asks for a second dose, and a booking over midnight is drawn at the wrong hour. None of them shows in one picture of the main path. That is the next thing to improve.
+
+The [records](look.jsonl) have one line for each session of both rounds.
