@@ -1,6 +1,6 @@
 # Papers behind Forkwing
 
-86 papers and algorithms, collected on 25 December 2026. We checked the 76 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](research.md).
+87 papers and algorithms, collected from 25 to 27 December 2026. We checked the 77 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](research.md).
 
 ## How we use them
 
@@ -22,7 +22,11 @@ A change starts from a problem that we measured or from a paper. We test it on s
 | Say what may be touched before a risky step | [Overeager agents](https://arxiv.org/abs/2605.18583), [SABER](https://arxiv.org/abs/2606.01317) | Planned, with traps in a test project. |
 | Approvals in a handoff count only with their source | [Handoff summaries](https://arxiv.org/abs/2611.06545), [Handoff debt](https://arxiv.org/abs/2606.02875) | Planned. |
 | Does the skill still load among 293 others? | [Implicit routing](https://arxiv.org/abs/2610.18522), [Skill-Use](https://arxiv.org/abs/2608.04828) | [Yes, in 47 of 48 sessions, but only while the host shows its description](activation-rate.md#result-only-with-its-description). |
+| Give clear tickets to a small model | [Delegent](https://arxiv.org/abs/2611.33098) | [Tested and not adopted](small-agents.md). Same results as Opus alone for 20% less money. We had asked for 25%. |
+| Let a small model do every ticket first | [FrugalGPT](https://arxiv.org/abs/2305.05176) | [Adopted for people who ask for low cost](small-first.md). Not worse than Opus alone and 67% cheaper, on ten known tickets done twice. |
 | Less effort for the agents | [Economics of effort](https://arxiv.org/abs/2610.34491) | [Not tested](#less-effort-for-the-agents-not-tested-and-why). Medium is already the default of Sonnet 5.6 in Claude Code. |
+| Ask about open decisions in a ticket | [HiL-Bench](https://arxiv.org/abs/2604.09408) | [Tested](open-decisions.md). Sonnet 5.6 alone names its choices, and one sentence makes it ask. The skill now asks too. |
+| Keep the rules of the user when a session is summarized | [Compaction-friendly benchmarks](https://arxiv.org/abs/2610.31778), [Lost in compaction](https://arxiv.org/abs/2608.11242) | No paid test. Of 16 summaries of our own sessions 12 had all nine rules that we looked for. In the others one or two were missing, maybe because they came later. |
 | A second reader for ordinary tickets | [Overcorrection of reviewers](https://arxiv.org/abs/2603.00539) | [Measured and dropped](second-reader.md). |
 | Hide old tool output to save tokens | [Token reduction](https://arxiv.org/abs/2607.12161) | Not planned. In Claude Code it raised the bill. |
 
@@ -208,6 +212,7 @@ One more lesson for the next cost test: the two rounds of the same Forkwing vers
 | [Lost in Implicit Routing: How LLM Agents Fail to Load Relevant Skills at Scale](https://arxiv.org/abs/2610.18522), 2026 | With 1,000 irrelevant skills, loaded-skill recall falls from 73.6% to 27.4% and the zero-load rate rises from 9.3% to 51.6%. | abstract |
 | [How Well Do Agentic Skills Work in the Wild: Benchmarking LLM Skill Usage in Realistic Settings](https://arxiv.org/abs/2604.04323), 2026 | Skill gains shrink toward the no-skill baseline as settings get realistic (retrieval from 34k skills); refinement lifted Claude Opus 4.6 on Terminal-Bench 2.0 from 57.7% to 65.5%. | abstract |
 | [Handoff Debt: The Rediscovery Cost When Coding Agents Take Over Interrupted Tasks](https://arxiv.org/abs/2606.02875), 2026 | Handoff context cuts median successor events by 20-59% and prompt tokens by 42-63% versus repository only; solve-rate effects are smaller and model-dependent. | abstract |
+| [FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance](https://arxiv.org/abs/2305.05176), 2023 | A cascade that learns which models to combine for a question matched the best single model with up to 98% lower cost on query data sets, not on coding agents. | abstract |
 | [From Plan to Action: How Well Do Agents Follow the Plan?](https://arxiv.org/abs/2604.12147), 2026 | Over 21,120 trajectories, a standard plan improves resolution, periodic reminders help, and a subpar plan is worse than no plan; extra early phases can degrade performance. | abstract |
 | [Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?](https://arxiv.org/abs/2602.11988), 2026 | Context files do not generally improve task success and raise inference cost by over 20% on average; instructions in them are followed, repository overviews do not help. | abstract |
 | [Don't Let AI Agents YOLO Your Files: Information and Control in Agent-Native Filesystems](https://arxiv.org/abs/2604.13536), 2026 | With staging and snapshots agents self-corrected 8 of 11 tasks with hidden side effects. | abstract |

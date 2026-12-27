@@ -6,7 +6,7 @@
 
 **Decision, 22 December 2026.** The owner left the choice of direction to the maintainer. We release the finished features without a claim of superiority. FW-27, FW-28 and FW-29 move out of this release, because [the joint gate is not feasible](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) on well-specified tasks for one agent. We do not run the efficiency study either. The agent alone already uses fewer tokens there, so a pass would not help a developer. The next measurements cover work split between agents, interrupted work and smaller models. The gate and its thresholds stay as they are, and no release may claim to beat another workflow before it passes.
 
-Versions through 1.8.9 are published on GitHub. npm has 1.8.3 and 1.8.8, but not the versions between them, 1.8.1 and 1.8.2. Releases go in order: 1.8.10 or 1.9.0 follows 1.8.9. The headings below name the release that contains each group of work.
+Versions through 1.8.10 are published on GitHub. Of the 1.8 versions npm has 1.8.0, 1.8.3, 1.8.8 and 1.8.10 only. Releases go in order: 1.8.11 or 1.9.0 follows 1.8.10. The headings below name the release that contains each group of work.
 
 Release 1.7.0 brought together context selection and handoff (FW-18–21), host validation (FW-22–25), reversible workflow migration (FW-26) and a lighter skill and installation (part of FW-33). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates.An earlier 1.7.0 candidate with only the context changes was held back before tagging. This release replaces it.
 
@@ -126,10 +126,18 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [x] | FW-61 | P0 | Check | none | Keep a real test command for each task, not only the last command, and do not write "nothing new fails" if old tests had no test command. Old tests that crash before and after the change are still only listed. |
 | [ ] | FW-62 | P1 | Evaluation | none | Count a moved old test as kept if it still passes, and a ticket without a grade apart from the broken ones. Today the count calls both broken. |
 | [ ] | FW-63 | P2 | Check | none | Do not repeat the warning about old tests without a command, if an earlier check of the same changes already ran them. |
-| [ ] | FW-56 | P0 | Hosts | FW-53 | Run Forkwing in Codex with a real model. It must load, start agents and run the final check. |
+| [x] | FW-56 | P0 | Hosts | FW-53 | Run Forkwing in Codex with a real model. It must load, start agents and run the final check. [It did in 4 of 4 sessions](codex-check.md) with three tickets each. |
+| [ ] | FW-64 | P1 | Hosts | FW-56 | Ten tickets in Codex, where only three agents fit next to the lead. No ticket may be forgotten. |
+| [x] | FW-65 | P1 | Check | FW-56 | Explain a path that is missing here but exists in the main folder. Do not follow it, because a deleted folder could then be mixed up with another one. Since 1.8.11. |
+| [x] | FW-66 | P1 | Skill | none | Ask about a decision that a ticket leaves open, before building it. The new text [asked about 7 of 12](open-decisions.md), 1.8.10 about none. One sentence in the request does as well. |
+| [ ] | FW-68 | P2 | Skill | FW-66 | Tell an agent what to leave out when its task has an open decision. Its rules do not mention this yet. |
+| [x] | FW-67 | P2 | Evaluation | none | Do the rules of the user survive when a long session is summarized? We looked for nine rules by keywords in 16 summaries of our own sessions. Twelve had all nine. In the other four, all early ones, one or two were missing, and we cannot tell whether the user had given them yet. Too little reason for a paid test in Claude Code. |
 | [ ] | FW-57 | P1 | Local models | none | Find a local model for 16 GB of memory that can edit a file and run a test in OpenCode. If none passes, say so on the project page. |
 | [ ] | FW-58 | P1 | Evaluation | FW-55 | Use tasks from a public benchmark with several features per repository, such as [CooperBench](https://github.com/cooperbench/CooperBench). |
-| [ ] | FW-59 | P1 | Evaluation | FW-55 | Is Forkwing still worth it with Opus 5.6? |
+| [x] | FW-59 | P1 | Evaluation | FW-55 | Is Forkwing still worth it with Opus 5.6? On [20 known tickets](small-agents.md) both ways solved all and left all clean. Forkwing 1.8.10 took 42 minutes instead of 62 on a busy computer. It cost 10% more. |
+| [x] | FW-69 | P1 | Skill | none | Let a strong lead give clear tickets to a small model. [Tested and not adopted](small-agents.md), because it saved less than our rules ask for. |
+| [x] | FW-70 | P0 | Evaluation | FW-69 | Let the small model do every ticket first. [Adopted for people who ask for low cost](small-first.md): 20 of 20 solved for 67% less than Opus alone. |
+| [ ] | FW-71 | P0 | Evaluation | FW-70 | Repeat the low-cost way with new tickets from more than one project. Do the results stay as good and the price at most half? Say in the skill who repairs a new failure then: the text for low cost names the lead, the step after it the agent. |
 
 ## After v1.8.0 · Independent confirmation
 

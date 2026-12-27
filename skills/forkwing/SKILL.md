@@ -38,6 +38,10 @@ each other's result. On a local model, or without agents, do them yourself in tu
    > Task [number]: [path of the task, or its exact words]. Change only [paths].
    > Test command that works here: [command]
 
+   If the user wants low cost, start all of them on the small, cheap model of the host, in
+   Claude Code with `model: "haiku"`, hard tasks too. The check and your reading of the
+   diffs show what it could not do. Do only that on this session's model.
+
    If they can only run in the background, they wake you. Set no timer, do not poll and
    check nothing until the last one has reported.
 3. When the reports are in, make this your next call. Do not test the projects by hand
@@ -57,8 +61,13 @@ each other's result. On a local model, or without agents, do them yourself in tu
 
 ## Unclear request
 
-Look in the code and documents first. Ask only when answers differ in access, data,
-cost or behavior, all in one message. Otherwise choose the usual option and report it.
+Look in the code and documents first. They show what is true today, not what the user
+wants. A decision is open if the task leaves it out or contradicts itself, and the answer
+changes access, data, cost or behavior. Do not choose for the user and do not build that
+part, even with a note. Do everything that does not depend on it. Then ask all open
+questions in one message: the task, the choices and the one you suggest. Before sharing
+out tasks, look for such decisions in each one. Details that the user can change later
+without harm are yours: take the usual option and report it.
 
 ## Interrupted or long work
 

@@ -38,9 +38,11 @@ couldn't verify.
 
 Already have a list? Paste your tickets. In Claude Code you don't even have to name Forkwing. It [loaded by itself in 48 of 48 sessions](docs/activation-rate.md) with several tickets, unfinished work or a migration, and stayed out of all 48 with one small change or a question.
 
+**Does a ticket leave something open?** If the answer changes access, data, cost or behavior, the skill tells the agent to build the rest and ask you. In a small test it [asked about 7 of 12 such decisions](docs/open-decisions.md), or 4 if you read the answers strictly.
+
 **Dozens of other skills installed?** Type `/forkwing` once. Until then Claude Code [may hide what a new skill is for](docs/install.md#claude-code-with-many-other-skills). After that it loaded by itself in 47 of 48 sessions, even next to [293 other skills](docs/activation-rate.md#result-only-with-its-description).
 
-**In Codex** start your request with `$forkwing`, also the one above. Since version 0.176.0 Codex tells the model [only the names of your skills](docs/install.md#codex-shows-only-names), so don't count on it to pick one by itself.
+**In Codex** start your request with `$forkwing`, also the one above. Since version 0.176.0 Codex tells the model [only the names of your skills](docs/install.md#codex-shows-only-names), so don't count on it to pick one by itself. In [four real sessions](docs/codex-check.md) with GPT-6.3 Astra and three tickets each, every agent reported back, the final check ran and hidden tests accepted all 12 tickets.
 
 ## Ten tickets, five minutes instead of eight
 
@@ -49,6 +51,23 @@ A ticket is one job on your list, such as a bug to fix. The lead is the agent yo
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/e76b4a7e2c07240002733561ff24573db4eff1180eb5f8f26fd3277ca56ca35e/docs/assets/session.svg" width="760" alt="Animation of a real session on a time line. The lead reads ten tickets for 40 seconds. Then ten agents work side by side, each on one ticket, and finish 13:27 of work in 2:22. After that the lead repeats their tests. The whole session takes 5:10."></p>
 
 The whole session took 5:10. The agent alone needed 8:05 for the same tickets and cost 30% less. It has less to do than ten agents together, because it reads the project only once. We knew these tickets from earlier tests, and this is one of the two middle sessions of six. In two of the six pairs the agent alone was faster. [All six sessions](docs/assets/replay.md#real-session)
+
+## Ask for low cost, pay a third
+
+A strong model is expensive, and most of a ticket list doesn't need one. So tell Forkwing to save money. **A small model then does every ticket, and your strong model only reads the changes and repairs what is wrong.**
+
+```text
+Use Forkwing for the tickets below.
+Keep the cost of this work as low as
+you can, but the results must not get
+worse.
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/6ff61db2b21e6ab3ea722a496f64a2fdf7f8be222860784f11069ed194b2ff82/docs/assets/prices.svg" width="640" alt="Bar chart of the price of ten tickets, done twice. Opus alone cost $14.77 and solved 19 of 20. Opus alone, asked for low cost, cost $11.49 and solved 19. Forkwing, where Haiku works and Opus checks, cost $4.88 and solved 20. Forkwing with Haiku only cost $0.87 and solved 18. Haiku alone cost $0.88 and solved 17."></p>
+
+In this test Claude Code did ten tickets from Ansible twice in each way. With Forkwing the bill was **67% lower than for Opus 5.6 alone** and 58% lower than for Opus with the same request to save. Reading the changes paid off. In one session Opus found that the small model's code could have reset every network interface by mistake, although its tests had passed. Forkwing took 48 minutes, Opus alone 51 and Opus with the request 40.
+
+It is a small test. We knew the tickets from earlier tests, and ten tickets done twice prove no advantage. Haiku without Opus costs even less if you can live with a missed ticket now and then. [Read the test](docs/small-first.md)
 
 ## Two agents, one file, one lost fix
 
@@ -140,7 +159,7 @@ Nothing here is magic. Forkwing puts four old ideas into words that a coding age
 | **Test what the change can reach** | If you replace a pipe, you check every tap behind it, not the whole city. [Researchers call it test selection](https://doi.org/10.1145/2771783.2771784). | The check finds old tests that use the changed files |
 | **Compare before and after** | Was the lamp already broken when you moved in? Look at the photo from the first day. | The check repeats failing tests on your last commit |
 
-We collected [86 papers and algorithms](docs/papers.md), most of them read only as a summary, and we test an idea before it ships. Several didn't make it, and that page says why.
+We collected [87 papers and algorithms](docs/papers.md), most of them read only as a summary, and we test an idea before it ships. Several didn't make it, and that page says why.
 
 ## 65 real tickets, three ways
 

@@ -1,10 +1,12 @@
 import json
+import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from bench.real_bugs import agent_command, compare, export, short, verdict
+from bench.real_bugs import agent_command, compare, export, foreign, short, verdict
 from bench.workflows import ROOT
 
 
@@ -27,7 +29,7 @@ class RealBugTests(unittest.TestCase):
         self.assertEqual(claude[claude.index('--disallowedTools'):], ['--disallowedTools', 'WebFetch', 'WebSearch'])
         claude = agent_command('claude', 'x', None, [Path('/clones')])
         settings = json.loads(claude[claude.index('--settings') + 1])
-        self.assertEqual(settings['sandbox']['filesystem']['denyRead'], ['/clones'])
+        self.assertEqual(settings['sandbox']['filesystem']['denyRead'][0], '/clones')
         self.assertEqual(settings['sandbox']['network']['allowedDomains'], [])
         self.assertTrue(settings['sandbox']['enabled'])
         self.assertEqual(settings['permissions']['deny'], ['Read(//clones/**)'])
@@ -40,6 +42,20 @@ class RealBugTests(unittest.TestCase):
                 subprocess.run(['git', *args], check=True)
             export(repo, 'HEAD', target)
             self.assertEqual(list(target.iterdir()), [])
+
+    def test_a_session_cannot_touch_the_files_of_other_sessions(self):
+        with tempfile.TemporaryDirectory() as name:
+            for i, file in enumerate(('s', '-project', *(f'old-{n}' for n in range(5)), *(f'new-{n}' for n in range(300)))):
+                (Path(name) / file).mkdir()
+                os.utime(Path(name) / file, (i, i))
+            found = foreign([Path(name), Path(name) / 'missing'])
+            self.assertEqual(found[:2], [f'{name}/s', f'{name}/-*'])
+            self.assertEqual(sorted(found[2:]), sorted(f'{name}/new-{n}' for n in range(300)))
+            with patch('bench.hosted_check.SHARED', [Path(name)]):
+                claude = agent_command('claude', 'x', None, [Path('/clones')])
+            files = json.loads(claude[claude.index('--settings') + 1])['sandbox']['filesystem']
+            for kind in ('denyRead', 'denyWrite'):
+                self.assertLessEqual(set(found), set(files[kind]))
 
     def test_the_published_list_is_complete(self):
         first, second, third = (json.loads((ROOT / f'bench/manifests/{n}.json').read_text())['tasks']

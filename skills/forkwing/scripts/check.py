@@ -651,6 +651,14 @@ def related(root, commit, changed, checks):
     return more, left, lost
 
 
+def above(paths, cwd, root):
+    """Explain paths that are missing here and exist in the main folder. It is only a hint: the path may be deleted here."""
+    names = [p for p in dict.fromkeys(paths) if p and not os.path.isabs(p) and '..' not in Path(p).parts
+             and not os.path.lexists(cwd / p) and os.path.exists(root / p)] if root in cwd.parents else []
+    return [f'no {some([cut(n, 40) for n in names], 2)} in {cut(str(cwd.relative_to(root)), 60)}, where you are. '
+            'If you mean the main folder, run this command there'] if names else []
+
+
 def reason_against_base(command, root, cwd, env):
     """Say why a run on the base copy could test the present code or change real files."""
     if re.search(r'\b(npm|pnpm|yarn|bun|pip[\d.]*|uv|poetry|pipenv|bundle|composer)\s+(-\S+\s+([^-\s]\S*\s+)?)*'
@@ -816,6 +824,8 @@ def main():
     if found and not commit and (args.base != 'HEAD' or git(root, 'rev-parse', '--verify', '-q', 'HEAD')):
         parser.error(f'unknown base commit: {args.base}')
     checks = [dict(name=str(n), command=c, folder=str(cwd), env=args.env) for n, c in enumerate(args.commands, 1)]
+    starts = [re.match(rf'\s*cd\s+({WORD.pattern}?)\s*(&&|;)', c) for c in args.commands]
+    hints = above([*(unquote(s[1]) or '' for s in starts if s), *args.allow], cwd, root)
     if args.task or args.all:
         kept = shared_folder(f'{root} {commit}')
         def keep(checks):
@@ -1022,7 +1032,7 @@ def main():
         moved_names = ', '.join(dict.fromkeys(checks[n - 1]['name'] for n in sorted(moved_home)))
         print(f'Note: {moved_names} ran with a temporary home folder, '
               'because the real one is not writable here')
-    for note in [*[failed_search] * bool(failed_search), *notes[:5]]:
+    for note in [*[failed_search] * bool(failed_search), *hints, *notes[:5]]:
         print(f'Note: {cut(note, 200)}')
     outside = []
     if found and not args.task:

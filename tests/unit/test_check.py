@@ -619,6 +619,27 @@ FAILED (errors=1)
         self.git('checkout', '-q', '--detach')
         self.assertIn('OLD FAIL', self.check(f'{UNITTEST} test_a')[1])
 
+    def test_a_path_from_the_main_folder_is_explained_and_not_followed(self):
+        """Following it could test another folder with the same name, when the right one is deleted."""
+        self.commit(api__test_a=ADD.format('True'), web__api__test_b=ADD.format('True'), web__test_c=ADD.format('True'))
+        self.write('api/test_a.py', ADD.format('True') + '# edited')
+        code, out = self.check('--allow', 'api', f'cd web && {UNITTEST}', cwd=self.repo / 'web')
+        self.assertEqual(code, 1, out)
+        self.assertIn('Note: no web in web, where you are.', out)
+        self.assertIn('Outside --allow (1): api/test_a.py', out)
+        self.git('rm', '-qr', 'web/api')
+        code, out = self.check('--allow', 'api', f'cd api && {UNITTEST}', cwd=self.repo / 'web')
+        self.assertEqual(code, 1, out)
+        self.assertIn('Note: no api in web, where you are.', out)
+        self.assertIn('api/test_a.py', out.split('Outside --allow')[1])
+        for cwd, command in ((self.repo, 'cd web && true'), (self.repo / 'web', 'cd missing && true'), (self.repo / 'web', 'cd . && true')):
+            self.assertNotIn('where you are', self.check(command, cwd=cwd)[1])
+        self.assertNotIn('Traceback', self.check('--allow', 'a' * 300, 'true', cwd=self.repo / 'web')[1])
+        with patch.dict(os.environ, GIT_DIR=str(self.repo / '.git'), GIT_WORK_TREE=str(self.repo)):
+            code, out = self.check('--allow', 'web', 'true', cwd=self.tmp)  # a folder outside the repository
+        self.assertEqual(code, 1, out)
+        self.assertNotIn('Traceback', out)
+
     def test_the_base_copy_reads_shallow_and_sha256_history(self):
         body = '    def test_a(self):\n        import subprocess\n        self.fail(subprocess.check_output(["git", "log", "--format=%s"], text=True))\n'
         self.git('init', '-q', '--object-format=sha256')

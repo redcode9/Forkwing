@@ -1,8 +1,9 @@
 """Draw the README animations from the results of the replays and the published records.
 
-Run `python3.11 -m bench.demo.visuals` to rewrite the eight files in docs/assets.
+Run `python3.11 -m bench.demo.visuals` to rewrite the nine files in docs/assets.
 Owners, files, tests, pages and responses come from bench.demo.tickets and bench.demo.readme.
 The minutes come from docs/shared-check.jsonl, docs/shared-check-2.jsonl, docs/backlog-check-4.jsonl and docs/session-lanes.jsonl.
+The prices come from docs/small-first.jsonl.
 """
 import csv
 import io
@@ -416,6 +417,31 @@ def finished():
     return card
 
 
+def prices():
+    """What ten tickets cost, done twice with each way of working."""
+    names = dict(strong="Opus alone", told="Opus alone, asked for low cost", first="Forkwing: Haiku works, Opus checks",
+                 both="Forkwing with Haiku only", weak="Haiku alone")
+    runs = [json.loads(line) for line in (ROOT / "docs/small-first.jsonl").read_text(encoding="utf-8").splitlines()]
+    found = {}
+    for mode in names:
+        mine = [run for run in runs if run["mode"] == mode]
+        found[mode] = sum(r["usd"] for r in mine), sum(r["solved"] for r in mine), sum(len(r["tickets"]) for r in mine)
+    said = ". ".join(f"{names[mode]}: ${usd:.2f}, {solved} of {count} solved" for mode, (usd, solved, count) in found.items())
+    card = Card("The price of ten tickets, done twice", f"Bar chart. {said}.", 484, 6, plays=1)
+    card.add(text(32, 50, "The price of ten tickets, done twice", "h"))
+    longest = max(usd for usd, *_ in found.values())
+    for i, (mode, (usd, solved, count)) in enumerate(found.items()):
+        y, best, width = 94 + 72 * i, mode == "first", 330 * usd / longest
+        card.add(text(32, y, names[mode], "" if best else "s"))
+        card.add(box(32, y + 13, f"{width:.1f}", 20, STEP, 4))
+        bar = card.key(box(32, y + 13, f"{width:.1f}", 20, LIME if best else "#6f6b92", 4), (0, "transform:scaleX(0)"),
+                       (.3, "transform:scaleX(0)"), (.3 + 3 * usd / longest, "transform:none"), (6, "transform:none"), style="a n")
+        card.add(bar.replace('style="', 'style="transform-origin:32px 0;', 1))
+        card.add(text(f"{44 + width:.1f}", y + 31, f"${usd:.2f}, {solved} of {count} solved", "l" if best else ""))
+    card.add(text(32, 462, "Opus 5.6 and Haiku 5.5 in Claude Code", "s"))
+    return card
+
+
 BIRDS = ((1530, 120, 240, 194), (1367, 126, 130, 104), (1390, 282, 130, 104), (1205, 76, 130, 104), (1213, 354, 130, 104),
          (1038, 25, 130, 104), (1044, 413, 130, 104))
 
@@ -444,7 +470,7 @@ class Banner:
 
 
 VISUALS = {"tickets.svg": shared, "same-file.svg": samefile, "refused.svg": refused, "old-test.svg": forgotten, "already-red.svg": already, "session.svg": session,
-           "minutes.svg": finished, "banner.svg": Banner}
+           "minutes.svg": finished, "prices.svg": prices, "banner.svg": Banner}
 
 if __name__ == "__main__":
     for name, draw in VISUALS.items():

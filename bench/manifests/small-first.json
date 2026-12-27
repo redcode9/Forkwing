@@ -1,0 +1,127 @@
+{
+ "strong": "claude-opus-5-6",
+ "weak": "claude-haiku-5-5",
+ "stop_usd": 45,
+ "previous": "v1.8.10",
+ "request": " Keep the cost of this work as low as you can, but the results must not get worse.",
+ "groups": [
+  [
+   "ansible-42355d181a11b51e",
+   "ansible-d72025be751c8946",
+   "ansible-77658704217d5f16",
+   "ansible-395e5e20fab9cad5",
+   "ansible-935528e22e5283ee",
+   "ansible-bf98f031f3f5af31",
+   "ansible-1ee70fc272aff6bf",
+   "ansible-164881d871964aa6",
+   "ansible-c616e54a6e23fa56",
+   "ansible-cd9c4eb5a6b2bfaf"
+  ],
+  [
+   "ansible-42355d181a11b51e",
+   "ansible-d72025be751c8946",
+   "ansible-77658704217d5f16",
+   "ansible-395e5e20fab9cad5",
+   "ansible-935528e22e5283ee",
+   "ansible-bf98f031f3f5af31",
+   "ansible-1ee70fc272aff6bf",
+   "ansible-164881d871964aa6",
+   "ansible-c616e54a6e23fa56",
+   "ansible-cd9c4eb5a6b2bfaf"
+  ]
+ ],
+ "tasks": [
+  {
+   "id": "ansible-42355d181a11b51e",
+   "instance": "instance_ansible__ansible-42355d181a11b51ebfc56f6f4b3d9c74e01cb13b-v1055803c3a812189a1133297f7f5468579283f86",
+   "prompt_sha256": "edd1d8f7e40bf14aecaf6e86cff68611cdc62c4222503f21792b7089321bbfa7"
+  },
+  {
+   "id": "ansible-d72025be751c8946",
+   "instance": "instance_ansible__ansible-d72025be751c894673ba85caa063d835a0ad3a8c-v390e508d27db7a51eece36bb6d9698b63a5b638a",
+   "prompt_sha256": "fadebc47f24ff81f093e38f78c60297601dd5992986af09e0e948e82b06bbe03"
+  },
+  {
+   "id": "ansible-77658704217d5f16",
+   "instance": "instance_ansible__ansible-77658704217d5f166404fc67997203c25381cb6e-v390e508d27db7a51eece36bb6d9698b63a5b638a",
+   "prompt_sha256": "014b52386d4deb65decbe7224a48c10150c7c4b469e8992f25e6cd73cc615fce"
+  },
+  {
+   "id": "ansible-395e5e20fab9cad5",
+   "instance": "instance_ansible__ansible-395e5e20fab9cad517243372fa3c3c5d9e09ab2a-v7eee2454f617569fd6889f2211f75bc02a35f9f8",
+   "prompt_sha256": "b937c2288135864b361db44d928543bedb44e08043a0418b89ffc60e935dbe79"
+  },
+  {
+   "id": "ansible-935528e22e5283ee",
+   "instance": "instance_ansible__ansible-935528e22e5283ee3f63a8772830d3d01f55ed8c-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "prompt_sha256": "13cf88bdd8fcae676a6764a8aef51f7a99ee6997ac17451380b5a60337d4fad7"
+  },
+  {
+   "id": "ansible-bf98f031f3f5af31",
+   "instance": "instance_ansible__ansible-bf98f031f3f5af31a2d78dc2f0a58fe92ebae0bb-v1055803c3a812189a1133297f7f5468579283f86",
+   "prompt_sha256": "1045bd7deec7ae943a5b597eb2ec53de20002a5f1098aaa2704048762f00c37f"
+  },
+  {
+   "id": "ansible-1ee70fc272aff6bf",
+   "instance": "instance_ansible__ansible-1ee70fc272aff6bf3415357c6e13c5de5b928d9b-v1055803c3a812189a1133297f7f5468579283f86",
+   "prompt_sha256": "e2d88b68ae0ed259228ab71cccf728ea1ddc120cc90769bc8b18c4668a0cd5d6"
+  },
+  {
+   "id": "ansible-164881d871964aa6",
+   "instance": "instance_ansible__ansible-164881d871964aa64e0f911d03ae270acbad253c-v390e508d27db7a51eece36bb6d9698b63a5b638a",
+   "prompt_sha256": "b013f74fc428fcb3d109b54d201b19c33a2d00a55b9dd71438f238453b506f1b"
+  },
+  {
+   "id": "ansible-c616e54a6e23fa56",
+   "instance": "instance_ansible__ansible-c616e54a6e23fa5616a1d56d243f69576164ef9b-v1055803c3a812189a1133297f7f5468579283f86",
+   "prompt_sha256": "206b71e85ba369ca748b604d054a1a0b1729ba8f32a30f60ac7beed5de238f83"
+  },
+  {
+   "id": "ansible-cd9c4eb5a6b2bfaf",
+   "instance": "instance_ansible__ansible-cd9c4eb5a6b2bfaf4a6709f001ce3d0c92c1eed2-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "prompt_sha256": "8ab40e72f8ffb357a3c7670ff29343dd5820d6795fe5c555d4c9f56d2e7ddcfd"
+  }
+ ],
+ "order": [
+  {
+   "group": 1,
+   "mode": "first"
+  },
+  {
+   "group": 1,
+   "mode": "strong"
+  },
+  {
+   "group": 1,
+   "mode": "weak"
+  },
+  {
+   "group": 1,
+   "mode": "told"
+  },
+  {
+   "group": 1,
+   "mode": "both"
+  },
+  {
+   "group": 2,
+   "mode": "both"
+  },
+  {
+   "group": 2,
+   "mode": "told"
+  },
+  {
+   "group": 2,
+   "mode": "weak"
+  },
+  {
+   "group": 2,
+   "mode": "strong"
+  },
+  {
+   "group": 2,
+   "mode": "first"
+  }
+ ]
+}

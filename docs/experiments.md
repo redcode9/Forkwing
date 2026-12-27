@@ -184,9 +184,16 @@ At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timest
 
 On 22 December 2026 a second reader received the pinned date-fns and Zod entry files without the expected targets. The reader independently identified three and six direct paths respectively but could not access the tree listings. The [tree replay](../bench/js_imports.py) verified every path against both immutable inventories and reproduced 9 hits, 0 missing and 0 extra. The two selected files and the [synthetic controls](context-study.md) are development cases. Repeating the 30 context exchanges yielded 0 failed final checks and one cold dynamic omission. The [blind session handoff](session.md#blind-handoff-control) recovered the chosen compatibility constraint and both checks.
 
+## Distribution 1.8.10
+
+GitHub published the release on 26 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51999045400). With an empty cache, `npx 'redcode9/Forkwing#v1.8.10'` installed 16 files each for Codex, Claude Code and OpenCode. npm published the same file on the same day. With an empty cache, `npx forkwing@1.8.10` installed the same 16 files for all three.
+
+- GitHub tarball SHA-256 `f332056fe1d91e3cd4933f8a5ba54d13fd107a9e91ed1f2e70e2f0ac198debe5`
+- GitHub ZIP SHA-256 `dafa8631f7fb8efe0f8f518b601fe1114142ecc6aa1289f42ec350501a778df4`
+
 ## Distribution 1.8.9
 
-GitHub published the release on 25 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51783109063). With an empty cache, `npx 'redcode9/Forkwing#v1.8.9'` installed 16 files each for Codex, Claude Code and OpenCode. The ZIP is the same as in 1.8.8, because the skill itself did not change. npm has not published this version yet.
+GitHub published the release on 25 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51783109063). With an empty cache, `npx 'redcode9/Forkwing#v1.8.9'` installed 16 files each for Codex, Claude Code and OpenCode. The ZIP is the same as in 1.8.8, because the skill itself did not change. This version is not on npm.
 
 - GitHub tarball SHA-256 `9e4f897e105a4d7f89509ba688359cb39f93cdf452d6d4601e95f1537cd6bb8d`
 - GitHub ZIP SHA-256 `5a1d2b2874a724e2171c7dd437722e63c8afc18e1777e554e7ce11c2b3df0d2b`

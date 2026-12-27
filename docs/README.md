@@ -7,6 +7,8 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [Install, upgrade or remove](install.md)
 - [How it works](how-it-works.md), in one picture
 - [What we tested on each host](compatibility.md)
+- [Does it work in Codex with a real model?](codex-check.md) In 4 of 4 sessions
+- [Does an agent ask, or does it guess?](open-decisions.md) It names its choices, and one sentence makes it ask
 - [Resume a reviewed change](journal.md), [recover an integration](recovery.md) and [disposable workspaces](workspaces.md), all with the optional helpers
 
 ## Does it work?
@@ -18,6 +20,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [Does it leave fewer broken tests behind?](broken-results.md)
 - [Does it help an agent to repair what it breaks?](trap-tickets.md) Not in this test
 - [Does the lead run the complete check?](final-check.md) Since 1.8.10 in 36 of 36 sessions
+- [Can a small model do every ticket first?](small-first.md) Same quality as Opus alone for a third of the price, on ten known tickets
 - [Real bugs, one at a time](real-bugs.md)
 - [Interrupted work](interrupt-check.md)
 - [Replay the README animations](assets/replay.md)
@@ -25,6 +28,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## What we tried and learned
 
 - [Papers behind Forkwing](papers.md) and what each one changed
+- [Can cheap agents do the tickets for a strong lead?](small-agents.md) It saved money, but less than we asked for while the lead kept the hard ones
 - [Do agents write less if they use the edit tool?](edit-tool.md)
 - [Does a second reader find misread tickets?](second-reader.md)
 - [When some tasks share code](share-groups.md)
@@ -40,7 +44,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## Project
 
 - [Roadmap and release log](roadmap.md), [backlog](backlog.md) and [goal](goal.md)
-- [Experiment log](experiments.md) and [checksums of each release](experiments.md#distribution-189)
+- [Experiment log](experiments.md) and [checksums of each release](experiments.md#distribution-1810)
 - [Architecture and trust boundaries](architecture.md)
 
 ## Older studies and protocols
