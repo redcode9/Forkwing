@@ -7,6 +7,7 @@ look.py http://localhost:3000 "press Space" "hold ArrowRight 900" shot "press p"
 
 Every step runs in both sizes. `shot` takes a picture in between, the last one comes by itself. Steps:
   click TEXT (or a CSS selector that starts with # . or [)   fill LABEL = VALUE   type TEXT   press KEY
+  drag ONE to OTHER (with the mouse, and with a finger on the phone)
   hold KEY MILLISECONDS   wait MILLISECONDS   scroll PIXELS   reload   js EXPRESSION   shot
 
 The last picture goes on below the first screen, for at most two more. Message boxes get OK, so use test data only.
@@ -37,7 +38,7 @@ KEYS = dict(Space=(' ', 'Space', 32), Enter=('\r', 'Enter', 13), Escape=('', 'Es
             Delete=('', 'Delete', 46), Home=('', 'Home', 36), End=('', 'End', 35), PageUp=('', 'PageUp', 33), PageDown=('', 'PageDown', 34))
 
 # Finds what a person means by a text: a button, link, field or label. Exact words win, then the smallest element.
-FIND = r'''(want, field) => {
+FIND = r'''(want, field, stay) => {
   const seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility != 'hidden' && s.display != 'none' };
   const label = l => { const c = l.cloneNode(true); c.querySelectorAll('select,textarea,script,style').forEach(x => x.remove()); return c.textContent };
   const plain = e => [...[...(e.labels || [])].map(label), e.tagName == 'SELECT' ? '' : e.innerText, e.getAttribute('aria-label'), e.placeholder, e.title,
@@ -54,7 +55,7 @@ FIND = r'''(want, field) => {
   const e = all[0], same = all.filter(o => o != e && o.tagName == e.tagName && !e.contains(o) && words(o)[0] == words(e)[0]).length;
   if (!e) return {near: [...new Set([...document.querySelectorAll(field ? 'input,select,textarea' : usable)].filter(e => seen(e) && e.tagName != 'LABEL').map(e => plain(e)[0]?.slice(0, 40)).filter(Boolean))].slice(0, 12)};
   if (e.disabled) return {no: 'cannot be used now, it is disabled'};
-  e.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'}); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, t = document.elementFromPoint(x, y);
+  if (!stay) e.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'}); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, t = document.elementFromPoint(x, y);
   if (t && !e.contains(t) && !t.contains(e) && !(t.matches('input') && getComputedStyle(t).opacity == 0) && ![...(e.labels || [])].some(l => l.contains(t))) return {no: 'is covered by ' + (plain(t)[0] || t.tagName).slice(0, 40)};
   return {x, y, same};
 }'''
@@ -213,15 +214,45 @@ class Page:
         self.call('Input.dispatchKeyEvent', type='keyDown' if down and text else 'rawKeyDown' if down else 'keyUp', key=' ' if name == 'Space' else name, code=code,
                   windowsVirtualKeyCode=number, **(dict(text=text) if down and text else {}))
 
-    def click(self, want, field=False):
-        found = self.js(FIND, want, field)
+    def find(self, want, field=False, stay=False):
+        found = self.js(FIND, want, field, stay)
         if 'no' in found:
             raise Failed(f'"{want}" {found["no"]}')
         if 'x' not in found:
             raise Failed(f"I see no {'field' if field else 'element'} \"{want}\". There is: {', '.join(found['near']) or 'nothing to use'}")
         if found['same']:
             self.notes.append(f"there are {found['same'] + 1} \"{want}\", I used the first")
-        place = dict(x=found['x'], y=found['y'])
+        return dict(x=found['x'], y=found['y'])
+
+    def drag(self, one, other):
+        self.find(one)
+        end = self.find(other)
+        start = self.find(one, stay=True)
+        if not self.js('(x, y) => x > 0 && y > 0 && x < innerWidth && y < innerHeight', start['x'], start['y']):
+            start = self.find(one)
+            end = self.find(other, stay=True)
+            if not self.js('(x, y) => x > 0 && y > 0 && x < innerWidth && y < innerHeight', end['x'], end['y']):
+                raise Failed(f'"{one}" and "{other}" are not on the screen at the same time')
+        way = [dict(x=start['x'] + (end['x'] - start['x']) * n / 12, y=start['y'] + (end['y'] - start['y']) * n / 12) for n in range(13)]
+        if self.phone:
+            self.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[start])
+        else:
+            self.call('Input.dispatchMouseEvent', type='mouseMoved', **start)
+            self.call('Input.dispatchMouseEvent', type='mousePressed', button='left', clickCount=1, **start)
+        self.browser.wait(.3)  # some pages want a short hold first
+        for place in way[1:]:
+            if self.phone:
+                self.call('Input.dispatchTouchEvent', type='touchMove', touchPoints=[place])
+            else:
+                self.call('Input.dispatchMouseEvent', type='mouseMoved', button='left', buttons=1, **place)
+            self.browser.wait(.02)
+        if self.phone:
+            self.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+        else:
+            self.call('Input.dispatchMouseEvent', type='mouseReleased', button='left', clickCount=1, **end)
+
+    def click(self, want, field=False):
+        place = self.find(want, field)
         if self.phone:
             self.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[place])
             self.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
@@ -241,6 +272,8 @@ class Page:
                 raise Failed('the last word must be a number') from None
         if what == 'click':
             self.click(rest)
+        elif what == 'drag' and ' to ' in rest:
+            self.drag(*(part.strip() for part in rest.split(' to ', 1)))
         elif what == 'fill' and '=' in rest:
             label, value = (part.strip() for part in rest.split('=', 1))
             self.click(label, True)

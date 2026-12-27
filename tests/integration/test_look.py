@@ -97,6 +97,19 @@ class Look(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual((run.stdout.count('chat.scrollTop -> 0'), run.stdout.count('scrollY -> 900')), (2, 2), run.stdout)
 
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_it_drags_with_the_mouse_and_a_finger(self):
+        run = self.run_look('''<!DOCTYPE html><meta name=viewport content="width=device-width"><style>div{padding:20px;margin:20px;border:1px solid}#a{touch-action:none}</style>
+            <div id=a>Ann</div><div id=b>Chair</div><div draggable=true id=c>Card</div><div id=d>Done</div><p id=p></p><script>
+            a.onpointerdown = e => a.setPointerCapture(e.pointerId)
+            a.onpointerup = e => p.textContent += document.elementsFromPoint(e.clientX, e.clientY)[0].id + e.pointerType
+            d.ondragover = e => e.preventDefault(); d.ondrop = e => { e.preventDefault(); p.textContent += ' dropped' }</script>''',
+                            'drag Ann to Chair', 'js p.textContent', 'drag #c to #d', 'js p.textContent', '--only', 'computer')
+        self.assertIn('-> "bmouse"', run.stdout)
+        self.assertIn('-> "bmouse dropped"', run.stdout)
+        run = self.run_look((self.folder / 'index.html').read_text(), 'drag Ann to Chair', 'js p.textContent', '--only', 'phone')
+        self.assertIn('-> "btouch"', run.stdout)
+
     def test_it_never_uses_a_live_site(self):
         run = subprocess.run([sys.executable, str(LOOK), 'https://example.com'], cwd=self.folder, capture_output=True, text=True, timeout=20)
         self.assertIn('only pages on this computer', run.stderr)
