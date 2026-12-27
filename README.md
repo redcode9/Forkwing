@@ -54,7 +54,7 @@ So we gave Forkwing eyes. It now opens what it built, on a computer and a phone,
 
 ## Start
 
-Open a terminal in your project and run this. You need [Node.js](https://nodejs.org/en/download).
+Open a terminal in your project and run this. You need [Node.js](https://nodejs.org/en/download) 20 or newer.
 
 ```sh
 npx forkwing@latest --agent claude-code
@@ -116,12 +116,12 @@ The lead over Claude Code alone was small on new tickets, too small for us to ca
 
 ## Install for another agent
 
-| Agent | Command |
-|---|---|
-| Claude Code | `npx forkwing@latest --agent claude-code` |
-| Codex | `npx forkwing@latest` |
-| OpenCode | `npx forkwing@latest --agent opencode` |
-| Pi | `npx forkwing@latest`, then trust the project |
+| Agent | Command | Where you find it |
+|---|---|---|
+| Claude Code | `npx forkwing@latest --agent claude-code` | `.claude/skills/forkwing/SKILL.md` |
+| Codex | `npx forkwing@latest` | `.agents/skills/forkwing/SKILL.md` |
+| OpenCode | `npx forkwing@latest --agent opencode` | `.opencode/skills/forkwing/SKILL.md` |
+| Pi | `npx forkwing@latest`, then trust the project | `.agents/skills/forkwing/SKILL.md` |
 
 [Help with the installation](docs/install.md) · [Update or remove](docs/install.md#upgrade-or-remove) · [Come from Superpowers](skills/forkwing/references/migration.md)
 

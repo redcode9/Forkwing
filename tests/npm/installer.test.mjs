@@ -130,9 +130,9 @@ test('an interrupted installation leaves no second skill to discover', t => {
 
 test('README commands point to the installed skill and preserve an existing project', t => {
   const readme = readFileSync(join(root, 'README.md'), 'utf8');
-  const commands = [...readme.matchAll(/\*\*([^*]+)\*\* · `npx forkwing@latest([^`]*)`/g)];
-  const targets = new Map([...readme.matchAll(/\*\*([^*]+)\*\* · `([^`]+SKILL\.md)`/g)]
-    .map(([, host, path]) => [host, path]));
+  const rows = [...readme.matchAll(/^\| ([^|]+) \| `npx forkwing@latest([^`]*)`[^|]*\| `([^`]+SKILL\.md)` \|$/gm)];
+  const commands = rows.map(([line, host, flags]) => [line, host, flags]);
+  const targets = new Map(rows.map(([, host, , path]) => [host, path]));
   assert.deepEqual(commands.map(([, host]) => host).sort(), ['Claude Code', 'Codex', 'OpenCode', 'Pi']);
   assert.equal(new Set(targets.values()).size, 3);
   for (const [, host, flags] of commands) {
