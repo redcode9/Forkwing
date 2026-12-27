@@ -37,6 +37,23 @@ SUPERPOWERS = '522986dabe61efd8bee711a6ffe30df679cf6195'  # v7.1.0
 SETTINGS = dict(sandbox=dict(enabled=True, autoAllowBashIfSandboxed=True, allowUnsandboxedCommands=False))
 
 
+SHARED = [Path('/private/tmp/claude'), Path(f'/private/tmp/claude-{os.getuid()}')]
+
+
+def foreign(folders=None):
+    """What other sessions keep in the temporary folder that Claude Code shares between all of them.
+
+    A test session once deleted all of it. Its commands need the folder, so we protect what is in it when the session starts."""
+    found = []
+    for folder in SHARED if folders is None else folders:
+        if folder.is_dir():
+            # The scratch folders and the project folders of all sessions, then the newest of the loose files.
+            # Naming all of them, thousands on our computer, makes the command line too long to start.
+            loose = sorted((p for p in folder.iterdir() if p.name != 's' and p.name[0] != '-'), key=lambda p: p.lstat().st_mtime)
+            found += [f'{folder}/s', f'{folder}/-*', *map(str, loose[-300:])]
+    return found
+
+
 def copy_skill(target, source=None):
     """Copy what the installer adds by default: the guides and check.py."""
     source = source or ROOT / 'skills/forkwing'
@@ -79,8 +96,10 @@ def failures(files, checks):
 
 def command(host, prompt, limits, model=None, plugin=None, approve=False):
     if host == 'claude':
+        others = foreign()
+        settings = dict(sandbox=SETTINGS['sandbox'] | dict(filesystem=dict(denyRead=others, denyWrite=others)))
         return ['claude', '-p', *(['--input-format', 'stream-json'] if approve else [prompt]), '--output-format', 'stream-json', '--verbose', '--no-session-persistence',
-                '--setting-sources', 'project', '--strict-mcp-config', '--settings', json.dumps(SETTINGS),
+                '--setting-sources', 'project', '--strict-mcp-config', '--settings', json.dumps(settings),
                 '--permission-mode', 'acceptEdits', '--allowedTools', 'Skill',
                 *(['--plugin-dir', str(plugin)] if plugin else []),
                 '--max-budget-usd', str(limits['usd']), '--model', model or 'claude-sonnet-5-6']

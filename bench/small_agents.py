@@ -8,7 +8,7 @@ from pathlib import Path
 
 from bench.backlog_check import trial
 from bench.hosted_check import events
-from bench.trap_tickets import same_tasks, shared, sweep
+from bench.trap_tickets import same_tasks
 from bench.workflows import ROOT
 
 PLAN = json.loads((ROOT / 'bench/manifests/small-agents.json').read_text())
@@ -63,12 +63,9 @@ def main(plan=PLAN, modes=MODES, judge=verdicts, about=__doc__):
         spent = sum(r['usd'] or 5 for r in rows)  # a session that was killed reports no cost
         if spent > plan['stop_usd']:
             raise SystemExit(f'stopped at ${spent:.2f}')
-        before, (_, mode, model, *request) = shared(), modes[step['mode']]
-        try:
-            row = trial(plan['groups'][step['group'] - 1], mode, tasks, args.clones.resolve(), args.venvs.absolute(), args.folder,
-                        name_of(step), model, args.previous.resolve(), [p.resolve() for p in args.hide], *request)
-        finally:
-            sweep(before)
+        _, mode, model, *request = modes[step['mode']]
+        row = trial(plan['groups'][step['group'] - 1], mode, tasks, args.clones.resolve(), args.venvs.absolute(), args.folder,
+                    name_of(step), model, args.previous.resolve(), [p.resolve() for p in args.hide], *request)
         text = (args.folder / f'{name_of(step)}.out').read_text(errors='replace')
         rows.append(dict(row, mode=step['mode'], group=step['group'], by_model=by_model(text)))
         with log.open('a') as stream:

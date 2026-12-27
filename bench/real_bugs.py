@@ -22,7 +22,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-from bench.hosted_check import FOLDERS, copy_skill, SETTINGS, command, converse, events, parse
+from bench.hosted_check import FOLDERS, SETTINGS, command, converse, copy_skill, events, foreign, parse
 from bench.workflows import ROOT
 
 LIMITS = dict(seconds=1800, usd=4)
@@ -188,10 +188,11 @@ def import_pro(rows, clones, venvs, project, count, seed):
 def agent_command(host, prompt, model, hidden=(), plugin=None, approve=False):
     found = command(host, prompt, LIMITS, model, plugin, approve)
     if host == 'claude':
-        # Shell commands cannot reach the web or read the folders that hold the fix.
+        # Shell commands cannot reach the web, read the folders that hold the fix or touch the files of other sessions.
+        others = foreign()
         sandbox = SETTINGS['sandbox'] | dict(network=dict(allowedDomains=[], allowLocalBinding=True),
-                                             filesystem=dict(denyRead=[str(p) for p in hidden],
-                                                             denyWrite=sorted({str(p.parent) for p in hidden})))
+                                             filesystem=dict(denyRead=[*map(str, hidden), *others],
+                                                             denyWrite=[*sorted({str(p.parent) for p in hidden}), *others]))
         rules = dict(deny=[f'Read(/{p}/**)' for p in hidden])
         found[found.index('--settings') + 1] = json.dumps(dict(sandbox=sandbox, permissions=rules))
         return [*found, '--disallowedTools', 'WebFetch', 'WebSearch']

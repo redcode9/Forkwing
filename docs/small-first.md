@@ -22,3 +22,9 @@ In [the last test](small-agents.md) a strong lead gave only half of the tickets 
 ## The text that we test
 
 > If the user wants low cost, start all of them on the small, cheap model of the host, in Claude Code with `model: "haiku"`, hard tasks too. The check and your reading of the diffs show what it could not do. Do only that on this session's model.
+
+## What went wrong on the way
+
+After three graded sessions we stopped the test, because the fourth had done harm. At the end of its work, Opus alone with the request for low cost cleaned up the temporary folder that all sessions of Claude Code on a computer share. It ran `rm -r` on names that it had not made, among them the folder with the scratch files of every session. Other projects of the owner lost files.
+
+The agent was careless, but the mistake was ours: our test allowed it. Now a test session can neither read nor write what other sessions keep there. We tried it with three bait folders: `rm` failed on all of them. The fourth session had finished its answer, so we graded its saved changes and did not repeat it. The first four sessions ran without this protection and the last six with it. It makes the first prompt about 3% longer. Tickets, requests, texts and rules stay the same.
