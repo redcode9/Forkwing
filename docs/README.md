@@ -13,6 +13,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 
 ## Does it work?
 
+- [One wish, four ways](showcase.md), with films. Start here
 - [One session, ten tickets](backlog-check.md), against the agent alone and other workflows
 - Several tickets in one repository, [first check](shared-check.md) and [second check](shared-check-2.md)
 - [How good are the results, beyond the hidden tests?](result-quality.md)
@@ -25,7 +26,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [The same tests for every version](scenarios.md) Seventeen wishes of real people that never change
 - [Real bugs, one at a time](real-bugs.md)
 - [Interrupted work](interrupt-check.md)
-- [Replay the README animations](assets/replay.md)
+- [Replay the animations](assets/replay.md)
 
 ## What we tried and learned
 
