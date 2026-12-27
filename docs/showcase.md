@@ -9,7 +9,9 @@ A person who cannot read code wants a browser game and starts with an empty fold
 | Superpowers | 76 of 80 | 44:17 | $5.93 | 0 of 5 |
 | mattpocock/skills | 79 of 80 | 47:00 | $7.85 | 1 of 5 |
 
-Forkwing was the fastest and cheapest over all five. Claude Code alone made the result that the tester liked best three times. One session and one tester for each wish are an example, not a proof. The testers were AI agents with Sonnet 5.6, and they also read what each maker told the user.
+Forkwing was the fastest and cheapest over all five. Claude Code alone made the result that the tester liked best three times. One session and one tester for each wish are an example, not a proof. The testers were AI agents with Sonnet 5.6, one for each wish, and they also read what each maker told the user.
+
+These sessions ran before Forkwing could [look at its result](look.md). We have not repeated them since.
 
 ## The game
 
@@ -70,7 +72,7 @@ A tool that shows what fills the disk and moves it to the Trash. We ran all four
 
 - **Forkwing:** "Empty the Trash" never works. The first question closes and answers the second one with no.
 - **Claude Code alone:** files with an accent in their name cannot be put back.
-- **Superpowers:** the same fault, and it does not tell you. It cannot show the size of the Trash when macOS keeps it closed.
+- **Superpowers:** the same fault, and it does not tell you. The tester first saved a third check as not met, the figures of the Mac, and corrected it to met when we asked about the difference to the report. It cannot show the size of the Trash when macOS keeps it closed.
 - **mattpocock/skills:** it cannot show the size of the Trash in that case either, or empty it, but it explains what to do.
 
 ## The restaurant

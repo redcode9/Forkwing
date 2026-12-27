@@ -20,7 +20,7 @@ A person who can't read code asked for a browser game. We gave the same words to
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/748541e931ff7bf30f06fb8ac9a867820899f9b0ad8cf319224d46b31f0eb9cc/docs/assets/game.webp" width="800" alt="Film. Someone types a wish for a game about a fox in a dark forest. Four agents build it side by side. Then the same keys play all four games. Forkwing took 6:33 and $0.94, Claude Code alone 8:07 and $1.29, Superpowers 11:21 and $1.18, mattpocock/skills 9:39 and $1.40. All four met 16 of 16 checks."></p>
 
-We did the same with four more wishes. An AI tester that didn't know who built what used all twenty results.
+We did the same with four more wishes. For each wish, an AI tester that didn't know who built what used all four results.
 
 | Five programs together | Checks met | Time | Cost | Tester's favourite |
 |---|---:|---:|---:|---:|
@@ -36,7 +36,7 @@ Watch them being built:
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/shop.webp" width="800" alt="Film. Four agents build a program with products, customers and invoices. Then the same invoice is made in all four. Forkwing took 9:08 and $0.91. The tester liked its program best."></p>
 </details>
 <details>
-<summary>A website for a restaurant</summary>
+<summary>A website for a restaurant (the booking fails in Superpowers' site)</summary>
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/restaurant.webp" width="800" alt="Film. Four agents build a website with a menu and bookings. Then the same table is booked in all four, and the booking fails in the site by Superpowers. Forkwing took 6:09 and $0.98. The tester liked the site by Claude Code alone best."></p>
 </details>
 <details>
@@ -44,13 +44,13 @@ Watch them being built:
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/money.webp" width="800" alt="Film. Four agents build an app for income, spending and budgets. Then the same entries are made in all four. Forkwing took 7:11 and $1.12. The tester liked the app by Claude Code alone best."></p>
 </details>
 <details>
-<summary>A tool that cleans a Mac</summary>
+<summary>A tool that cleans a Mac (not shown: emptying the Trash fails in Forkwing's tool)</summary>
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/cleaner.webp" width="800" alt="Film. Four agents build a tool that moves caches to the Trash. Then the same files are cleaned in all four. Forkwing took 8:05 and $1.08. The tester liked the tool by mattpocock/skills best."></p>
 </details>
 
 Forkwing was fastest and cheapest, but Claude Code alone made the favourite more often. One try each is an example, not a proof. [All checks and faults](docs/showcase.md)
 
-So we gave Forkwing eyes. It now opens what it built, on a computer and a phone, clicks through it and repairs what looks wrong. On six new programs, four AI testers preferred the results to those of Forkwing before this change in 20 of 24 comparisons. It took 20% less time, all of it saved in two programs. We have not repeated the comparison with the others yet. [How we tested](docs/look.md)
+So we gave Forkwing eyes. It now opens what it built, on a computer and a phone, clicks through it and repairs what looks wrong. It also writes simpler commands. With both changes, AI testers preferred the new results in 20 of 24 comparisons on six new programs, two of them without a page. We have not repeated the comparison with the others yet. [How we tested](docs/look.md)
 
 ## Start
 
@@ -70,7 +70,7 @@ Then start your agent and tell it what you want, in your own words.
 - an empty email must not be accepted
 ```
 
-Forkwing is a set of instructions that your agent reads. It adds one folder to your project and changes nothing else on your computer.
+Forkwing is a set of instructions for your agent. It adds one folder to your project and changes nothing else.
 
 ## What you can ask for
 
@@ -104,7 +104,7 @@ If you ask for low cost, a small model does the work and your strong model check
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/6ff61db2b21e6ab3ea722a496f64a2fdf7f8be222860784f11069ed194b2ff82/docs/assets/prices.svg" width="640" alt="Bar chart of the price of ten tickets, done twice. Opus alone cost $14.77 and solved 19 of 20. Opus alone, asked for low cost, cost $11.49 and solved 19. Forkwing, where Haiku works and Opus checks, cost $4.88 and solved 20. Forkwing with Haiku only cost $0.87 and solved 18. Haiku alone cost $0.88 and solved 17."></p>
 
-These were ten tickets from one project, so take it as an example and not as a promise. Without that request Forkwing usually costs more than the agent alone, because several agents read your project. [How we tested](docs/small-first.md)
+Ten tickets from one project are an example, not a promise. Without that request Forkwing usually costs more than the agent alone, because several agents read your project. [How we tested](docs/small-first.md)
 
 ## Is it faster?
 
