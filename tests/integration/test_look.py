@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -109,6 +110,24 @@ class Look(unittest.TestCase):
         self.assertIn('-> "bmouse dropped"', run.stdout)
         run = self.run_look((self.folder / 'index.html').read_text(), 'drag Ann to Chair', 'js p.textContent', '--only', 'phone')
         self.assertIn('-> "btouch"', run.stdout)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_it_chooses_files_and_waits_once_for_both_sizes(self):
+        page = '''<!DOCTYPE html><meta name=viewport content="width=device-width"><label style="display:block;padding:20px">Add photos<input type=file multiple hidden></label>
+            <button onclick="document.querySelector('input').click()">Upload</button>
+            <script>document.querySelector('input').onchange = e => document.title = [...e.target.files].map(f => f.type || f.name).join()</script>'''
+        (self.folder / 'my list.csv').write_text('a')
+        start = time.monotonic()
+        run = self.run_look(page, 'choose Add photos = 3 pictures', 'js document.title', 'choose Upload = my list.csv', 'js document.title', 'wait 9000')
+        self.assertEqual(run.stdout.count('"image/jpeg,image/jpeg,image/jpeg"'), 2, run.stdout + run.stderr)
+        self.assertEqual(run.stdout.count('csv"'), 2, run.stdout)
+        self.assertLess(time.monotonic() - start, 17)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_a_full_screen_layer_is_the_screen(self):
+        page = '''<!DOCTYPE html><button style="margin:300px;min-height:44px">Below</button><div style="height:2000px"></div><div style="position:fixed;inset:0;background:#000;color:#fff">%s</div>'''
+        self.assertEqual(self.run_look(page % 'The film', '--only', 'computer').returncode, 0)
+        self.assertIn('covered by something else: Below', self.run_look(page % '', '--only', 'computer').stdout)
 
     def test_it_never_uses_a_live_site(self):
         run = subprocess.run([sys.executable, str(LOOK), 'https://example.com'], cwd=self.folder, capture_output=True, text=True, timeout=20)

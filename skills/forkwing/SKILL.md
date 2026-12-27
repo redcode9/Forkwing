@@ -37,13 +37,16 @@ steps of a real visit: the main path, one mistake that people make, and the end.
 
 `python3 [this skill's folder]/scripts/look.py index.html "click New" "fill Name = Ann" shot "press Enter"`
 
-It opens the page on a computer and a phone, does the steps, names faults and joins all
-pictures into `.look/look.png`. `--help` lists the steps. Do not write such a tool yourself.
-It takes a file or a `http://localhost` address of a server that you started. Use test data
-only, because it says OK to every question of the page.
-Open the picture and be a picky user: what is hard to read, covered, empty, clumsy or
-unclear, and does every button show what it did? Repair the worst in one go and look once
-more. Stop there. If no browser starts, say that nobody has seen the result.
+It does the steps on a computer and a phone, names faults and joins all pictures into
+`.look/look.png`. Steps: `click`, `fill LABEL = VALUE`, `press KEY`, `hold KEY 900`,
+`drag ONE to OTHER`, `choose LABEL = 3 pictures`, `wait 500`, `reload`, `shot`, `js CODE`.
+Give a file or a `http://localhost` address, with test data only: every question gets OK.
+
+This is a look, not a second test suite, so it takes two or three calls in all. Test rules
+and numbers in your tests, and write no own browser script. Open the picture and be a
+picky user: what is hard to read, covered, empty, clumsy or unclear, and does every button
+show what it did? Repair the worst in one go, look once more, and stop. If no browser
+starts, say that nobody has seen the result.
 
 ## Several separate tasks: share them out
 

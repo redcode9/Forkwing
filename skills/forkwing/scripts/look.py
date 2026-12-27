@@ -5,9 +5,10 @@ look.py index.html
 look.py index.html "click New invoice" "fill Customer = Anna" shot "press Enter"
 look.py http://localhost:3000 "press Space" "hold ArrowRight 900" shot "press p"
 
-Every step runs in both sizes. `shot` takes a picture in between, the last one comes by itself. Steps:
+Every step runs in both sizes at the same time. `shot` takes a picture in between, the last one comes by itself. Steps:
   click TEXT (or a CSS selector that starts with # . or [)   fill LABEL = VALUE   type TEXT   press KEY
   drag ONE to OTHER (with the mouse, and with a finger on the phone)
+  choose LABEL = FILE, FILE   choose LABEL = 5 pictures (makes test pictures, some upright)
   hold KEY MILLISECONDS   wait MILLISECONDS   scroll PIXELS   reload   js EXPRESSION   shot
 
 The last picture goes on below the first screen, for at most two more. Message boxes get OK, so use test data only.
@@ -20,12 +21,14 @@ import glob
 import json
 import os
 from pathlib import Path
+import re
 import select
 import shutil
 import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from urllib.parse import urlsplit
 
@@ -70,6 +73,15 @@ FILL = r'''(value) => {
   if (!e.isContentEditable && e.value.replace(/\r/g, '') != value && !(e.type == 'color' || e.type == 'range')) return `the field did not take "${value}"` + ({date: ', write 2026-12-24', time: ', write 18:30', number: ', write 12.5'}[e.type] || '');
   e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true}));
 }'''
+FILES = r'''want => {
+  const all = [...document.querySelectorAll('input[type=file]')], w = want.toLowerCase();
+  if (/^[#.\[]/.test(want)) return document.querySelector(want + '[type=file]') || document.querySelector(want + ' input[type=file]');
+  const near = e => [...(e.labels || [])].map(l => l.textContent).concat(e.getAttribute('aria-label'), e.id, e.name, e.title).filter(Boolean).join(' ').toLowerCase();
+  return all.find(e => near(e).includes(w));
+}'''
+# A fixed layer over everything that shows something itself, such as a film or a menu, is the present screen.
+LAYER = r'''() => { for (let p = document.elementFromPoint(innerWidth / 2, innerHeight / 2); p && p != document.body; p = p.parentElement) {
+  const r = p.getBoundingClientRect(); if (getComputedStyle(p).position == 'fixed' && r.width >= innerWidth * .95 && r.height >= innerHeight * .95) return p.innerText.trim() || p.querySelector('canvas,img,video,svg') ? p : null } return null }'''
 # Faults that a program can see. A picture drawn on a canvas has to be judged by eye.
 FAULTS = r'''(phone, W) => {
   const out = [], name = e => (e.labels?.[0]?.firstChild?.textContent.trim() || e.innerText || e.getAttribute('aria-label') || e.id || e.className || e.tagName).toString().trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -78,7 +90,7 @@ FAULTS = r'''(phone, W) => {
   const all = [...document.body.querySelectorAll('*')].filter(seen), hit = all.filter(e => e.matches('button,a[href],input:not([type=hidden]),select,textarea,[role=button]'));
   if (document.documentElement.scrollWidth > W + 1) some(all.filter(e => e.getBoundingClientRect().right > W + 1 && ![...e.children].some(c => c.getBoundingClientRect().right > W + 1)), 'wider than the screen');
   if (!all.some(e => e.matches('canvas,svg,img,video,iframe,input,button,select,textarea')) && !document.body.innerText.trim()) out.push('the page is empty');
-  const modal = [...document.querySelectorAll('dialog[open],[aria-modal=true]')].filter(seen).pop(), under = e => {
+  const modal = [...document.querySelectorAll('dialog[open],[aria-modal=true]')].filter(seen).pop() || (LAYER)(), under = e => {
     const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
     const t = document.elementFromPoint(x, y); return t && !e.contains(t) && !t.contains(e) && !(t.matches('input') && getComputedStyle(t).opacity == 0) && ![...(e.labels || [])].some(l => l.contains(t)) };
   const at = [document.scrollingElement, ...document.querySelectorAll('*')].filter(e => e.scrollTop || e.scrollLeft).map(e => [e, e.scrollLeft, e.scrollTop]), moved = new Set();  // a fixed bar covers only what cannot be scrolled away from it
@@ -115,7 +127,8 @@ class Browser:
     def __init__(self, program, profile, extra=()):
         flags = ['--headless', '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--use-mock-keychain', '--password-store=basic', '--disable-gpu',
                  '--disable-extensions', '--allow-file-access-from-files', '--autoplay-policy=no-user-gesture-required', f'--user-data-dir={profile}', *extra]
-        self.log = open(Path(profile).parent / 'browser.log', 'w+')
+        self.folder = Path(profile).parent
+        self.log = open(self.folder / 'browser.log', 'w+')
         self.process = subprocess.Popen(['/bin/sh', '-c', 'exec "$@" 3<&0 4>&1 >/dev/null', 'sh', program, *flags, 'about:blank'],
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, start_new_session=True)
         self.number, self.rest, self.events = 0, b'', []
@@ -162,6 +175,19 @@ class Browser:
         while (message := self.read(until)) is not None:
             self.event(message)
 
+    def pictures(self, many):
+        files = []
+        for n in range(min(many, 60)):
+            wide, high = ((1600, 1200), (900, 1300), (1800, 1000), (1000, 1000))[n % 4]
+            code = f'''(() => {{ const c = Object.assign(document.createElement('canvas'), {{width: {wide}, height: {high}}}), p = c.getContext('2d');
+                p.fillStyle = 'hsl({n * 67 % 360} 55% {30 + n * 17 % 45}%)'; p.fillRect(0, 0, c.width, c.height); p.fillStyle = '#fff'; p.beginPath();
+                p.arc(c.width / 2, c.height * .3, 120, 0, 7); p.fill(); p.font = 'bold 200px sans-serif'; p.fillText('{n + 1}', c.width / 2 - 60, c.height * .8);
+                return c.toDataURL('image/jpeg', .8).split(',')[1] }})()'''
+            data = self.call('Runtime.evaluate', self.session, expression=code, returnByValue=True)['result']['value']
+            files.append(str(self.folder / f'picture-{n + 1}.jpg'))
+            Path(files[-1]).write_bytes(base64.b64decode(data))
+        return files
+
     def close(self):
         try:
             os.killpg(self.process.pid, 9)
@@ -173,7 +199,7 @@ class Browser:
 
 class Page:
     def __init__(self, browser, width, height, phone):
-        self.browser, self.phone, self.notes = browser, phone, []
+        self.browser, self.phone, self.notes, self.said = browser, phone, [], []
         self.session = browser.session
         for name in ('Page', 'Runtime', 'Network', 'Log'):
             self.call(f'{name}.enable')
@@ -251,6 +277,24 @@ class Page:
         else:
             self.call('Input.dispatchMouseEvent', type='mouseReleased', button='left', clickCount=1, **end)
 
+    def choose(self, want, names):
+        field = self.call('Runtime.evaluate', expression=f'({FILES})({json.dumps(want)})')['result']
+        target = dict(objectId=field.get('objectId'))
+        if not target['objectId']:  # a button that opens the choice, like for a person
+            self.call('Page.setInterceptFileChooserDialog', enabled=True)
+            self.click(want)
+            self.browser.wait(.5)
+            opened = [e['params'] for e in self.browser.events if e.get('method') == 'Page.fileChooserOpened']
+            if not opened:
+                raise Failed(f'"{want}" opens no choice of files')
+            target = dict(backendNodeId=opened[-1]['backendNodeId'])
+        number = re.fullmatch(r'(\d+) pictures?', names)
+        files = self.browser.pictures(int(number[1])) if number else [str(Path(name.strip()).resolve()) for name in names.split(',')]
+        for file in files:
+            if not Path(file).is_file():
+                raise Failed(f'there is no file {file}')
+        self.call('DOM.setFileInputFiles', files=files, **target)
+
     def click(self, want, field=False):
         place = self.find(want, field)
         if self.phone:
@@ -280,6 +324,8 @@ class Page:
             self.browser.wait(.05)
             if said := self.js(FILL, value):
                 raise Failed(said)
+        elif what == 'choose' and '=' in rest:
+            self.choose(*(part.strip() for part in rest.split('=', 1)))
         elif what == 'type':
             self.call('Input.insertText', text=rest)
         elif what in ('press', 'hold') and rest:
@@ -296,7 +342,7 @@ class Page:
             self.browser.wait(.1)
             self.settle()
         elif what == 'js':
-            print(f"js {rest[:60]} -> {json.dumps(self.js(rest))[:400]}")
+            self.said.append(f"js {rest[:60]} -> {json.dumps(self.js(rest))[:400]}")
         else:
             raise Failed(f'I do not know the step "{text}". See look.py --help')
         self.browser.wait(.25)
@@ -373,6 +419,41 @@ def sheet(browser, shots, target):
     target.write_bytes(base64.b64decode(found['data']))
 
 
+def visit(browser, view, address, args, one):
+    """Do all steps in one size. What is seen goes into one."""
+    _, width, height, phone = view
+    pictures, faults, stopped, page = one['pictures'], [], None, None
+    try:
+        page = Page(browser, width, height, phone)
+        one['said'] = page.said
+        if args.dark:
+            page.call('Emulation.setEmulatedMedia', features=[dict(name='prefers-color-scheme', value='dark')])
+        page.open(address)
+
+        def take():
+            pictures.append(page.call('Page.captureScreenshot', format='jpeg', quality=82)['data'])
+
+        for number, text in enumerate([*args.steps, 'shot'], 1):
+            try:
+                if text.strip() != 'shot':
+                    page.step(text)
+                    continue
+            except Failed as problem:
+                stopped = f'stopped at step {number} "{text}": {problem}'
+            take()
+            faults += [f'picture {len(pictures)}: {f}' if args.steps else f for f in page.js(FAULTS.replace('LAYER', LAYER), phone, width)]
+            if stopped:
+                break
+        for _ in range(2):  # the rest of a long page, like a person who scrolls
+            if stopped or not page.js(f"() => {{ if (({LAYER})()) return false; const y = scrollY; scrollBy({{top: innerHeight * .9, behavior: 'instant'}}); return scrollY > y + 40 }}"):
+                break
+            browser.wait(.3)
+            take()
+    except (Failed, OSError, ValueError) as problem:
+        stopped = stopped or str(problem)
+    one['found'] = [*([stopped] if stopped else []), *(page.notes if page else []), *notes(browser.events), *dict.fromkeys(faults)]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('page', help='a file or an address on this computer')
@@ -398,51 +479,30 @@ def main():
     out.mkdir(exist_ok=True)
     (out / '.gitignore').write_text('*\n')
     (out / 'look.png').unlink(missing_ok=True)  # never show an old picture
-    shots, bad = [], 0
-    folder, browser = tempfile.mkdtemp(prefix='look-'), None
+    views = [v for v in VIEWS if args.only in (None, v[0].lower())]
+    folder, seen = tempfile.mkdtemp(prefix='look-'), []
+    running = []
     try:
-        for view, width, height, phone in VIEWS:
-            if args.only and view.lower() != args.only:
-                continue
-            if browser:
-                browser.close()
-            browser = start(folder)  # nothing saved by the first view may reach the second
-            pictures, faults, stopped = [], [], None
-            page = Page(browser, width, height, phone)
-            if args.dark:
-                page.call('Emulation.setEmulatedMedia', features=[dict(name='prefers-color-scheme', value='dark')])
-            try:
-                page.open(address)
-                for number, text in enumerate([*args.steps, 'shot'], 1):
-                    try:
-                        if text.strip() != 'shot':
-                            page.step(text)
-                            continue
-                    except Failed as problem:
-                        stopped = f'stopped at step {number} "{text}": {problem}'
-                    take = lambda: pictures.append(page.call('Page.captureScreenshot', format='jpeg', quality=82)['data'])
-                    take()
-                    faults += [f'picture {len(pictures)}: {f}' if args.steps else f for f in page.js(FAULTS, phone, width)]
-                    if stopped:
-                        break
-                for _ in range(2):  # the rest of a long page, like a person who scrolls
-                    if stopped or not page.js("() => { const y = scrollY; scrollBy({top: innerHeight * .9, behavior: 'instant'}); return scrollY > y + 40 }"):
-                        break
-                    browser.wait(.3)
-                    take()
-            except Failed as problem:
-                stopped = str(problem)
-            found = [*([stopped] if stopped else []), *page.notes, *notes(browser.events), *dict.fromkeys(faults)]
-            bad += len(found)
-            print(f'{view} {width}x{height}: ' + ('no fault that a program can see' if not found else ''))
-            for line in found:
+        for view in views:
+            running.append(start(folder))
+            seen.append(dict(pictures=[], found=[], said=[]))
+        # Both at once, because a visit is mostly waiting.
+        work = [threading.Thread(target=visit, args=(browser, view, address, args, one), daemon=True) for browser, view, one in zip(running, views, seen)]
+        for thread in work:
+            thread.start()
+        for thread in work:
+            thread.join()
+        shots = [(view[0], one['pictures']) for view, one in zip(views, seen) if one['pictures']]
+        for (name, width, height, _), one in zip(views, seen):
+            print(*one['said'], sep='\n', end='\n' if one['said'] else '')
+            print(f'{name} {width}x{height}: ' + ('no fault that a program can see' if not one['found'] else ''))
+            for line in one['found']:
                 print(f'  - {line}')
-            if pictures:
-                shots.append((view, pictures))
         if shots:
-            sheet(browser, shots, out / 'look.png')
+            running.append(start(folder))
+            sheet(running[-1], shots, out / 'look.png')
     finally:
-        if browser:
+        for browser in running:
             browser.close()
         for _ in range(5):  # a stopped browser may still write
             shutil.rmtree(folder, ignore_errors=True)
@@ -451,7 +511,7 @@ def main():
             time.sleep(.1)
     if shots:
         print(f'Now look at {out / "look.png"} with the eyes of the user: what is hard to read, covered, ugly or unclear?')
-    return 1 if bad else 0
+    return 1 if any(one['found'] for one in seen) else 0
 
 
 if __name__ == '__main__':
