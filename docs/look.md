@@ -139,4 +139,4 @@ All rules are met, so we release the shorter text. Both testers chose the same v
 
 **Faults of both texts:** if two people have the same name, removing one removes both, though both can be brought back. The list of birthdays shows an age one year too high before the birthday, as the old program did. Both belong to the next improvement: try what no picture shows.
 
-The [records](look.jsonl) have one line for each session of all rounds.
+The [records](look.jsonl) have one line for each session of all rounds, except the session with ten tickets.
