@@ -17,7 +17,7 @@ Does a new version of Forkwing really give better results? Only the same test ca
 4. **Old scenarios show progress, new ones show that it is real.** We learn from the faults in these results, so Forkwing could become good at just these. Each round therefore adds new kinds of scenarios, written by somebody who does not know the change.
 5. **Every round is published,** with checks, time and price, also when the new version is not better. One session per scenario is an example. We repeat sessions before we claim an effect.
 
-Results: [set 1](showcase.md), [sets 2 and 3](look.md). We worked out the expected numbers of the report in set 3 by hand before we fixed it.
+Results: [set 1](showcase.md), [sets 2 to 4](look.md). We worked out the expected numbers of the report in set 3 by hand before we fixed it.
 
 Next kind to add: a move to a new version of a library.
 

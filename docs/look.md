@@ -122,4 +122,21 @@ The new text has 6144 bytes and says that the scripts start with plain `python3`
 
 The rules of the first try stay, with two differences. The sessions in which `look.py` must open the page are the trip costs, the flash cards, the CV maker and the to-do list. And we do not repeat the session with ten tickets, because the part about several tasks says the same as in the text that passed it.
 
-The [records](look.jsonl) have one line for each session of both rounds.
+### Result: passed
+
+| Set 4 | Longer text | Shorter text |
+|---|---:|---:|
+| Checks met of 72, tester 1 and 2 | 68 and 68 | 68 and 69 |
+| Preferred by a tester, of 12 | 4 | **8** |
+| Seconds in total | 1220 | 1297 |
+| Price in total | $3.19 | $3.49 |
+| Refused calls | 2 | 5 |
+| Sessions with a page in which `look.py` opened it | 4 of 4 | 4 of 4 |
+
+All rules are met, so we release the shorter text. Both testers chose the same version in every wish: the longer text won the trip costs and the flash cards, the shorter one the other four. In the two programs that existed already, the old functions and the old data survived with both texts.
+
+**What this does not show:** the shorter text is not cheaper. It took 6% more time and cost 9.6% more here, just inside the limit of 10%, and it was also a little slower and dearer in the first try. More of its calls were refused both times. With one session for each side we cannot say if this is chance.
+
+**Faults of both texts:** if two people have the same name, removing one removes both, though both can be brought back. The list of birthdays shows an age one year too high before the birthday, as the old program did. Both belong to the next improvement: try what no picture shows.
+
+The [records](look.jsonl) have one line for each session of all rounds.
