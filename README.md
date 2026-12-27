@@ -50,6 +50,23 @@ A ticket is one job on your list, such as a bug to fix. The lead is the agent yo
 
 The whole session took 5:10. The agent alone needed 8:05 for the same tickets and cost 30% less. It has less to do than ten agents together, because it reads the project only once. We knew these tickets from earlier tests, and this is one of the two middle sessions of six. In two of the six pairs the agent alone was faster. [All six sessions](docs/assets/replay.md#real-session)
 
+## Ask for low cost, pay a third
+
+A strong model is expensive, and most of a ticket list doesn't need one. So tell Forkwing to save money. **A small model then does every ticket, and your strong model only reads the changes and repairs what is wrong.**
+
+```text
+Use Forkwing for the tickets below.
+Keep the cost of this work as low as
+you can, but the results must not get
+worse.
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/6ff61db2b21e6ab3ea722a496f64a2fdf7f8be222860784f11069ed194b2ff82/docs/assets/prices.svg" width="640" alt="Bar chart of the price of ten tickets, done twice. Opus alone cost $14.77 and solved 19 of 20. Opus alone, asked for low cost, cost $11.49 and solved 19. Forkwing, where Haiku works and Opus checks, cost $4.88 and solved 20. Forkwing with Haiku only cost $0.87 and solved 18. Haiku alone cost $0.88 and solved 17."></p>
+
+In this test Claude Code did ten tickets from Ansible twice in each way. With Forkwing the bill was **67% lower than for Opus 5.6 alone** and 58% lower than for Opus with the same request to save. Reading the changes paid off. In both sessions Opus found that the small model's code could have reset every network interface by mistake, although its tests had passed.
+
+It is a small test. We knew the tickets from earlier tests, and ten tickets done twice prove no advantage. Haiku alone costs even less if you can live with a missed ticket now and then. [Read the test](docs/small-first.md)
+
 ## Two agents, one file, one lost fix
 
 One ticket corrects the heading “Ordres”. Another adds a total. Both change `orders.py`. Give them to two agents that each work on a copy, and **the second save brings the typo back**.
@@ -140,7 +157,7 @@ Nothing here is magic. Forkwing puts four old ideas into words that a coding age
 | **Test what the change can reach** | If you replace a pipe, you check every tap behind it, not the whole city. [Researchers call it test selection](https://doi.org/10.1145/2771783.2771784). | The check finds old tests that use the changed files |
 | **Compare before and after** | Was the lamp already broken when you moved in? Look at the photo from the first day. | The check repeats failing tests on your last commit |
 
-We collected [86 papers and algorithms](docs/papers.md), most of them read only as a summary, and we test an idea before it ships. Several didn't make it, and that page says why.
+We collected [87 papers and algorithms](docs/papers.md), most of them read only as a summary, and we test an idea before it ships. Several didn't make it, and that page says why.
 
 ## 65 real tickets, three ways
 
@@ -152,7 +169,7 @@ Before you believe a chart from the people who made the tool, read this. The che
 
 - **Against Superpowers** Forkwing needed about half the time on the 40 tickets. One long session of Superpowers makes up most of that gap.
 - **Against the agent alone** we claim no win. We had asked for 25% less time on new tickets and got 14% and 6%. We called Forkwing by name in the two smaller checks.
-- **It costs more.** The 40 tickets came to $11.74, against $8.70 for the agent alone and $8.90 for Superpowers. Forkwing used a third fewer tokens, but it wrote almost twice as much text as the agent alone.
+- **It costs more.** The 40 tickets came to $11.74, against $8.70 for the agent alone and $8.90 for Superpowers. Forkwing used a third fewer tokens, but it wrote almost twice as much text as the agent alone. That was without a [request for low cost](#ask-for-low-cost-pay-a-third).
 - **Solved is not the same as clean.** On the 40 tickets Forkwing and Superpowers each left 38 without broken tests, the agent alone 39.
 - **It is getting faster.** On 30 known tickets, each done twice, version 1.8.6 took 41 minutes and 1.8.4 took 53. The agent alone took 92 there but won two of six pairs, so that isn't a win by our rules either.
 

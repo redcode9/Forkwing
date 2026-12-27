@@ -1,6 +1,6 @@
 # Papers behind Forkwing
 
-86 papers and algorithms, collected on 25 December 2026. We checked the 76 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](research.md).
+87 papers and algorithms, collected from 25 to 27 December 2026. We checked the 77 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](research.md).
 
 ## How we use them
 
@@ -212,6 +212,7 @@ One more lesson for the next cost test: the two rounds of the same Forkwing vers
 | [Lost in Implicit Routing: How LLM Agents Fail to Load Relevant Skills at Scale](https://arxiv.org/abs/2610.18522), 2026 | With 1,000 irrelevant skills, loaded-skill recall falls from 73.6% to 27.4% and the zero-load rate rises from 9.3% to 51.6%. | abstract |
 | [How Well Do Agentic Skills Work in the Wild: Benchmarking LLM Skill Usage in Realistic Settings](https://arxiv.org/abs/2604.04323), 2026 | Skill gains shrink toward the no-skill baseline as settings get realistic (retrieval from 34k skills); refinement lifted Claude Opus 4.6 on Terminal-Bench 2.0 from 57.7% to 65.5%. | abstract |
 | [Handoff Debt: The Rediscovery Cost When Coding Agents Take Over Interrupted Tasks](https://arxiv.org/abs/2606.02875), 2026 | Handoff context cuts median successor events by 20-59% and prompt tokens by 42-63% versus repository only; solve-rate effects are smaller and model-dependent. | abstract |
+| [FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance](https://arxiv.org/abs/2305.05176), 2023 | A cascade that learns which models to combine for a question matched the best single model with up to 98% lower cost on query data sets, not on coding agents. | abstract |
 | [From Plan to Action: How Well Do Agents Follow the Plan?](https://arxiv.org/abs/2604.12147), 2026 | Over 21,120 trajectories, a standard plan improves resolution, periodic reminders help, and a subpar plan is worse than no plan; extra early phases can degrade performance. | abstract |
 | [Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?](https://arxiv.org/abs/2602.11988), 2026 | Context files do not generally improve task success and raise inference cost by over 20% on average; instructions in them are followed, repository overviews do not help. | abstract |
 | [Don't Let AI Agents YOLO Your Files: Information and Control in Agent-Native Filesystems](https://arxiv.org/abs/2604.13536), 2026 | With staging and snapshots agents self-corrected 8 of 11 tasks with hidden side effects. | abstract |
