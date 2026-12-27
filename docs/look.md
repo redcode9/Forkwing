@@ -96,9 +96,11 @@ The version that passed was too long. Its instructions had 6974 bytes, and we al
 
 Shorter words can still change what an agent does. So the six wishes of set 3 are built once more, with the shorter text and with commit `18ad038` at the same moment, under rules 2 to 4 above. This is a check that nothing got worse, not a new claim. The testers get messages without a word about tests or about whether somebody saw the result. We release the shorter text only if all of this is true:
 
-- **Not worse:** each tester finds at most two fewer checks met in total, and at most 7 of the 12 preferences are for the longer text.
+- **Not worse:** each of the two testers finds at most two fewer checks met in the results of the shorter text than in those of the longer one. Of the 12 preferences, the longer text gets at most two more than the shorter one.
 - **Not slower or dearer:** time and price in total are at most 10% higher.
-- **Still used:** `look.py` runs in every session with a page.
-- **Several tasks still work:** in one session with ten known tickets, the agents start, all report, the final check runs and hidden tests accept at least nine.
+- **Still used:** `look.py` opens the page at least once in the office booking, the report, the medicine diary and the change watcher. A call that the host refused does not count.
+- **Several tasks still work:** one session with the ten tickets of the [small agents test](small-first.md) from Ansible, Sonnet 5.6, no request for low cost, at most 90 minutes and $12. At least three agents start, all report, the final check runs after the last report, and hidden tests accept at least nine tickets.
+
+A session that ends because of a limit of the account or a fault of our program is repeated once, with its partner. If one point fails, we do not release the shorter text.
 
 The [records](look.jsonl) have one line for each session of both rounds.
