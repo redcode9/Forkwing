@@ -38,10 +38,10 @@ path, one typical mistake, and the end.
 
 `python3 [skill folder]/scripts/look.py index.html "click New" "fill Name = Ann" shot "press Enter"`
 
-It uses computer and phone size, names faults and joins all pictures into
+It uses computer and phone size, names faults and joins the pictures in
 `.look/look.png`. Steps: `click`, `fill LABEL = VALUE`, `press KEY`, `hold KEY 900`,
 `drag ONE to OTHER`, `choose LABEL = 3 pictures`, `reload`, `shot`; more in `--help`. Give
-a file or `http://localhost` address and test data only: it answers all questions with OK.
+a file or `http://localhost` address and test data only: it answers questions with OK.
 
 Call it two or three times and write no own browser script: rules and numbers belong in
 tests. Look at it like a picky user: what is hard to read, covered, empty, clumsy
