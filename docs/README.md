@@ -21,6 +21,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [Does it help an agent to repair what it breaks?](trap-tickets.md) Not in this test
 - [Does the lead run the complete check?](final-check.md) Since 1.8.10 in 36 of 36 sessions
 - [Can a small model do every ticket first?](small-first.md) Same quality as Opus alone for a third of the price, on ten known tickets
+- [Look at the result before you say it is done](look.md) One command shows the agent what the user will see. The test is planned
 - [Real bugs, one at a time](real-bugs.md)
 - [Interrupted work](interrupt-check.md)
 - [Replay the README animations](assets/replay.md)
