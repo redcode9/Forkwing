@@ -14,6 +14,14 @@
 
 You write down what you want. Forkwing gives each job to its own agent, lets them work at the same time and tests everything together at the end. If something broke, it goes back to the agent that broke it.
 
+## One wish, four ways
+
+A person who can't read code asked for a browser game. We gave the same words to four agents and filmed what happened.
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/748541e931ff7bf30f06fb8ac9a867820899f9b0ad8cf319224d46b31f0eb9cc/docs/assets/game.webp" width="800" alt="Film. Someone types a wish for a game about a fox in a dark forest. Four agents build it side by side. Then the same keys play all four games. Forkwing took 6:33 and $0.94, Claude Code alone 8:07 and $1.29, Superpowers 11:21 and $1.18, mattpocock/skills 9:39 and $1.40. All four met 16 of 16 checks."></p>
+
+All four games work, and Forkwing finished first and cost the least. The tester, who didn't know which game was whose, liked the one by Claude Code alone best. It is one try each, so look at it as an example. [All checks and faults](docs/showcase.md)
+
 ## Start
 
 Open a terminal in your project and run this. You need [Node.js](https://nodejs.org/en/download).
