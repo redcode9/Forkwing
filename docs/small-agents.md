@@ -11,6 +11,8 @@ With one agent per ticket, Forkwing cost 35% more than the agent alone in [our t
 | Forkwing, new text with Haiku agents | 20 of 20 | 20 | 40 min | $10.53 |
 | Haiku alone | 19 of 20 | 18 | 12 min | $0.59 |
 
+"Alone" means without Forkwing. Haiku started ten agents on its own, one per ticket. Opus did all tickets itself.
+
 What the rules say:
 
 - **Not cheap enough next to the agent alone.** The new text cost 20% less than Opus alone. We had asked for 25%.
@@ -19,13 +21,15 @@ What the rules say:
 
 So we did not put the new text into the skill.
 
-**Why it saved so little.** The lead gave only 10 of the 20 tickets to Haiku. Those ten agents cost $0.13 together. The other $10.40 went to the lead and ten Opus agents. Yet Haiku alone solved 9 of the 10 tickets that the lead kept for Opus, though in one of them it left old tests broken. The lead was too careful, or it could not tell from the text which ticket is too hard for a small model.
+**Why it saved so little.** The lead gave only 10 of the 20 tickets to Haiku. Those ten agents cost $0.13 together. The other $10.40 went to the lead and ten Opus agents. Yet Haiku alone solved 9 of the 10 tickets that the lead kept for Opus, though in one of them it left old tests broken. Maybe the lead was too careful, or our text did not say clearly enough which ticket is too hard for a small model.
+
+The lead also did not simply take Haiku's work. After reading it, it changed files itself in 7 of the 10 Haiku tickets. That work is part of the $10.40. We do not know whether the hidden tests needed these changes.
 
 **What we try next.** Let the small model do every ticket first, and look at what the check finds. This is an idea and not a result.
 
 **What these numbers do not show.** The computer was very busy with other work, so the times say little. There was one session for each way and group, and all tickets come from one project. The hidden tests also do not judge how good the code is to read.
 
-**One session was repeated.** The usage limit of our account cut off the first try of Opus alone in group 2, after $4.11. That cost is not in the table. As the rules say, we ran it once more.
+**One session was repeated.** The usage limit of our account cut off the first try of Opus alone in group 2, after $4.11. It had already solved all ten tickets and left them clean. As the rules say, we ran it once more, and only the second try, for $5.70, is in the table. With the first one the new text would be only 9% cheaper than Opus alone.
 
 The [records](small-agents.jsonl) have one line per session.
 
@@ -33,7 +37,7 @@ The [records](small-agents.jsonl) have one line per session.
 
 > A task that says exactly what to build goes to a small, cheap model of the host, in Claude Code `model: "haiku"`. Keep this session's model for access, money, stored data and tasks that leave room for design, or if the user wants one model.
 
-After one round of repairs it added: "What a small model could not repair, do on this session's model."
+For what is still broken after one round of repairs, it said: "What a small model could not repair, do on this session's model." It no longer told the lead to fix small leftovers itself.
 
 ## Rules, fixed before the first session
 

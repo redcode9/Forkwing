@@ -65,7 +65,8 @@ def add_skill(work, source=None):
 def idle(text):
     """Seconds in which nothing ran: no tool, no agent and no model output for over a minute.
 
-    A session can sleep on a timer that it set to wait for agents that are already done."""
+    A session can sleep on a timer that it set to wait for agents that are already done. But a strong model can also
+    think or write one long message for minutes. That is counted here too, so read long pauses before you call them idle."""
     total, last, tools, tasks = 0, None, set(), set()
     for event in events(text):
         if stamp := event.get('timestamp'):
