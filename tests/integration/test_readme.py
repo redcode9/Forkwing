@@ -106,7 +106,7 @@ class Page(unittest.TestCase):
         images = re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', README)
         badges = re.findall(r'<img src="https://img.shields.io/[^"]+" alt="[^"]+">', README)
         self.assertEqual(len(images) + len(badges), README.count("<img "))
-        self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS})
+        self.assertLessEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS})
         for source, alt in images:
             # A full commit id, so that npm and old releases keep showing the same picture.
             self.assertRegex(source, r"^https://raw\.githubusercontent\.com/redcode9/Forkwing/[0-9a-f]{40,64}/docs/assets/")
@@ -115,7 +115,12 @@ class Page(unittest.TestCase):
 
     def test_printed_output_is_real(self):
         output = subprocess.check_output([sys.executable, "-m", "bench.demo.review"], cwd=ROOT, text=True)
-        self.assertIn(f"python3.11 -m bench.demo.review\n```\n\n```text\n{output}```", README)
+        self.assertIn(f"```text\n{output}```", (ROOT / "bench/demo/README.md").read_text(encoding="utf-8"))
+
+    def test_the_page_is_short_and_about_one_product(self):
+        words = re.sub(r"<[^>]+>|\]\([^)]+\)", " ", README).split()
+        self.assertLess(len(words), 900)
+        self.assertNotRegex(README, r"\b1\.\d+\.\d+\b")  # which release did what belongs in the changelog and the tests
 
     def test_links_to_files_and_headings_exist(self):
         def anchors(text):

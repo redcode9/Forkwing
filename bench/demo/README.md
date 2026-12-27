@@ -44,7 +44,25 @@ Run `python3.11 -m bench.demo.visuals` after changing the example. It writes [fo
 
 ## Inspect a local review packet
 
-Run `python3.11 -m bench.demo.review` from the project root for the five public controls. To read the complete successful CSV example locally, use this command in the same checkout.
+Run `python3.11 -m bench.demo.review` from the project root. It needs Git and Python 3.11+, and no model. We wrote these five changes, three of them wrong on purpose.
+
+```text
+CSV export
+  quick check passed, review approved
+Heading typo
+  quick check passed, review approved
+CSV export open to everyone
+  quick check passed, review blocked
+  because a regular user got the orders
+CSV export with a renamed column
+  quick check passed, review blocked
+  because the columns are wrong
+CSV export plus an unrelated file
+  quick check passed, review blocked
+  because a file outside the task changed
+```
+
+To read the complete successful CSV example locally, use this command in the same checkout.
 
 ```sh
 python3.11 - <<'PY'
