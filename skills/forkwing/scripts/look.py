@@ -81,7 +81,7 @@ FILES = r'''want => {
 }'''
 # A visible fixed layer over everything, with its own buttons or pictures, is the present screen.
 LAYER = r'''() => { for (let p = document.elementFromPoint(innerWidth / 2, innerHeight / 2); p && p != document.body; p = p.parentElement) {
-  const r = p.getBoundingClientRect(); if (getComputedStyle(p).position == 'fixed' && r.width >= innerWidth * .95 && r.height >= innerHeight * .95) return p.querySelector('canvas,img,video,svg,button,a,input') && (p.checkVisibility?.({opacityProperty: true, checkOpacity: true}) ?? true) ? p : null } return null }'''
+  const r = p.getBoundingClientRect(); if (getComputedStyle(p).position == 'fixed' && r.width >= innerWidth * .95 && r.height >= innerHeight * .95) return (p.querySelector('canvas,img,video,svg,button,a,input,[onclick],[role=button]') || p.matches('[onclick],[role=button]') || getComputedStyle(p).cursor == 'pointer') && (p.checkVisibility?.({opacityProperty: true, checkOpacity: true}) ?? true) ? p : null } return null }'''
 # Faults that a program can see. A picture drawn on a canvas has to be judged by eye.
 FAULTS = r'''(phone, W) => {
   const out = [], name = e => (e.labels?.[0]?.firstChild?.textContent.trim() || e.innerText || e.getAttribute('aria-label') || e.id || e.className || e.tagName).toString().trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -287,9 +287,10 @@ class Page:
         target = dict(objectId=field.get('objectId'))
         if not target['objectId']:  # a button that opens the choice, like for a person
             self.call('Page.setInterceptFileChooserDialog', enabled=True)
+            before = len(self.browser.events)
             self.click(want)
             self.browser.wait(.5)
-            opened = [e['params'] for e in self.browser.events if e.get('method') == 'Page.fileChooserOpened']
+            opened = [e['params'] for e in self.browser.events[before:] if e.get('method') == 'Page.fileChooserOpened']
             if not opened:
                 raise Failed(f'"{want}" opens no choice of files')
             target = dict(backendNodeId=opened[-1]['backendNodeId'])

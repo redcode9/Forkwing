@@ -127,6 +127,7 @@ class Look(unittest.TestCase):
     def test_a_full_screen_layer_is_the_screen(self):
         page = '''<!DOCTYPE html><button style="margin:300px;min-height:44px">Below</button><div style="height:2000px"></div><div style="position:fixed;inset:0;background:#000;color:#fff">%s</div>'''
         self.assertEqual(self.run_look(page % 'The film <button style="min-height:44px">Close</button>', '--only', 'computer').returncode, 0)
+        self.assertEqual(self.run_look((page % 'Tap to start').replace('inset:0', 'inset:0;cursor:pointer'), '--only', 'computer').returncode, 0)
         self.assertIn('covered by something else: Below', self.run_look(page % 'Loading', '--only', 'computer').stdout)
 
     @unittest.skipUnless(look.browsers(), 'no browser here')
@@ -141,6 +142,14 @@ class Look(unittest.TestCase):
         (self.folder / 'Smith, Ann.csv').write_text('a')
         self.assertIn('-> "Smith, Ann.csv"', self.run_look(page, '--only', 'computer', 'choose Photo = Smith, Ann.csv', 'js document.title').stdout)
         self.assertIn('takes only one file', self.run_look(page, '--only', 'computer', 'choose Photo = 2 pictures').stdout)
+        page = '''<!DOCTYPE html><input type=file hidden id=f onchange="document.title += 'x'"><button onclick="f.click()">Avatar</button><button>Invoice</button>'''
+        run = self.run_look(page, '--only', 'computer', 'choose Avatar = Smith, Ann.csv', 'js document.title', 'choose Invoice = Smith, Ann.csv')
+        self.assertIn('-> "x"', run.stdout)
+        self.assertIn('"Invoice" opens no choice of files', run.stdout)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_it_refuses_a_disabled_field(self):
+        page = '<!DOCTYPE html><label>Old<input type=file disabled></label>'
         self.assertIn('is disabled', self.run_look(page, '--only', 'computer', 'choose Old = 1 picture').stdout)
 
     def test_it_never_uses_a_live_site(self):
