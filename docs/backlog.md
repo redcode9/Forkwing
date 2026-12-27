@@ -6,7 +6,7 @@
 
 **Decision, 22 December 2026.** The owner left the choice of direction to the maintainer. We release the finished features without a claim of superiority. FW-27, FW-28 and FW-29 move out of this release, because [the joint gate is not feasible](power-screen.md#decision-for-the-paid-models-the-joint-gate-is-not-feasible) on well-specified tasks for one agent. We do not run the efficiency study either. The agent alone already uses fewer tokens there, so a pass would not help a developer. The next measurements cover work split between agents, interrupted work and smaller models. The gate and its thresholds stay as they are, and no release may claim to beat another workflow before it passes.
 
-Versions through 1.8.10 are published on GitHub. Of the 1.8 versions npm has 1.8.0, 1.8.3, 1.8.8 and 1.8.10 only. Releases go in order: 1.8.11 or 1.9.0 follows 1.8.10. The headings below name the release that contains each group of work.
+Versions through 1.8.11 are published on GitHub. Of the 1.8 versions npm has 1.8.0, 1.8.3, 1.8.8 and 1.8.10 only. Releases go in order: 1.8.12 or 1.9.0 follows 1.8.11. The headings below name the release that contains each group of work.
 
 Release 1.7.0 brought together context selection and handoff (FW-18–21), host validation (FW-22–25), reversible workflow migration (FW-26) and a lighter skill and installation (part of FW-33). Show a developer moving an existing project into Forkwing, handing work to a fresh session, checking what ran and switching back with edits intact. Keep this work on develop until it delivers that complete workflow and passes the applicable gates.An earlier 1.7.0 candidate with only the context changes was held back before tagging. This release replaces it.
 
@@ -128,7 +128,7 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [ ] | FW-63 | P2 | Check | none | Do not repeat the warning about old tests without a command, if an earlier check of the same changes already ran them. |
 | [x] | FW-56 | P0 | Hosts | FW-53 | Run Forkwing in Codex with a real model. It must load, start agents and run the final check. [It did in 4 of 4 sessions](codex-check.md) with three tickets each. |
 | [ ] | FW-64 | P1 | Hosts | FW-56 | Ten tickets in Codex, where only three agents fit next to the lead. No ticket may be forgotten. |
-| [x] | FW-65 | P1 | Check | FW-56 | Explain a path that is missing here but exists in the main folder. Do not follow it, because a deleted folder could then be mixed up with another one. In the version after 1.8.10. |
+| [x] | FW-65 | P1 | Check | FW-56 | Explain a path that is missing here but exists in the main folder. Do not follow it, because a deleted folder could then be mixed up with another one. Since 1.8.11. |
 | [x] | FW-66 | P1 | Skill | none | Ask about a decision that a ticket leaves open, before building it. The new text [asked about 7 of 12](open-decisions.md), 1.8.10 about none. One sentence in the request does as well. |
 | [ ] | FW-68 | P2 | Skill | FW-66 | Tell an agent what to leave out when its task has an open decision. Its rules do not mention this yet. |
 | [x] | FW-67 | P2 | Evaluation | none | Do the rules of the user survive when a long session is summarized? We looked for nine rules by keywords in 16 summaries of our own sessions. Twelve had all nine. In the other four, all early ones, one or two were missing, and we cannot tell whether the user had given them yet. Too little reason for a paid test in Claude Code. |

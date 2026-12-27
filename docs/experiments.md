@@ -184,6 +184,13 @@ At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timest
 
 On 22 December 2026 a second reader received the pinned date-fns and Zod entry files without the expected targets. The reader independently identified three and six direct paths respectively but could not access the tree listings. The [tree replay](../bench/js_imports.py) verified every path against both immutable inventories and reproduced 9 hits, 0 missing and 0 extra. The two selected files and the [synthetic controls](context-study.md) are development cases. Repeating the 30 context exchanges yielded 0 failed final checks and one cold dynamic omission. The [blind session handoff](session.md#blind-handoff-control) recovered the chosen compatibility constraint and both checks.
 
+## Distribution 1.8.11
+
+GitHub published the release on 27 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/52107360420). With an empty cache, `npx 'redcode9/Forkwing#v1.8.11'` installed 16 files each for Codex, Claude Code and OpenCode. npm has not published this version yet.
+
+- GitHub tarball SHA-256 `9a9c89043460b1dce3aee9827783ea29aef2d4d46a9c386e2c70eb6aa533c82e`
+- GitHub ZIP SHA-256 `dca62e7355837399a5f7c59abc3ea9687eb61122d99edaad679e76a6dec07f7e`
+
 ## Distribution 1.8.10
 
 GitHub published the release on 26 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/51999045400). With an empty cache, `npx 'redcode9/Forkwing#v1.8.10'` installed 16 files each for Codex, Claude Code and OpenCode. npm published the same file on the same day. With an empty cache, `npx forkwing@1.8.10` installed the same 16 files for all three.
