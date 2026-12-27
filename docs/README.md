@@ -27,7 +27,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## What we tried and learned
 
 - [Papers behind Forkwing](papers.md) and what each one changed
-- [Can cheap agents do the tickets for a strong lead?](small-agents.md) Yes, but it saved less than we asked for
+- [Can cheap agents do the tickets for a strong lead?](small-agents.md) It saved money, but less than we asked for
 - [Do agents write less if they use the edit tool?](edit-tool.md)
 - [Does a second reader find misread tickets?](second-reader.md)
 - [When some tasks share code](share-groups.md)
