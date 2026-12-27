@@ -2,6 +2,28 @@
 
 A person who cannot read code wants a browser game and starts with an empty folder. Four more people want a program for a bicycle shop, a tool that cleans a Mac, a website for a restaurant and an app for their money. We give the same words to Claude Code alone, with Forkwing, with Superpowers and with mattpocock/skills, and look at what comes out.
 
+## The game
+
+![Four agents build the game Night Fox side by side](assets/game.webp)
+
+| | Checks met | Time | Cost |
+|---|---:|---:|---:|
+| **Forkwing** | 16 of 16 | 6:33 | $0.94 |
+| Claude Code alone | 16 of 16 | 8:07 | $1.29 |
+| mattpocock/skills | 16 of 16 | 9:39 | $1.40 |
+| Superpowers | 16 of 16 | 11:21 | $1.18 |
+
+All four games work. A program won each of them from start to end with key presses only. Forkwing was the fastest and cheapest this time. It started no other agents, because the wish was one job.
+
+**The tester liked the game by Claude Code alone best**, for its moving platforms and its gate that opens with enough fireflies. The checks did not cover these faults:
+
+- **Forkwing:** the small text for the sound sits on the moon and is hard to read. On a phone the sound button looks the same when the sound is off.
+- **Claude Code alone:** a message covers the points for a moment, and the fox stops after a pause until you press the arrow again.
+- **Superpowers:** water costs a life, which nobody asked for.
+- **mattpocock/skills:** you can win the whole game by holding the right arrow.
+
+The first session with Forkwing was cut off after 162 seconds by the usage limit of our account, so we ran it once more. The film shortens the request. The [records](showcase.jsonl) have one line per session.
+
 ## Rules, fixed before the first session
 
 We wrote the rules for the game first. The other four wishes came later, after the four games were built and before anybody had tested them. Their requests and checks were fixed before their first session.
