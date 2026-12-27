@@ -6,6 +6,7 @@ Does a new version of Forkwing really give better results? Only the same test ca
 |---|---|---:|
 | [Set 1](../bench/manifests/showcase.json) | a game, a program for a shop, a tool that cleans a Mac, a restaurant website, an app for money | 16 |
 | [Set 2](../bench/manifests/look.json) | a seating plan, a workout timer, a recipe box, a quiz show, a photo show, a painting studio for children | 12 |
+| [Set 3](../bench/manifests/programs.json) | a booking page with logins and a database, a command that tidies files, a report from messy data, an interface for other programs, an app without internet, a program that watches pages | 12 |
 
 ## Rules
 
@@ -15,6 +16,8 @@ Does a new version of Forkwing really give better results? Only the same test ca
 4. **Old scenarios show progress, new ones show that it is real.** We learn from the faults in these results, so Forkwing could become good at just these. Each round therefore adds new kinds of scenarios, written by somebody who does not know the change.
 5. **Every round is published,** with checks, time and price, also when the new version is not better. One session per scenario is an example. We repeat sessions before we claim an effect.
 
-Next kinds to add: an existing program with things to repair and extend, a program with a server and a database, a command for the terminal, a phone app, work with data files, and a move to a new version of a library.
+Set 3 has no result yet. We worked out the expected numbers of its report by hand before we fixed it.
+
+Next kinds to add: an existing program with things to repair and extend, and a move to a new version of a library.
 
 The first testers of set 1 worked with longer instructions written for the game and the shop. From set 2 on everybody gets the fixed text.

@@ -20,6 +20,12 @@ FIXED = {
     'quiz-night': 'edb77ef5d8a0a0e8',
     'photo-show': 'f9867b476e4dc762',
     'kids-painting': 'c4bbdb27d7808467',
+    'office-booking': '3ba5892ac3cfc881',
+    'file-tidy': '7833599d3bd277c3',
+    'hours-report': 'f62739ce9ac6b6bb',
+    'tool-library-api': '131ded4e0ecc8d78',
+    'medicine-diary': 'd829185ba8dae0cd',
+    'change-watcher': 'f69b639f3e89a3d1',
     'tester': '8375ec8ad4eeaef9',
 }
 
@@ -31,11 +37,13 @@ class Showcase(unittest.TestCase):
             self.assertEqual((len(case['order']), len(case['checks'])), (4, 16))
 
     def test_the_test_of_look_compares_two_versions(self):
-        cases = showcase.PLANS['look']['cases']
-        self.assertEqual(len(cases), 6)
-        self.assertFalse(set(cases) & set(showcase.PLAN['cases']))
-        for case in cases.values():
-            self.assertEqual((case['order'], len(case['checks'])), (['before', 'named'], 12))
+        for plan in ('look', 'programs'):
+            cases = showcase.PLANS[plan]['cases']
+            self.assertEqual(len(cases), 6)
+            for case in cases.values():
+                self.assertEqual((case['order'], len(case['checks'])), (['before', 'named'], 12))
+        names = [name for plan in showcase.PLANS.values() for name in plan['cases']]
+        self.assertEqual(len(names), len(set(names)))
 
     def test_no_scenario_was_changed(self):
         now = {name: json.dumps([plan['model'], plan['limits'], case], sort_keys=True) for plan in showcase.PLANS.values() for name, case in plan['cases'].items()}

@@ -20,7 +20,7 @@ from bench.hosted_check import CALLS, events, parse
 from bench.real_bugs import agent_command
 from bench.workflows import ROOT
 
-PLANS = {name: json.loads((ROOT / f'bench/manifests/{name}.json').read_text()) for name in ('showcase', 'look')}
+PLANS = {name: json.loads((ROOT / f'bench/manifests/{name}.json').read_text()) for name in ('showcase', 'look', 'programs')}
 PLAN = PLANS['showcase']
 SKIP = {'.git', '.claude', '.look', 'node_modules', '__pycache__'}
 
@@ -61,6 +61,9 @@ def session(case, mode, checkouts, private, hide=(), plan=PLAN, before=None):
         own.mkdir()
         if mode in ('named', 'before'):
             add_skill(work, before if mode == 'before' else None)
+        for path, text in plan['cases'][case].get('files', {}).items():
+            (work / path).parent.mkdir(parents=True, exist_ok=True)
+            (work / path).write_text(text)
         (work / '.gitkeep').touch()  # an empty folder has nothing to commit
         commit(work)
         arm = arms.ARMS.get(mode, {})

@@ -20,6 +20,16 @@ file, write no plan and start no agents unless asked.
    must not change.
 3. Run the tests of the area you touched, look at the diff once and report.
 
+## Commands: plain from the start
+
+A host lets a command run only if it can read what it does. With nobody there to say yes,
+all others are lost, with everything you wrote in them. So from the first command on:
+
+- No `$` names, no loops, no `$( )`: `cat tickets/*`, not `for f in tickets/*`.
+- No `NAME=value` before a command: `check.py --env NAME VALUE -- "[command]"` sets it.
+- Code goes into a file: write it inside the project with the edit tool, run that file and
+  delete it. No code in quotes or after `<<`, and nothing in `/tmp`.
+
 ## Something people see: use it once like they will
 
 For a page, an app or a game, before you report. Run this once your tests pass, with the
