@@ -134,7 +134,7 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [x] | FW-67 | P2 | Evaluation | none | Do the rules of the user survive when a long session is summarized? We looked for nine rules by keywords in 16 summaries of our own sessions. Twelve had all nine. In the other four, all early ones, one or two were missing, and we cannot tell whether the user had given them yet. Too little reason for a paid test in Claude Code. |
 | [ ] | FW-57 | P1 | Local models | none | Find a local model for 16 GB of memory that can edit a file and run a test in OpenCode. If none passes, say so on the project page. |
 | [ ] | FW-58 | P1 | Evaluation | FW-55 | Use tasks from a public benchmark with several features per repository, such as [CooperBench](https://github.com/cooperbench/CooperBench). |
-| [x] | FW-59 | P1 | Evaluation | FW-55 | Is Forkwing still worth it with Opus 5.6? On [20 known tickets](small-agents.md) both ways solved all and left all clean. Forkwing 1.8.10 took 42 minutes instead of 62, or 52 without idle waiting, on a busy computer. It cost 10% more. |
+| [x] | FW-59 | P1 | Evaluation | FW-55 | Is Forkwing still worth it with Opus 5.6? On [20 known tickets](small-agents.md) both ways solved all and left all clean. Forkwing 1.8.10 took 42 minutes instead of 62 on a busy computer. It cost 10% more. |
 | [x] | FW-69 | P1 | Skill | none | Let a strong lead give clear tickets to a small model. [Tested and not adopted](small-agents.md), because it saved less than our rules ask for. |
 | [ ] | FW-70 | P0 | Evaluation | FW-69 | Let the small model do every ticket first. Does the check find what it breaks, and does the result get as good as with a strong model? |
 

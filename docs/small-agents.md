@@ -27,7 +27,7 @@ The lead also did not simply take Haiku's work. After reading it, it changed fil
 
 **What we try next.** Let the small model do every ticket first, and look at what the check finds. This is an idea and not a result.
 
-**What these numbers do not show.** The computer was very busy with other work, so the times say little. About 10 of the 62 minutes of Opus alone passed with nothing running. There was one session for each way and group, and all tickets come from one project. The hidden tests also do not judge how good the code is to read.
+**What these numbers do not show.** The computer was very busy with other work, so the times say little. There was one session for each way and group, and all tickets come from one project. The hidden tests also do not judge how good the code is to read.
 
 **One session was repeated.** The usage limit of our account cut off the first try of Opus alone in group 2, after $4.11. It had already solved all ten tickets and left them clean. As the rules say, we ran it once more, and only the second try, for $5.70, is in the table. With the first one the new text would be only 9% cheaper than Opus alone.
 
