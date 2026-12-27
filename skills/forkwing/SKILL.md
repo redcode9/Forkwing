@@ -38,6 +38,10 @@ each other's result. On a local model, or without agents, do them yourself in tu
    > Task [number]: [path of the task, or its exact words]. Change only [paths].
    > Test command that works here: [command]
 
+   If the user wants low cost, start all of them on the small, cheap model of the host, in
+   Claude Code with `model: "haiku"`, hard tasks too. The check and your reading of the
+   diffs show what it could not do. Do only that on this session's model.
+
    If they can only run in the background, they wake you. Set no timer, do not poll and
    check nothing until the last one has reported.
 3. When the reports are in, make this your next call. Do not test the projects by hand

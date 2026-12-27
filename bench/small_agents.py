@@ -8,7 +8,7 @@ from pathlib import Path
 
 from bench.backlog_check import trial
 from bench.hosted_check import events
-from bench.trap_tickets import same_tasks, shared, sweep
+from bench.trap_tickets import same_tasks
 from bench.workflows import ROOT
 
 PLAN = json.loads((ROOT / 'bench/manifests/small-agents.json').read_text())
@@ -44,30 +44,28 @@ def verdicts(rows):
                 small_model_is_enough=not worse(weak, small))
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main(plan=PLAN, modes=MODES, judge=verdicts, about=__doc__):
+    """modes gives for each way its name, the way that the harness starts, the model and, if it differs, the request."""
+    parser = argparse.ArgumentParser(description=about, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ('clones', 'venvs', 'tasks', 'folder', 'previous'):
         parser.add_argument(f'--{name}', type=Path, required=True)
     parser.add_argument('--hide', type=Path, nargs='*', default=[], help='more folders the agent must not read')
-    parser.add_argument('--most', type=int, default=8)
+    parser.add_argument('--most', type=int, default=len(plan['order']))
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     args.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     tasks = {t['id']: t for t in json.loads(args.tasks.read_text())}
-    same_tasks(tasks, PLAN)
+    same_tasks(tasks, plan)
     log = args.folder / 'runs.jsonl'
     rows = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
     # One session at a time, because the time counts.
-    for step in [s for s in PLAN['order'] if name_of(s) not in {r['run'] for r in rows}][:args.most]:
+    for step in [s for s in plan['order'] if name_of(s) not in {r['run'] for r in rows}][:args.most]:
         spent = sum(r['usd'] or 5 for r in rows)  # a session that was killed reports no cost
-        if spent > PLAN['stop_usd']:
+        if spent > plan['stop_usd']:
             raise SystemExit(f'stopped at ${spent:.2f}')
-        before, (_, mode, model) = shared(), MODES[step['mode']]
-        try:
-            row = trial(PLAN['groups'][step['group'] - 1], mode, tasks, args.clones.resolve(), args.venvs.absolute(), args.folder,
-                        name_of(step), model, args.previous.resolve(), [p.resolve() for p in args.hide])
-        finally:
-            sweep(before)
+        _, mode, model, *request = modes[step['mode']]
+        row = trial(plan['groups'][step['group'] - 1], mode, tasks, args.clones.resolve(), args.venvs.absolute(), args.folder,
+                    name_of(step), model, args.previous.resolve(), [p.resolve() for p in args.hide], *request)
         text = (args.folder / f'{name_of(step)}.out').read_text(errors='replace')
         rows.append(dict(row, mode=step['mode'], group=step['group'], by_model=by_model(text)))
         with log.open('a') as stream:
@@ -75,10 +73,10 @@ def main():
         if 'hit your' in text[-5000:] and rows[-1]['exit']:
             raise SystemExit('the account reached its limit')
         print(rows[-1]['run'], row['exit'], f"solved {row['solved']}, clean {row['clean']}, {row['seconds']} s, ${row['usd'] or 0:.2f}", flush=True)
-    if len(rows) == len(PLAN['order']):
-        for mode, (name, *_) in MODES.items():
+    if len(rows) == len(plan['order']):
+        for mode, (name, *_) in modes.items():
             print(name, total(rows, mode))
-        print(verdicts(rows))
+        print(judge(rows))
         if args.output:
             args.output.write_text(''.join(json.dumps(r) + '\n' for r in rows))
 

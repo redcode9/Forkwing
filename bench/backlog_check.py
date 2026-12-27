@@ -168,6 +168,7 @@ def trial(ids, mode, tasks, clones, venvs, private, name, model, source, hide=()
         paths = ':'.join(os.path.relpath(p, first) for p in imports(first).split(':'))
         env = arms.environment(mode, state, environment(python, paths))
         prompt = (CALLS['claude'] if mode in ('named', 'previous') else arm.get('prefix', '')) + request.format(count=len(ids)) + (CHECKED if mode == 'checked' else '')
+        env['CLAUDE_CODE_TMPDIR'] = str(state)  # the host's own notes, such as the output of long commands
         command = bounded(prompt, model, (*secrets(clones, venvs, private), *hide), plugin)
         started = time.monotonic()
         with (private / f'{name}.out').open('w+') as out, (private / f'{name}.err').open('w') as err:

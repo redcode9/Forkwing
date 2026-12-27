@@ -20,6 +20,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [Does it leave fewer broken tests behind?](broken-results.md)
 - [Does it help an agent to repair what it breaks?](trap-tickets.md) Not in this test
 - [Does the lead run the complete check?](final-check.md) Since 1.8.10 in 36 of 36 sessions
+- [Can a small model do every ticket first?](small-first.md) Same quality as Opus alone for a third of the price, on ten known tickets
 - [Real bugs, one at a time](real-bugs.md)
 - [Interrupted work](interrupt-check.md)
 - [Replay the README animations](assets/replay.md)
@@ -27,7 +28,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## What we tried and learned
 
 - [Papers behind Forkwing](papers.md) and what each one changed
-- [Can cheap agents do the tickets for a strong lead?](small-agents.md) It saved money, but less than we asked for
+- [Can cheap agents do the tickets for a strong lead?](small-agents.md) It saved money, but less than we asked for while the lead kept the hard ones
 - [Do agents write less if they use the edit tool?](edit-tool.md)
 - [Does a second reader find misread tickets?](second-reader.md)
 - [When some tasks share code](share-groups.md)
