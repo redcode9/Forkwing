@@ -37,12 +37,15 @@ Twelve sessions on 27 December 2026, none repeated. The new version was commit `
 |---|---:|---:|
 | Seconds in total | 1862 | 2220 |
 | Price in total | $5.17 | $4.58 |
+| Checks met of 72, tester 1 and 2 | 69 and 68 | 68 and 68 |
+| Preferred by a tester, of 12 | **8** | 2 |
 
-It cost 11% less but took 19% longer. The rule asked for no more time, so this version is not adopted. Almost all of the difference comes from the photo show with 649 against 296 seconds. The records show why:
+It cost 11% less but took 19% longer. The rule asked for no more time, so this version is not adopted. **The results were not better either.** Both testers found almost the same checks met, and they preferred the older version eight times, the new one twice and none twice. They disagreed on one check. No third tester was needed, because it cannot change the decision. Almost all of the difference in time comes from the photo show with 649 against 296 seconds. The records show why:
 
 - The tool tried the computer first and the phone after it, so each wait counted twice.
 - It could not choose files or drag. The agent wrote its own test photos and drag gestures.
 - The agent called it up to 24 times instead of twice.
+- In three of the five wishes where the older version was preferred, the new one began to write code much earlier, after 21, 45 and 51 seconds against 82, 106 and 115. The testers missed things that nobody can see in a picture: rules that contradict each other were accepted, an undo gave the wrong score, photos were cropped. This is a trace and no proof.
 
 ## Second version and its test, rules fixed before the first session
 
