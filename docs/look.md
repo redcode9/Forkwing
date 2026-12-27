@@ -77,7 +77,9 @@ Two preferences were equal. All three rules are met, so we keep this version. Th
 - The testers were AI agents with Sonnet 5.6, not people.
 - The testers also read what each maker told the user. In four of the six wishes the older version said there that nobody had seen the result in a browser. That does not name a version, but it can move a judgement.
 
-**A second look because of the last point, rule fixed before it began:** two new testers get the same programs with new letters, and messages without any word about tests or about whether somebody saw the result. We release this version only if at least 8 of these 12 preferences are for it too.
+**A second look because of the last point, rule fixed before it began:** two new testers get the same programs with new letters, and messages without any word about tests or browsers. We release this version only if at least 8 of these 12 preferences are for it too.
+
+One remark from later: the messages still name the browser where they explain how to use the program.
 
 | Second look, two new testers | Forkwing 1.8.11 | With `look.py` 2 and plain commands |
 |---|---:|---:|
