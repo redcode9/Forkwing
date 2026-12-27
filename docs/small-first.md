@@ -26,7 +26,7 @@ So the text is now in the skill. It works only for people who ask for low cost.
 
 **What the lead found.** In both sessions Opus changed code of the small model whose tests had passed. In the second one it reported defects in six of ten tickets. One was a missing import that could crash a run with `any_errors_fatal` when a host failed. In the first one it found that a command for one management port would have reset every network interface. We did not grade the code before these repairs, so we do not know how many tickets they saved.
 
-**The rounds differ.** In round 1 only the new text solved all ten tickets, for 44% of the price of Opus alone. In round 2 all ways except Haiku alone solved all ten. The new text cost 25% of Opus alone there, and Forkwing with only Haiku did the same for $0.38 instead of $2.12.
+**The rounds differ.** In round 1 only the new text solved all ten tickets, for 45% of the price of Opus alone. In round 2 all ways except Haiku alone solved all ten. The new text cost 25% of Opus alone there, and Forkwing with only Haiku did the same for $0.38 instead of $2.12.
 
 **What these numbers do not show.** Ten tickets, done twice, prove no advantage. All come from one project, and we knew them from earlier tests. We tested only Claude Code, with Opus 5.6 and Haiku 5.5. We called Forkwing by name. Forkwing with only Haiku was version 1.8.10, the new text a later state of the skill with other small changes. The computer was very busy with other work, so the times say little. The hidden tests do not judge how good the code is to read. A larger test with new tickets has to come next.
 
