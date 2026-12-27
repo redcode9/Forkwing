@@ -207,7 +207,7 @@ Run one line in your project. You need Node.js 20+.
 - **OpenCode** · `npx forkwing@latest --agent opencode`
 - **Pi** · `npx forkwing@latest`, then trust the project. Pi has no built-in agents, so the tasks run one after the other.
 
-You get one folder with 15 text files and one script that runs your tests. Global settings stay as they are, and the installer never overwrites an existing copy. Agents start only if your host supports them and you allow it, at most ten at once.
+You get one folder with 15 text files and two scripts: one runs your tests, the other shows the agent the finished page. Global settings stay as they are, and the installer never overwrites an existing copy. Agents start only if your host supports them and you allow it, at most ten at once.
 
 <details>
 <summary>Where is it, and does my agent see it?</summary>

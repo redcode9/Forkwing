@@ -44,7 +44,7 @@ It cost 11% less but took 19% longer. The rule asked for no more time, so this v
 
 - The tool tried the computer first and the phone after it, so each wait counted twice.
 - It could not choose files or drag. The agent wrote its own test photos and drag gestures.
-- The agent called it up to 24 times instead of twice.
+- The agent called it up to 16 times instead of twice.
 - In three of the five wishes where the older version was preferred, the new one began to write code much earlier, after 21, 45 and 51 seconds against 82, 106 and 115. The testers missed things that nobody can see in a picture: rules that contradict each other were accepted, an undo gave the wrong score, photos were cropped. This is a trace and no proof.
 
 ## Second version and its test, rules fixed before the first session
@@ -63,7 +63,8 @@ Twelve sessions on 27 December 2026, none repeated. The new version was commit `
 | Preferred by a tester, of 12 | 0 | **10** |
 | Seconds in total | 2072 | **1665** |
 | Price in total | $4.62 | **$3.97** |
-| Refused commands | 14 | **2** |
+| Refused commands | 11 | **2** |
+| Refused file writes | 3 | 0 |
 
 Two preferences were equal. All three rules are met, so we keep this version. The testers disagreed on one check of the older version. No third tester was needed, because it cannot change the decision.
 
@@ -71,7 +72,12 @@ Two preferences were equal. All three rules are met, so we keep this version. Th
 
 - Two wishes, the office booking and the change watcher, bring all of the saved time. In the other four the new version took 2 to 26 seconds longer.
 - Two of the five wishes that it won have no page, and `look.py` was not used there. So the picture is not the only cause. The plain commands, or chance with one session for each side, can be others.
-- The skill asks for two or three calls of `look.py`. The three wishes with an app needed four to seven.
+- The skill asks for two or three calls of `look.py`. The office booking and the medicine diary needed five and seven.
+
+- The testers were AI agents with Sonnet 5.6, not people.
+- The testers also read what each maker told the user. In four of the six wishes the older version said there that nobody had seen the result in a browser. That does not name a version, but it can move a judgement.
+
+**A second look because of the last point, rule fixed before it began:** two new testers get the same programs with new letters, and messages without any word about tests or browsers. We release this version only if at least 8 of these 12 preferences are for it too.
 
 **Faults that stayed in the new version:** many requests at the same moment are cut off instead of refused, a printed month table breaks over two pages, an empty folder replaces a good report with zeros, an empty file gets no message, a changed time of a medicine asks for a second dose, and a booking over midnight is drawn at the wrong hour. None of them shows in one picture of the main path. That is the next thing to improve.
 

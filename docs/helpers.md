@@ -12,7 +12,7 @@ We counted 116 saved sessions of Claude Code from 25 to 27 December 2026, most o
 | Text that the agents wrote for them and lost | 14.6% of everything they wrote |
 | Common reasons | variables and loops, `NAME=value` before a command, code in quotes or after `<<`, files outside the project |
 
-The refusals are right: the host cannot see what such a command will do. The agent can write most of them in a plain form from the start. So the skill now says how, and gives no new permission. In [six new wishes](look.md) refused commands fell from 14 to 2.
+The refusals are right: the host cannot see what such a command will do. The agent can write most of them in a plain form from the start. So the skill now says how, and gives no new permission. In [six new wishes](look.md) refused commands fell from 11 to 2.
 
 ## Decisions
 
