@@ -10,7 +10,7 @@ from bench.demo.readme import ROOT, access, decisions, retry
 from bench.demo.tickets import TICKETS, old_test, replay, same_file, share, two_red
 from bench.demo.visuals import ASSETS, QUOTES, VISUALS
 
-FILMS = ("game.webp",)  # real sessions, see docs/showcase.md
+FILMS = tuple(f"{case}.webp" for case in ("game", "shop", "cleaner", "restaurant", "money"))  # real sessions, see docs/showcase.md
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 
 

@@ -50,7 +50,7 @@ Watch them being built:
 
 Forkwing was the fastest and cheapest, but Claude Code alone made the favourite more often. One try each is an example, not a proof. [All checks and faults](docs/showcase.md)
 
-So we gave Forkwing eyes. It now opens what it built, on a computer and a phone, clicks through it and repairs what looks wrong. We tested this on six new programs against Forkwing without it: four AI testers preferred the new results in 20 of 24 comparisons, and the work took 20% less time. We have not repeated the comparison with the others yet. [How we tested](docs/look.md)
+So we gave Forkwing eyes. It now opens what it built, on a computer and a phone, clicks through it and repairs what looks wrong. We tested this on six new programs against Forkwing before this change: four AI testers preferred the new results in 20 of 24 comparisons. The work took 20% less time, and two of the six programs saved all of it. We have not repeated the comparison with the others yet. [How we tested](docs/look.md)
 
 ## Start
 
