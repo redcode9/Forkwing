@@ -103,4 +103,17 @@ Shorter words can still change what an agent does. So the six wishes of set 3 ar
 
 A session that ends because of a limit of the account or a fault of our program is repeated once, with its partner. If one point fails, we do not release the shorter text.
 
+### Result: did not pass
+
+| Set 3 once more | Longer text | Shorter text |
+|---|---:|---:|
+| Seconds in total | 1555 | 1676 |
+| Price in total | $3.66 | $3.79 |
+| Refused calls | 2 | 6 |
+| Sessions with a page in which `look.py` opened it | 4 of 4 | **2 of 4** |
+
+Time and price stayed within the limit. In the session with ten tickets ten agents worked, the final check ran after the last report and hidden tests accepted nine tickets. But in the office booking and the change watcher nobody saw the page. So the shorter text is not released, and no testers were needed.
+
+**The cause:** the agent started the script with `python3.11` instead of `python3`, and the host refused it. Over all our sessions with `look.py`, a direct call with `python3` ran 27 of 27 times and one with `python3.11` 0 of 2 times. The longer text did not say this either and had more luck. Now the text says it.
+
 The [records](look.jsonl) have one line for each session of both rounds.

@@ -25,11 +25,11 @@ and start no agents unless asked.
 A host refuses a command that it cannot read, and its text is lost. So, from the start:
 
 - No `$` names, loops or `$( )`: `cat tickets/*`, not `for f in tickets/*`.
-- No `NAME=value` before a command. For `check.py`, below:
+- No `NAME=value` before a command. For `check.py`:
   `--env NAME VALUE -- "[command]"`.
 - No `python3 -c`, `node -e`, `<<` or `/tmp`: write throwaway code into a new project file
-  with the edit tool, run it, delete it. Quoted steps and tests for the scripts here
-  are fine.
+  with the edit tool, run it, delete it. Start the scripts here with plain
+  `python3`. Quoted steps and tests for them are fine.
 
 ## Something people see
 
@@ -38,13 +38,13 @@ path, one typical mistake, and the end.
 
 `python3 [skill folder]/scripts/look.py index.html "click New" "fill Name = Ann" shot "press Enter"`
 
-It uses a computer and a phone size, names faults and joins all pictures into
+It uses computer and phone size, names faults and joins all pictures into
 `.look/look.png`. Steps: `click`, `fill LABEL = VALUE`, `press KEY`, `hold KEY 900`,
 `drag ONE to OTHER`, `choose LABEL = 3 pictures`, `reload`, `shot`; more in `--help`. Give
 a file or `http://localhost` address and test data only: it answers all questions with OK.
 
 Call it two or three times and write no own browser script: rules and numbers belong in
-tests. Look at the picture like a picky user: what is hard to read, covered, empty, clumsy
+tests. Look at it like a picky user: what is hard to read, covered, empty, clumsy
 or unclear? Does every button show what it did? Repair the worst in one go, look again and
 stop. Without a browser, say that nobody saw it.
 
@@ -69,7 +69,7 @@ other. On a local model, or without agents, do them yourself in turn.
    with `model: "haiku"`, hard tasks too. Do on this session's model only what the check
    and the diffs show as not done.
 
-   If they can only run in the background, they wake you: no timer, no polling, no check
+   If they only run in the background, they wake you: no timer, no polling, no check
    before all report.
 3. Make this your next call after the reports, with ten minutes. Do not test by hand
    first: that misses broken old tests.
