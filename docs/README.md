@@ -8,6 +8,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [How it works](how-it-works.md), in one picture
 - [What we tested on each host](compatibility.md)
 - [Does it work in Codex with a real model?](codex-check.md) In 4 of 4 sessions
+- [Does an agent ask, or does it guess?](open-decisions.md) It names its choices, and one sentence makes it ask
 - [Resume a reviewed change](journal.md), [recover an integration](recovery.md) and [disposable workspaces](workspaces.md), all with the optional helpers
 
 ## Does it work?
@@ -26,6 +27,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## What we tried and learned
 
 - [Papers behind Forkwing](papers.md) and what each one changed
+- [Can cheap agents do the tickets for a strong lead?](small-agents.md) Yes, but it saved less than we asked for
 - [Do agents write less if they use the edit tool?](edit-tool.md)
 - [Does a second reader find misread tickets?](second-reader.md)
 - [When some tasks share code](share-groups.md)

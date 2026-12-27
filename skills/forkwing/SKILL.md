@@ -29,10 +29,8 @@ each other's result. On a local model, or without agents, do them yourself in tu
    `python3 [this skill's folder]/scripts/check.py "cd [folder] && [one small test]"`.
    Put tasks together if they share a file, a database or a port, or if one changes a
    function that another one uses.
-2. Start one agent per group in one single message, the longest first, up to ten. A task that
-   says exactly what to build goes to a small, cheap model of the host, in Claude Code
-   `model: "haiku"`. Keep this session's model for access, money, stored data and tasks
-   that leave room for design, or if the user wants one model. Start them in the foreground, in Claude Code with
+2. Start one agent per group in one single message, the longest first, up to ten, on this
+   session's model. Start them in the foreground, in Claude Code with
    `run_in_background: false`: they still run side by side, their reports arrive together,
    and they can get permission to run tests. The rules are in a file, so send only this:
 
@@ -55,13 +53,17 @@ each other's result. On a local model, or without agents, do them yourself in tu
    Only report old failures and related tests that did not run. For UNKNOWN, NOT RUN
    or a result that asks for a test command, follow the reason and repeat that one
    command. Send new failures, with output, back to the agent that made the change, all
-   at once. After this one round check again. What a small model could not repair, do on
-   this session's model. Then report the rest.
+   at once. After this one round check again, fix small leftovers and report the rest.
 
 ## Unclear request
 
-Look in the code and documents first. Ask only when answers differ in access, data,
-cost or behavior, all in one message. Otherwise choose the usual option and report it.
+Look in the code and documents first. They show what is true today, not what the user
+wants. A decision is open if the task leaves it out or contradicts itself, and the answer
+changes access, data, cost or behavior. Do not choose for the user and do not build that
+part, even with a note. Do everything that does not depend on it. Then ask all open
+questions in one message: the task, the choices and the one you suggest. Before sharing
+out tasks, look for such decisions in each one. Details that the user can change later
+without harm are yours: take the usual option and report it.
 
 ## Interrupted or long work
 
