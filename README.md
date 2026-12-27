@@ -20,7 +20,7 @@ A person who can't read code asked for a browser game. We gave the same words to
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/748541e931ff7bf30f06fb8ac9a867820899f9b0ad8cf319224d46b31f0eb9cc/docs/assets/game.webp" width="800" alt="Film. Someone types a wish for a game about a fox in a dark forest. Four agents build it side by side. Then the same keys play all four games. Forkwing took 6:33 and $0.94, Claude Code alone 8:07 and $1.29, Superpowers 11:21 and $1.18, mattpocock/skills 9:39 and $1.40. All four met 16 of 16 checks."></p>
 
-We did the same with four more wishes, each built once in each way. An AI tester that didn't know who built what then used all twenty results.
+We did the same with four more wishes. An AI tester that didn't know who built what used all twenty results.
 
 | Five programs together | Checks met | Time | Cost | Tester's favourite |
 |---|---:|---:|---:|---:|
@@ -48,9 +48,9 @@ Watch them being built:
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/cleaner.webp" width="800" alt="Film. Four agents build a tool that moves caches to the Trash. Then the same files are cleaned in all four. Forkwing took 8:05 and $1.08. The tester liked the tool by mattpocock/skills best."></p>
 </details>
 
-Forkwing was the fastest and cheapest, but Claude Code alone made the favourite more often. One try each is an example, not a proof. [All checks and faults](docs/showcase.md)
+Forkwing was fastest and cheapest, but Claude Code alone made the favourite more often. One try each is an example, not a proof. [All checks and faults](docs/showcase.md)
 
-So we gave Forkwing eyes. It now opens what it built, on a computer and a phone, clicks through it and repairs what looks wrong. We tested this on six new programs against Forkwing before this change: four AI testers preferred the new results in 20 of 24 comparisons. The work took 20% less time, and two of the six programs saved all of it. We have not repeated the comparison with the others yet. [How we tested](docs/look.md)
+So we gave Forkwing eyes. It now opens what it built, on a computer and a phone, clicks through it and repairs what looks wrong. On six new programs, four AI testers preferred the results to those of Forkwing before this change in 20 of 24 comparisons. It took 20% less time, all of it saved in two programs. We have not repeated the comparison with the others yet. [How we tested](docs/look.md)
 
 ## Start
 
