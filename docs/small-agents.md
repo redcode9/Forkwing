@@ -25,7 +25,7 @@ So we did not put the new text into the skill.
 
 The lead also did not simply take Haiku's work. After reading it, it changed files itself in 7 of the 10 Haiku tickets. That work is part of the $10.40. We do not know whether the hidden tests needed these changes.
 
-**What we try next.** Let the small model do every ticket first, and look at what the check finds. This is an idea and not a result.
+**What we tried next.** The small model does every ticket first, and the lead checks. [That worked better](small-first.md).
 
 **What these numbers do not show.** The computer was very busy with other work, so the times say little. There was one session for each way and group, and all tickets come from one project. The hidden tests also do not judge how good the code is to read.
 
