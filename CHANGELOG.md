@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.9.0 · 2026-12-27
+
+**Forkwing looks at what it built.** When you ask for a page, an app or a game, your agent now opens it at the size of a computer and of a phone, clicks through it like you would, looks at the pictures and repairs what is wrong. You need Chrome or a similar browser, and nothing else is installed. Without one, your agent says that nobody has seen the result.
+
+**Fewer refused commands.** Your agent now writes its commands so that Claude Code can approve them more easily. On six new programs 2 commands were refused instead of 11.
+
+**Better results in our test.** Six people's wishes, from an office booking page to a diary for medicines, were each built with and without these two changes. AI testers who did not know which was which preferred the new results in 20 of 24 comparisons. The work took 20% less time and cost 14% less, and two of the six programs saved all of the time. An earlier attempt had failed the same kind of test. [Both tests, with faults and limits](docs/look.md)
+
+**See it for yourself.** Watch four agents build [the same five programs](docs/showcase.md): a game, a shop program, a restaurant website, a money app and a Mac cleaner. Forkwing was the fastest and cheapest over all five, and Claude Code alone made the tester's favourite more often. We made these films before Forkwing could look at its results.
+
 ## v1.8.11 · 2026-12-27
 
 **Ask for low cost and pay a third.** If you tell Forkwing to keep the cost low, a small model now does every ticket that it shares out, and your strong model reads the changes and repairs what is wrong. In a [paid test with fixed rules](docs/small-first.md) Haiku 5.5 worked and Opus 5.6 checked. This solved 20 of 20 tickets for $4.88. Opus alone solved 19 for $14.77, and 19 for $11.49 with the same request. These are ten known tickets from one project, done twice, so it is no proof yet. We tested it in Claude Code only. Nothing changes if you do not ask for low cost.

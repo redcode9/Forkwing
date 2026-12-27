@@ -138,6 +138,10 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [x] | FW-69 | P1 | Skill | none | Let a strong lead give clear tickets to a small model. [Tested and not adopted](small-agents.md), because it saved less than our rules ask for. |
 | [x] | FW-70 | P0 | Evaluation | FW-69 | Let the small model do every ticket first. [Adopted for people who ask for low cost](small-first.md): 20 of 20 solved for 67% less than Opus alone. |
 | [ ] | FW-71 | P0 | Evaluation | FW-70 | Repeat the low-cost way with new tickets from more than one project. Do the results stay as good and the price at most half? Say in the skill who repairs a new failure then: the text for low cost names the lead, the step after it the agent. |
+| [x] | FW-72 | P0 | Skill | none | Look at the result like a user. [Adopted](look.md): 10 of 12 and again 10 of 12 blind preferences, 20% less time and 14% less cost on six new programs. A first version failed. |
+| [x] | FW-73 | P1 | Skill | none | Write commands that a host does not refuse. [Adopted together with FW-72](look.md): 2 refused commands instead of 11. |
+| [ ] | FW-74 | P0 | Evaluation | FW-72 | Build the [five programs](showcase.md) again, with Forkwing as it is now and with Claude Code alone, Superpowers and mattpocock/skills at the same time. Does it now make the favourite most often? |
+| [ ] | FW-75 | P0 | Skill | FW-72 | Try what no picture shows: undo, change something that was already used, an empty or wrong entry, two at the same time. Keep it only if new programs get better at the same time and price. |
 
 ## After v1.8.0 · Independent confirmation
 
