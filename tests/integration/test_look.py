@@ -23,7 +23,9 @@ BAD = '''<!DOCTYPE html><meta name=viewport content="width=device-width"><body s
 
 class Look(unittest.TestCase):
     def setUp(self):
-        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
 
     def run_look(self, page, *steps, **more):
         (self.folder / 'index.html').write_text(page)
@@ -81,6 +83,19 @@ class Look(unittest.TestCase):
                            ('click Buy', 'is covered by Ad'), ('press Return', 'do not know this key'), ('wait 1s', 'must be a number')):
             with self.subTest(step):
                 self.assertIn(said, self.run_look(page, '--only', 'computer', step).stdout)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_a_good_page_is_not_blamed_and_not_moved(self):
+        picture = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>"
+        run = self.run_look(f'''<!DOCTYPE html><meta name=viewport content="width=device-width"><style>html{{scroll-behavior:smooth}}button{{min-height:44px}}</style>
+            <div style="position:relative;height:90px;color:#fff"><img alt="" src="{picture}" style="position:absolute;z-index:-1;width:300px;height:90px">Title on a picture</div>
+            <nav style="position:fixed;top:0;opacity:0;pointer-events:none"><button style="width:9px">Closed</button></nav><button>Under the menu</button>
+            <div style="position:relative;width:150px"><button>Choose photo</button><input type=file aria-label=Photo style="position:absolute;inset:0;opacity:0;width:150px"></div>
+            <div id=chat style="height:100px;overflow:auto;position:relative"><div style="height:400px"></div><button>Old</button></div>
+            <div style="position:fixed;top:250px;left:0;width:90px;height:50px;background:#eee"></div><div style="height:3000px"></div>''',
+                            'shot', 'js chat.scrollTop', 'scroll 900', 'js scrollY')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual((run.stdout.count('chat.scrollTop -> 0'), run.stdout.count('scrollY -> 900')), (2, 2), run.stdout)
 
     def test_it_never_uses_a_live_site(self):
         run = subprocess.run([sys.executable, str(LOOK), 'https://example.com'], cwd=self.folder, capture_output=True, text=True, timeout=20)

@@ -55,7 +55,7 @@ FIND = r'''(want, field) => {
   if (!e) return {near: [...new Set([...document.querySelectorAll(field ? 'input,select,textarea' : usable)].filter(e => seen(e) && e.tagName != 'LABEL').map(e => plain(e)[0]?.slice(0, 40)).filter(Boolean))].slice(0, 12)};
   if (e.disabled) return {no: 'cannot be used now, it is disabled'};
   e.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'}); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, t = document.elementFromPoint(x, y);
-  if (t && !e.contains(t) && !t.contains(e) && ![...(e.labels || [])].some(l => l.contains(t))) return {no: 'is covered by ' + (plain(t)[0] || t.tagName).slice(0, 40)};
+  if (t && !e.contains(t) && !t.contains(e) && !(t.matches('input') && getComputedStyle(t).opacity == 0) && ![...(e.labels || [])].some(l => l.contains(t))) return {no: 'is covered by ' + (plain(t)[0] || t.tagName).slice(0, 40)};
   return {x, y, same};
 }'''
 FILL = r'''(value) => {
@@ -72,17 +72,17 @@ FILL = r'''(value) => {
 # Faults that a program can see. A picture drawn on a canvas has to be judged by eye.
 FAULTS = r'''(phone, W) => {
   const out = [], name = e => (e.labels?.[0]?.firstChild?.textContent.trim() || e.innerText || e.getAttribute('aria-label') || e.id || e.className || e.tagName).toString().trim().replace(/\s+/g, ' ').slice(0, 40);
-  const seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility != 'hidden' && r.bottom + scrollY > 0 && r.right + scrollX > 0 };
+  const seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility != 'hidden' && r.bottom + scrollY > 0 && r.right + scrollX > 0 && (e.checkVisibility?.({opacityProperty: true, checkOpacity: true}) ?? true) };
   const some = (list, text) => { if (list.length) out.push(text + ': ' + [...new Set(list.map(name))].slice(0, 4).join(' | ')) };
   const all = [...document.body.querySelectorAll('*')].filter(seen), hit = all.filter(e => e.matches('button,a[href],input:not([type=hidden]),select,textarea,[role=button]'));
   if (document.documentElement.scrollWidth > W + 1) some(all.filter(e => e.getBoundingClientRect().right > W + 1 && ![...e.children].some(c => c.getBoundingClientRect().right > W + 1)), 'wider than the screen');
   if (!all.some(e => e.matches('canvas,svg,img,video,iframe,input,button,select,textarea')) && !document.body.innerText.trim()) out.push('the page is empty');
   const modal = [...document.querySelectorAll('dialog[open],[aria-modal=true]')].filter(seen).pop(), under = e => {
     const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
-    const t = document.elementFromPoint(x, y); return t && !e.contains(t) && !t.contains(e) && ![...(e.labels || [])].some(l => l.contains(t)) };
-  const at = [scrollX, scrollY];  // a fixed bar covers only what cannot be scrolled away from it
-  some(hit.filter(e => (!modal || modal.contains(e)) && under(e) && (e.scrollIntoView({block: 'center', behavior: 'instant'}), under(e))), 'covered by something else');
-  scrollTo({left: at[0], top: at[1], behavior: 'instant'});
+    const t = document.elementFromPoint(x, y); return t && !e.contains(t) && !t.contains(e) && !(t.matches('input') && getComputedStyle(t).opacity == 0) && ![...(e.labels || [])].some(l => l.contains(t)) };
+  const at = [document.scrollingElement, ...document.querySelectorAll('*')].filter(e => e.scrollTop || e.scrollLeft).map(e => [e, e.scrollLeft, e.scrollTop]), moved = new Set();  // a fixed bar covers only what cannot be scrolled away from it
+  some(hit.filter(e => (!modal || modal.contains(e)) && under(e) && (() => { for (let p = e; p; p = p.parentElement) moved.add(p); moved.add(document.scrollingElement) })() === undefined && ['center', 'start', 'end'].every(block => (e.scrollIntoView({block, behavior: 'instant'}), under(e)))), 'covered by something else');
+  for (const e of moved) { const [, left, top] = at.find(o => o[0] == e) || [e, 0, 0]; if (e.scrollLeft != left || e.scrollTop != top) e.scrollTo({left, top, behavior: 'instant'}) }
   if (phone) some(hit.filter(e => { const r = e.getBoundingClientRect(); return !(e.tagName == 'A' && getComputedStyle(e).display == 'inline') && !e.matches('[type=checkbox],[type=radio]') && Math.min(r.width, r.height) < 30 }), 'too small for a finger');
   some(all.filter(e => e.matches('input:not([type=hidden]):not([type=submit]):not([type=button]),select,textarea') && !(e.labels?.length || e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.title || e.placeholder)), 'field without a label');
   some(all.filter(e => e.matches('img:not([alt])')), 'picture without a text');
@@ -90,11 +90,13 @@ FAULTS = r'''(phone, W) => {
   const pen = Object.assign(document.createElement('canvas'), {width: 1, height: 1}).getContext('2d', {willReadFrequently: true}), known = {};
   const rgb = c => known[c] ??= (pen.clearRect(0, 0, 1, 1), pen.fillStyle = c, pen.fillRect(0, 0, 1, 1), [...pen.getImageData(0, 0, 1, 1).data].map((v, i) => i == 3 ? v / 255 : v));
   const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b };
+  const media = [...document.querySelectorAll('img,video,svg,canvas')];
   const base = document.createElement('i'); base.style.cssText = 'background-color:Canvas;display:none'; document.body.append(base); const paper = rgb(getComputedStyle(base).backgroundColor); base.remove();
   some(all.filter(e => { if (![...e.childNodes].some(n => n.nodeType == 3 && n.data.trim()) || e.disabled || e.closest('svg')) return false;
     const s = getComputedStyle(e), f = rgb(s.color); let b = null, a = f[3];
     for (let p = e; p; p = p.parentElement) { const t = getComputedStyle(p); a *= t.opacity; if (b) continue; if (t.backgroundImage != 'none' || t.backgroundClip == 'text') return false;
       const c = rgb(t.backgroundColor); if (c[3] > .95) b = c; else if (c[3] > 0 || t.position == 'fixed' || t.position == 'absolute') return false }
+    const text = document.createRange(); text.selectNodeContents([...e.childNodes].find(n => n.nodeType == 3 && n.data.trim())); const o = text.getBoundingClientRect(); if (rgb(s.backgroundColor)[3] < .95 && media.some(m => { const q = m.getBoundingClientRect(); return q.left < o.right && q.right > o.left && q.top < o.bottom && q.bottom > o.top })) return false;
     if (a < .1 || !b && document.querySelector('canvas')) return false; b ??= paper;
     const [x, y] = [lum([0, 1, 2].map(i => f[i] * a + b[i] * (1 - a))), lum(b.slice(0, 3))].sort((p, q) => q - p), size = parseFloat(s.fontSize);
     return (x + .05) / (y + .05) < (size >= 24 || size >= 18.6 && s.fontWeight >= 700 ? 3 : 4.5) - .05 }), 'hard to read, too little contrast');
@@ -229,6 +231,9 @@ class Page:
 
     def step(self, text):
         what, _, rest = text.strip().partition(' ')
+        where = self.js('location.href')
+        if where.startswith('http') and not local(where):
+            raise Failed(f'the page went to {where[:80]}. look.py clicks only on this computer')
         if what in ('wait', 'scroll', 'hold') and rest:
             try:
                 float(rest.split()[-1])
@@ -252,7 +257,7 @@ class Page:
         elif what == 'wait':
             self.browser.wait(min(float(rest or 500), 20000) / 1000)
         elif what == 'scroll':
-            self.js(f'scrollBy(0, {float(rest or 600)})')
+            self.js(f"scrollBy({{top: {float(rest or 600)}, behavior: 'instant'}})")
         elif what == 'reload':
             self.call('Page.reload')
             self.browser.wait(.1)
@@ -406,7 +411,11 @@ def main():
     finally:
         if browser:
             browser.close()
-        shutil.rmtree(folder, ignore_errors=True)  # a stopped browser may still write
+        for _ in range(5):  # a stopped browser may still write
+            shutil.rmtree(folder, ignore_errors=True)
+            if not os.path.exists(folder):
+                break
+            time.sleep(.1)
     if shots:
         print(f'Now look at {out / "look.png"} with the eyes of the user: what is hard to read, covered, ugly or unclear?')
     return 1 if bad else 0
