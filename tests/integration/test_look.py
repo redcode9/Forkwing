@@ -58,6 +58,37 @@ class Look(unittest.TestCase):
         self.assertIn('There is: Name, Size, Save', run.stdout)
         self.assertNotIn('Computer', run.stdout)
 
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_a_good_dark_page_with_a_dialog_is_not_blamed(self):
+        run = self.run_look('''<!DOCTYPE html><meta name=viewport content="width=device-width"><style>:root{color-scheme:dark}button{min-height:44px}
+            #o{position:fixed;inset:0}#m{position:fixed;top:40px;background:#222}</style><p>Light on dark</p><button>Behind</button>
+            <div id=o><div id=m role=dialog aria-modal=true><button>Close</button></div></div>''')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_it_reads_the_whole_page_and_all_colours(self):
+        run = self.run_look('''<!DOCTYPE html><p style="color:oklch(90% 0 0)">Pale</p><p style="opacity:.2">Thin</p><div style="height:3000px"></div>
+            <footer style="color:#ccc">Foot</footer><script>for (let i = 0; i < 9; i++) console.error('tick ' + i)</script>''', '--only', 'computer')
+        self.assertIn('too little contrast: Pale | Thin | Foot', run.stdout)
+        self.assertIn('and 5 more like this', run.stdout)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_a_step_that_does_nothing_is_not_silent(self):
+        page = '''<!DOCTYPE html><meta name=viewport content="width=device-width"><label><input type=checkbox> I agree</label><label>Date <input type=date></label>
+            <button disabled>Send</button><div style="position:relative;width:90px"><button>Buy</button><b style="position:absolute;inset:0;background:red">Ad</b></div>'''
+        for step, said in (('fill I agree = yes', 'use click'), ('fill Date = 24.12.2026', 'write 2026-12-24'), ('click Send', 'is disabled'),
+                           ('click Buy', 'is covered by Ad'), ('press Return', 'do not know this key'), ('wait 1s', 'must be a number')):
+            with self.subTest(step):
+                self.assertIn(said, self.run_look(page, '--only', 'computer', step).stdout)
+
+    def test_it_never_uses_a_live_site(self):
+        run = subprocess.run([sys.executable, str(LOOK), 'https://example.com'], cwd=self.folder, capture_output=True, text=True, timeout=20)
+        self.assertIn('only pages on this computer', run.stderr)
+
+    def test_a_licence_file_is_no_browser(self):
+        for path in look.browsers():
+            self.assertNotIn('LICENSE', path)
+
     def test_without_a_browser_it_says_so(self):
         run = self.run_look(GOOD, env={'PATH': '/usr/bin:/bin', 'HOME': str(self.folder), 'FORKWING_BROWSER': '/usr/bin/false'})
         self.assertNotEqual(run.returncode, 0)

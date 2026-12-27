@@ -22,7 +22,7 @@ These numbers are from the papers, with other models and tasks. They say nothing
 1. Six [new wishes](../bench/manifests/look.json) of people who cannot read code, each with 12 checks. Another agent wrote them. It did not know the tool or the purpose, and we do not change them.
 2. Each wish is built once with Forkwing 1.8.11 and once with this version. Both sessions of a pair start at the same moment on the same computer, so its load is the same for both. Sonnet 5.6 in Claude Code, without the web, at most 90 minutes and $15. That is 12 sessions.
 3. A session that ends because of a limit of the account or a fault of our program is repeated once, together with its partner, and named here.
-4. Two testers go through all checks in the running result. They do not know which version made it, and they do not see each other's answers. If they disagree, a third one decides that check. Each also says for each pair which result is better for the user, or that they are equal.
+4. Two testers go through all checks in the running result, with the [fixed instructions](../bench/manifests/tester.md). They do not know which version made it, and they do not see each other's answers. If they disagree, a third one decides that check. Each also says for each pair which result is better for the user, or that they are equal.
 5. We keep the change only if all three are true, and otherwise we publish that it failed:
    - **Better:** more checks are met in total, and of the 12 preferences at least 8 are for the new version. Equal counts as not for it.
    - **Not slower:** the six sessions together take no more time than those of 1.8.11.

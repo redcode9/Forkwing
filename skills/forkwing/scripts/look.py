@@ -9,7 +9,9 @@ Every step runs in both sizes. `shot` takes a picture in between, the last one c
   click TEXT (or a CSS selector that starts with # . or [)   fill LABEL = VALUE   type TEXT   press KEY
   hold KEY MILLISECONDS   wait MILLISECONDS   scroll PIXELS   reload   js EXPRESSION   shot
 
-It needs Python 3.9+ and Chrome, Edge, Brave, Chromium or a browser of Playwright. It installs nothing.
+The last picture goes on below the first screen, for at most two more. Message boxes get OK, so use test data only.
+It opens only pages on this computer, and it does not look into frames or new windows. It needs Python 3.9+ and
+Chrome, Edge, Brave, Chromium or a browser of Playwright. It installs nothing.
 """
 import argparse
 import base64
@@ -19,17 +21,20 @@ import os
 from pathlib import Path
 import select
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import time
+from urllib.parse import urlsplit
 
 VIEWS = (('Computer', 1280, 800, False), ('Phone', 390, 844, True))
 NAMES = ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'brave-browser')
 PLACES = ('~/Library/Caches/ms-playwright/chromium_headless_shell-*/*/*headless*shell', '~/.cache/ms-playwright/chromium_headless_shell-*/*/*headless*shell',
           *(f'{root}/{app}.app/Contents/MacOS/{app}' for app in ('Google Chrome', 'Microsoft Edge', 'Brave Browser', 'Chromium') for root in ('/Applications', '~/Applications')))
 KEYS = dict(Space=(' ', 'Space', 32), Enter=('\r', 'Enter', 13), Escape=('', 'Escape', 27), Tab=('', 'Tab', 9), Backspace=('', 'Backspace', 8),
-            ArrowLeft=('', 'ArrowLeft', 37), ArrowUp=('', 'ArrowUp', 38), ArrowRight=('', 'ArrowRight', 39), ArrowDown=('', 'ArrowDown', 40))
+            ArrowLeft=('', 'ArrowLeft', 37), ArrowUp=('', 'ArrowUp', 38), ArrowRight=('', 'ArrowRight', 39), ArrowDown=('', 'ArrowDown', 40),
+            Delete=('', 'Delete', 46), Home=('', 'Home', 36), End=('', 'End', 35), PageUp=('', 'PageUp', 33), PageDown=('', 'PageDown', 34))
 
 # Finds what a person means by a text: a button, link, field or label. Exact words win, then the smallest element.
 FIND = r'''(want, field) => {
@@ -41,43 +46,58 @@ FIND = r'''(want, field) => {
   const usable = 'button,a,input,select,textarea,summary,label,[role],[onclick],[tabindex]', w = want.trim().toLowerCase();
   let all = [...document.querySelectorAll(/^[#.\[]/.test(want) ? want : field ? 'input,select,textarea,[contenteditable]' : '*')].filter(seen);
   if (!/^[#.\[]/.test(want)) {
-    const same = all.filter(e => words(e).includes(w)); all = same.length ? same : all.filter(e => words(e).some(t => t.includes(w)));
+    const exact = all.filter(e => words(e).includes(w)); all = exact.length ? exact : all.filter(e => words(e).some(t => t.includes(w)));
     const top = [...document.querySelectorAll('dialog[open],[aria-modal=true]')].filter(seen).pop();
     if (top && all.some(e => top.contains(e))) all = all.filter(e => top.contains(e));
     all.sort((a, b) => b.matches(usable) - a.matches(usable) || a.innerText?.length - b.innerText?.length);
   }
-  const e = all[0];
+  const e = all[0], same = all.filter(o => o != e && o.tagName == e.tagName && !e.contains(o) && words(o)[0] == words(e)[0]).length;
   if (!e) return {near: [...new Set([...document.querySelectorAll(field ? 'input,select,textarea' : usable)].filter(e => seen(e) && e.tagName != 'LABEL').map(e => plain(e)[0]?.slice(0, 40)).filter(Boolean))].slice(0, 12)};
-  e.scrollIntoView({block: 'center', inline: 'center'}); const r = e.getBoundingClientRect();
-  return {x: r.x + r.width / 2, y: r.y + r.height / 2, tag: e.tagName, kind: e.type};
+  if (e.disabled) return {no: 'cannot be used now, it is disabled'};
+  e.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'}); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, t = document.elementFromPoint(x, y);
+  if (t && !e.contains(t) && !t.contains(e) && ![...(e.labels || [])].some(l => l.contains(t))) return {no: 'is covered by ' + (plain(t)[0] || t.tagName).slice(0, 40)};
+  return {x, y, same};
 }'''
 FILL = r'''(value) => {
   const e = document.activeElement;
+  if (!e.isContentEditable && !e.matches('input,select,textarea')) return 'the field did not take the focus';
+  if (['checkbox', 'radio', 'file'].includes(e.type)) return 'a ' + e.type + ' cannot be filled' + (e.type == 'file' ? '' : ', use click');
   if (e.tagName == 'SELECT') { const o = [...e.options].find(o => o.text.trim().toLowerCase() == value.toLowerCase() || o.value == value) || [...e.options].find(o => o.text.toLowerCase().includes(value.toLowerCase()));
     if (!o) return 'no choice ' + value + ', there is ' + [...e.options].map(o => o.text.trim()).slice(0, 8).join(', '); value = o.value; }
   if (e.isContentEditable) e.textContent = value;
   else Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value')?.set.call(e, value);
+  if (!e.isContentEditable && e.value.replace(/\r/g, '') != value && !(e.type == 'color' || e.type == 'range')) return `the field did not take "${value}"` + ({date: ', write 2026-12-24', time: ', write 18:30', number: ', write 12.5'}[e.type] || '');
   e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true}));
 }'''
 # Faults that a program can see. A picture drawn on a canvas has to be judged by eye.
 FAULTS = r'''(phone, W) => {
   const out = [], name = e => (e.labels?.[0]?.firstChild?.textContent.trim() || e.innerText || e.getAttribute('aria-label') || e.id || e.className || e.tagName).toString().trim().replace(/\s+/g, ' ').slice(0, 40);
-  const seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility != 'hidden' && s.opacity > .1 && r.bottom > 0 && r.top < innerHeight };
+  const seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility != 'hidden' && r.bottom + scrollY > 0 && r.right + scrollX > 0 };
   const some = (list, text) => { if (list.length) out.push(text + ': ' + [...new Set(list.map(name))].slice(0, 4).join(' | ')) };
   const all = [...document.body.querySelectorAll('*')].filter(seen), hit = all.filter(e => e.matches('button,a[href],input:not([type=hidden]),select,textarea,[role=button]'));
   if (document.documentElement.scrollWidth > W + 1) some(all.filter(e => e.getBoundingClientRect().right > W + 1 && ![...e.children].some(c => c.getBoundingClientRect().right > W + 1)), 'wider than the screen');
-  if (!all.some(e => e.matches('canvas,svg,img,video')) && !document.body.innerText.trim()) out.push('the page is empty');
-  some(hit.filter(e => { const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (x < 0 || y < 0 || x > W || y > innerHeight) return false;
-    const t = document.elementFromPoint(x, y); return t && !e.contains(t) && !t.contains(e) && ![...(e.labels || [])].some(l => l.contains(t)) && !document.querySelector('dialog[open],[aria-modal=true]')?.contains(t); }), 'covered by something else');
+  if (!all.some(e => e.matches('canvas,svg,img,video,iframe,input,button,select,textarea')) && !document.body.innerText.trim()) out.push('the page is empty');
+  const modal = [...document.querySelectorAll('dialog[open],[aria-modal=true]')].filter(seen).pop(), under = e => {
+    const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
+    const t = document.elementFromPoint(x, y); return t && !e.contains(t) && !t.contains(e) && ![...(e.labels || [])].some(l => l.contains(t)) };
+  const at = [scrollX, scrollY];  // a fixed bar covers only what cannot be scrolled away from it
+  some(hit.filter(e => (!modal || modal.contains(e)) && under(e) && (e.scrollIntoView({block: 'center', behavior: 'instant'}), under(e))), 'covered by something else');
+  scrollTo({left: at[0], top: at[1], behavior: 'instant'});
   if (phone) some(hit.filter(e => { const r = e.getBoundingClientRect(); return !(e.tagName == 'A' && getComputedStyle(e).display == 'inline') && !e.matches('[type=checkbox],[type=radio]') && Math.min(r.width, r.height) < 30 }), 'too small for a finger');
   some(all.filter(e => e.matches('input:not([type=hidden]):not([type=submit]):not([type=button]),select,textarea') && !(e.labels?.length || e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.title || e.placeholder)), 'field without a label');
   some(all.filter(e => e.matches('img:not([alt])')), 'picture without a text');
-  some(all.filter(e => { const s = getComputedStyle(e); return e.children.length == 0 && e.innerText?.trim() && s.overflowX == 'hidden' && s.textOverflow != 'ellipsis' && e.scrollWidth > e.clientWidth + 2 }), 'text is cut off');
-  const rgb = c => { const m = c.match(/[\d.]+/g); return m && c.startsWith('rgb') ? m.map(Number) : null }, lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b };
-  some(all.filter(e => { if (![...e.childNodes].some(n => n.nodeType == 3 && n.data.trim()) || e.disabled) return false; const s = getComputedStyle(e), f = rgb(s.color); let b = null;
-    for (let p = e; p && !b; p = p.parentElement) { const t = getComputedStyle(p); if (t.backgroundImage != 'none' || p.matches('svg')) return false; const c = rgb(t.backgroundColor); if (c && (c[3] ?? 1) > .95) b = c; else if (c && c[3] > 0) return false }
-    if (document.querySelector('canvas') && !b) return false; b ??= [255, 255, 255]; if (!f || (f[3] ?? 1) < .95) return false; const [x, y] = [lum(f.slice(0, 3)), lum(b.slice(0, 3))].sort((p, q) => q - p);
-    return (x + .05) / (y + .05) < (parseFloat(s.fontSize) >= 24 || parseFloat(s.fontSize) >= 18.6 && s.fontWeight >= 700 ? 3 : 4.5) - .05 }), 'hard to read, too little contrast');
+  some(all.filter(e => { const s = getComputedStyle(e); return e.children.length == 0 && e.innerText?.trim() && e.clientWidth && (s.overflowX == 'hidden' && s.textOverflow != 'ellipsis' && e.scrollWidth > e.clientWidth + 2 || s.overflowY == 'hidden' && s.webkitLineClamp == 'none' && e.clientHeight > 4 && e.scrollHeight > e.clientHeight + 6) }), 'text is cut off');
+  const pen = Object.assign(document.createElement('canvas'), {width: 1, height: 1}).getContext('2d', {willReadFrequently: true}), known = {};
+  const rgb = c => known[c] ??= (pen.clearRect(0, 0, 1, 1), pen.fillStyle = c, pen.fillRect(0, 0, 1, 1), [...pen.getImageData(0, 0, 1, 1).data].map((v, i) => i == 3 ? v / 255 : v));
+  const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b };
+  const base = document.createElement('i'); base.style.cssText = 'background-color:Canvas;display:none'; document.body.append(base); const paper = rgb(getComputedStyle(base).backgroundColor); base.remove();
+  some(all.filter(e => { if (![...e.childNodes].some(n => n.nodeType == 3 && n.data.trim()) || e.disabled || e.closest('svg')) return false;
+    const s = getComputedStyle(e), f = rgb(s.color); let b = null, a = f[3];
+    for (let p = e; p; p = p.parentElement) { const t = getComputedStyle(p); a *= t.opacity; if (b) continue; if (t.backgroundImage != 'none' || t.backgroundClip == 'text') return false;
+      const c = rgb(t.backgroundColor); if (c[3] > .95) b = c; else if (c[3] > 0 || t.position == 'fixed' || t.position == 'absolute') return false }
+    if (a < .1 || !b && document.querySelector('canvas')) return false; b ??= paper;
+    const [x, y] = [lum([0, 1, 2].map(i => f[i] * a + b[i] * (1 - a))), lum(b.slice(0, 3))].sort((p, q) => q - p), size = parseFloat(s.fontSize);
+    return (x + .05) / (y + .05) < (size >= 24 || size >= 18.6 && s.fontWeight >= 700 ? 3 : 4.5) - .05 }), 'hard to read, too little contrast');
   return out;
 }'''
 
@@ -90,7 +110,7 @@ class Browser:
     """Speaks the protocol of Chrome over two pipes, so that it needs no port and no library."""
 
     def __init__(self, program, profile, extra=()):
-        flags = ['--headless', '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--disable-gpu',
+        flags = ['--headless', '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--use-mock-keychain', '--password-store=basic', '--disable-gpu',
                  '--disable-extensions', '--allow-file-access-from-files', '--autoplay-policy=no-user-gesture-required', f'--user-data-dir={profile}', *extra]
         self.log = open(Path(profile).parent / 'browser.log', 'w+')
         self.process = subprocess.Popen(['/bin/sh', '-c', 'exec "$@" 3<&0 4>&1 >/dev/null', 'sh', program, *flags, 'about:blank'],
@@ -150,7 +170,7 @@ class Browser:
 
 class Page:
     def __init__(self, browser, width, height, phone):
-        self.browser, self.phone = browser, phone
+        self.browser, self.phone, self.notes = browser, phone, []
         self.session = browser.session
         for name in ('Page', 'Runtime', 'Network', 'Log'):
             self.call(f'{name}.enable')
@@ -179,17 +199,26 @@ class Page:
         until = time.monotonic() + 8
         while time.monotonic() < until and self.js('document.readyState') != 'complete':
             self.browser.wait(.05)
+        else:
+            if self.js('document.readyState') != 'complete':
+                self.notes.append('still loading after 8 seconds')
         self.browser.wait(.4)
 
     def key(self, name, down):
+        if name not in KEYS and len(name) != 1:
+            raise Failed(f'I do not know this key. Use one letter or {", ".join(KEYS)}')
         text, code, number = KEYS.get(name) or (name, f'Key{name.upper()}' if name.isalpha() else f'Digit{name}' if name.isdigit() else '', ord(name.upper()[0]))
         self.call('Input.dispatchKeyEvent', type='keyDown' if down and text else 'rawKeyDown' if down else 'keyUp', key=' ' if name == 'Space' else name, code=code,
                   windowsVirtualKeyCode=number, **(dict(text=text) if down and text else {}))
 
     def click(self, want, field=False):
         found = self.js(FIND, want, field)
+        if 'no' in found:
+            raise Failed(f'"{want}" {found["no"]}')
         if 'x' not in found:
             raise Failed(f"I see no {'field' if field else 'element'} \"{want}\". There is: {', '.join(found['near']) or 'nothing to use'}")
+        if found['same']:
+            self.notes.append(f"there are {found['same'] + 1} \"{want}\", I used the first")
         place = dict(x=found['x'], y=found['y'])
         if self.phone:
             self.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[place])
@@ -200,6 +229,11 @@ class Page:
 
     def step(self, text):
         what, _, rest = text.strip().partition(' ')
+        if what in ('wait', 'scroll', 'hold') and rest:
+            try:
+                float(rest.split()[-1])
+            except ValueError:
+                raise Failed('the last word must be a number') from None
         if what == 'click':
             self.click(rest)
         elif what == 'fill' and '=' in rest:
@@ -235,7 +269,7 @@ def browsers():
     if own := os.environ.get('FORKWING_BROWSER'):
         return [own]
     found = [p for place in PLACES for p in sorted(glob.glob(os.path.expanduser(place)), key=os.path.getmtime, reverse=True)]
-    return list(dict.fromkeys([*found, *filter(None, map(shutil.which, NAMES))]))
+    return [p for p in dict.fromkeys([*found, *filter(None, map(shutil.which, NAMES))]) if os.path.isfile(p) and os.access(p, os.X_OK)]
 
 
 def start(folder, works=[]):
@@ -261,6 +295,11 @@ def start(folder, works=[]):
                      + '. Say in your report that nobody has seen the page.')
 
 
+def local(address):
+    host = urlsplit(address).hostname or ''
+    return host in ('localhost', '127.0.0.1', '::1', '0.0.0.0') or host.endswith('.localhost')
+
+
 def notes(events):
     """What went wrong while the page ran."""
     found = []
@@ -275,9 +314,12 @@ def notes(events):
             found.append(f"error: {p['entry']['text'][:160]} {p['entry'].get('url', '')[-80:]}")
         elif kind == 'Page.javascriptDialogOpening':
             found.append(f"a message box said \"{p['message'][:160]}\" and got OK")
-        elif kind == 'Network.requestWillBeSent' and p['request']['url'].startswith('http') and p['request']['url'].split('/')[2].split(':')[0] not in ('localhost', '127.0.0.1', '[::1]'):
+        elif kind == 'Network.requestWillBeSent' and p['request']['url'].startswith('http') and not local(p['request']['url']):
             found.append('loads from the internet: ' + p['request']['url'][:120])
-    return list(dict.fromkeys(found))
+    kinds = {}
+    for line in dict.fromkeys(found):
+        kinds.setdefault(line.split(':')[0], []).append(line)
+    return [line for lines in kinds.values() for line in lines[:4] + [f'and {len(lines) - 4} more like this'] * (len(lines) > 4)]
 
 
 def sheet(browser, shots, target):
@@ -299,16 +341,25 @@ def main():
     parser.add_argument('steps', nargs='*')
     parser.add_argument('--only', choices=[v[0].lower() for v in VIEWS])
     parser.add_argument('--dark', action='store_true', help='ask the page for its dark colours')
-    args = parser.parse_args()
+    args = parser.parse_intermixed_args()
     if os.name == 'nt':
         raise SystemExit('look.py does not run on Windows yet. Say in your report that nobody has seen the page.')
-    address = args.page if '://' in args.page else Path(args.page).resolve().as_uri()
-    if '://' not in args.page and not Path(args.page).is_file():
-        raise SystemExit(f'There is no file {args.page}')
+    if '://' in args.page:
+        address = args.page
+        if not address.startswith('file:') and not local(address):
+            raise SystemExit('look.py clicks and types, so it opens only pages on this computer.')
+    else:
+        name, mark, rest = args.page.partition('?') if not Path(args.page).is_file() else (args.page, '', '')
+        if not Path(name).is_file():
+            raise SystemExit(f'There is no file {name}. A program with a server has to run first, then give its http://localhost address.')
+        address = Path(name).resolve().as_uri() + mark + rest
+    for number in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(number, lambda *_: sys.exit(1))  # so that the clean-up below runs
     # In the project, because an agent may not read pictures anywhere else. Git does not see it.
     out = Path('.look')
     out.mkdir(exist_ok=True)
     (out / '.gitignore').write_text('*\n')
+    (out / 'look.png').unlink(missing_ok=True)  # never show an old picture
     shots, bad = [], 0
     folder, browser = tempfile.mkdtemp(prefix='look-'), None
     try:
@@ -331,16 +382,22 @@ def main():
                             continue
                     except Failed as problem:
                         stopped = f'stopped at step {number} "{text}": {problem}'
-                    pictures.append(page.call('Page.captureScreenshot', format='jpeg', quality=82)['data'])
+                    take = lambda: pictures.append(page.call('Page.captureScreenshot', format='jpeg', quality=82)['data'])
+                    take()
                     faults += [f'picture {len(pictures)}: {f}' if args.steps else f for f in page.js(FAULTS, phone, width)]
                     if stopped:
                         break
+                for _ in range(2):  # the rest of a long page, like a person who scrolls
+                    if stopped or not page.js("() => { const y = scrollY; scrollBy({top: innerHeight * .9, behavior: 'instant'}); return scrollY > y + 40 }"):
+                        break
+                    browser.wait(.3)
+                    take()
             except Failed as problem:
                 stopped = str(problem)
-            found = [*([stopped] if stopped else []), *notes(browser.events), *faults]
+            found = [*([stopped] if stopped else []), *page.notes, *notes(browser.events), *dict.fromkeys(faults)]
             bad += len(found)
             print(f'{view} {width}x{height}: ' + ('no fault that a program can see' if not found else ''))
-            for line in found[:14]:
+            for line in found:
                 print(f'  - {line}')
             if pictures:
                 shots.append((view, pictures))
@@ -360,3 +417,5 @@ if __name__ == '__main__':
         sys.exit(main())
     except Failed as problem:
         raise SystemExit(f'look.py: {problem}') from None
+    except KeyboardInterrupt:
+        raise SystemExit(1) from None

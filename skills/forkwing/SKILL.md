@@ -29,6 +29,8 @@ steps of a real visit: the main path, one mistake that people make, and the end.
 
 It opens the page on a computer and a phone, does the steps, names faults and joins all
 pictures into `.look/look.png`. `--help` lists the steps. Do not write such a tool yourself.
+It takes a file or a `http://localhost` address of a server that you started. Use test data
+only, because it says OK to every question of the page.
 Open the picture and be a picky user: what is hard to read, covered, empty, clumsy or
 unclear, and does every button show what it did? Repair the worst in one go and look once
 more. Stop there. If no browser starts, say that nobody has seen the result.
