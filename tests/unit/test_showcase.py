@@ -7,8 +7,9 @@ from bench import arms, showcase
 
 class Showcase(unittest.TestCase):
     def test_the_plan_names_known_ways(self):
-        self.assertEqual([m for m in showcase.PLAN['order'] if m not in arms.ARMS], ['without', 'named'])
-        self.assertEqual(len(showcase.PLAN['cases']['game']['checks']), 16)
+        for case in showcase.PLAN['cases'].values():
+            self.assertEqual({m for m in case['order'] if m not in arms.ARMS}, {'without', 'named'})
+            self.assertEqual((len(case['order']), len(case['checks'])), (4, 16))
 
     def test_a_step_keeps_the_result_and_not_the_tools(self):
         with tempfile.TemporaryDirectory() as folder:

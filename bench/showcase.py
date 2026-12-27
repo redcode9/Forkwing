@@ -54,7 +54,7 @@ def session(case, mode, checkouts, private, hide=()):
     shutil.rmtree(steps, ignore_errors=True)
     steps.mkdir(parents=True)
     with tempfile.TemporaryDirectory(prefix='showcase-') as folder:
-        work, own = Path(folder).resolve() / 'night-fox', Path(folder).resolve() / 'state'
+        work, own = Path(folder).resolve() / ('night-fox' if case == 'game' else case), Path(folder).resolve() / 'state'
         work.mkdir()
         own.mkdir()
         if mode == 'named':
@@ -101,12 +101,12 @@ def main():
     parser.add_argument('--folder', type=Path, required=True, help='private folder for the results')
     parser.add_argument('--arms', type=Path, required=True, help='folder with the checkouts of the other workflows')
     parser.add_argument('--hide', type=Path, nargs='*', default=[], help='more folders the agent must not read')
-    parser.add_argument('--most', type=int, default=len(PLAN['order']))
+    parser.add_argument('--most', type=int, default=4)
     args = parser.parse_args()
     args.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     log = args.folder / 'runs.jsonl'
     done = {(r['case'], r['mode']) for r in map(json.loads, log.read_text().splitlines())} if log.exists() else set()
-    for mode in [m for m in PLAN['order'] if (args.case, m) not in done][:args.most]:
+    for mode in [m for m in PLAN['cases'][args.case]['order'] if (args.case, m) not in done][:args.most]:
         row = session(args.case, mode, args.arms, args.folder, [p.resolve() for p in args.hide])
         with log.open('a') as stream:
             print(json.dumps(row), file=stream)
