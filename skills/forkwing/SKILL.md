@@ -20,6 +20,19 @@ file, write no plan and start no agents unless asked.
    must not change.
 3. Run the tests of the area you touched, look at the diff once and report.
 
+## Something people see: use it once like they will
+
+For a page, an app or a game, before you report. Run this once your tests pass, with the
+steps of a real visit: the main path, one mistake that people make, and the end.
+
+`python3 [this skill's folder]/scripts/look.py index.html "click New" "fill Name = Ann" shot "press Enter"`
+
+It opens the page on a computer and a phone, does the steps, names faults and joins all
+pictures into `.look/look.png`. `--help` lists the steps. Do not write such a tool yourself.
+Open the picture and be a picky user: what is hard to read, covered, empty, clumsy or
+unclear, and does every button show what it did? Repair the worst in one go and look once
+more. Stop there. If no browser starts, say that nobody has seen the result.
+
 ## Several separate tasks: share them out
 
 For three or more tasks, or two long ones, that change different files and do not need
