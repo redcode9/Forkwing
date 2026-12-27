@@ -28,3 +28,24 @@ These numbers are from the papers, with other models and tasks. They say nothing
    - **Not slower:** the six sessions together take no more time than those of 1.8.11.
    - **Not dearer:** they cost no more in total.
 6. Six pairs are few. A pass says that the change was worth it on these wishes, not how large the effect is elsewhere.
+
+## First result: not faster, so it did not pass
+
+Twelve sessions on 27 December 2026, none repeated. The new version was commit `43fbb39`.
+
+| Six wishes | Forkwing 1.8.11 | With `look.py` |
+|---|---:|---:|
+| Seconds in total | 1862 | 2220 |
+| Price in total | $5.17 | $4.58 |
+
+It cost 11% less but took 19% longer. The rule asked for no more time, so this version is not adopted. Almost all of the difference comes from the photo show with 649 against 296 seconds. The records show why:
+
+- The tool tried the computer first and the phone after it, so each wait counted twice.
+- It could not choose files or drag. The agent wrote its own test photos and drag gestures.
+- The agent called it up to 24 times instead of twice.
+
+## Second version and its test, rules fixed before the first session
+
+The second version looks at both sizes at once, can drag and choose files, makes test photos itself, and the skill names a limit of two or three calls. The skill also says how to write commands that a host does not refuse. See [which helpers are worth it](helpers.md).
+
+We know the first six wishes now and repaired faults that they showed. So the second version gets the six wishes of [set 3](../bench/manifests/programs.json), which nobody has built yet. Rules 2 to 6 above stay the same, with Forkwing 1.8.11 on the other side and Forkwing as the skill folder of the commit that the result will name. Two of the six have no page to look at, so there `look.py` cannot help. For set 3 the testers may also use a terminal and send requests, inside the folder of the program only.
