@@ -2,11 +2,11 @@
 
 ## v1.8.11 · 2026-12-27
 
-**Ask for low cost and pay a third.** If you tell Forkwing to keep the cost low, a small model now does every ticket, and your strong model reads the changes and repairs what is wrong. In a [paid test with fixed rules](docs/small-first.md) Haiku 5.5 worked and Opus 5.6 checked. This solved 20 of 20 tickets for $4.88. Opus alone solved 19 for $14.77, and 19 for $11.49 with the same request. These are ten known tickets from one project, done twice, so it is no proof yet. Nothing changes if you do not ask for low cost.
+**Ask for low cost and pay a third.** If you tell Forkwing to keep the cost low, a small model now does every ticket that it shares out, and your strong model reads the changes and repairs what is wrong. In a [paid test with fixed rules](docs/small-first.md) Haiku 5.5 worked and Opus 5.6 checked. This solved 20 of 20 tickets for $4.88. Opus alone solved 19 for $14.77, and 19 for $11.49 with the same request. These are ten known tickets from one project, done twice, so it is no proof yet. We tested it in Claude Code only. Nothing changes if you do not ask for low cost.
 
-**It asks about open decisions.** If a ticket leaves out something that changes access, data, cost or behavior, the skill now tells the agent to build the rest and ask. In a [paid test](docs/open-decisions.md) it asked about 7 of 12 such decisions, 1.8.10 about none. One sentence in your request does the same.
+**It asks about open decisions.** If a ticket leaves out something that changes access, data, cost or behavior, the skill now tells the agent to build the rest and ask. In a [paid test](docs/open-decisions.md) with Sonnet 5.6 it asked about 7 of 12 such decisions, or 4 if you read the answers strictly, and 1.8.10 about none. One sentence in your request does the same.
 
-- **Codex works with a real model.** In [four sessions](docs/codex-check.md) with GPT-6.3 Astra every agent reported back, the final check ran and hidden tests accepted all 12 tickets. If more tickets than places are left, the lead now starts the next agent when one reports.
+- **Codex works with a real model.** In [four sessions](docs/codex-check.md) with GPT-6.3 Astra every agent reported back, the final check ran and hidden tests accepted all 12 tickets. For more tickets than places, the skill now tells the lead to start the next agent when one reports. We have not tested that yet.
 - If a path is missing in the current folder but exists in the main folder of the repository, the check now says so.
 - We also publish a [test that did not reach its goal](docs/small-agents.md). Cheap agents for the clear tickets only saved 20%, and we had asked for 25%.
 
