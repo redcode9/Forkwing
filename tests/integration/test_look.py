@@ -3,6 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -95,6 +96,26 @@ class Look(unittest.TestCase):
         self.assertEqual(run.stdout.count('both sizes use the data of the same server'), 1)
 
     @unittest.skipUnless(shutil.which('lsof'), 'no lsof here')
+    def test_one_stranger_on_the_port_is_enough(self):
+        code = "import socket, sys, time; s = socket.socket(int(sys.argv[1])); s.bind((sys.argv[2], int(sys.argv[3]))); s.listen(); print(s.getsockname()[1], flush=True); time.sleep(60)"
+        port, servers = 0, []
+        here = Path.cwd()
+        self.addCleanup(os.chdir, here)
+        for name, family, host in (('mine', socket.AF_INET, '127.0.0.1'), ('other', socket.AF_INET6, '::1')):
+            (self.folder / name).mkdir()
+            servers.append(subprocess.Popen([sys.executable, '-c', code, str(int(family)), host, str(port)], cwd=self.folder / name, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True))
+            self.addCleanup(servers[-1].wait)
+            self.addCleanup(servers[-1].kill)
+            self.addCleanup(servers[-1].stdout.close)
+            line = servers[-1].stdout.readline()
+            if not line:
+                self.skipTest('no IPv6 here')
+            port = int(line)
+        for name, other in (('mine', 'other'), ('other', 'mine')):
+            os.chdir(self.folder / name)
+            self.assertEqual(look.stranger(f'http://localhost:{port}/'), str((self.folder / other).resolve()))
+
+    @unittest.skipUnless(shutil.which('lsof'), 'no lsof here')
     def test_it_knows_whose_program_answers(self):
         mine, other = self.folder / 'mine', self.folder / 'other'
         for folder in (mine / 'web', other):
@@ -107,7 +128,10 @@ class Look(unittest.TestCase):
             self.addCleanup(os.chdir, here)
             os.chdir(mine)
             self.assertIsNone(look.stranger(address))
+            (self.folder / '.git').mkdir()  # one project with two parts
             os.chdir(other)
+            self.assertIsNone(look.stranger(address))
+            (self.folder / '.git').rmdir()
             self.assertEqual(look.stranger(address), str((mine / 'web').resolve()))
             run = subprocess.run([sys.executable, str(LOOK), address, 'click Buy'], cwd=other, capture_output=True, text=True, timeout=110)
             self.assertNotEqual(run.returncode, 0)
@@ -121,6 +145,8 @@ class Look(unittest.TestCase):
         run = self.run_look(GOOD, 'fill Name = Ann', 'choose Size = Large', 'click Save', 'js list.textContent')
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(run.stdout.count('"Ann Large"'), 2)
+        run = self.run_look('<!DOCTYPE html><select id=a><option>One<option>Two</select><button onmousedown="event.preventDefault()">Send</button>', 'choose #a = Two', 'choose Send = One', '--only', 'computer')
+        self.assertIn('"Send" opens no choice of files and is no list', run.stdout)
         run = self.run_look(GOOD, 'choose Size = Huge', '--only', 'phone')
         self.assertIn('no choice Huge, there is Small, Large', run.stdout)
 

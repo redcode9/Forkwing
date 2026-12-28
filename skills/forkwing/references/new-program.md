@@ -38,7 +38,10 @@ three calls of `look.py`, many steps in one call. Use made-up data, never the pe
 - Has nothing in it yet, or hundreds of things. Does nothing at all for a while.
 
 Look also at the fullest screen it can reach: the longest list, row or name, the end of a game.
-The start always looks good. Round figures as everybody does, so that they match those of others.
+The start always looks good.
+
+Round results to the nearest, as banks and calculators do, unless the wish or the trade has
+another rule.
 
 Nothing may be lost, left out or changed without a word. What was saved is replaced only on
 purpose: if the program cannot tell a correction from something new, it keeps both or asks.

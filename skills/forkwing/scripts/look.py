@@ -290,6 +290,7 @@ class Page:
         if not target['objectId']:  # a button that opens the choice, like for a person
             self.call('Page.setInterceptFileChooserDialog', enabled=True)
             before = len(self.browser.events)
+            self.js('document.activeElement?.blur()')
             self.click(want)
             self.browser.wait(.5)
             opened = [e['params'] for e in self.browser.events[before:] if e.get('method') == 'Page.fileChooserOpened']
@@ -298,7 +299,7 @@ class Page:
                     raise Failed(said)
                 return
             if not opened:
-                raise Failed(f'"{want}" opens no choice of files')
+                raise Failed(f'"{want}" opens no choice of files and is no list')
             target = dict(backendNodeId=opened[-1]['backendNodeId'])
         number = re.fullmatch(r'(\d+) pictures?', names)
         files = self.browser.pictures(int(number[1])) if number else [str(Path(name.strip()).resolve()) for name in ([names] if Path(names).is_file() else names.split(','))]
@@ -410,6 +411,7 @@ def local(address):
 def stranger(address):
     """The folder of the program that answers there, if it was started in another project. None if it is ours or nobody can tell."""
     here, lsof = Path.cwd(), shutil.which('lsof')
+    home = next((p for p in (here, *here.parents) if (p / '.git').exists()), here)
     if not lsof or urlsplit(address).scheme not in ('http', 'https'):
         return None
 
@@ -421,9 +423,8 @@ def stranger(address):
         return [line[1:] for line in out.splitlines() if line[:1] == words[-1][-1]]
     port = urlsplit(address).port or (443 if address.startswith('https') else 80)
     folders = [Path(name) for number in ask(f'-iTCP:{port}', '-sTCP:LISTEN', '-Fp') for name in ask('-a', '-p', number, '-d', 'cwd', '-Fn')]
-    if not folders or any(f == here or f in here.parents or here in f.parents for f in folders):
-        return None
-    return str(folders[0])
+    # Started in this project, or in a folder above it such as / for a container. One stranger is enough, since both may answer.
+    return next((str(f) for f in folders if not (f in (here, *here.parents) or home in (f, *f.parents))), None)
 
 
 def notes(events):
