@@ -50,7 +50,7 @@ In the twelve-program chart Forkwing is the way called `guide` in the records. T
 
 ## The films
 
-The programs in the films were built by real sessions. Except for the pictures of the four growing games, no film shows a session at work. We started the finished programs again later in a closed folder with made-up data, used them with a script and took a picture after each step. The paper, the captions, the moving point, the birds and the red circles were added afterwards, and the films zoom in so that a phone can show them.
+The programs in the films were built by real sessions. Except for the pictures of the four growing games, no film shows a session at work. We started the finished programs again later in a closed folder with made-up data, used them with a script and took a picture after each step. The paper, the captions, the moving point, the birds and the red circles were added afterwards, and the films enlarge or crop some parts so that a phone can show them.
 
 The notes show the first words of each request, five to eight numbered points followed. Full requests: [family tree and freezer](../../bench/manifests/home.json), [bakery and café](../../bench/manifests/work.json), [game](../../bench/manifests/showcase.json).
 
