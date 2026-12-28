@@ -50,7 +50,7 @@ Watch the first round:
 
 Forkwing was fastest and cheapest, but Claude Code alone made the favourite more often. Its pages looked richer, it added useful extras and it read more kinds of bank files. One try each is an example, not a proof. [All checks and faults](docs/five-again.md)
 
-Forkwing opens what it built, on a computer and a phone, clicks through it and repairs what looks wrong. With this step and simpler commands, AI testers preferred its results in 20 of 24 comparisons. [How we tested](docs/look.md)
+Forkwing opens what it built, on a computer and a phone, clicks through it and repairs what looks wrong. AI testers preferred its results with this step and simpler commands to those without in 20 of 24 comparisons. [How we tested](docs/look.md)
 
 ## Start
 
