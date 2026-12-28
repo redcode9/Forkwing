@@ -11,7 +11,7 @@ A person who cannot read code wants a browser game and starts with an empty fold
 
 Forkwing was the fastest and cheapest over all five. Claude Code alone made the result that the tester liked best three times. One session and one tester for each wish are an example, not a proof. The testers were AI agents with Sonnet 5.6, one for each wish, and they also read what each maker told the user.
 
-These sessions ran before Forkwing could [look at its result](look.md). We have not repeated them since.
+These sessions ran before Forkwing could [look at its result](look.md). In the [second round](five-again.md) Forkwing was again the fastest and cheapest, and again not the favourite.
 
 ## The game
 

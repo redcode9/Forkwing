@@ -1,6 +1,6 @@
 # Forkwing roadmap
 
-**Current release** [v1.8.11](https://github.com/redcode9/Forkwing/releases/tag/v1.8.11). It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
+**Current release** [v1.9.0](https://github.com/redcode9/Forkwing/releases/tag/v1.9.0). It looks at the finished page, app or game like a user and repairs what is wrong. It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
 
 ## What works today
 
@@ -38,7 +38,8 @@ The labels name the release that contains the work.
 | [1.8.10](final-check.md) | The complete check ran in all 36 test sessions, and it says when old tests did not run | FW-55, FW-60, FW-61 |
 | [1.8.11](small-first.md) | Pay a third when you ask for low cost, questions about open decisions, four real sessions in Codex | FW-56, FW-59, FW-65 to FW-67, FW-69, FW-70 |
 | [1.9.0](look.md) | Look at the finished page, app or game and repair it, commands that hosts refuse less often | FW-72, FW-73 |
-| [Next](backlog.md#next--more-agents-and-models) | Repeat the low-cost way with new tickets, measure more agents and models, build the five programs again | FW-57, FW-58, FW-62 to FW-64, FW-68, FW-71, FW-74, FW-75 |
+| [1.10.0](new-programs.md) | Think about the person who will use a new program, and try what clumsy users do | FW-75, FW-76 |
+| [Next](backlog.md#next--more-agents-and-models) | Small local models that solve more, the low-cost way with new tickets, more agents and models | FW-57, FW-58, FW-62 to FW-64, FW-68, FW-71, FW-77, FW-78 |
 | [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29 |
 | [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 
@@ -50,6 +51,7 @@ FW-01–05 passed within the controlled local scope. [Ledger v1](ledger.md) defi
 
 | Release | Commit | Checks | Distribution and limitations |
 |---|---|---|---|
+| [1.9.0](https://github.com/redcode9/Forkwing/releases/tag/v1.9.0) | [25dd18d](https://github.com/redcode9/Forkwing/commit/25dd18d80282f1666326fe1b6a7eea1c07ec24f48de806cde39daeaaeca12fe7) | [Main](https://github.com/redcode9/Forkwing/actions/runs/52183126065) and [tag](https://github.com/redcode9/Forkwing/actions/runs/52183131253) passed. 567 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-190) verified, npm not published yet. The comparison was made with one session for each side, Sonnet 5.6 in Claude Code and AI testers only. |
 | [1.8.11](https://github.com/redcode9/Forkwing/releases/tag/v1.8.11) | [c2ed82f](https://github.com/redcode9/Forkwing/commit/c2ed82f34f2cd5d577ccb2c5536ce65998dbd6d083a56a6a0128936fb1ba75b9) | [Main](https://github.com/redcode9/Forkwing/actions/runs/52107063638) and [tag](https://github.com/redcode9/Forkwing/actions/runs/52107360420) passed. 546 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-1811) verified, npm not published yet. The low-cost way is measured on ten known tickets from one project, in Claude Code with Opus 5.6 and Haiku 5.5 only. |
 | [1.8.10](https://github.com/redcode9/Forkwing/releases/tag/v1.8.10) | [10fe332](https://github.com/redcode9/Forkwing/commit/10fe3328542c719626992acd6598240236a65f1009f52d6728e6deec39a9b57a) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51998806496) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51999045400) passed. 533 Python and 6 npm tests. | [GitHub and npm](experiments.md#distribution-1810) verified, both hold the same file. The complete check ran in all 36 test sessions, with one small model and one project. Fewer broken tests are not shown. |
 | [1.8.9](https://github.com/redcode9/Forkwing/releases/tag/v1.8.9) | [4b25b84](https://github.com/redcode9/Forkwing/commit/4b25b84cb979134f5e2e6eea898df6178b51582f0b3c9dcd56b11d147d8a3c80) | [Main](https://github.com/redcode9/Forkwing/actions/runs/51782836758) and [tag](https://github.com/redcode9/Forkwing/actions/runs/51783109063) passed. 509 Python and 6 npm tests. | [GitHub assets](experiments.md#distribution-189) verified, not on npm. Texts, images and installer messages only, the skill is the same as in 1.8.8. |

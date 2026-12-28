@@ -1,6 +1,6 @@
 # Papers behind Forkwing
 
-87 papers and algorithms, collected from 25 to 27 December 2026. We checked the 77 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](research.md).
+89 papers and algorithms, collected from 25 to 28 December 2026. We checked the 79 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](research.md).
 
 ## How we use them
 
@@ -27,6 +27,7 @@ A change starts from a problem that we measured or from a paper. We test it on s
 | Less effort for the agents | [Economics of effort](https://arxiv.org/abs/2610.34491) | [Not tested](#less-effort-for-the-agents-not-tested-and-why). Medium is already the default of Sonnet 5.6 in Claude Code. |
 | Ask about open decisions in a ticket | [HiL-Bench](https://arxiv.org/abs/2604.09408) | [Tested](open-decisions.md). Sonnet 5.6 alone names its choices, and one sentence makes it ask. The skill now asks too. |
 | Keep the rules of the user when a session is summarized | [Compaction-friendly benchmarks](https://arxiv.org/abs/2610.31778), [Lost in compaction](https://arxiv.org/abs/2608.11242) | No paid test. Of 16 summaries of our own sessions 12 had all nine rules that we looked for. In the others one or two were missing, maybe because they came later. |
+| Think about the user before a new program | [Requirements first](https://arxiv.org/abs/2610.13022), [Web testing agents](https://arxiv.org/abs/2603.25226) | [Adopted](new-programs.md) in the third try. 17 of 24 times the favourite on twelve new wishes. |
 | A second reader for ordinary tickets | [Overcorrection of reviewers](https://arxiv.org/abs/2603.00539) | [Measured and dropped](second-reader.md). |
 | Hide old tool output to save tokens | [Token reduction](https://arxiv.org/abs/2607.12161) | Not planned. In Claude Code it raised the bill. |
 
@@ -222,3 +223,8 @@ One more lesson for the next cost test: the two rounds of the same Forkwing vers
 | [Agent Skills Can Be Harmful: An Empirical Study of Skill-Induced Failures in LLM Agents](https://arxiv.org/abs/2608.11888), 2026 | Too much checking is a major cause of failures that skills add. | abstract |
 | [An Empirical Study of Agent Skills' Downstream Utility](https://arxiv.org/abs/2610.08875), 2026 | The same skills help some agents and models and hurt others. So results need the host and model next to them. | abstract |
 | [Agent Skill Evolution: How Revisions Affect Coding Agents](https://arxiv.org/abs/2610.04832), 2026 | Rules that name an exact command work better. | abstract |
+| [Vision-Guided Iterative Refinement for Frontend Code Generation](https://arxiv.org/abs/2604.05839), 2026 | Looking at the rendered page and repairing it beats one attempt; with one model +6.2% after the first round and +8.7% after the third, for three times the tokens. Used in [`look.py`](look.md). | parts of the paper |
+| [Interaction-as-a-Judge](https://arxiv.org/abs/2610.17895), 2026 | Using the program led to 75.5% repaired requirements within five attempts, reading its code to 55.4%. Used in [`look.py`](look.md). | parts of the paper |
+| [ReLook: Vision-Grounded RL with a Multimodal LLM Critic for Agentic Web Coding](https://arxiv.org/abs/2510.11498), 2025 | A repair can make a page worse, so look again after it. Used in [`look.py`](look.md). | parts of the paper |
+| [Don't Guess, Just Ask: Evaluating Interactive Requirement Clarification for Repository-Level Software Development](https://arxiv.org/abs/2610.13022), 2026 | Writing down what a short wish needs before coding raised the scores on three tests for whole programs, for example from 0.271 to 0.384. Used in the [guide for new programs](new-programs.md). | parts of the paper |
+| [WebTestBench: Evaluating Computer-Use Agents towards End-to-End Automated Web Testing](https://arxiv.org/abs/2603.25226), 2026 | Agents that test web pages find few faults alone, and more with a list from somebody else. Used in the [guide for new programs](new-programs.md). | parts of the paper |
