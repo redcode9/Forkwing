@@ -89,7 +89,7 @@ Changes since the second try: `look.py` waits up to three seconds for what it lo
 
 After two tries, a pass by luck is more likely. So this try is larger and stricter. All rules of the first and second try stay, with the same three ways, start at the same moment, model, two blind testers with random letters, and a ranking of all three. These points replace or add to them:
 
-1. Twelve new wishes in two sets, written after this commit by agents that know neither the guide nor the faults above. Neither the skill nor its scripts change after that.
+1. Twelve new wishes, [set 7](../bench/manifests/home.json) and [set 8](../bench/manifests/work.json), written after this commit by agents that know neither the guide nor the faults above. Neither the skill nor its scripts change after that.
 2. The version with the guide must stand above 1.9.0 in at least 16 of 24 rankings. Two equal versions would reach that about one time in thirteen.
 3. It must meet at least as many checks as 1.9.0 over both testers. The third tester decides as in the second try.
 4. Its total time and its total price are not higher than those of Claude Code alone, and at most 40% higher than those of 1.9.0.
