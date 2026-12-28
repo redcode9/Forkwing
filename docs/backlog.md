@@ -141,8 +141,10 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [x] | FW-72 | P0 | Skill | none | Look at the result like a user. [Adopted](look.md): 10 of 12 and again 10 of 12 blind preferences, 20% less time and 14% less cost on six new programs. A first version failed. |
 | [x] | FW-73 | P1 | Skill | none | Write commands that a host does not refuse. [Adopted together with FW-72](look.md): 2 refused commands instead of 11. |
 | [x] | FW-74 | P0 | Evaluation | FW-72 | Build the [five programs](showcase.md) again, with Forkwing as it is now and with Claude Code alone, Superpowers and mattpocock/skills at the same time. [Done](five-again.md): fastest and cheapest, but the favourite in only 2 of 10 judgements, Claude Code alone in 6. |
-| [ ] | FW-75 | P0 | Skill | FW-72 | Try what no picture shows: undo, change something that was already used, an empty or wrong entry, two at the same time. Keep it only if new programs get better at the same time and price. |
-| [ ] | FW-76 | P0 | Skill | FW-74 | For a new program, think first about what a person who uses such a program every day would miss, and build the best of it. Forkwing has time and money left for this. Keep it only if testers prefer the results on new wishes. |
+| [x] | FW-75 | P0 | Skill | FW-72 | Try what no picture shows: undo, change something that was already used, an empty or wrong entry, two at the same time. Keep it only if new programs get better at the same time and price. [Adopted together with FW-76](new-programs.md) as a list of what clumsy users do. |
+| [x] | FW-76 | P0 | Skill | FW-74 | For a new program, think first about what a person who uses such a program every day would miss, and build the best of it. Forkwing has time and money left for this. Keep it only if testers prefer the results on new wishes. [Adopted](new-programs.md) in the third try: 17 of 24 times the favourite on twelve new wishes, 21% less time than Claude Code alone. Two versions before failed. |
+| [ ] | FW-77 | P0 | Skill | FW-76 | Repair what the twelve programs still missed: impossible values that are saved without a word, a second tap that hits the next entry, buttons that nobody pressed. Same rules, new wishes. |
+| [ ] | FW-78 | P0 | Local models | FW-57 | Notice a local model and guide it with short instructions and checks. Keep it only if it solves more tasks than the model alone and with Superpowers, in less time and with fewer tokens. |
 
 ## After v1.8.0 · Independent confirmation
 

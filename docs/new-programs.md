@@ -2,6 +2,8 @@
 
 In the [second round of the five programs](five-again.md) testers liked the results of Claude Code alone best. They were richer, and all results had faults that show only when somebody uses them in an unexpected way. Forkwing needed less than half the time. So there is room to do more.
 
+**The result:** the first two versions did not pass our rules. The [third one did](#third-try-passed), on twelve new wishes, and is part of Forkwing now.
+
 ## The change
 
 For a new program from a wish, the skill now asks the agent to read [one short guide](../skills/forkwing/references/new-program.md). Before the first line of code it thinks about the person, the real things they bring and what they would miss after a week, and builds at most two of these. When the tests pass, it tries things that clumsy users do.
@@ -96,5 +98,34 @@ After two tries, a pass by luck is more likely. So this try is larger and strict
 5. We say that it is better than Claude Code alone on these wishes only if it also stands above it in at least 16 of 24 rankings and meets at least as many checks.
 6. If a session ends because of a limit of the account or through a fault of our runner, all three of this wish are repeated together.
 7. We decide once, after all twelve wishes, and publish the result in any case.
+
+## Third try: passed
+
+| Twelve new wishes | With the guide | Forkwing 1.9.0 | Claude Code alone |
+|---|---:|---:|---:|
+| Favourite, of 24 | **17** | 0 | 7 |
+| Average place | **1.38** | 2.79 | 1.83 |
+| Checks met of 336 | **328** | 324 | 326 |
+| Time | 59:11 | **58:14** | 74:36 |
+| Price | $9.86 | **$9.66** | $11.53 |
+
+All rules are met, so the guide is part of Forkwing from 1.10.0 on:
+
+- It stood above 1.9.0 in 22 of 24 rankings. 16 were needed.
+- It met four checks more than 1.9.0, counted over both testers.
+- It took 21% less time and 14% less money than Claude Code alone, and 2% more of both than 1.9.0.
+- It stood above Claude Code alone in 17 of 24 rankings and met two checks more. So by rule 5 we say that it was better than Claude Code alone **on these wishes**.
+
+The agent read the guide in all twelve sessions. The host refused 9 of its commands, 12 with 1.9.0 and 56 of Claude Code alone. No session was repeated.
+
+**The lead is in what testers liked, not in the checks.** 328 and 326 of 336 are nearly the same. All three tries together do not say that Forkwing always makes the favourite: in the second one it was level with 1.9.0.
+
+**Where Claude Code alone was better:** both testers liked its draughts and its arithmetic worksheets best. In the worksheets of the guide the print buttons do nothing. The program has a function of its own called `print`, and that replaces the one of the browser. The agent had checked how the printed page looks, but it never pressed the button, and its message asked the teacher to print one sheet first.
+
+**What the programs with the guide missed:** besides the worksheets, a blood pressure of 1420 is cut to 142 and saved without a word, and in the family tree a child can be older than its parent. All three ways made these two faults.
+
+**The third tester** decided seven answers about five programs. Four went against 1.9.0 or Claude Code alone, two in favour of 1.9.0 and one against the guide. Without the third tester the guide would have 329, 1.9.0 323 and Claude Code alone 329. The decision would be the same.
+
+**Limits:** AI testers, and one session for each side. The two rankings of one wish are not independent. Some testers were stopped by a limit of the account and went on later from where they were. For checks about another day or a full list they changed the clock or filled in the data through the program's own address. After the test we moved one guide for optional helpers into another file. The sessions had not used it.
 
 The [records](new-programs.jsonl) have one line for each session.

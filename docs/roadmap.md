@@ -38,7 +38,8 @@ The labels name the release that contains the work.
 | [1.8.10](final-check.md) | The complete check ran in all 36 test sessions, and it says when old tests did not run | FW-55, FW-60, FW-61 |
 | [1.8.11](small-first.md) | Pay a third when you ask for low cost, questions about open decisions, four real sessions in Codex | FW-56, FW-59, FW-65 to FW-67, FW-69, FW-70 |
 | [1.9.0](look.md) | Look at the finished page, app or game and repair it, commands that hosts refuse less often | FW-72, FW-73 |
-| [Next](backlog.md#next--more-agents-and-models) | Repeat the low-cost way with new tickets, measure more agents and models, make better new programs | FW-57, FW-58, FW-62 to FW-64, FW-68, FW-71, FW-75, FW-76 |
+| [1.10.0](new-programs.md) | Think about the person who will use a new program, and try what clumsy users do | FW-75, FW-76 |
+| [Next](backlog.md#next--more-agents-and-models) | Small local models that solve more, the low-cost way with new tickets, more agents and models | FW-57, FW-58, FW-62 to FW-64, FW-68, FW-71, FW-77, FW-78 |
 | [Later](backlog.md#after-v180--independent-confirmation) | Inspect independently reproduced results | FW-27–29 |
 | [2.0.0](backlog.md#v200--stable-orchestration-contract) | Adopt a stable, documented orchestration contract with a rollback path | FW-30–32 |
 
