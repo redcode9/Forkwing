@@ -10,7 +10,8 @@ from bench.demo.readme import ROOT, access, decisions, retry
 from bench.demo.tickets import TICKETS, old_test, replay, same_file, share, two_red
 from bench.demo.visuals import ASSETS, QUOTES, VISUALS
 
-FILMS = tuple(f"{case}.webp" for case in ("game", "shop", "cleaner", "restaurant", "money"))  # real sessions, see docs/showcase.md
+FILMS = ("wishes.webp", "race.webp", "look.webp", "clumsy.webp")  # real programs, see docs/assets/replay.md
+SOURCE = r"https://raw\.githubusercontent\.com/redcode9/Forkwing/[0-9a-f]{40,64}/docs/assets/"
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 
 
@@ -98,21 +99,100 @@ class Page(unittest.TestCase):
                 self.assertEqual((ASSETS / name).read_text(encoding="utf-8"), draw().svg())
                 ElementTree.parse(ASSETS / name)
 
-    def test_animation_quotes_the_skill(self):
-        skill = (ROOT / "skills/forkwing/SKILL.md").read_text(encoding="utf-8")
-        for quote in QUOTES:
-            self.assertIn(quote, " ".join(skill.split()))
+    def test_pictures_show_what_the_skill_says(self):
+        texts = [(ROOT / "skills/forkwing" / name).read_text(encoding="utf-8") for name in ("SKILL.md", "references/new-program.md")]
+        skill = " ".join(" ".join(texts).split())
+        self.assertLessEqual(set(QUOTES), {*VISUALS, *FILMS})
+        for name, quotes in QUOTES.items():
+            for quote in quotes:
+                with self.subTest(name):
+                    self.assertIn(quote, skill)
 
     def test_images_are_small_and_described(self):
         images = re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', README)
-        badges = re.findall(r'<img src="https://img.shields.io/[^"]+" alt="[^"]+">', README)
-        self.assertEqual(len(images) + len(badges), README.count("<img "))
-        self.assertLessEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS, *FILMS})
+        self.assertEqual(len(images), README.count("<img "))
+        self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS, *FILMS})
         for source, alt in images:
             # A full commit id, so that npm and old releases keep showing the same picture.
-            self.assertRegex(source, r"^https://raw\.githubusercontent\.com/redcode9/Forkwing/[0-9a-f]{40,64}/docs/assets/")
-            self.assertGreater(len(alt), 80 if not source.endswith("banner.svg") else 0)
+            self.assertRegex(source, f"^{SOURCE}")
+            self.assertGreater(len(alt), 80)
             self.assertLess((ASSETS / source.rsplit("/", 1)[1]).stat().st_size, 2_000_000 if source.endswith(".webp") else 40_000)
+
+    def test_every_film_has_a_still_for_reduced_motion(self):
+        stills = re.findall(rf'<source media="\(prefers-reduced-motion: reduce\)" srcset="{SOURCE}([^"]+)"><img src="{SOURCE}([^"]+)"', README)
+        self.assertEqual({film: still for still, film in stills}, {film: film.replace(".webp", "-still.webp") for film in FILMS})
+        self.assertEqual(len(stills), README.count("<source "))
+        for still, _ in stills:
+            self.assertLess((ASSETS / still).stat().st_size, 100_000)
+
+    def test_all_pictures_together_stay_light(self):
+        names = re.findall(rf'(?:src|srcset)="{SOURCE}([^"]+)"', README)
+        self.assertLess(sum((ASSETS / name).stat().st_size for name in names), 6_000_000)
+
+    def test_times_and_prices_are_the_recorded_ones(self):
+        """The descriptions say the same numbers as the films and charts, and all come from the published records."""
+        text = dict((source.rsplit("/", 1)[1], alt) for source, alt in re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', README))
+
+        def runs(name):
+            return [json.loads(line) for line in (ROOT / "docs" / name).read_text(encoding="utf-8").splitlines()]
+
+        def clock(run):
+            return f"{int(run['seconds']) // 60}:{int(run['seconds']) % 60:02}"
+
+        built = {run["case"]: run for run in runs("new-programs.jsonl") if run["mode"] == "guide" and run["round"] == 3}
+        for case in ("family-tree", "shift-rota", "cafe-orders"):
+            self.assertIn(f"Built in {clock(built[case])} for ${built[case]['usd']:.2f}", text["wishes.webp"])
+        names = {"named": "Forkwing", "guide": "Forkwing", "without": "Claude Code alone", "superpowers": "Superpowers", "mattpocock-skills": "mattpocock/skills"}
+        games = [run for run in runs("showcase.jsonl") if run["case"] == "game"]
+        self.assertEqual(len(games), 4)
+        for run in games:
+            self.assertRegex(text["race.webp"], rf"{names[run['mode']]} (took )?{clock(run)} and \${run['usd']:.2f}")
+        for picture, found in (("twelve.svg", [run for run in runs("new-programs.jsonl") if run["round"] == 3 and run["mode"] != "1.9.0"]),
+                               ("five.svg", [run for run in runs("five-again.jsonl") if run["mode"] in names])):
+            for mode in {run["mode"] for run in found}:
+                mine = [run for run in found if run["mode"] == mode]
+                liked = sum(tester["favourite"] for run in mine for tester in run["testers"])
+                part = re.search(rf"{names[mode]}(?: needed)? {sum(run['seconds'] for run in mine) / 60:.0f}\b[^$]*"
+                                 rf"\${sum(run['usd'] for run in mine):.2f}", text[picture])
+                self.assertTrue(part, (picture, mode))
+                self.assertRegex(text[picture], rf"\b{liked} (of|for|hearts?)\b")
+        prices = runs("small-first.jsonl")
+        for mode in {run["mode"] for run in prices}:
+            mine = [run for run in prices if run["mode"] == mode]
+            self.assertRegex(text["receipts.svg"], rf"\${sum(run['usd'] for run in mine):.2f} with {sum(run['solved'] for run in mine)}\b")
+
+    def test_each_receipt_is_as_long_as_its_price(self):
+        svg = (ASSETS / "receipts.svg").read_text(encoding="utf-8")
+        slot = float(re.search(r'id="slot"><path d="M0 ([\d.]+)H', svg)[1])
+        runs = [json.loads(line) for line in (ROOT / "docs/small-first.jsonl").read_text(encoding="utf-8").splitlines()]
+        scale = []
+        for mode in {run["mode"] for run in runs}:
+            d = re.search(rf'<path id="paper-{mode}" d="M\d+ ([^"]+)z"', svg)[1]
+            top, down, teeth = re.fullmatch(r"([\d.]+)h132v([\d.]+)((?:l-11 10-11-10)+)", d).groups()
+            self.assertEqual(float(top), slot)
+            self.assertEqual(svg.count(f'href="#paper-{mode}"'), 2)  # the moving and the still picture use this one paper
+            scale.append((float(down) + 10) / sum(run["usd"] for run in runs if run["mode"] == mode))
+        self.assertEqual(len(scale), 5)
+        self.assertLess(max(scale) / min(scale), 1.005)
+
+    def test_the_bad_news_is_the_recorded_one(self):
+        def total(file, mode, key):
+            lines = (ROOT / "docs" / file).read_text(encoding="utf-8").splitlines()
+            return sum(run[key] for run in map(json.loads, lines) if run["mode"] == mode)
+
+        minutes = [f"{total('small-first.jsonl', mode, 'seconds') / 60:.0f}" for mode in ("told", "first")]
+        self.assertIn("Opus with the same sentence was faster, {} minutes against {}.".format(*minutes), README)
+        prices = [f"${total('backlog-check-4.jsonl', mode, 'usd'):.2f}" for mode in ("installed", "without")]
+        self.assertIn("it cost more, {} against {}.".format(*prices), README)
+        self.assertIn("testers liked the programs of Claude Code alone more often", README)
+
+    def test_requests_in_the_films_are_quoted_word_for_word(self):
+        """The notes in the films show the first words of the real requests. replay.md lists them."""
+        page = (ROOT / "docs/assets/replay.md").read_text(encoding="utf-8")
+        for plan, case in (("home", "family-tree"), ("work", "shift-rota"), ("work", "cafe-orders"), ("showcase", "game")):
+            prompt = json.loads((ROOT / f"bench/manifests/{plan}.json").read_text(encoding="utf-8"))["cases"][case]["prompt"]
+            quote = re.search(rf"(?m)^> {case}: (.+)…$", page)[1]
+            self.assertTrue(prompt.startswith(quote), case)
 
     def test_printed_output_is_real(self):
         output = subprocess.check_output([sys.executable, "-m", "bench.demo.review"], cwd=ROOT, text=True)

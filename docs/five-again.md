@@ -8,7 +8,7 @@ No. Forkwing needed the least time and money for every program, but testers like
 |---|---:|---:|---:|---:|---:|
 | **Forkwing** | **22:46** | **$3.73** | 159 | 2 | 2.3 |
 | Claude Code alone | 51:49 | $5.88 | **160** | **6** | **1.6** |
-| Superpowers | 43:31 | $5.24 | 157 | 1 | 3.0 |
+| Superpowers | 43:31 | $5.23 | 157 | 1 | 3.0 |
 | mattpocock/skills | 42:27 | $8.03 | 156 | 1 | 3.1 |
 
 The third part of rule 5 is met. The first is not, and the second is not either: Claude Code alone met one check more. So we do not say that Forkwing makes the best result.
