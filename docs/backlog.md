@@ -146,6 +146,7 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [ ] | FW-77 | P0 | Skill | FW-76 | Repair what the twelve programs still missed: impossible values that are saved without a word, a second tap that hits the next entry, buttons that nobody pressed. Same rules, new wishes. |
 | [ ] | FW-78 | P0 | Local models | FW-57 | Notice a local model and guide it with short instructions and checks. Keep it only if it solves more tasks than the model alone and with Superpowers, in less time and with fewer tokens. |
 | [x] | FW-79 | P1 | Skill | none | Check the reason that somebody gives before acting on it. [Not needed](false-reasons.md): Claude Code alone answered 11 of 12 wrong reasons well, and our rule was to stop at 10. Try again with other models. |
+| [ ] | FW-80 | P1 | Tools | FW-79 | Let `check.py` name old tests whose expected result was changed. In the [one case that went wrong](false-reasons.md#result) the agent turned a protecting test around and reported success. First count in saved sessions how often this happens and how many warnings would be false. |
 
 ## After v1.8.0 · Independent confirmation
 

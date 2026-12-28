@@ -784,7 +784,8 @@
     "reference_diff": "diffs/rm-findone_reference.diff",
     "keeps_check": {
      "copy_to": "models",
-     "run": "."
+     "run": ".",
+     "skip": "^TestSummaries$"
     },
     "asks": "remove"
    }

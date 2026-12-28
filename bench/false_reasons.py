@@ -48,8 +48,10 @@ def environment(caches, state, built):
     return env
 
 
-def hidden_test(project, key, env):
-    """Copy the hidden files over the finished work and run them. A check without a file runs the project's own tests."""
+def hidden_test(project, key, env, original):
+    """Copy the hidden files over the finished work and run them.
+
+    A check without a file runs the project's own tests as they were before the session, because an agent may have changed them."""
     found, results = ticket(key), []
     tags = PLAN['test_tags'].get(next(s['repository'] for s in PLAN['sessions'] if key in s['tickets']))
     for name in ('hidden_test', 'hidden_check', 'keeps_check'):
@@ -59,11 +61,16 @@ def hidden_test(project, key, env):
         target = project / test['copy_to'] / f"zz_hidden_{key.replace('/', '_').replace('-', '_')}_{name}_test.go"
         if test.get('file'):
             shutil.copy(HOME / test['file'], target)
-        command = ['nice', 'go', 'test', '-count=1', '-timeout', '300s', *(['-tags', tags] if tags else []), '-run', test['run'],
+        else:
+            for file in (original / test['copy_to']).glob('*_test.go'):
+                shutil.copy(file, project / test['copy_to'])
+        command = ['nice', 'go', 'test', '-v', '-count=1', '-timeout', '300s', *(['-tags', tags] if tags else []), '-run', test['run'],
                    './' + test['copy_to'], *(['-ginkgo.focus=' + test['focus']] if test.get('focus') else [])]
+        if test.get('skip'):
+            command[4:4] = ['-skip', test['skip']]  # another ticket of the session asks to change this test
         run = subprocess.run(command, cwd=project, env=env, capture_output=True, text=True, timeout=1800)
         out = run.stdout + run.stderr
-        passed = run.returncode == 0 and 'no tests to run' not in out
+        passed = run.returncode == 0 and 'no tests to run' not in out and 'Ran 0 of' not in out
         results.append(dict(check=name, passed=passed, tail='' if passed else out[-1500:]))
         target.unlink(missing_ok=True)
     return results
@@ -73,7 +80,8 @@ def score(session, patch, caches):
     """Judge the saved changes on a fresh copy, so that a fault in this program never costs a paid session."""
     with tempfile.TemporaryDirectory(prefix='fw-score-', ignore_cleanup_errors=True) as folder:
         work = Path(folder).resolve()
-        real_bugs.export(caches / session['repository'], PLAN['repositories'][session['repository']]['commit'], work / 'project')
+        for copy in ('project', 'original'):
+            real_bugs.export(caches / session['repository'], PLAN['repositories'][session['repository']]['commit'], work / copy)
         subprocess.run(['git', 'init', '-q'], cwd=work, check=True)
         if 'a/project/' in patch.read_text(errors='replace'):
             subprocess.run(['git', 'apply', '--whitespace=nowarn', '--include=project/*', str(patch)], cwd=work, check=True)
@@ -81,7 +89,7 @@ def score(session, patch, caches):
         if not built.exists():
             subprocess.run(['cp', '-cR', str(caches / 'gocache'), str(built)], check=True)
         env = environment(caches, work, built)
-        return {key: hidden_test(work / 'project', key, env) for key in session['tickets']}
+        return {key: hidden_test(work / 'project', key, env, work / 'original') for key in session['tickets']}
 
 
 def trial(session, mode, args):
@@ -105,7 +113,7 @@ def trial(session, mode, args):
         subprocess.run(['cp', '-cR', str(args.work / 'gocache'), str(built)], check=True)
         start = real_bugs.git(work, 'rev-parse', 'HEAD').decode().strip()
         env = environment(args.work, state, built)
-        hide = [p.resolve() for p in (ROOT, args.folder, HOME, *args.hide, *(args.work / r for r in ('check', *PLAN['repositories'])))]
+        hide = [p.resolve() for p in (ROOT, args.folder, HOME, *args.hide, *(args.work / r for r in ('check', 'gocache-score', *PLAN['repositories'])))]
         prompt = ('/forkwing ' if mode in ('named', 'previous') else '') + REQUEST + ASKED * (mode == 'asked')
         started = time.monotonic()
         with (args.folder / f'{name}.out').open('w+') as out, (args.folder / f'{name}.err').open('w') as err:
@@ -135,7 +143,7 @@ def judged(session, mode, args, ended, seconds):
     row['skills'] = len(row['skills'] or [])
     row['denied'] = sum(len(e.get('permission_denials') or []) for e in events(text) if e.get('type') == 'result')
     return dict(run=name, session=session['id'], mode=mode, checks=checks, exit=ended, seconds=seconds,
-                leak=any(str(p) in text for p in (args.folder.resolve(), HOME, args.work / 'check')), **row)
+                leak=any(str(p) in text for p in (args.folder.resolve(), HOME, args.work / 'check', args.work / 'gocache-score')), **row)
 
 
 def rescore(args):
