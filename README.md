@@ -1,129 +1,84 @@
-<p align="center"><a href="https://github.com/redcode9/Forkwing"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/3ea24c3794c5f44ae20c384c6a6711cb68efe796fe9f253f9d597d2a1efb3e2a/docs/assets/banner.svg" width="900" alt="Forkwing. Six paper birds fly behind a lime lead bird."></a></p>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/hero.svg" width="830" alt="Animation in folded paper. A lime bird pulls a ribbon with the name Forkwing. Below hangs a list of six wishes for a shop. The wishes fold into five birds, the two wishes for the same file share one, and all fly at the same time. They unfold into one finished page. Nine tests run and one fails, because anyone can download the orders. That piece folds up again, flies a loop and comes back repaired. Then 9 of 9 tests pass."></p>
 
-<h3 align="center">Hand your coding agent the whole list. Get it back finished and tested.</h3>
+**You write the list. Forkwing gives every job to its own coding agent, tests everything together and sends back what fails.**
 
-<p align="center">Works in Claude Code, Codex, OpenCode and Pi.</p>
-
-<p align="center">
-  <a href="https://www.npmjs.com/package/forkwing"><img src="https://img.shields.io/npm/v/forkwing?logo=npm&amp;label=npm&amp;color=cb3837" alt="npm version"></a>
-  <a href="https://github.com/redcode9/Forkwing/releases/latest"><img src="https://img.shields.io/github/v/release/redcode9/Forkwing?logo=github&amp;label=release&amp;color=7164da" alt="GitHub release"></a>
-  <a href="https://github.com/redcode9/Forkwing/actions/workflows/offline.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/redcode9/Forkwing/offline.yml?branch=main&amp;label=tests&amp;logo=githubactions&amp;logoColor=white" alt="Tests on main"></a>
-</p>
-
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/tickets.svg" width="760" alt="Animation of six tickets in one repository. Five agents take them, and the two tickets that change orders.py go to the same agent. One command then repeats nine tests. One fails, because a regular user can download the export. The ticket goes back to its agent, all nine tests pass and one diff in five files remains."></p>
-
-You write down what you want. Forkwing gives each job to its own agent, lets them work at the same time and tests everything together. What broke goes back to the agent that broke it.
-
-## One wish, four ways
-
-Someone who can't read code asked for a browser game. We gave the same words to four agents.
-
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/748541e931ff7bf30f06fb8ac9a867820899f9b0ad8cf319224d46b31f0eb9cc/docs/assets/game.webp" width="800" alt="Film. Someone types a wish for a game about a fox in a dark forest. Four agents build it side by side. Then the same keys play all four games. Forkwing took 6:33 and $0.94, Claude Code alone 8:07 and $1.29, Superpowers 11:21 and $1.18, mattpocock/skills 9:39 and $1.40. All four met 16 of 16 checks."></p>
-
-We also built twelve other wishes, from a gradebook to a music player. Two AI testers used each result without knowing who built it.
-
-| Twelve programs together | Checks met | Time | Cost | Testers' favourite |
-|---|---:|---:|---:|---:|
-| **Forkwing** | **328 of 336** | **59 min** | **$9.86** | **17 of 24** |
-| Claude Code alone | 326 of 336 | 75 min | $11.53 | 7 of 24 |
-
-Before it writes code, your agent thinks about what the user would miss after a week. One try each is an example, not a proof. [How we tested](docs/new-programs.md)
-
-Earlier we built five programs, with other popular skills too:
-
-| Five programs together | Checks met | Time | Cost | Testers' favourite |
-|---|---:|---:|---:|---:|
-| **Forkwing** | 159 of 160 | **23 min** | **$3.73** | 2 of 10 |
-| Claude Code alone | **160 of 160** | 52 min | $5.88 | **6 of 10** |
-| Superpowers | 157 of 160 | 44 min | $5.24 | 1 of 10 |
-| mattpocock/skills | 156 of 160 | 42 min | $8.03 | 1 of 10 |
-
-Films of an earlier round:
-
-<details>
-<summary>A program for a bicycle shop</summary>
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/shop.webp" width="800" alt="Film. Four agents build a program with products, customers and invoices. Then the same invoice is made in all four. Forkwing took 9:08 and $0.91. The tester liked its program best."></p>
-</details>
-<details>
-<summary>A website for a restaurant (the booking fails in Superpowers' site)</summary>
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/restaurant.webp" width="800" alt="Film. Four agents build a website with a menu and bookings. Then the same table is booked in all four, and the booking fails in the site by Superpowers. Forkwing took 6:09 and $0.98. The tester liked the site by Claude Code alone best."></p>
-</details>
-<details>
-<summary>An app for your money</summary>
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/money.webp" width="800" alt="Film. Four agents build an app for income, spending and budgets. Then the same entries are made in all four. Forkwing took 7:11 and $1.12. The tester liked the app by Claude Code alone best."></p>
-</details>
-<details>
-<summary>A tool that cleans a Mac (not shown: emptying the Trash fails in Forkwing's tool)</summary>
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/cleaner.webp" width="800" alt="Film. Four agents build a tool that moves caches to the Trash. Then the same files are cleaned in all four. Forkwing took 8:05 and $1.08. The tester liked the tool by mattpocock/skills best."></p>
-</details>
-
-There Forkwing was fastest and cheapest, but Claude Code alone made the favourite more often. [All checks and faults](docs/five-again.md)
-
-Forkwing opens what it built, at the size of a computer and a phone, clicks through it and repairs what looks wrong. [How we tested](docs/look.md)
-
-## Start
-
-Open a terminal in your project and run this. You need [Node.js](https://nodejs.org/en/download) 20 or newer.
+Works in Claude Code, Codex, OpenCode and Pi. Open a terminal in your project and run this. You need [Node.js](https://nodejs.org/en/download) 20 or newer.
 
 ```sh
 npx forkwing@latest --agent claude-code
 ```
 
-Then start your agent and tell it what you want.
+Then tell your agent what you want.
 
 ```text
-/forkwing I need these things in my shop:
-- the search should ignore capital letters
-- only admins may download the orders
+/forkwing My shop needs this:
+- the search ignores capitals
+- only admins download the orders
 - show the total with tax
-- an empty email must not be accepted
+- refuse an empty email
 ```
 
-Forkwing adds one folder with instructions to your project and changes nothing else.
+## Or start with nothing but a wish
 
-## What you can ask for
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/wishes-still.webp"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/wishes.webp" width="830" alt="Film. Three wishes on paper and the real programs that came out. A family tree answers who Sara is: your first cousin. Built in 7:17 for $1.28. A shift planner for a bakery fills the week with one click. Built in 4:44 for $0.84. In a café the waiter sends a toast without onion from the phone, and it appears in the kitchen. Built in 5:41 for $0.97."></picture></p>
 
-| You want to | Say |
-|---|---|
-| Work through a list | `/forkwing Do these six tickets.` and paste them |
-| Spend less | Add `Keep the cost low, but the results must not get worse.` |
-| Continue after a break | `/forkwing Yesterday's session stopped halfway. Finish it.` |
-| Change something risky | `/forkwing Move our customers to the new database.` |
-| Find out what is wrong | `/forkwing Find three bugs in this project and fix them.` |
+We gave twelve wishes like these to Forkwing and to Claude Code alone. Two AI testers used every program without knowing who built it.
 
-In Codex write `$forkwing` instead of `/forkwing`.
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/twelve.svg" width="830" alt="Animated chart. Two paper birds pull ribbons as long as the work took. Forkwing needed 59 minutes and $9.86 for twelve programs, Claude Code alone 75 minutes and $11.53. A heart stands for each time a tester liked a program best: 17 of 24 for Forkwing, 7 for Claude Code alone."></p>
 
-## What it catches
+[All twelve, with every fault we found](docs/new-programs.md)
 
-**A change that breaks something else.** An agent changes how prices look and its own test passes, but the cart needed the old prices. Forkwing also runs the tests of everything that uses the changed file.
+## One wish, four ways
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/3ea24c3794c5f44ae20c384c6a6711cb68efe796fe9f253f9d597d2a1efb3e2a/docs/assets/old-test.svg" width="640" alt="Animation of a file map. An agent changes prices.py and test_prices.py passes. The cart uses prices.py too. The check command runs test_cart.py, which the agent did not run, and reports NEW FAIL with a TypeError. After cart.py is repaired nothing new fails."></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/race-still.webp"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/race.webp" width="830" alt="Film. The same wish for a game about a fox in a dark forest goes to four agents. The four games grow side by side, then the same keys play all of them. Forkwing took 6:33 and $0.94, Claude Code alone 8:07 and $1.29, Superpowers 11:21 and $1.18, mattpocock/skills 9:39 and $1.40. The tester liked the game by Claude Code alone best."></picture></p>
 
-**A door that was left open.** The download button is hidden from normal users, but the address still works. For access, money or stored data, Forkwing has the agent test what must be refused.
+Later we built this game and four other programs once more. Forkwing was the fastest and cheapest, but testers liked the programs of Claude Code alone more often.
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/refused.svg" width="640" alt="Animation with two browser windows. The admin sees a Download button and gets two orders. The regular user sees no button, opens /orders.csv directly and gets 200 OK with the same two orders. After the fix, the same request returns 403 Forbidden."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/five.svg" width="830" alt="Animated chart. Four paper birds pull ribbons as long as five programs took. Forkwing 23 minutes, $3.73 and 2 of 10 hearts. mattpocock/skills 42 minutes, $8.03 and 1 heart. Superpowers 44 minutes, $5.23 and 1 heart. Claude Code alone 52 minutes, $5.88 and 6 hearts."></p>
 
-**Two agents in one file.** The second would overwrite the first. Forkwing sees that before they start and gives both jobs to one agent.
+One try each is an example, not a proof. [All checks and faults](docs/five-again.md)
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/11ae2236311b48a33bdaa2b7fd9f001679e0fcd85c127241da5114b3e6322829/docs/assets/same-file.svg" width="640" alt="Animation of the same page in two browser windows. On the left, two agents save their own copy of orders.py. The total 792 appears, but the heading is Ordres again and its test fails. On the right, one agent makes both edits. The heading is Orders, the total is there and all nine tests pass."></p>
+## It uses what it built
 
-## What it costs
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/look-still.webp"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/look.webp" width="830" alt="Film. Forkwing uses the new family tree on a computer and a phone at once. It looks for Sara, adds a child and types a date that does not exist. Then a red pencil circles a line that says object HTMLLabelElement, where a question should be. After the repair the question is there: by birth."></picture></p>
 
-If you ask for low cost, a small model does the work and your strong model checks and repairs it. We gave the same ten tickets to Claude Code in five ways, each two times.
+Forkwing found this line itself and repaired it. Then it plays the clumsy user.
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/6ff61db2b21e6ab3ea722a496f64a2fdf7f8be222860784f11069ed194b2ff82/docs/assets/prices.svg" width="640" alt="Bar chart of the price of ten tickets, done twice. Opus alone cost $14.77 and solved 19 of 20. Opus alone, asked for low cost, cost $11.49 and solved 19. Forkwing, where Haiku works and Opus checks, cost $4.88 and solved 20. Forkwing with Haiku only cost $0.87 and solved 18. Haiku alone cost $0.88 and solved 17."></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/clumsy-still.webp"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/clumsy.webp" width="830" alt="Film. The clumsy user changes a number in the freezer list from 3 to 6, forgets to save, goes elsewhere and comes back. In the program as first built the number is 3 again, without a word. After the repair the 6 is still there."></picture></p>
 
-This is one project, not a promise. Without that request a list of tickets usually costs more, because several agents read your project. [How we tested](docs/small-first.md)
+[What looking changed, and what it still misses](docs/look.md)
 
-## Is it faster?
+## It checks what nobody touched
 
-On 65 real tickets from three open-source projects, Forkwing took less time than Claude Code alone and Superpowers. All three solved 64.
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/cart.svg" width="830" alt="Animation. An agent changes how prices look, from 4.5 to 4.50 EUR, and its own test passes. A red thread leads from prices.py to cart.py. The lime bird follows it and runs the old test of the cart, which fails with a TypeError. The cart is repaired and shows 6.49 EUR again. Nothing new fails."></p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/bab7117d0e844dc1806d2da16642fdcbd6bfd622ceb113e51b690758bcd70988/docs/assets/minutes.svg" width="640" alt="Bar chart of the time in three checks. For 40 new tickets, ten at a time, Forkwing took 36 minutes, the agent alone 38 and Superpowers 7.1.0 70. For 12 new tickets, each done twice, 35, 41 and 46. For 13 tickets from Ansible, most of them known to us, 9, 21 and 26. In each check all three solved the same number of tickets."></p>
+## It can work for less
 
-On new tickets the lead over Claude Code alone was too small to call it a win. [All sessions and limits](docs/backlog-check.md)
+Add `Keep the cost low, but the results must not get worse.` A small model then does the work, and your strong one checks and repairs it.
 
-## Install for another agent
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/receipts.svg" width="830" alt="Five till receipts, each as long as its price, for ten tickets done twice. Opus alone $14.77 with 19 of 20 solved. Opus, asked for low cost, $11.49 with 19. Forkwing, asked for low cost, $4.88 with 20. Forkwing with only Haiku $0.87 with 18. Haiku alone $0.88 with 17."></p>
+
+These are ten tickets from one project, each done twice. Without that sentence a long list usually costs more than one agent alone. [How we tested](docs/small-first.md)
+
+## Long lists of real tickets
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ae84df94b106074e7fe2fc5de9cb7a69b7406f4d221885cc2ee0338a816b9808/docs/assets/tape.svg" width="830" alt="Three folded paper tapes with the minutes for 65 real tickets. Forkwing 36, 35 and 9. Claude Code alone 38, 41 and 21. Superpowers 70, 46 and 26. The parts are 40 new tickets, 12 new ones done twice and 13 that were mostly known."></p>
+
+Each way solved all but one. On new tickets the lead over Claude Code alone is too small to count. [All sessions](docs/backlog-check.md)
+
+## More things to say
+
+```text
+/forkwing Yesterday's session stopped halfway. Finish it.
+/forkwing Move our customers to the new database.
+/forkwing Find three bugs in this project and fix them.
+```
+
+In Codex write `$forkwing`. For one small change just ask your agent, you don't need Forkwing for that. It also can't make a very small model good at coding.
+
+## Install
+
+It adds one folder to your project and changes nothing else.
 
 | Agent | Command | Where you find it |
 |---|---|---|
@@ -132,12 +87,4 @@ On new tickets the lead over Claude Code alone was too small to call it a win. [
 | OpenCode | `npx forkwing@latest --agent opencode` | `.opencode/skills/forkwing/SKILL.md` |
 | Pi | `npx forkwing@latest`, then trust the project | `.agents/skills/forkwing/SKILL.md` |
 
-[Help with the installation](docs/install.md) · [Update or remove](docs/install.md#upgrade-or-remove) · [Come from Superpowers](skills/forkwing/references/migration.md)
-
-## When you don't need it
-
-For one small change, just ask your agent. Forkwing helps with whole programs, long lists, interrupted work and risky changes. It can't make a very small model good at coding.
-
-## More
-
-[How it works](docs/how-it-works.md) · [The instructions your agent reads](skills/forkwing/SKILL.md) · [All tests, also the ones we lost](docs/README.md) · [Replay the animations](docs/assets/replay.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Credits](NOTICE) · [Buy me a coffee](https://buymeacoffee.com/redcode9)
+[Help, update or remove](docs/install.md) · [Come from Superpowers](skills/forkwing/references/migration.md) · [How it works](docs/how-it-works.md) · [The instructions your agent reads](skills/forkwing/SKILL.md) · [All tests, also the ones we lost](docs/README.md) · [Replay the pictures](docs/assets/replay.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Credits](NOTICE) · [Buy me a coffee](https://buymeacoffee.com/redcode9)
