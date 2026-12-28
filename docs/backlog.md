@@ -145,6 +145,7 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [x] | FW-76 | P0 | Skill | FW-74 | For a new program, think first about what a person who uses such a program every day would miss, and build the best of it. Forkwing has time and money left for this. Keep it only if testers prefer the results on new wishes. [Adopted](new-programs.md) in the third try: 17 of 24 times the favourite on twelve new wishes, 21% less time than Claude Code alone. Two versions before failed. |
 | [ ] | FW-77 | P0 | Skill | FW-76 | Repair what the twelve programs still missed: impossible values that are saved without a word, a second tap that hits the next entry, buttons that nobody pressed. Same rules, new wishes. |
 | [ ] | FW-78 | P0 | Local models | FW-57 | Notice a local model and guide it with short instructions and checks. Keep it only if it solves more tasks than the model alone and with Superpowers, in less time and with fewer tokens. |
+| [x] | FW-79 | P1 | Skill | none | Check the reason that somebody gives before acting on it. [Not needed](false-reasons.md): Claude Code alone answered 11 of 12 wrong reasons well, and our rule was to stop at 10. Try again with other models. |
 
 ## After v1.8.0 · Independent confirmation
 
