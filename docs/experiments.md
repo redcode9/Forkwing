@@ -184,9 +184,16 @@ At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timest
 
 On 22 December 2026 a second reader received the pinned date-fns and Zod entry files without the expected targets. The reader independently identified three and six direct paths respectively but could not access the tree listings. The [tree replay](../bench/js_imports.py) verified every path against both immutable inventories and reproduced 9 hits, 0 missing and 0 extra. The two selected files and the [synthetic controls](context-study.md) are development cases. Repeating the 30 context exchanges yielded 0 failed final checks and one cold dynamic omission. The [blind session handoff](session.md#blind-handoff-control) recovered the chosen compatibility constraint and both checks.
 
+## Distribution 1.10.1
+
+GitHub published the release on 28 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/52383732556). All 51 files of the package are the same as in the tagged code. The package installed 17 files each for Codex, Claude Code and OpenCode, and so did `npx 'redcode9/Forkwing#v1.10.1'` for Claude Code with an empty cache. The installed `look.py` starts with Python 3.9. The ZIP is the same as in 1.10.0, because it holds the skill only and the skill did not change. npm has not published this version yet.
+
+- GitHub tarball SHA-256 `14e1952cb55daa7eb85f10140318cd535af58ddc58ab78fc6190bc001c6a6207`
+- GitHub ZIP SHA-256 `75d1288f2e2fb3f996f0142238934f8c53507da5eb7728125d2dd10c814168f5`
+
 ## Distribution 1.10.0
 
-GitHub published the release on 28 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/52280170927). With an empty cache, `npx 'redcode9/Forkwing#v1.10.0'` installed 17 files each for Codex, Claude Code and OpenCode, and the installed `look.py` opened a small page with Python 3.9. npm has not published this version yet.
+GitHub published the release on 28 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/52280170927). With an empty cache, `npx 'redcode9/Forkwing#v1.10.0'` installed 17 files each for Codex, Claude Code and OpenCode, and the installed `look.py` opened a small page with Python 3.9. npm published the same file at 18:48 UTC on the same day.
 
 - GitHub tarball SHA-256 `c16ccd17ce5c24c1514f9f05e1c63d99a60530604a9e3558b66fa74ed9d1d341`
 - GitHub ZIP SHA-256 `75d1288f2e2fb3f996f0142238934f8c53507da5eb7728125d2dd10c814168f5`
