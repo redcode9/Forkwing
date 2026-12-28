@@ -1,47 +1,34 @@
-# Replay the README examples
+# Replay the README pictures
 
-Run from this checkout with Git and Python 3.11. The original cases also run on [1.4.0](https://github.com/redcode9/Forkwing/tree/v1.4.0). The public examples were recorded on 22 December 2026 on macOS with Git 2.54.0 and Python 3.11.18. Use the same input files on another machine to check the decisions and responses.
+Run from this checkout with Git and Python 3.11.
 
 ```sh
-python3.11 -m bench.demo.readme
-python3.11 -m unittest discover -s tests -p test_readme.py -v
+python3.11 -m bench.demo.visuals
+python3.11 -m unittest tests.integration.test_readme -v
 ```
 
-The animations are [tickets.svg](tickets.svg), [same-file.svg](same-file.svg), [refused.svg](refused.svg), [old-test.svg](old-test.svg), [already-red.svg](already-red.svg), [session.svg](session.svg), [minutes.svg](minutes.svg), [prices.svg](prices.svg) and [banner.svg](banner.svg). `python3.11 -m bench.demo.visuals` [draws all nine](../../bench/demo/visuals.py). The first five come from the replay. The real session comes from [recorded times](../session-lanes.jsonl). The minutes come from the published records of three checks, with [13](../shared-check.md), [12](../shared-check-2.md) and [40](../backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone) tickets. The prices come from the [test with a small model](../small-first.md). The banner moves the parts of [one picture](banner.webp), which joins the logo with paper birds from an image generator. The scenes play three times, the charts play once, and all stop on the complete result. With reduced motion they show that result at once.
+The first command [draws the six animations](../../bench/demo/visuals.py). The second fails if a replay, a record or a number in the README changes. The animations stop on the complete result, and with reduced motion they show it at once. The films repeat, and with reduced motion the page shows their last picture. The [paper](../../bench/demo/paper.py) and the birds are drawn by code, the two fonts are [free](../../bench/demo/fonts/OFL.txt).
 
-The [replay](../../bench/demo/readme.py) prints the data behind each visual. The [checks](../../tests/integration/test_readme.py) fail if those results change. These silent, captioned illustrations use fixed synthetic inputs. They reconstruct the CLI outputs and application responses. The replays contain no live agent footage, model ranking or measured speedup. Only minutes.svg and session.svg show measured time, and prices.svg shows measured cost. Display durations give readers time to inspect the results. The labels below identify the reproducible cases in the JSON output.
+## The list that becomes a page
 
-## Six tickets
+[Animation](hero.svg) · Run `python3.11 -m bench.demo.tickets`
 
-[Animation](tickets.svg) · Run `python3.11 -m bench.demo.tickets`
-
-[The script](../../bench/demo/tickets.py) builds a small shop in a temporary Git repository. It gives an agent's name to each ticket with its own file and one more to the two tickets for `orders.py`. Then it applies six prepared edits, runs nine real tests, applies one prepared fix and runs them again.
+[The script](../../bench/demo/tickets.py) builds a small shop in a temporary Git repository. It gives one agent's name to each ticket with its own file and one more to the two tickets for `orders.py`. Then it applies six prepared edits, runs nine real tests, applies one prepared fix and runs them again.
 
 | Step | Tests |
 |---|---|
 | Six edits applied | 8 of 9 pass. A regular user can download the export |
 | Export fixed | 9 of 9 pass, one diff over five files |
 
-No agent or model runs. The names show the split that the skill asks for. The replay cannot show that a real agent splits the work this way or finds the mistake.
+No agent or model runs. The names show the split that the skill asks for. The replay cannot show that a real agent splits the work this way or finds the mistake. The values on the page come from the replay, the page itself is drawn.
 
-## Same file
+The same script also replays what is not in the pictures: two agents that save the same file (`same_file`, one edit is lost) and a test that was already red (`two_red`, reported as OLD FAIL, not as new).
 
-[Animation](same-file.svg) · Run `python3.11 -m bench.demo.tickets` and read `same_file`
+## The old test
 
-The same script saves the two tickets for `orders.py` in two ways, after the other four tickets are done. First each edit starts from its own copy of the old file, and the second copy replaces the first. Then both edits go into one file, one after the other.
+[Animation](cart.svg) · Run `python3.11 -m bench.demo.tickets` and read `old_test`
 
-| Way | Page | Tests |
-|---|---|---|
-| Two copies, the last save wins | Heading Ordres, total 792 | 8 of 9 pass. The heading test fails |
-| One agent, both edits | Heading Orders, total 792 | 9 of 9 pass |
-
-No agent or model runs. Agents that edit one shared file with small replacements may avoid this loss.
-
-## Old test
-
-[Animation](old-test.svg) · Run `python3.11 -m bench.demo.tickets` and read `old_test`
-
-The same script makes one prepared edit to `prices.py` and to its test, then runs [check.py](../../skills/forkwing/scripts/check.py) with that one test. `cart.py` uses `prices.py`, so the check also runs `test_cart.py`. The words OK, NEW FAIL and TypeError come from its output, which we shortened.
+The script makes one prepared edit to `prices.py` and to its test, then runs [check.py](../../skills/forkwing/scripts/check.py) with that one test. `cart.py` uses `prices.py`, so the check also runs `test_cart.py`.
 
 | Step | `test_prices` | `test_cart.py`, not named in the command |
 |---|---|---|
@@ -50,25 +37,45 @@ The same script makes one prepared edit to `prices.py` and to its test, then run
 
 No agent or model runs. [What the check found in real results, and its limits](../result-quality.md#old-tests-that-no-agent-ran)
 
-## Two red tests
+## The charts
 
-[Animation](already-red.svg) · Run `python3.11 -m bench.demo.tickets` and read `two_red`
+| Picture | Records | Method |
+|---|---|---|
+| [Twelve programs](twelve.svg) | [new-programs.jsonl](../new-programs.jsonl), third round | [Twelve new wishes](../new-programs.md) |
+| [Five programs](five.svg) | [five-again.jsonl](../five-again.jsonl) | [Second round](../five-again.md) |
+| [Receipts](receipts.svg) | [small-first.jsonl](../small-first.jsonl) | [A small model first](../small-first.md) |
+| [Tapes](tape.svg) | [40](../backlog-check-4.jsonl), [12](../shared-check-2.jsonl) and [13](../shared-check.jsonl) tickets | [40](../backlog-check.md), [12](../shared-check-2.md) and [13](../shared-check.md) tickets |
 
-The same script starts from a commit where `test_tax` and `test_search` already fail. One prepared edit repairs the search and another breaks the signup. Then it runs [check.py](../../skills/forkwing/scripts/check.py) with all three tests. The check repeats only the failing ones on the last commit. The verdicts and the result line come from its output, which we shortened.
+In the twelve-program chart Forkwing is the way called `guide` in the records. The lines on the receipts are decoration, their number follows the price.
 
-| Test | Last commit | Now | Verdict | After the signup is repaired |
+## The films
+
+The programs in the films were built by real sessions. Except for the pictures of the four growing games, no film shows a session at work. We started the finished programs again later in a closed folder with made-up data, used them with a script and took a picture after each step. The paper, the captions, the moving point, the birds and the red circles were added afterwards, and the films enlarge or crop some parts so that a phone can show them.
+
+The notes show the first words of each request, five to eight numbered points followed. Full requests: [family tree and freezer](../../bench/manifests/home.json), [bakery and café](../../bench/manifests/work.json), [game](../../bench/manifests/showcase.json).
+
+> family-tree: At the last family party nobody could say how we are all related. Please make me a family tree program…
+
+> shift-rota: I manage a bakery with a few employees and making the work plan every week costs me my Sunday…
+
+> cafe-orders: I run a small café and our paper slips get lost between the tables and the kitchen…
+
+> game: I want to make a small browser game and I start with an empty folder. I cannot read code…
+
+- [Three programs](wishes.webp): the family tree, the shift planner and the café orders that Forkwing built in the [test with twelve wishes](../new-programs.md). With our made-up bakery the planner leaves five places empty and says so.
+- [One game, four ways](race.webp): pictures taken while four sessions worked, played faster, then the same keys in all four games. From the [first comparison](../showcase.md#the-game). A clock stands where a game had no picture yet. The unfinished game of Claude Code alone gave a black picture for a while, and the clock stands for that too.
+- [It tries what it built](look.webp) and [the clumsy user](clumsy.webp): two programs from the test with twelve wishes, each as it was before and after the repair.
+
+**Where the two "before" programs come from.** During the test a script copied the project folder of each session whenever it changed, and named the copy after the seconds since the start. Nothing was rebuilt. The session log holds the whole text of `web/app.js` that the session wrote, and its hash is the one of the copy in the film. Times are UTC on 28 December 2026.
+
+| Program | Copy in the film | SHA-256 of `web/app.js` | Written | What the session said, before it repaired it |
 |---|---|---|---|---|
-| `test_tax` | Fails | Fails | OLD FAIL | OLD FAIL |
-| `test_signup` | Passes | Fails | NEW FAIL | OK |
-| `test_search` | Not run by the check | Passes | OK | OK |
+| Family tree | 273 seconds | `c45bed4e37e7b975b5498ec45572e47d1494b4aae98449d564b5d20802bf3cbc` | 04:17:49 | 04:19:38, "Found one visible bug, the stray "[object HTMLLabelElement]" in the form, which hides the "other parent" choice." |
+| Freezer list | 134 seconds | `3b27a5a0b116e2d477084c73947a1f021cc0aebc854807ea6c5cf5e8a852d167` | 04:45:20 | 04:46:44, "A changed number is also lost if you leave without pressing Save, so changes will now save by themselves." |
 
-No agent or model runs.
+The "after" programs are the delivered ones, so they also hold the other repairs of the session. For the family tree the copy is the first saved version. Before the session named the line, it had made two small repairs elsewhere.
 
-## Real session
-
-[Animation](session.svg) · Times of the six Forkwing sessions from the [test on 30 known tickets](../papers.md#result-faster-than-184-not-proven-against-the-agent-alone), in [session-lanes.jsonl](../session-lanes.jsonl)
-
-We show the third fastest of the six, next to the median. An agent's bar goes from its call to its last message. In this session ten agents worked for 13:27 in total, within 2:22. The lead took 0:40 before and 2:08 after them. The agent alone needed 8:05 for the same ten tickets in the same round, less than the ten agents together, because it reads the project only once. In the other five sessions the agents did 10 to 21 minutes of work within 2:10 to 6:04.
+The family tree session had looked for "sara", added the child "Nina" and typed a year in phone size, then it named the line. The film does the same in two sizes and also types a date that does not exist. The freezer session named the lost number after it had looked at pictures of the page. The steps of the clumsy user are ours, to show what it meant.
 
 ## File ownership
 
@@ -87,7 +94,7 @@ The animated branches show the lead assigning work under the proposed plan. The 
 
 ## Direct request
 
-[Animation](refused.svg) · [19-second video](direct-request.mp4) · [Still](direct-request.png) · Runs `access.authorization bypass` and `access.csv`
+[19-second video](direct-request.mp4) · [Still](direct-request.png) · Runs `access.authorization bypass` and `access.csv`
 
 Use the [CSV request and base](../../bench/demo/README.md). Select the two controls that differ only in the authorization guard. Each includes the same download link for admins. The displayed code is shortened pseudocode. The responses come from calling the WSGI app directly. The dashboard illustrations reproduce its content and link visibility.
 
