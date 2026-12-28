@@ -30,6 +30,18 @@ def handler(key, forward, calls, lock, limit, started):
         def log_message(self, *args):
             pass
 
+        def do_GET(self):
+            # A plugin may ask which engine answers here. Only a real server can say so.
+            probe = getattr(forward, 'probe', None)
+            if not probe or self.path != '/props':
+                return self.send_error(404)
+            status, mime, body = probe(self.path)
+            self.send_response(status)
+            self.send_header('Content-Type', mime)
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_POST(self):
             try:
                 length = int(self.headers.get('Content-Length', '0'))
