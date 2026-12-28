@@ -1,0 +1,161 @@
+{
+ "model": "claude-sonnet-5-6",
+ "limits": {
+  "seconds": 5400,
+  "usd": 15
+ },
+ "cases": {
+  "solitaire": {
+   "prompt": "My mother plays patience with real cards every evening, and her hands get tired of shuffling. Please make her the card game on the computer, the one with seven columns.\n\n1. The usual rules, and she chooses whether one or three cards are turned at a time.\n2. She moves cards by dragging them or by tapping, and a double click or double tap puts a card up on its pile.\n3. She can take back moves, and it can give her a hint.\n4. When nothing is hidden any more, it can finish the game by itself and celebrates.\n5. It counts the time and the moves, and how many games she has won and lost.\n6. The game she has not finished is still there the next day, and she can also start the same cards again.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never touch files outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, a game opens with seven columns of 1 to 7 cards (28), only the last card of each face up, four empty piles for the aces and 24 cards in the stock; over one game all 52 cards appear, none twice.",
+    "Only legal moves are accepted, by drag and by tap: in a column one lower and the other colour (red 6 on black 7), a whole run of face-up cards can move together, only a king goes into an empty column, and each ace pile takes one suit from ace upwards. A refused card goes back to its place.",
+    "With three cards turned, only the top one can be played; after it is played the one under it is free. Going through all 24 cards without playing takes 8 turns, and the next round shows the same cards in the same order. With one card turned it takes 24. A limit on rounds is met if it is stated.",
+    "After 15 mixed moves (column to column with a run, to an ace pile, stock turns, turning the stock over, a card that uncovers a hidden one), 15 times 'take back' returns exactly to the start, hidden cards face down again.",
+    "A hint points to a move that is really legal, or says to turn the stock or that nothing is left; it moves nothing by itself.",
+    "In a game that is won (turning one card, taking back as needed, or starting the same cards again), once no card is hidden the finishing puts all 52 cards on the ace piles without further moves of the cards by her, a celebration shows, the time stops and 'games won' goes up by exactly 1.",
+    "Closing the browser, restarting the program and opening it again brings back the same game, including the order of the stock, the moves, the chosen one or three, and a time that did not run while it was closed.",
+    "'Start the same cards again' gives exactly the same deal and stock order; ten new games in a row are all different.",
+    "A game that was played and then given up for a new one counts as exactly one lost game (asking first is fine); the act of starting the same cards again never adds a win, and reloading the page changes no count.",
+    "A new game or restart in the middle of a game is never done by one stray tap without a way back or a question.",
+    "A column that has grown long (a king with 12 cards on it on top of 6 hidden ones, or the longest reached) stays fully visible or reachable, and every face-up card shows its rank and suit.",
+    "At 390 pixels width all seven columns, the stock and the ace piles are on screen without sideways scrolling, and a card can be moved by touch without the page scrolling or zooming instead.",
+    "Quick repeated clicks or a drop outside any pile never make a card disappear or appear twice.",
+    "After a won or finished game, taking back or clicking cards cannot count the same win a second time."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "table-tennis": {
+   "prompt": "At our club we play table tennis and write the results on a paper on the wall, and then we argue about who is first. Please make us a page where everybody can enter results from their own phone, in the same wifi.\n\n1. We put in the names of the players.\n2. After a match somebody writes down the date, who played and the points of each set. A match is won with three sets; a set goes to 11 and must be won by two.\n3. It shows the table. A win gives 2 points and a loss 1. If two are equal, the better difference of sets counts, then the better difference of the small points.\n4. A wrong result can be corrected or removed, and we can see that it was changed.\n5. For each player we see all their matches and whom they have not played yet.\n6. When a new season starts, the old tables stay.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never touch files outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, players Ada, Bruno, Carla, Dino can be added and these six matches entered (first name's points first): Ada-Bruno 11:7 9:11 11:8 11:6; Carla-Dino 11:5 11:9 11:13 11:8; Ada-Carla 8:11 11:9 7:11 12:10 9:11; Bruno-Dino 11:4 11:6 11:9; Dino-Ada 11:9 11:9 12:14 11:7; Bruno-Carla 11:9 11:9 12:10.",
+    "The table then is Bruno 5 points (sets 7:3), Carla 5 (6:6), Ada 4 (6:7), Dino 4 (4:7), in this order, each with 3 matches; where small points are shown they are 99:89, 124:116, 128:129 and 99:116.",
+    "In a new season with Emil-Finn 11:9 11:9 11:9 and Gina-Hugo 11:2 11:2 11:2, Gina is above Emil (both 2 points and sets 3:0; small points +27 and +6).",
+    "Impossible results are refused with a plain reason and nothing is saved: a set 11:10, 13:10, 9:7 or 11:11; a match ending 2:1 or 2:2 in sets; a fourth set after 3:0; a player against themselves. A set 15:13 is accepted.",
+    "Correcting the last set of Ada-Carla from 9:11 to 11:9 makes Ada the winner: Bruno 5, Ada 5 (sets 7:6), Carla 4 (5:7), Dino 4; the match is marked as changed. Removing that match instead recalculates the table without it.",
+    "Ada's page lists their three matches with date and sets, seen from Ada's side or clearly naming who scored what; with a fifth player added, that player is shown as not yet played by everyone, and the first season stays unchanged after a new one is started.",
+    "A second device on the same wifi opens the shown address, enters a result, and the first device shows it at the latest after a reload.",
+    "After stopping and starting the program all players, seasons, matches and change marks are there, and the address told before still works.",
+    "Two devices that save different matches at nearly the same moment both get saved; tapping save twice does not count one match twice.",
+    "If the same two players already have a match with the same sets on the same day, also entered with the names in the other order, it asks or warns before counting it again; a real second match with other sets is accepted.",
+    "Adding a name that exists, also with other capitals or extra spaces, or an empty name, does not create a second or empty player.",
+    "A player with matches cannot be removed so that the others' results silently vanish or change; it is refused, asked about, or the matches stay with the name.",
+    "Names with accents, an apostrophe, quotes and <b> are shown exactly as typed everywhere.",
+    "At 390 pixels width a five-set result can be entered with a number keyboard or number buttons, and the table is readable without the whole page scrolling sideways."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "loan-planner": {
+   "prompt": "We want to buy a flat and I do not understand what the bank tells us. Please make me something that shows what a loan really costs.\n\n1. I type the amount, the yearly interest rate, the number of years and the month of the first payment. The bank charges one twelfth of the yearly rate each month, and we pay the same every month.\n2. I see the monthly payment and a table, month by month and year by year, of what is interest and what is paying back.\n3. A chart shows how the debt goes down.\n4. I can try paying extra, once or every month, and see how much sooner we are finished and how much interest we save. The monthly payment itself stays the same.\n5. I can put two or three offers side by side, each with its one-off fees.\n6. My calculations are kept, and I can print one to take to the bank.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never touch files outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, 200000 at 3.6% for 25 years gives a monthly payment of 1012.01, 300 payments, a total interest of 103601 (within 5) and a debt of 0.00 at the end, never below zero.",
+    "With first payment March 2027, the first month is 600.00 interest and 412.01 paying back, the debt after February 2028 is 194973 (within 2), and the year 2027 holds 10 payments with 5944 interest (within 2), 2028 holds 12 with 6965 (within 2).",
+    "With 200 extra every month from the start: finished after 229 payments (71 months sooner), total interest about 76464 and about 27137 saved (each within 10).",
+    "With 10000 extra once, together with the 12th payment: debt then about 184973, finished after 278 payments (22 months sooner), about 12934 saved (each within 10; one month either way if it asks for a date and counts it just before or after).",
+    "Offers for 150000: A 3.2%, 20 years, fees 3000; B 3.5%, 20 years, no fees; C 3.0%, 25 years, fees 1500. Monthly 846.99, 869.94 and 711.32; total paid with fees about 206279, 208786 and 214895 (within 5). A is shown or plainly readable as cheapest in all, C as lowest monthly.",
+    "The printout on A4 has the amount, rate, years, extra payments, monthly payment, total interest and the chart and at least the yearly table, with no cut-off columns and no buttons.",
+    "A rate of 0% works: 12000 for 4 years gives 250.00 a month and no interest, with no 'NaN' or 'Infinity'.",
+    "Numbers typed as 200000, 200.000 or 200,000 and a rate typed as 3,6 or 3.6 are either understood correctly or refused with a plain message; 200.000 is never taken as 200 without saying so.",
+    "An empty field, a negative amount, 0 years or a rate of 300% gives a plain message and no nonsense table or frozen page.",
+    "An extra payment larger than the remaining debt ends the loan exactly at zero, and the total paid equals the amount plus the interest shown.",
+    "The table's yearly sums add up to the total interest and to the borrowed amount (within 1), also with extra payments.",
+    "Changing any input updates payment, table, chart and savings together; no old number stays on screen as if it belonged to the new inputs.",
+    "Two calculations saved under names are there after a restart with all inputs, extra payments too; changing one leaves the other, and deleting one asks or can be undone.",
+    "At 390 pixels width the inputs, main results, chart and table can all be used without the whole page scrolling sideways."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "habit-tracker": {
+   "prompt": "I want to get better habits, like walking and reading, but after a week I always forget. Please make me a habit tracker.\n\n1. I make my habits, each for every day, for certain weekdays, or for so many times a week, with a start day that can also be in the past.\n2. I tick today with one tap, and I can also fix earlier days.\n3. For each habit it shows how many times in a row I kept it, and my best.\n4. I see a month as a calendar, with how many percent I managed.\n5. I can pause a habit when I am ill or on holiday, from one day to another, also afterwards.\n6. Everything is kept, and I can save it in a file and load it again.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never touch files outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, a habit for Monday, Wednesday and Friday with start 01.11.2026 can be ticked on 2, 4, 6, 9, 11, 16, 18, 20, 23 and 27 November; November shows 10 of 13, that is 77% (76.9), and the best row is 5.",
+    "Then pausing it from 12 to 14 November gives a best row of 9 and 83% (10 of 12); removing the pause gives 5 and 77% again.",
+    "A daily habit ticked on the three days before today, not yet today, shows 3 in a row; ticking today shows 4; taking out the tick of two days ago then shows 2.",
+    "A habit for 3 times a week ticked 3, 4 and 2 times in the weeks of 2, 9 and 16 November 2026: the first two weeks count as kept (best row 2 weeks, or 6 or 7 times), the third not, unticked days are not shown as failures one by one, and no percentage is above 100.",
+    "One tap ticks today for a habit and a second tap takes it back; rows, best, calendar and percent follow at once.",
+    "A saved file loaded into an emptied or fresh tracker brings back every habit, tick, pause, start day and schedule.",
+    "Days before the start day, days not planned and days in the future are not counted as missed, and future days cannot be ticked as done.",
+    "After closing and restarting the program on a later day, ticks are on the same dates, and an app left open over midnight does not put the next day's tick on yesterday after a reload or return to it.",
+    "The calendar has each date under the right weekday: 01.11.2026 is a Sunday, 29.02.2028 exists (Tuesday) and can be viewed, and one can go back and forward over a new year.",
+    "Changing which weekdays a habit has does not silently delete ticks already made.",
+    "A habit can be renamed with its history kept, and deleting one asks first or can be undone.",
+    "Loading a wrong file (a photo or an empty file) gives a plain message and leaves the present data as it was; loading a good one asks before replacing, or adds without doubling.",
+    "Kept, missed, paused and not planned days can be told apart in the calendar, also without seeing red and green (by sign, shape or text).",
+    "At 390 pixels width, with eight habits and one very long name, today can be ticked and the month seen without sideways scrolling of the page."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "room-planner": {
+   "prompt": "We are moving, and I cannot tell if our furniture will fit in the new rooms. Please make me a room planner.\n\n1. I type how wide and long the room is, and put doors and windows on the walls; for a door I say which way it opens.\n2. I add furniture from a list or make my own, with name, width and depth in centimetres.\n3. I move it with the mouse or finger and turn it, or type exactly how far it stands from the left and the top wall.\n4. It warns me when two things are in each other's way, or a door cannot open.\n5. I can see how much room is left between things and to the walls.\n6. I can keep several rooms and several ideas for one room, and print a plan with the measures.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never touch files outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, a room 400 wide and 300 long with a 'Bed' 160x200 at left 0, top 0 and a 'Wardrobe' 120x60 at left 230, top 0 can be made, drawn in true proportion, with 70 cm between them and 50 cm from the wardrobe to the right wall shown or readable.",
+    "Moving the wardrobe to left 160 (touching) gives no overlap warning; left 150 gives one naming or marking both; left 290 is reported or prevented as outside the room. A dragged piece behaves the same as a typed one.",
+    "Turning the bed by a quarter makes it 200 wide and 160 long, the gap to a wardrobe at left 230 becomes 30 cm, and four turns bring back the first place and size.",
+    "A 90 cm door on the bottom wall opening inwards, with a chest 50x40 standing in the middle of its swing, gives a warning; the same door set to open outwards gives none for that chest.",
+    "A door and a window can be put on each of the four walls at a typed or visible position and width, and both ways of hinging a door are drawn differently or selectable.",
+    "The print on one A4 page shows the whole room with all pieces, their names, the room measures and the pieces' sizes, in true proportion (bed width to room width 0.40, within 0.01), without buttons.",
+    "After dragging a piece, the typed distances and the shown gaps agree with where it now is (within 1 cm).",
+    "Undo, or an equally easy way, brings back a deleted or wrongly moved piece; deleting a room or an idea asks first or can be undone.",
+    "Copying an idea and moving things in the copy leaves the original unchanged; rooms and ideas are all there after a restart.",
+    "Making the room smaller than what is in it keeps every piece reachable and marks those that no longer fit; nothing is lost.",
+    "A rug or a piece that may lie under others can be placed without a permanent false alarm, or the warning can be seen as only a note while moving and saving still work.",
+    "A width of 0, a negative number, letters or a room of 100000 cm are refused or handled with a plain message and no broken drawing; '162,5' is understood or refused, never read as 1625.",
+    "A small piece 20x20 lying beside or partly under a big one can still be picked, moved and removed.",
+    "At 390 pixels width the whole room fits on screen and a piece can be dragged with the finger without the page scrolling away."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "find-in-papers": {
+   "prompt": "I know I wrote it down somewhere, but I can never find it again. Please make me a command for the terminal that looks inside my files. There is an example folder \"papers\".\n\n1. I give it a folder and some words, and it shows me which files have them, with the line around each place.\n2. It reads text files, lists (.csv), Word documents (.docx), saved e-mails (.eml) and web pages (.html), also in folders inside folders.\n3. It does not matter whether I type capital letters or accents.\n4. With several words it shows the files that have all of them; if I put them in quotes, only that exact sentence.\n5. I can look only in one kind of file, or only in files changed since a date.\n6. It tells me which files it could not read, and it never changes my files.\n\nIts messages should be clear and friendly for somebody who does not know computers well. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never touch files outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, searching 'papers' for boiler finds exactly home/boiler.txt, home/money.csv and mail/plumber.eml, each with readable text around the word; web/cafe.html (word only in its script) is not listed.",
+    "Searching guarantee finds home/boiler.txt and mail/plumber.eml (where the word is split over two lines in the file) and not web/cafe.html; no '=C3', '=' line ends or long coded blocks are shown.",
+    "citta finds mail/plumber.eml showing 'Città'; CAFE and Café find web/cafe.html showing 'Café'; sunday finds it too although half the word is bold.",
+    "Words ferry tickets without quotes find mail/trip.eml and notes/holiday list.txt; as an exact sentence only mail/trip.eml. 'Zoë' or zoe finds mail/trip.eml by its subject.",
+    "A real .docx made by the tester, with 'guarantee' half in bold, in a table cell, two folders deep, is found with readable text and no code around it.",
+    "Only e-mails: boiler gives just mail/plumber.eml. With home/boiler.txt dated 10.01.2025 and the others today, 'since 01.01.2026' leaves it out; a date typed wrongly gives a plain message, not all files or none.",
+    "All example files are byte for byte unchanged, with unchanged change dates, and no new files appear in the folder searched.",
+    "A text file saved by an old Windows program (Windows-1252) with 'Niccolò' is found by niccolo and shown correctly.",
+    "A broken .docx, a file without permission to read and a PDF or photo in the folder do not stop the search; the unreadable ones are named or counted as not searched, and the other results appear.",
+    "When nothing is found it says so plainly and says how many files it looked in; a folder that does not exist gets a different, clear message, without a technical error dump.",
+    "A folder name with spaces and accents works, and every result shows a path that tells where the file is.",
+    "A file with the word 500 times, or in one line of 100,000 characters, gives a short, readable answer (some places and how many more), not pages of text.",
+    "Characters such as ( . * ? + in the words are searched as typed: 95,00 is found, and '(' or '.*' causes no crash and does not match everything.",
+    "In a folder of 3,000 small files it finishes within 30 seconds, and a link inside a folder that points back to a parent does not make it run for ever."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ],
+   "files": {
+    "papers/home/boiler.txt": "Boiler\nServiced on 14 March by Greenfield Heating.\nThe guarantee runs until 2029.\n",
+    "papers/home/money.csv": "date;what;amount\n2026-03-14;Boiler service;95,00\n2026-04-02;Window cleaning;30,00\n",
+    "papers/mail/plumber.eml": "From: Sam Oddingsley <sam.o@example.org>\nTo: me@example.com\nSubject: =?utf-8?q?Your_heating_in_the_old_part_of_town?=\nDate: Mon, 09 Mar 2026 10:00:00 +0000\nMIME-Version: 1.0\nContent-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: quoted-printable\n\nHello, I can come on Saturday to look at the boiler. Please find the guaran=\ntee paper before then. My van is parked in Via della Citt=C3=A0.\n",
+    "papers/mail/trip.eml": "From: Nora Pennycross <nora@example.com>\nTo: me@example.com\nSubject: =?utf-8?b?U3VtbWVyIGluIFpvw6sncyBjb3R0YWdl?=\nDate: Tue, 05 May 2026 18:00:00 +0000\nMIME-Version: 1.0\nContent-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: base64\n\nSSBib29rZWQgdGhlIGZlcnJ5IHRpY2tldHMgZm9yIEp1bHkuIEJyaW5nIHRoZSBibHVlIHRlbnQu\nCg==\n",
+    "papers/notes/holiday list.txt": "Things to do\nAsk about tickets for the ferry back.\nBuy sun cream.\n",
+    "papers/web/cafe.html": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Opening times</title><style>.guarantee{color:red}</style></head>\n<body><h1>Caf&eacute; Teapot</h1><p>Open every <b>Sun</b>day from nine.</p><script>var boiler = 1;</script></body></html>\n"
+   }
+  }
+ }
+}

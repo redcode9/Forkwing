@@ -38,6 +38,12 @@ FIXED = {
     'chart-maker': '79c434362c86312e',
     'date-finder': '5e2b7983b014f918',
     'contacts-cleaner': '36d7c9175f0d3c5c',
+    'solitaire': 'f5d1f7f1417101b7',
+    'table-tennis': '8dfebd06d2244fcd',
+    'loan-planner': '71b5a0107a64ee7b',
+    'habit-tracker': '2865e74e3b14c4fa',
+    'room-planner': 'ad28400d4d071153',
+    'find-in-papers': 'e2beb6938562c292',
     'tester': '8375ec8ad4eeaef9',
 }
 
@@ -54,10 +60,11 @@ class Showcase(unittest.TestCase):
             self.assertEqual(len(cases), 6)
             for case in cases.values():
                 self.assertEqual((case['order'], len(case['checks'])), (['before', 'named'], 12))
-        cases = showcase.PLANS['practical']['cases']
-        self.assertEqual(len(cases), 6)
-        for case in cases.values():
-            self.assertEqual((case['order'], len(case['checks'])), (['before', 'named', 'without'], 14))
+        for plan in ('practical', 'daily'):
+            cases = showcase.PLANS[plan]['cases']
+            self.assertEqual(len(cases), 6)
+            for case in cases.values():
+                self.assertEqual((case['order'], len(case['checks'])), (['before', 'named', 'without'], 14))
         names = [name for plan in showcase.PLANS.values() for name in plan['cases']]
         self.assertEqual(len(names), len(set(names)))
 

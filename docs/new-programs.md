@@ -55,7 +55,7 @@ The guide now says that saved things are replaced only on purpose, that a progra
 
 The rules of the first try stay, with these differences:
 
-1. Six new wishes, set 6. Another agent, which knows neither the guide nor the faults above, writes them after this commit. Nearly every program met nearly every check of set 5, so the new checks are meant to be harder.
+1. Six new wishes, [set 6](../bench/manifests/daily.json). Another agent, which knows neither the guide nor the faults above, writes them after this commit. Nearly every program met nearly every check of set 5, so the new checks are meant to be harder.
 2. This time neither the guide nor `SKILL.md` changes after the wishes are written.
 3. If the two testers disagree about a check of a program, a third tester decides. The third one gets only this check, for all three programs with new random letters, and does not know what the others said. The answer replaces both answers for the program in question: met twice or not at all. What the third one says about the other two programs does not count. We add this because one such case decided the first try. The first result stays as it is.
 
