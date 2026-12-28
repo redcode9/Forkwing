@@ -12,8 +12,8 @@ project rules. Keep local changes.
 
 For a request that says what to build in code one session can hold. Most work belongs
 here, also when Forkwing was called by name. Write no plan and start
-no agents unless asked. For a new program first read `references/new-program.md`, else no
-other Forkwing file.
+no agents unless asked. For a whole
+new program first read `references/new-program.md`, else no other Forkwing file.
 
 1. Read the affected code and its callers.
 2. Change only what the task needs, with focused tests. For a bug, see the test fail
@@ -35,7 +35,7 @@ A host refuses a command that it cannot read, and its text is lost. So:
 ## Something people see
 
 For a page, an app or a game, once your tests pass. Make a real visit: the main
-path, one typical mistake, and the end.
+path, one typical mistake and the end.
 
 `python3 [skill folder]/scripts/look.py index.html "click New" "fill Name = Ann" shot "press Enter"`
 
@@ -51,7 +51,7 @@ stop. Without a browser, say that nobody saw it.
 
 ## Several tasks: share them out
 
-For three or more independent tasks, or two long ones, in different files. On a local
+For three or more tasks, or two long ones, independent and in different files. On a local
 model, or without agents, do them yourself in turn.
 
 1. Read all tasks and note `git status`. Find a working test command with
@@ -94,7 +94,7 @@ decision is open if the task leaves it out or contradicts itself, and the answer
 access, data, cost or behavior. Do not choose for the user or build that part, even with
 a note. Do everything else, then ask all open questions in one message: the task, the
 choices and the one you suggest. Look for them before you share tasks out. Details that
-are harmless to change later are yours: take the usual one and report it.
+are harmless to change later are yours: take the usual one, report it.
 
 ## Interrupted or long work
 

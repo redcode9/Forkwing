@@ -1,48 +1,43 @@
 # A new program from a wish
 
-Someone tells you in a few lines what they want and will use the result for months. The
-lines name the main things. The rest is your job: they cannot know what they forgot, and
-you may not be able to ask. The rule to change only what the task needs is for programs
-that exist already.
+For a new program that stands alone, from a few lines by someone who will use it. Not for
+a page or function in an existing project, a small script or a full specification.
+
+The lines name the main things. People cannot know what they forgot. Think of the rest,
+but do not decide for them: what changes access, data, cost or behavior stays an open
+question, as in "Unclear request" of the skill. If nobody can answer, take the careful way
+and say so at the end.
 
 ## Before the first line of code
 
 Think this through in a few lines. Do not write it into the project.
 
-1. **The person.** Who uses it, how often, on what device, with which things of their own:
-   files, lists, paper, money.
-2. **Each point of the wish as that person means it.** "Read my lists" means the lists as
-   they really look when they come out of other programs, with all their usual forms.
-   "Print it" means a page they would hand to someone.
-3. **What they would miss after a week.** Choose the two or three things that people who do
-   this job every day use most and that the wish leaves out. Take back or correct a step,
-   see how things develop, get the data out in a form their other programs open: often it
-   is one of these. Leave out what needs explaining or gets in the way of the main job.
+1. **The person.** Who uses it, how often, on what device, with which things of their own.
+2. **Each point of the wish as that person means it.** What do the things they bring really
+   look like, in all usual forms? What will they do with what comes out?
+3. **What they would miss after a week.** Choose at most two small extras that people who do
+   this every day use most. Leave out what needs explaining or gets in the way of the main
+   job.
 4. **What makes it theirs.** One idea for the look that fits the subject, with pictures,
-   colors and words from that world, not a gray form. A game needs a reason to try again
-   and a danger that is really there.
+   colors and words from that world.
 
-Build all of it from the start. Adding it later costs more.
+Build all of it from the start and test the extras too.
 
 ## The clumsy user
 
-People do the right thing in the wrong way. When the tests pass, go through this list and
-try each line that can happen in this program. Rules go into your tests, use goes into the
-steps of `look.py`, several in one call.
+People do the right thing in the wrong way. When the tests pass, choose the lines that can
+happen in this program. Rules and odd input go into your tests. Use goes into your two or
+three calls of `look.py`, many steps in one call. Use made-up data, never the person's own.
 
-- Types with the keyboard what you meant to be picked with the mouse, a date for example.
-  Presses Enter early. Clicks save twice.
-- Leaves something half done and goes to another page, or picks a thing and forgets to add
-  it. Nothing may be lost or left out without a word.
-- Enters nothing, zero, a minus, a comma for a point, a name that exists already, a very
-  long text, quotes and `<b>`.
-- Changes or deletes something that is used elsewhere. Notices the mistake later, also
-  after closing the program.
-- Gives a file with other columns, lines above the header or one broken line. Money may
-  never change its sign, and lost lines are named.
-- Has nothing in it yet, or hundreds of entries. In a game: does nothing, holds one key,
-  falls and goes on.
+- Does it with the keyboard instead of the mouse, or too early, or twice.
+- Leaves something half done, goes elsewhere and comes back.
+- Enters nothing, zero, less than zero, far too much, the same again, odd signs.
+- Changes or deletes something that is used elsewhere, and notices the mistake later, also
+  after a restart.
+- Brings a file from another program or country, or one with a broken part.
+- Has nothing in it yet, or hundreds of things. Does nothing at all for a while.
 
-Repair what you find in one go and try those lines once more. Then stop.
+Nothing may be lost, left out or changed without a word. Repair the worst first, in one
+go, try it once more and stop.
 
 At the end say in one sentence which extras you added.

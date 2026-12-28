@@ -32,6 +32,12 @@ FIXED = {
     'safe-backup': 'c822b8062d4288ba',
     'todo-upgrade': 'a31080a34fc64771',
     'birthday-upgrade': '90c8a5ec51f58738',
+    'sudoku': 'dca52110c18edd06',
+    'address-labels': '8bdc880bed7b8cf0',
+    'photo-shrinker': '93f652f88b205f88',
+    'chart-maker': '79c434362c86312e',
+    'date-finder': '5e2b7983b014f918',
+    'contacts-cleaner': '36d7c9175f0d3c5c',
     'tester': '8375ec8ad4eeaef9',
 }
 
@@ -48,6 +54,10 @@ class Showcase(unittest.TestCase):
             self.assertEqual(len(cases), 6)
             for case in cases.values():
                 self.assertEqual((case['order'], len(case['checks'])), (['before', 'named'], 12))
+        cases = showcase.PLANS['practical']['cases']
+        self.assertEqual(len(cases), 6)
+        for case in cases.values():
+            self.assertEqual((case['order'], len(case['checks'])), (['before', 'named', 'without'], 14))
         names = [name for plan in showcase.PLANS.values() for name in plan['cases']]
         self.assertEqual(len(names), len(set(names)))
 

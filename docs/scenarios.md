@@ -8,6 +8,7 @@ Does a new version of Forkwing really give better results? Only the same test ca
 | [Set 2](../bench/manifests/look.json) | a seating plan, a workout timer, a recipe box, a quiz show, a photo show, a painting studio for children | 12 |
 | [Set 3](../bench/manifests/programs.json) | a booking page with logins and a database, a command that tidies files, a report from messy data, an interface for other programs, an app without internet, a program that watches pages | 12 |
 | [Set 4](../bench/manifests/everyday.json) | shared costs of a trip, a flash card trainer, a CV maker, a backup command, and two small programs that exist already and shall do more: a family to-do list and a birthday reminder | 12 |
+| [Set 5](../bench/manifests/practical.json) | a sudoku game, address labels, making photos smaller, a chart maker, a poll for a date, a command that joins double contacts | 14 |
 
 ## Rules
 
