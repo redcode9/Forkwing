@@ -1,8 +1,10 @@
 """look.py with a real browser. Without one only the message is tested."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 
@@ -61,6 +63,42 @@ class Look(unittest.TestCase):
         self.assertIn('stopped at step 1 "click Delete": I see no element "Delete". ', run.stdout)
         self.assertIn('There is: Name, Size, Save', run.stdout)
         self.assertNotIn('Computer', run.stdout)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_it_waits_a_moment_like_a_person(self):
+        run = self.run_look('''<!DOCTYPE html><meta name=viewport content="width=device-width"><body><script>
+            setTimeout(() => { document.body.innerHTML = '<button style="min-height:44px" onclick="document.title = 1">Open</button><div id=o style="position:fixed;inset:0;background:#fff">Saved</div>';
+                setTimeout(() => o.remove(), 900) }, 1200)</script>''', 'click Open', 'js document.title')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(run.stdout.count('-> "1"'), 2)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_it_says_that_both_sizes_share_a_server(self):
+        class Once(BaseHTTPRequestHandler):
+            pages = [b'<button style="min-height:44px">First start</button>']
+
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'<!DOCTYPE html><meta name=viewport content="width=device-width"><p>Ready</p>' + (self.pages.pop() if self.path == '/' and self.pages else b''))
+
+            def log_message(self, *_):
+                pass
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Once)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        run = subprocess.run([sys.executable, str(LOOK), f'http://127.0.0.1:{server.server_port}/', 'click First start'], cwd=self.folder, capture_output=True, text=True, timeout=110)
+        self.assertEqual(run.stdout.count('stopped at step 1'), 1, run.stdout + run.stderr)
+        self.assertEqual(run.stdout.count('both sizes use the data of the same server'), 1)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_choose_also_takes_an_entry_of_a_list(self):
+        run = self.run_look(GOOD, 'fill Name = Ann', 'choose Size = Large', 'click Save', 'js list.textContent')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(run.stdout.count('"Ann Large"'), 2)
+        run = self.run_look(GOOD, 'choose Size = Huge', '--only', 'phone')
+        self.assertIn('no choice Huge, there is Small, Large', run.stdout)
 
     @unittest.skipUnless(look.browsers(), 'no browser here')
     def test_a_good_dark_page_with_a_dialog_is_not_blamed(self):

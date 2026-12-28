@@ -8,7 +8,7 @@ look.py http://localhost:3000 "press Space" "hold ArrowRight 900" shot "press p"
 Every step runs in both sizes at the same time. `shot` takes a picture in between, the last one comes by itself. Steps:
   click TEXT (or a CSS selector that starts with # . or [)   fill LABEL = VALUE   type TEXT   press KEY
   drag ONE to OTHER (with the mouse, and with a finger on the phone)
-  choose LABEL = FILE, FILE   choose LABEL = 5 pictures (makes test pictures, some upright)
+  choose LABEL = ENTRY (of a list)   choose LABEL = FILE, FILE   choose LABEL = 5 pictures (makes test pictures, some upright)
   hold KEY MILLISECONDS   wait MILLISECONDS   scroll PIXELS   reload   js EXPRESSION   shot
 
 The last picture goes on below the first screen, for at most two more. Message boxes get OK, so use test data only.
@@ -241,7 +241,9 @@ class Page:
                   windowsVirtualKeyCode=number, **(dict(text=text) if down and text else {}))
 
     def find(self, want, field=False, stay=False):
-        found = self.js(FIND, want, field, stay)
+        until = time.monotonic() + 3  # the page may still fetch its data, or a short message lies above
+        while 'x' not in (found := self.js(FIND, want, field, stay)) and time.monotonic() < until:
+            self.browser.wait(.2)
         if 'no' in found:
             raise Failed(f'"{want}" {found["no"]}')
         if 'x' not in found:
@@ -291,6 +293,10 @@ class Page:
             self.click(want)
             self.browser.wait(.5)
             opened = [e['params'] for e in self.browser.events[before:] if e.get('method') == 'Page.fileChooserOpened']
+            if not opened and self.js('document.activeElement?.tagName') == 'SELECT':
+                if said := self.js(FILL, names):
+                    raise Failed(said)
+                return
             if not opened:
                 raise Failed(f'"{want}" opens no choice of files')
             target = dict(backendNodeId=opened[-1]['backendNodeId'])
@@ -510,6 +516,9 @@ def main():
         for thread in work:
             thread.join()
         shots = [(view[0], one['pictures']) for view, one in zip(views, seen) if one['pictures']]
+        halves = [any(line.startswith('stopped at step') for line in one['found']) for one in seen]
+        if address.startswith('http') and any(halves) and not all(halves):
+            seen[halves.index(True)]['found'].insert(1, 'both sizes use the data of the same server at the same time. Perhaps the other one did this step already, then use --only')
         for (name, width, height, _), one in zip(views, seen):
             print(*one['said'], sep='\n', end='\n' if one['said'] else '')
             print(f'{name} {width}x{height}: ' + ('no fault that a program can see' if not one['found'] else ''))
