@@ -148,7 +148,7 @@ class Cases(unittest.TestCase):
         self.assertEqual(self.run.status["api"],"cancelled")
 
     def test_portable_parity(self):
-        path = Path("skills/forkwing/references/review-helpers.md")
+        path = Path("skills/forkwing/references/toolkit.md")
         rows = [line.strip("|").split("|") for line in path.read_text().splitlines() if line.startswith("| ")]
         for case,expected in rows[1:]:
             self.s = load("state")

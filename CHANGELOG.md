@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.10.0 · 2026-12-28
+
+**Programs that people like better.** When you ask for a new program, your agent now thinks first about who will use it, what they will bring and what they would miss after a week. It builds the best of it. Then it tries what clumsy users do: press twice, type nonsense, change something that is already in use. In [our test](docs/new-programs.md) twelve wishes, from a gradebook to a music player, were built with and without Forkwing. AI testers who did not know which was which made Forkwing's program their favourite in 17 of 24 judgements. It took 21% less time and cost 14% less than Claude Code alone. The checks were nearly level, with 328 and 326 of 336. Two earlier versions of this change did not pass, and we publish them too.
+
+**Fewer failed visits.** When your agent looks at the page it built, it now waits until the page is ready, can choose from lists, and stops if another project's program answers at the same address.
+
+**The same scenarios every time.** [Forty-seven everyday wishes](docs/scenarios.md) are fixed now, so that every later version can be compared with the same ones.
+
 ## v1.9.0 · 2026-12-27
 
 **Forkwing looks at what it built.** When you ask for a page, an app or a game, your agent now opens it at the size of a computer and of a phone, clicks through it like you would, looks at the pictures and repairs what is wrong. This works on macOS and Linux with Python 3.9 or newer and Chrome or a similar browser. Nothing else is installed. Without a browser, your agent says that nobody has seen the result.

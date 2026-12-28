@@ -32,6 +32,30 @@ FIXED = {
     'safe-backup': 'c822b8062d4288ba',
     'todo-upgrade': 'a31080a34fc64771',
     'birthday-upgrade': '90c8a5ec51f58738',
+    'sudoku': 'dca52110c18edd06',
+    'address-labels': '8bdc880bed7b8cf0',
+    'photo-shrinker': '93f652f88b205f88',
+    'chart-maker': '79c434362c86312e',
+    'date-finder': '5e2b7983b014f918',
+    'contacts-cleaner': '36d7c9175f0d3c5c',
+    'solitaire': 'f5d1f7f1417101b7',
+    'table-tennis': '8dfebd06d2244fcd',
+    'loan-planner': '71b5a0107a64ee7b',
+    'habit-tracker': '2865e74e3b14c4fa',
+    'room-planner': 'ad28400d4d071153',
+    'find-in-papers': 'e2beb6938562c292',
+    'draughts': 'fe312f50475406d7',
+    'chore-rota': 'c34aa86bd8a99c59',
+    'blood-pressure': 'ee6822dcbfaba868',
+    'family-tree': 'c08eef8e92f8baa1',
+    'music-player': '69fa7bf50c347ee2',
+    'freezer-list': '39f6c95d5f3354e5',
+    'cafe-orders': '1c35235d58af19f5',
+    'gradebook': 'ca73a1deaa2a5076',
+    'worksheets': 'a3a44b45c55577fc',
+    'time-tracker': 'b4de5de31138bee6',
+    'shift-rota': '8a6cd4b5933a4c1c',
+    'class-letters': 'bcf1435f4679f6ec',
     'tester': '8375ec8ad4eeaef9',
 }
 
@@ -48,6 +72,11 @@ class Showcase(unittest.TestCase):
             self.assertEqual(len(cases), 6)
             for case in cases.values():
                 self.assertEqual((case['order'], len(case['checks'])), (['before', 'named'], 12))
+        for plan in ('practical', 'daily', 'home', 'work'):
+            cases = showcase.PLANS[plan]['cases']
+            self.assertEqual(len(cases), 6)
+            for case in cases.values():
+                self.assertEqual((case['order'], len(case['checks'])), (['before', 'named', 'without'], 14))
         names = [name for plan in showcase.PLANS.values() for name in plan['cases']]
         self.assertEqual(len(names), len(set(names)))
 
@@ -67,6 +96,10 @@ class Showcase(unittest.TestCase):
             before = showcase.state(work)
             (work / 'index.html').write_text('new text')
             self.assertNotEqual(showcase.state(work), before)
+            (work / 'locked.txt').write_text('an agent tries a file that may not be read')
+            (work / 'locked.txt').chmod(0)
+            showcase.keep(work, target)
+            self.assertNotIn('locked.txt', showcase.state(target))
 
 
 if __name__ == '__main__':
