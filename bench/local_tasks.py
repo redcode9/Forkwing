@@ -27,6 +27,21 @@ def ask(port, method, path, body=None):
     return answer.status, answer.getheader('Content-Type'), answer.read()
 
 
+def stream(port, body):
+    """Pass every line on at once, so that a way of working can stop the model."""
+    link = http.client.HTTPConnection('127.0.0.1', port, timeout=1800)
+    link.request('POST', '/v1/chat/completions', body, {'Content-Type': 'application/json'})
+    answer = link.getresponse()
+
+    def lines():
+        try:
+            yield from answer
+        finally:
+            link.sock and link.sock.close()
+            link.close()
+    return answer.status, answer.getheader('Content-Type'), lines()
+
+
 def forward(port, seed, output):
     """Fix the sampling, so that only the way of working differs."""
     def send(request):
@@ -34,6 +49,7 @@ def forward(port, seed, output):
                      timings_per_token=True, **SAMPLING)
         if fixed.get('stream'):
             fixed['stream_options'] = {'include_usage': True}
+            return stream(port, json.dumps(fixed))
         return ask(port, 'POST', '/v1/chat/completions', json.dumps(fixed))
     send.probe = lambda path: ask(port, 'GET', path)
     return send

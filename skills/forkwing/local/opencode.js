@@ -87,6 +87,8 @@ function project(folder) {
 
 const PRIVATE = /^(localhost|127\.|\[?::1\]?$|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|.*\.local$)/
 
+const host = (address) => { try { return new URL(address).hostname } catch { return "" } }
+
 async function json(url, body) {
   try {
     const answer = await fetch(url, { method: body ? "POST" : "GET", body: body && JSON.stringify(body), signal: AbortSignal.timeout(1500) })
@@ -124,6 +126,80 @@ function syntax(file) {
   }
 }
 
+// Small models can go round in circles, in their thoughts or in the answer, until the space
+// is used up. Found when twelve words come back four times, or most sentences are old ones.
+function repeats(text) {
+  const words = text.toLowerCase().match(/[\p{L}\p{N}_]+/gu)?.slice(-600) ?? [], groups = {}
+  for (let i = 12; i <= words.length; i++) if ((groups["=" + words.slice(i - 12, i).join(" ")] = (groups["=" + words.slice(i - 12, i).join(" ")] ?? 0) + 1) >= 4) return true
+  const seen = {}, old = []
+  for (const part of text.split(/[\n.?!]+/)) {
+    const key = "=" + part.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+    if (key.length > 25) old.push((seen[key] = (seen[key] ?? 0) + 1) > 2)
+  }
+  return old.length >= 30 && old.slice(-30).filter(Boolean).length >= 12
+}
+
+const LONGEST = 16000 // characters of thought, about 4000 tokens
+
+// Reads the answer while the model writes it. When it goes round in circles, this stops it
+// and asks for the same step again, with its thoughts so far and without more thinking.
+const steady = (send, local) => async (url, init) => {
+  let body
+  try { body = JSON.parse(init.body) } catch {}
+  if (!body?.stream || !body.tools?.length || !(await local(body.model))) return send(url, init)
+  const stop = new AbortController()
+  init.signal?.addEventListener("abort", () => stop.abort(init.signal.reason), { once: true })
+  let inner
+  const first = await send(url, { ...init, signal: AbortSignal.any([stop.signal, (inner = new AbortController()).signal]) })
+  if (!first.ok || !first.body) return first
+  const encode = new TextEncoder()
+  const start = async (out) => {
+    let answer = first
+    for (let round = 0; ; round++) {
+      const decode = new TextDecoder(), reader = answer.body.getReader()
+      let rest = "", thought = "", text = "", calls = false, checked = 0, stuck = false
+      while (!stuck) {
+        const { done, value } = await reader.read()
+        rest += done ? decode.decode() : decode.decode(value, { stream: true })
+        const lines = rest.split("\n")
+        rest = done ? "" : lines.pop()
+        for (const [i, line] of lines.entries()) {
+          if (line.startsWith("data: {")) try {
+            const delta = JSON.parse(line.slice(6)).choices?.[0]?.delta
+            thought += delta?.reasoning_content ?? delta?.reasoning ?? ""
+            text += delta?.content ?? ""
+            calls ||= !!delta?.tool_calls
+          } catch {}
+          if (!calls && thought.length + text.length > checked + 1000) {
+            checked = thought.length + text.length
+            stuck = thought.length > LONGEST || (thought.length > 5000 && !text && repeats(thought)) || (text.length > 3000 && repeats(text))
+          }
+          // Checked before it is passed on: after the last line of an answer the host ignores a second one.
+          if (stuck) break
+          out.enqueue(encode.encode(done && i === lines.length - 1 ? line : line + "\n"))
+        }
+        if (done) break
+      }
+      if (!stuck) break
+      inner.abort()
+      if (round) { // it cannot do this step: end the answer, so that the user or a reminder can go on
+        out.enqueue(encode.encode('\n\ndata: {"id":"stopped","object":"chat.completion.chunk","created":1,"model":"local","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n'))
+        break
+      }
+      const said = text || thought, note = said.length > 5000 ? said.slice(0, 3000) + "\n[...]\n" + said.slice(5000, 6500) : said
+      const again = { ...body, chat_template_kwargs: { ...body.chat_template_kwargs, enable_thinking: false },
+        messages: [...body.messages, { role: "user", content: `${MARK}You began to repeat yourself and were stopped. Your notes so far:\n${note}\n\nStop thinking. Take the simplest way that covers every point and make the next tool call now.` }] }
+      out.enqueue(encode.encode("\n\n"))
+      answer = await send(url, { ...init, body: JSON.stringify(again), signal: AbortSignal.any([stop.signal, (inner = new AbortController()).signal]) })
+      if (!answer.ok || !answer.body) throw new Error("The local model did not answer: " + answer.status)
+    }
+    out.close()
+  }
+  const headers = new Headers(first.headers)
+  headers.delete("content-length")
+  return new Response(new ReadableStream({ start: (out) => { start(out).catch((error) => { try { out.error(error) } catch {} }) }, cancel: () => stop.abort() }), { status: first.status, headers })
+}
+
 const TEST = /^(?!.*\b(install|add)\b).*\b(pytest|unittest|(npm|pnpm|yarn|bun)( run)? test|node --test|vitest|jest|(go|cargo|swift|dotnet|deno|mix) test|gradlew? test|mvn .*test|rspec|phpunit|make (test|check))\b/s
 const RUNS = /(^|[\s;&|/])(python3?|node|bun|deno|go run|cargo run|ruby|php|java|swift|perl|curl|bash|sh)\s|(^|[\s;&|])\.\//
 const MARK = "[Forkwing] "
@@ -147,7 +223,10 @@ export const Forkwing = async ({ client, directory }) => {
   }
   return {
     config: async (config) => {
-      for (const [id, p] of Object.entries(config.provider ?? {})) urls[id] = p.options?.baseURL ?? p.api
+      for (const [id, p] of Object.entries(config.provider ?? {})) {
+        urls[id] = p.options?.baseURL ?? p.api
+        if (PRIVATE.test(host(urls[id]))) p.options = { ...p.options, fetch: steady(p.options?.fetch ?? fetch, (model) => check(id, model)) }
+      }
       const [provider, ...model] = (config.model ?? "").split("/")
       local = await check(provider, model.join("/"))
       // One engine answers one agent at a time, so a second agent only costs a second start.
@@ -161,12 +240,6 @@ export const Forkwing = async ({ client, directory }) => {
       const text = output.system[0] ?? "", end = text.indexOf("You are powered by the model")
       // Other agents and own prompts of the user stay as they are.
       if (local && text.startsWith("You are opencode") && end > 0) output.system[0] = guide(facts ??= project(directory)) + "\n\n" + text.slice(end)
-    },
-    // Small models can think in circles until the answer is full and no line of code is written.
-    "chat.params": async ({ model }, output) => {
-      if (await check(model.providerID, model.id) !== "llama.cpp") return
-      output.options.thinking_budget_tokens ??= 2000
-      output.options.reasoning_budget_message ??= "\nI have thought enough. I take the simplest way that covers every point and act now.\n"
     },
     "tool.execute.before": async ({ tool, sessionID }, { args }) => {
       const state = session(sessionID), call = tool + JSON.stringify(args)
@@ -223,4 +296,4 @@ export const Forkwing = async ({ client, directory }) => {
 }
 
 // OpenCode takes every export for a plugin, so the helpers hang here for the tests.
-Forkwing.helpers = { isLocal, syntax, project }
+Forkwing.helpers = { isLocal, syntax, project, repeats, steady }

@@ -42,6 +42,25 @@ def handler(key, forward, calls, lock, limit, started):
             self.end_headers()
             self.wfile.write(body)
 
+        def pass_on(self, call, status, mime, parts):
+            """Send the answer while it is written. If the host hangs up, the model stops too."""
+            call.update(status=status, body=b'')
+            self.close_connection = True
+            try:
+                self.send_response(status)
+                self.send_header('Content-Type', mime)
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                for part in parts:
+                    call['body'] += part
+                    self.wfile.write(part)
+                    self.wfile.flush()
+            except OSError:
+                call['undelivered'] = True
+            finally:
+                parts.close()
+                call['end'] = round(time.monotonic() - started, 2)
+
         def do_POST(self):
             try:
                 length = int(self.headers.get('Content-Length', '0'))
@@ -64,6 +83,8 @@ def handler(key, forward, calls, lock, limit, started):
                 return
             # Count the answer before sending it. The host may already be gone.
             status, mime, body = forward(request)
+            if not isinstance(body, bytes):
+                return self.pass_on(call, status, mime, body)
             call.update(status=status, body=body, end=round(time.monotonic() - started, 2))
             try:
                 self.send_response(status)
