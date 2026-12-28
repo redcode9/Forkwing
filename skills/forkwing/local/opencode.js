@@ -50,7 +50,8 @@ async function isLocal(base, model) {
     json(url.origin + "/props"), json(url.origin + "/api/show", { model }), json(url.origin + "/api/v1/models")])
   if (props?.model_path) return true
   if (ollama?.details) return !(ollama.remote_host || ollama.remote_model)
-  return !!studio?.models?.some((m) => m.loaded_instances?.length)
+  // LM Studio lists only models that are stored on a computer of the user.
+  return !!studio?.models?.some((m) => m.key === model || m.loaded_instances?.some((i) => i.id === model))
 }
 
 function syntax(file) {
@@ -63,7 +64,7 @@ function syntax(file) {
       if (!/\bsrc=|json/i.test(attributes)) new Bun.Transpiler({ loader: "js" }).transformSync(code)
   } catch (error) { return String(error.errors?.[0]?.message ?? error.message).slice(0, 300) }
   if (kind === ".py") {
-    const run = spawnSync("python3", ["-c", "import ast,sys\ntry: ast.parse(open(sys.argv[1]).read())\nexcept SyntaxError as e: print(f'line {e.lineno}: {e.msg}')", file], { encoding: "utf8", timeout: 5000 })
+    const run = spawnSync("python3", ["-c", "import ast,sys\ntry: ast.parse(open(sys.argv[1]).read())\nexcept SyntaxError as e: print(f'line {e.lineno}: {e.msg} (Python {sys.version_info[0]}.{sys.version_info[1]})')", file], { encoding: "utf8", timeout: 5000 })
     return run.stdout?.trim() || undefined
   }
 }
