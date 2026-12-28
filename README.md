@@ -20,16 +20,16 @@ A person who can't read code asked for a browser game. We gave the same words to
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/748541e931ff7bf30f06fb8ac9a867820899f9b0ad8cf319224d46b31f0eb9cc/docs/assets/game.webp" width="800" alt="Film. Someone types a wish for a game about a fox in a dark forest. Four agents build it side by side. Then the same keys play all four games. Forkwing took 6:33 and $0.94, Claude Code alone 8:07 and $1.29, Superpowers 11:21 and $1.18, mattpocock/skills 9:39 and $1.40. All four met 16 of 16 checks."></p>
 
-We did the same with four more wishes. For each wish, an AI tester that didn't know who built what used all four results.
+We did the same with four more wishes, then built all five again. In this second round, two AI testers for each wish used all four results without knowing who built what.
 
-| Five programs together | Checks met | Time | Cost | Tester's favourite |
+| Five programs together | Checks met | Time | Cost | Testers' favourite |
 |---|---:|---:|---:|---:|
-| **Forkwing** | 79 of 80 | **37 min** | **$5.04** | 1 of 5 |
-| Claude Code alone | 79 of 80 | 41 min | $5.62 | **3 of 5** |
-| Superpowers | 76 of 80 | 44 min | $5.93 | 0 of 5 |
-| mattpocock/skills | 79 of 80 | 47 min | $7.85 | 1 of 5 |
+| **Forkwing** | 159 of 160 | **23 min** | **$3.73** | 2 of 10 |
+| Claude Code alone | **160 of 160** | 52 min | $5.88 | **6 of 10** |
+| Superpowers | 157 of 160 | 44 min | $5.24 | 1 of 10 |
+| mattpocock/skills | 156 of 160 | 42 min | $8.03 | 1 of 10 |
 
-Watch them being built:
+Watch the first round:
 
 <details>
 <summary>A program for a bicycle shop</summary>
@@ -48,9 +48,9 @@ Watch them being built:
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/cleaner.webp" width="800" alt="Film. Four agents build a tool that moves caches to the Trash. Then the same files are cleaned in all four. Forkwing took 8:05 and $1.08. The tester liked the tool by mattpocock/skills best."></p>
 </details>
 
-Forkwing was fastest and cheapest, but Claude Code alone made the favourite more often. One try each is an example, not a proof. [All checks and faults](docs/showcase.md)
+Forkwing was fastest and cheapest, but Claude Code alone made the favourite more often. Its pages looked richer, it added useful extras and it read more kinds of bank files. One try each is an example, not a proof. [All checks and faults](docs/five-again.md)
 
-So we gave Forkwing eyes. It now opens what it built, on a computer and a phone, clicks through it and repairs what looks wrong. It also writes simpler commands. With both changes, AI testers preferred the new results in 20 of 24 comparisons on six new programs, two of them without a page. We have not repeated the comparison with the others yet. [How we tested](docs/look.md)
+Forkwing opens what it built, on a computer and a phone, clicks through it and repairs what looks wrong. AI testers preferred its results with this step and simpler commands to those without in 20 of 24 comparisons. [How we tested](docs/look.md)
 
 ## Start
 

@@ -23,6 +23,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [Does the lead run the complete check?](final-check.md) Since 1.8.10 in 36 of 36 sessions
 - [Can a small model do every ticket first?](small-first.md) Same quality as Opus alone for a third of the price, on ten known tickets
 - [Look at the result before you say it is done](look.md) One command shows the agent what the user will see. The first version failed its test, the second one passed
+- [The same five programs again](five-again.md) Fastest and cheapest, but not the favourite
 - [The same tests for every version](scenarios.md) Twenty-three everyday wishes that never change
 - [Real bugs, one at a time](real-bugs.md)
 - [Interrupted work](interrupt-check.md)
