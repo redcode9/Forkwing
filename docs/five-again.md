@@ -41,7 +41,7 @@ Ten of the 52 minutes of Claude Code alone were one slow test that it wrote for 
 
 ## Why the others won
 
-**They built useful things that nobody had asked for.** The shop by Claude Code alone writes a real Excel file and lets you enter prices with tax. Its money app shows six months at a glance and reads bank files with two columns for money out and in. The app by Forkwing refuses such a file. Its instructions say to change only what the task needs. That is right for a bug and may be too narrow for a new program.
+**Their results were richer.** The website by Claude Code alone has larger pictures and more life. Some extras nobody had asked for: the shop by Claude Code alone writes a real Excel file and lets you enter prices with tax, and the money app shows six months at a glance. The money app also reads bank files with two columns for money out and in, which belongs to the wish. The app by Forkwing refuses such a file. Its instructions say to change only what the task needs. That is right for a bug and may be too narrow for a new program.
 
 **Faults in the results of Forkwing that no check covers:**
 
@@ -51,6 +51,6 @@ Ten of the 52 minutes of Claude Code alone were one slow test that it wrote for 
 - **Money:** a warning is cut off on a phone.
 - **Mac cleaner:** it offers old downloads that can hold personal files, and "Put back" is gone after a restart. Its page was never opened in the test by its maker, because Claude Code refused the command.
 
-**In other results:** a date typed with the keyboard disappears in the website by Superpowers. Two money apps, by Superpowers and mattpocock/skills, can enter spending as income. The cleaner by Claude Code alone may empty things from the Trash that it did not list. The testers read that in the code and imitated the Finder.
+**In other results:** Enter creates the invoice at once in the shop by Superpowers too, and there it cannot be cancelled. Holding the right arrow also wins two levels of the game by Superpowers. The cleaners by Claude Code alone and Superpowers offer personal downloads too, and the one by Claude Code alone has no "Put back" at all. A date typed with the keyboard disappears in the website by Superpowers. Two money apps, by Superpowers and mattpocock/skills, can enter spending as income. The cleaner by Claude Code alone may empty things from the Trash that it did not list. The testers read that in the code and imitated the Finder.
 
 The testers are AI agents and disagreed about the favourite in three of the five wishes. The programs of Forkwing for the shop and the money still held a file with tests, which could have told the testers something. The cleaners ran in a closed test folder with a made-up home. The [records](five-again.jsonl) have one line for each session.

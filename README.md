@@ -20,7 +20,7 @@ A person who can't read code asked for a browser game. We gave the same words to
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/748541e931ff7bf30f06fb8ac9a867820899f9b0ad8cf319224d46b31f0eb9cc/docs/assets/game.webp" width="800" alt="Film. Someone types a wish for a game about a fox in a dark forest. Four agents build it side by side. Then the same keys play all four games. Forkwing took 6:33 and $0.94, Claude Code alone 8:07 and $1.29, Superpowers 11:21 and $1.18, mattpocock/skills 9:39 and $1.40. All four met 16 of 16 checks."></p>
 
-We did the same with four more wishes, and later built all five again. Two AI testers that didn't know who built what used all the results. The table shows this second round.
+We did the same with four more wishes, and later built all five again. For each wish, two AI testers that didn't know who built what used all four results. The table shows this second round.
 
 | Five programs together | Checks met | Time | Cost | Testers' favourite |
 |---|---:|---:|---:|---:|
@@ -48,7 +48,7 @@ Watch the first round:
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/cleaner.webp" width="800" alt="Film. Four agents build a tool that moves caches to the Trash. Then the same files are cleaned in all four. Forkwing took 8:05 and $1.08. The tester liked the tool by mattpocock/skills best."></p>
 </details>
 
-Forkwing was fastest and cheapest, but Claude Code alone made the favourite more often. It added useful things nobody had asked for. One try each is an example, not a proof. [All checks and faults](docs/five-again.md)
+Forkwing was fastest and cheapest, but Claude Code alone made the favourite more often. Its pages looked richer, it added useful extras and it read more kinds of bank files. One try each is an example, not a proof. [All checks and faults](docs/five-again.md)
 
 Forkwing opens what it built, on a computer and a phone, clicks through it and repairs what looks wrong. On six other programs, AI testers preferred the results with this step and simpler commands in 20 of 24 comparisons. [How we tested](docs/look.md)
 
