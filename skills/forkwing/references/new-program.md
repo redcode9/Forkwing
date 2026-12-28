@@ -39,7 +39,7 @@ three calls of `look.py`, many steps in one call. Use made-up data, never the pe
 
 Nothing may be lost, left out or changed without a word. What was saved is replaced only on
 purpose: if the program cannot tell a correction from something new, it keeps both or asks.
-Try each extra together with the things that were there before it.
+Try each extra together with everything the wish asked for.
 
 Repair the worst first, in one go, try it once more and stop.
 
