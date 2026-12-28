@@ -38,7 +38,7 @@ Earlier we built five programs, with other popular skills too:
 | Superpowers | 157 of 160 | 44 min | $5.24 | 1 of 10 |
 | mattpocock/skills | 156 of 160 | 42 min | $8.03 | 1 of 10 |
 
-Films of these five wishes:
+The films show the first round of these five wishes:
 
 <details>
 <summary>A program for a bicycle shop</summary>
