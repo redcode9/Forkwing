@@ -3,19 +3,22 @@
 // A small model reads slowly and loses the thread in long instructions. So it gets a
 // short guide instead of the general one, short tool texts, a syntax check after every
 // edit, no endless repetition and one reminder if it stops without running the tests.
-import { existsSync, readFileSync } from "node:fs"
+// What a program can find out, the model does not have to: the files and the test command.
+import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { exec, spawnSync } from "node:child_process"
-import { extname } from "node:path"
+import { basename, dirname, extname, join } from "node:path"
 
-const GUIDE = `You are a careful programmer. You work in the user's folder with the tools below until the task is done.
+const guide = ({ test, files }) => `You are a careful programmer. You work in the user's folder with the tools below until the task is done.
 
-1. Read the task, then every file it names. Use grep to find who calls a function before you change it.
+1. Read the task, then the files it is about, all in one go. Use grep to find who calls a function before you change it.
 2. Change existing files with edit: copy oldString exactly from the file, only the few lines that change. Use write only for new files.
 3. Do everything the task or its document says, also the small sentences. Keep everything else as it is.
-4. Add a test for the new behaviour. Then run the tests with bash. If they fail, read the error, repair, run them again.
+4. ${test ? `Add a test for the new behaviour to the tests of the project. Then run them with bash: ${test}\n   If they fail, read the error, repair, run them again.` : "This project has no tests. Try the new behaviour once with one short command, odd cases too. Add no test files."}
 5. At the end compare each sentence of the task with your code. Then say in two or three short sentences what you did.
 
-Do not ask questions if the files can answer them. Do not repeat a call that failed: change something first. Never commit.`
+Do not ask questions if the files can answer them. Do not repeat a call that failed: change something first. Never commit.
+
+${files}`
 
 const TOOLS = {
   bash: "Run a shell command in the project folder, for example the tests. Use workdir instead of cd.",
@@ -24,10 +27,62 @@ const TOOLS = {
   write: "Create a file with this content, or replace all of it.",
   glob: "Find files by name, for example **/*.py.",
   grep: "Find a regular expression in the project's files.",
-  task: "Start a second agent. Not useful with a local model: do the work yourself.",
   todowrite: "Keep a list of steps. Only useful for tasks with more than five steps.",
   webfetch: "Read a web page.",
   skill: "Load one of the skills listed above, by name.",
+}
+
+const SKIP = /(^|\/)(\.[^/]+|node_modules|venv|dist|build|target|vendor|__pycache__)(\/|$)/
+
+function listed(folder) {
+  const git = spawnSync("git", ["ls-files", "-co", "--exclude-standard"], { cwd: folder, encoding: "utf8", timeout: 5000, maxBuffer: 1e7 })
+  if (git.status === 0) return git.stdout.split("\n").filter((f) => f && !SKIP.test(f))
+  const found = [], open = [""]
+  while (open.length && found.length < 2000) {
+    const at = open.shift()
+    let entries = []
+    try { entries = readdirSync(join(folder, at), { withFileTypes: true }) } catch {}
+    for (const e of entries) {
+      const path = join(at, e.name)
+      if (!SKIP.test(path)) (e.isDirectory() ? open : found).push(path)
+    }
+  }
+  return found
+}
+
+// The usual command for the tests of this project, or nothing if it has no tests.
+function testCommand(folder, files) {
+  const has = (name) => files.includes(name), text = (name) => { try { return readFileSync(join(folder, name), "utf8") } catch { return "" } }
+  if (has("package.json")) {
+    let script
+    try { script = JSON.parse(text("package.json")).scripts?.test } catch {}
+    if (script && !script.includes("no test specified")) return (has("pnpm-lock.yaml") ? "pnpm" : has("yarn.lock") ? "yarn" : "npm") + " test"
+  }
+  if (/^test:/m.test(text("Makefile"))) return "make test"
+  const python = files.filter((f) => /^(test_.*|.*_test)\.py$/.test(basename(f)))
+  if (python.length) {
+    const own = [".venv/bin/python", "venv/bin/python"].find((f) => existsSync(join(folder, f))) ?? "python3"
+    if (spawnSync(own, ["-c", "import pytest"], { cwd: folder, timeout: 10000 }).status === 0) return own + " -m pytest -q"
+    const at = dirname(python[0])
+    return `${own} -m unittest${at === "." || has(join(at, "__init__.py")) ? "" : " discover -s " + at}`
+  }
+  if (has("go.mod")) return "go test ./..."
+  if (has("Cargo.toml")) return "cargo test"
+  if (has("Package.swift")) return "swift test"
+  if (has("gradlew")) return "./gradlew test"
+  if (has("pom.xml")) return "mvn -q test"
+  if (files.some((f) => /\.test\.[cm]?js$/.test(f))) return "node --test"
+}
+
+function project(folder) {
+  const files = listed(folder)
+  let text = "Files of the project: " + files.join(", ")
+  if (files.length > 80) {
+    const count = {}
+    for (const f of files) count[dirname(f)] = (count[dirname(f)] ?? 0) + 1
+    text = "Folders of the project, with the number of files: " + Object.entries(count).slice(0, 60).map(([f, n]) => `${f} (${n})`).join(", ")
+  }
+  return { test: testCommand(folder, files), files: text.slice(0, 4000) }
 }
 
 const PRIVATE = /^(localhost|127\.|\[?::1\]?$|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|.*\.local$)/
@@ -69,7 +124,8 @@ function syntax(file) {
   }
 }
 
-const TEST = /\b(pytest|unittest|(npm|pnpm|yarn|bun)( run)? test|node --test|vitest|jest|(go|cargo|swift|dotnet|deno|mix) test|gradlew? test|mvn .*test|rspec|phpunit|make (test|check))\b/
+const TEST = /^(?!.*\b(install|add)\b).*\b(pytest|unittest|(npm|pnpm|yarn|bun)( run)? test|node --test|vitest|jest|(go|cargo|swift|dotnet|deno|mix) test|gradlew? test|mvn .*test|rspec|phpunit|make (test|check))\b/s
+const RUNS = /(^|[\s;&|/])(python3?|node|bun|deno|go run|cargo run|ruby|php|java|swift|perl|curl|bash|sh)\s|(^|[\s;&|])\.\//
 const MARK = "[Forkwing] "
 
 // Keep the start and the end: the first error is often at the top, the count at the end.
@@ -84,7 +140,7 @@ const shell = (command, cwd) => new Promise((done) =>
 export const Forkwing = async ({ client, directory }) => {
   const urls = {}, known = {}, sessions = {}, kept = new Set()
   const session = (id) => sessions[id] ??= { last: "", same: 0, calls: 0, untested: false, command: undefined, reminders: 0, waiting: undefined }
-  let local = false
+  let local = false, facts
   const check = async (provider, model) => {
     const key = provider + "/" + model
     return known[key] ??= await isLocal(urls[provider], model)
@@ -94,6 +150,8 @@ export const Forkwing = async ({ client, directory }) => {
       for (const [id, p] of Object.entries(config.provider ?? {})) urls[id] = p.options?.baseURL ?? p.api
       const [provider, ...model] = (config.model ?? "").split("/")
       local = await check(provider, model.join("/"))
+      // One engine answers one agent at a time, so a second agent only costs a second start.
+      if (local && typeof config.permission !== "string" && !config.permission?.task) config.permission = { ...config.permission, task: "deny" }
     },
     "tool.definition": async ({ toolID }, output) => {
       if (local && TOOLS[toolID]) output.description = TOOLS[toolID]
@@ -102,7 +160,7 @@ export const Forkwing = async ({ client, directory }) => {
       local = await check(model.providerID, model.id)
       const text = output.system[0] ?? "", end = text.indexOf("You are powered by the model")
       // Other agents and own prompts of the user stay as they are.
-      if (local && text.startsWith("You are opencode") && end > 0) output.system[0] = GUIDE + "\n\n" + text.slice(end)
+      if (local && text.startsWith("You are opencode") && end > 0) output.system[0] = guide(facts ??= project(directory)) + "\n\n" + text.slice(end)
     },
     "tool.execute.before": async ({ tool, sessionID }, { args }) => {
       const state = session(sessionID), call = tool + JSON.stringify(args)
@@ -118,9 +176,11 @@ export const Forkwing = async ({ client, directory }) => {
       if (tool === "bash") {
         output.output = shorten(output.output ?? "")
         if (TEST.test(args.command ?? "")) Object.assign(state, { command: { text: args.command, cwd: args.workdir ?? directory }, untested: output.metadata?.exit !== 0 })
+        else if (!facts?.test && !state.command && output.metadata?.exit === 0 && RUNS.test(args.command ?? "")) state.untested = false // it tried the change in its own way
       }
       if (tool === "edit" || tool === "write") {
         state.untested = true
+        if (!facts?.test && !/\.([cm]?[jt]sx?|py|go|rs|rb|php|java|swift|kt|sh)$/.test(args.filePath)) state.untested = false
         const wrong = syntax(args.filePath)
         if (wrong) output.output += `\nSYNTAX ERROR in this file now: ${wrong}. Repair it first.`
       }
@@ -130,7 +190,8 @@ export const Forkwing = async ({ client, directory }) => {
     "experimental.text.complete": async ({ sessionID }) => {
       const state = session(sessionID)
       if (!local || !state.untested || state.waiting || state.reminders > 1) return
-      let text = "You changed files but ran no tests after that. Find the test command of this project, run it and repair what fails. Then finish."
+      let text = facts?.test ? `You changed files but ran no tests after that. Run ${facts.test} and repair what fails. Then finish.`
+        : "You changed code but did not try it. Try it once with one short command. Then finish."
       if (state.command) {
         const before = state.calls, run = await shell(state.command.text, state.command.cwd)
         if (state.calls !== before) return // it did not stop after all
@@ -156,4 +217,4 @@ export const Forkwing = async ({ client, directory }) => {
 }
 
 // OpenCode takes every export for a plugin, so the helpers hang here for the tests.
-Forkwing.helpers = { isLocal, syntax }
+Forkwing.helpers = { isLocal, syntax, project }

@@ -126,7 +126,7 @@ def run(arm, prompt, *, binary, rg, sources, host_deps, files=None, forward=scri
         for path, content in (files or {}).items():
             (project / path).parent.mkdir(parents=True, exist_ok=True)
             (project / path).write_text(content)
-        env = {'PATH': f'{tools}:/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': str(home), 'TMPDIR': str(home),
+        env = {'PATH': f'{tools}:/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': str(home), 'TMPDIR': str(home), 'TMPPREFIX': str(home / 'zsh'),
                'XDG_CONFIG_HOME': str(home / 'config'), 'XDG_DATA_HOME': str(home / 'data'),
                'XDG_CACHE_HOME': str(home / 'cache'), 'OPENCODE_DISABLE_AUTOUPDATE': 'true',
                'OPENCODE_DISABLE_MODELS_FETCH': 'true', 'NO_COLOR': '1'}
@@ -149,7 +149,8 @@ def run(arm, prompt, *, binary, rg, sources, host_deps, files=None, forward=scri
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            profile = sandbox(home, port, project, env)
+            # Ordinary commands need these two: 2>/dev/null and text blocks in zsh.
+            profile = sandbox(home, port, project, env) + ' (allow file-write* (literal "/dev/null"))'
             began = time.monotonic()
             try:
                 code = run_host(profile, project, env, [str(tools / 'opencode'), 'run', prompt], timeout)
