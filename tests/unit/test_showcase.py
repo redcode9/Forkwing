@@ -84,6 +84,10 @@ class Showcase(unittest.TestCase):
             before = showcase.state(work)
             (work / 'index.html').write_text('new text')
             self.assertNotEqual(showcase.state(work), before)
+            (work / 'locked.txt').write_text('an agent tries a file that may not be read')
+            (work / 'locked.txt').chmod(0)
+            showcase.keep(work, target)
+            self.assertNotIn('locked.txt', showcase.state(target))
 
 
 if __name__ == '__main__':

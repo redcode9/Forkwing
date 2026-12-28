@@ -41,12 +41,12 @@ def state(work):
 
 
 def keep(work, target):
-    """Copy the present files. One that disappears meanwhile is left out."""
+    """Copy the present files. One that disappears meanwhile or may not be read is left out."""
     for name in state(work):
         (target / name).parent.mkdir(parents=True, exist_ok=True)
         try:
             shutil.copy2(work / name, target / name, follow_symlinks=False)
-        except FileNotFoundError:
+        except (FileNotFoundError, PermissionError):
             pass
 
 
