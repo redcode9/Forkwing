@@ -50,12 +50,32 @@ In the twelve-program chart Forkwing is the way called `guide` in the records. T
 
 ## The films
 
-The programs in the films were built by real sessions. We started them again later in a closed folder with made-up data, used them with a script and took a picture after each step. The paper, the captions, the moving point and the red circles were added afterwards.
+The programs in the films were built by real sessions. Except for the pictures of the four growing games, no film shows a session at work. We started the finished programs again later in a closed folder with made-up data, used them with a script and took a picture after each step. The paper, the captions, the moving point, the birds and the red circles were added afterwards, and the films zoom in so that a phone can show them.
 
-- [Three wishes](wishes.webp): the family tree, the shift planner and the café orders that Forkwing built in the [test with twelve wishes](../new-programs.md). The notes show the start of each wish, a little shortened. Full words: [family tree](../../bench/manifests/home.json), [bakery and café](../../bench/manifests/work.json).
-- [One game, four ways](race.webp): pictures taken while four sessions worked, played faster, then the same keys in all four games. From the [first comparison](../showcase.md#the-game).
-- [It uses what it built](look.webp): the family tree as it was before and after Forkwing looked at it, saved during the session. The session named the line `[object HTMLLabelElement]` itself and repaired it. The film visits the same form again with a script, it does not show the session's own browser.
-- [The clumsy user](clumsy.webp): the freezer list from the same test, before and after the session wrote that a changed number is lost if you leave without saving.
+The notes show the first words of each request, five to eight numbered points followed. Full requests: [family tree and freezer](../../bench/manifests/home.json), [bakery and café](../../bench/manifests/work.json), [game](../../bench/manifests/showcase.json).
+
+> family-tree: At the last family party nobody could say how we are all related. Please make me a family tree program…
+
+> shift-rota: I manage a bakery with a few employees and making the work plan every week costs me my Sunday…
+
+> cafe-orders: I run a small café and our paper slips get lost between the tables and the kitchen…
+
+> game: I want to make a small browser game and I start with an empty folder. I cannot read code…
+
+- [Three programs](wishes.webp): the family tree, the shift planner and the café orders that Forkwing built in the [test with twelve wishes](../new-programs.md). With our made-up bakery the planner leaves five places empty and says so.
+- [One game, four ways](race.webp): pictures taken while four sessions worked, played faster, then the same keys in all four games. From the [first comparison](../showcase.md#the-game). A clock stands where a game had no picture yet. The unfinished game of Claude Code alone gave a black picture for a while, and the clock stands for that too.
+- [It tries what it built](look.webp) and [the clumsy user](clumsy.webp): two programs from the test with twelve wishes, each as it was before and after the repair.
+
+**Where the two "before" programs come from.** During the test a script copied the project folder of each session whenever it changed, and named the copy after the seconds since the start. Nothing was rebuilt. The session log holds the whole text of `web/app.js` that the session wrote, and its hash is the one of the copy in the film. Times are UTC on 28 December 2026.
+
+| Program | Copy in the film | SHA-256 of `web/app.js` | Written | What the session said, before it repaired it |
+|---|---|---|---|---|
+| Family tree | 273 seconds | `c45bed4e37e7b975b5498ec45572e47d1494b4aae98449d564b5d20802bf3cbc` | 04:17:49 | 04:19:38, "Found one visible bug, the stray "[object HTMLLabelElement]" in the form, which hides the "other parent" choice." |
+| Freezer list | 134 seconds | `3b27a5a0b116e2d477084c73947a1f021cc0aebc854807ea6c5cf5e8a852d167` | 04:45:20 | 04:46:44, "A changed number is also lost if you leave without pressing Save, so changes will now save by themselves." |
+
+The "after" programs are the delivered ones, so they also hold the other repairs of the session. For the family tree the copy is the first saved version. Before the session named the line, it had made two small repairs elsewhere.
+
+The family tree session had looked for "sara", added the child "Nina" and typed a year in phone size, then it named the line. The film does the same in two sizes and also types a date that does not exist. The freezer session named the lost number after it had looked at pictures of the page. The steps of the clumsy user are ours, to show what it meant.
 
 ## File ownership
 

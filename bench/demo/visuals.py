@@ -57,14 +57,15 @@ def race(title, about, found, end, foot):
     for i, (mode, way) in enumerate(found.items()):
         y, best, stop = 40 + 116 * i, NAMES[mode] == "Forkwing", .4 + way["seconds"] * pace
         width, kind = 560 * way["seconds"] / longest, "a" if best else "b"
+        begin = len(NAMES[mode]) * 12.5 + 42  # the ribbon is this long at the start, enough for the name
         words = ribbon(y, width, 48, best) + text(64, y + 33, NAMES[mode], 25) + text(26 + width, y + 33, f"{way['seconds'] / 60:.0f} min", 25, anchor="end")
         price = sheet(36, y + 58, 84, 36) + text(78, y + 84, f"${way['usd']:.2f}", 23, anchor="middle")
         fill, line = (LIME, LIME_EDGE) if best else (PAPER, EDGE)
         hearts = [f'<g transform="translate({146 + 28 * k} {y + 76})"><circle r="13" fill="{fill}" stroke="{line}"/><path d="{HEART}" fill="{INK}"/></g>'
                   for k in range(way["liked"])]
         card.defs.append(f'<clipPath id="c{i}"><path d="M0 {y - 4}H{n(46 + width)}v60H0z">'
-                         + card.track("", [(.4, f"{36 - 46 - width:.0f} 0"), (stop, "0 0")], "translate", "0 0 1 1") + "</path></clipPath>")
-        fly = [(.4, f"{36 + 52} {y + 20}"), (stop, f"{n(36 + width + 66)} {y + 20}")]
+                         + card.track("", [(.4, f"{begin - width:.0f} 0"), (stop, "0 0")], "translate", "0 0 1 1") + "</path></clipPath>")
+        fly = [(.4, f"{n(begin + 102)} {y + 20}"), (stop, f"{n(36 + width + 66)} {y + 20}")]
         card.live.append(f'<g clip-path="url(#c{i})">{words}</g>' + card.moved(f'<use href="#{kind}"/>', "translate", fly, "0 0 1 1") + card.show(price, (stop + .1, None))
                          + "".join(card.show(heart, (5 + .08 * k, None)) for k, heart in enumerate(hearts)))
         card.still.append(words + f'<use href="#{kind}0" x="{n(36 + width + 66)}" y="{y + 20}"/>' + price + "".join(hearts))
@@ -104,22 +105,25 @@ def receipts():
         mine = [run for run in runs if run["mode"] == mode]
         found[mode] = sum(r["usd"] for r in mine), sum(r["solved"] for r in mine), sum(len(r["tickets"]) for r in mine)
     about = ". ".join(f"{' '.join(names[mode])}: ${usd:.2f}, {solved} of {count} solved" for mode, (usd, solved, count) in found.items())
-    card = Scene("What the same twenty jobs cost", f"Five till receipts, each as long as its price. {about}.", 760, 480, 6, 1, ("print",))
-    slot = f'<path d="M20 26H740V40H20z" fill="{INK}" stroke="{DUST}"/>'
+    card = Scene("What the same twenty jobs cost", f"Five till receipts, each as long as its price. {about}.", 760, 520, 6, 1, ("print",))
+    top, full = 88, 318
     longest = max(usd for usd, *_ in found.values())
-    card.defs.append('<clipPath id="slot"><path d="M0 34H760V480H0z"/></clipPath>')
+    card.defs.append(f'<clipPath id="slot"><path d="M0 {top}H760V520H0z"/></clipPath>')
+    slot = f'<path d="M20 16H740V{top}H20z" fill="{INK}" stroke="{DUST}"/>'
     for i, (mode, (usd, solved, count)) in enumerate(found.items()):
-        x, long, best = 34 + 140 * i, 236 * usd / longest, mode == "first"
+        x, long, best = 34 + 140 * i, full * usd / longest, mode == "first"
         fill, edge = (LIME, LIME_EDGE) if best else (PAPER, EDGE)
-        tall = 160 + long
-        teeth = "".join("l-11 10-11-10" for _ in range(6))
-        lines = "".join(f'<path d="M{x + 18} {n(114 + 14 * k)}h{(66, 82, 52, 74)[k % 4]}m{(26, 10, 40, 18)[k % 4]} 0h6" stroke="{edge}" stroke-width="3"/>'
-                        for k in range(int(long / 14) + 1))
-        body = (f'<path d="M{x + 4} 38h132v{n(tall)}{teeth}z" fill="{INK}" opacity=".13"/><path d="M{x} 34h132v{n(tall)}{teeth}z" fill="{fill}"/>'
-                + text(x + 16, 66, names[mode][0], 23) + text(x + 16, 92, names[mode][1], 23) + lines
-                + text(x + 16, 152 + long, f"${usd:.2f}", 32) + text(x + 16, 180 + long, f"{solved} of {count}", 23, INK if best else PENCIL))
-        start = .2 + .15 * i
-        slide = card.moved(body, "translate", [(start, f"0 {-tall - 30:.0f}"), (start + .8 + 2.4 * usd / longest, "0 0")], "0 0 .4 1")
+        # From the slot to the tips of the teeth the paper is exactly as long as the price. Words hang below, so that they add nothing.
+        card.defs.append(f'<path id="paper-{mode}" d="M{x} {top}h132v{long - 10:.2f}{"l-11 10-11-10" * 6}z" fill="{fill}"/>')
+        lines = "".join(f'<path d="M{x + 18} {top + 16 + 14 * k}h{(66, 82, 52, 74)[k % 4]}m{(26, 10, 40, 18)[k % 4]} 0h6" stroke="{edge}" stroke-width="3"/>'
+                        for k in range(max(0, int((long - 24) / 14))))
+        y = top + long
+        tag = (f'<path d="M{x + 66} {n(y - 8)}v26" stroke="{DUST}" stroke-width="2"/>' + sheet(x, y + 16, 132, 70, fill, edge)
+               + text(x + 66, y + 49, f"${usd:.2f}", 31, anchor="middle") + text(x + 66, y + 75, f"{solved} of {count}", 22, INK if best else PENCIL, anchor="middle"))
+        body = f'<use href="#paper-{mode}"/>{lines}{tag}'
+        slot += "".join(text(x + 66, 46 + 27 * k, word, 23, LIME if best else PAPER, anchor="middle") for k, word in enumerate(names[mode]))
+        start = .8 + .15 * i
+        slide = card.moved(body, "translate", [(start, f"0 {-long - 100:.0f}"), (start + .6 + 2.4 * usd / longest, "0 0")], "0 0 .4 1")
         card.live.append(f'<g clip-path="url(#slot)">{slide}</g>')
         card.still.append(body)
     card.live.append(slot)

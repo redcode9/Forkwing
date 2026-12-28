@@ -159,7 +159,7 @@ def hero():
     still.append(sheet(lx, sy, 696, 60, LIME, LIME_EDGE))
     done = f"{last['total']} of {last['total']} tests pass"
     live.append(card.show(sheet(lx, sy, 696, 60, LIME, LIME_EDGE), (12.1, None)))
-    says = [("You write down what you want", 0, FOLD, INK), ("Every job gets its own agent", FOLD, FLY + .8, INK),
+    says = [("You write down what you want", 0, FOLD, INK), ("Agents share the jobs", FOLD, FLY + .8, INK),
             ("They work at the same time", FLY + .8, OPEN, INK), ("Then everything is tested", OPEN, 7.7, INK),
             ("Anyone can download the orders", 7.7, AGAIN + .1, RED), ("Back to the agent that made it", AGAIN + .1, 12.1, INK), (done, 12.1, None, INK)]
     for words, start, end, color in says:
