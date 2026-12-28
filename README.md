@@ -78,7 +78,7 @@ Each of the three missed one ticket of 65. On the 40 new ones Forkwing's lead ov
 /forkwing Find three bugs in this project and fix them.
 ```
 
-In Codex write `$forkwing`. For one small change just ask your agent. It can't make a very small model good at coding.
+In Codex write `$forkwing`. For one small change just ask your agent. Forkwing can't make a very small model good at coding.
 
 ## Install
 
