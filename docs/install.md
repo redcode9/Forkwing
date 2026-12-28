@@ -10,7 +10,7 @@ Run the [Forkwing installer](https://www.npmjs.com/package/forkwing) with Node.j
 npx forkwing@latest
 ```
 
-The badge in the [README](../README.md) shows the version on npm.
+The [npm page](https://www.npmjs.com/package/forkwing) shows the version on npm.
 
 For a reproducible installation, replace `@latest` with `@1.10.1`. To select another host, append `--agent claude-code` or `--agent opencode`.
 
