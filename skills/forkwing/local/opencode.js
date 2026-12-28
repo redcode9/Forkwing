@@ -95,18 +95,18 @@ async function json(url, body) {
 }
 
 // An address on this computer proves little: it may pass everything on to a cloud.
-// So one of the known engines has to say that it holds the model itself.
+// So one of the known engines has to say that it holds the model itself. Returns its name.
 async function isLocal(base, model) {
-  if (process.env.FORKWING_LOCAL) return process.env.FORKWING_LOCAL !== "off"
+  if (process.env.FORKWING_LOCAL) return process.env.FORKWING_LOCAL !== "off" && "unknown"
   let url
   try { url = new URL(base) } catch { return false }
   if (!PRIVATE.test(url.hostname)) return false
   const [props, ollama, studio] = await Promise.all([
     json(url.origin + "/props"), json(url.origin + "/api/show", { model }), json(url.origin + "/api/v1/models")])
-  if (props?.model_path) return true
-  if (ollama?.details) return !(ollama.remote_host || ollama.remote_model)
+  if (props?.model_path) return "llama.cpp"
+  if (ollama?.details) return !(ollama.remote_host || ollama.remote_model) && "ollama"
   // LM Studio lists only models that are stored on a computer of the user.
-  return !!studio?.models?.some((m) => m.key === model || m.loaded_instances?.some((i) => i.id === model))
+  return !!studio?.models?.some((m) => m.key === model || m.loaded_instances?.some((i) => i.id === model)) && "lm studio"
 }
 
 function syntax(file) {
@@ -161,6 +161,12 @@ export const Forkwing = async ({ client, directory }) => {
       const text = output.system[0] ?? "", end = text.indexOf("You are powered by the model")
       // Other agents and own prompts of the user stay as they are.
       if (local && text.startsWith("You are opencode") && end > 0) output.system[0] = guide(facts ??= project(directory)) + "\n\n" + text.slice(end)
+    },
+    // Small models can think in circles until the answer is full and no line of code is written.
+    "chat.params": async ({ model }, output) => {
+      if (await check(model.providerID, model.id) !== "llama.cpp") return
+      output.options.thinking_budget_tokens ??= 2000
+      output.options.reasoning_budget_message ??= "\nI have thought enough. I take the simplest way that covers every point and act now.\n"
     },
     "tool.execute.before": async ({ tool, sessionID }, { args }) => {
       const state = session(sessionID), call = tool + JSON.stringify(args)
