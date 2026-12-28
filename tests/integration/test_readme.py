@@ -161,6 +161,39 @@ class Page(unittest.TestCase):
             mine = [run for run in prices if run["mode"] == mode]
             self.assertRegex(text["receipts.svg"], rf"\${sum(run['usd'] for run in mine):.2f} with {sum(run['solved'] for run in mine)}\b")
 
+    def test_each_receipt_is_as_long_as_its_price(self):
+        svg = (ASSETS / "receipts.svg").read_text(encoding="utf-8")
+        slot = float(re.search(r'id="slot"><path d="M0 ([\d.]+)H', svg)[1])
+        runs = [json.loads(line) for line in (ROOT / "docs/small-first.jsonl").read_text(encoding="utf-8").splitlines()]
+        scale = []
+        for mode in {run["mode"] for run in runs}:
+            d = re.search(rf'<path id="paper-{mode}" d="M\d+ ([^"]+)z"', svg)[1]
+            top, down, teeth = re.fullmatch(r"([\d.]+)h132v([\d.]+)((?:l-11 10-11-10)+)", d).groups()
+            self.assertEqual(float(top), slot)
+            self.assertEqual(svg.count(f'href="#paper-{mode}"'), 2)  # the moving and the still picture use this one paper
+            scale.append((float(down) + 10) / sum(run["usd"] for run in runs if run["mode"] == mode))
+        self.assertEqual(len(scale), 5)
+        self.assertLess(max(scale) / min(scale), 1.005)
+
+    def test_the_bad_news_is_the_recorded_one(self):
+        def total(file, mode, key):
+            lines = (ROOT / "docs" / file).read_text(encoding="utf-8").splitlines()
+            return sum(run[key] for run in map(json.loads, lines) if run["mode"] == mode)
+
+        minutes = [f"{total('small-first.jsonl', mode, 'seconds') / 60:.0f}" for mode in ("told", "first")]
+        self.assertIn("Opus with the same sentence was faster, {} minutes against {}.".format(*minutes), README)
+        prices = [f"${total('backlog-check-4.jsonl', mode, 'usd'):.2f}" for mode in ("installed", "without")]
+        self.assertIn("it cost more, {} against {}.".format(*prices), README)
+        self.assertIn("testers liked the programs of Claude Code alone more often", README)
+
+    def test_requests_in_the_films_are_quoted_word_for_word(self):
+        """The notes in the films show the first words of the real requests. replay.md lists them."""
+        page = (ROOT / "docs/assets/replay.md").read_text(encoding="utf-8")
+        for plan, case in (("home", "family-tree"), ("work", "shift-rota"), ("work", "cafe-orders"), ("showcase", "game")):
+            prompt = json.loads((ROOT / f"bench/manifests/{plan}.json").read_text(encoding="utf-8"))["cases"][case]["prompt"]
+            quote = re.search(rf"(?m)^> {case}: (.+)…$", page)[1]
+            self.assertTrue(prompt.startswith(quote), case)
+
     def test_printed_output_is_real(self):
         output = subprocess.check_output([sys.executable, "-m", "bench.demo.review"], cwd=ROOT, text=True)
         self.assertIn(f"```text\n{output}```", (ROOT / "bench/demo/README.md").read_text(encoding="utf-8"))
