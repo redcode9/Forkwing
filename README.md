@@ -16,18 +16,18 @@ You write down what you want. Forkwing gives each job to its own agent, lets the
 
 ## One wish, four ways
 
-Someone who can't read code asked for a browser game. We gave the same words to four agents and filmed them.
+Someone who can't read code asked for a browser game. We gave the same words to four agents.
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/748541e931ff7bf30f06fb8ac9a867820899f9b0ad8cf319224d46b31f0eb9cc/docs/assets/game.webp" width="800" alt="Film. Someone types a wish for a game about a fox in a dark forest. Four agents build it side by side. Then the same keys play all four games. Forkwing took 6:33 and $0.94, Claude Code alone 8:07 and $1.29, Superpowers 11:21 and $1.18, mattpocock/skills 9:39 and $1.40. All four met 16 of 16 checks."></p>
 
-We also built twelve other wishes, from a gradebook to a music player. For each, two AI testers used the results without knowing who built what.
+We also built twelve other wishes, from a gradebook to a music player. Two AI testers used each result without knowing who built it.
 
 | Twelve programs together | Checks met | Time | Cost | Testers' favourite |
 |---|---:|---:|---:|---:|
 | **Forkwing** | **328 of 336** | **59 min** | **$9.86** | **17 of 24** |
 | Claude Code alone | 326 of 336 | 75 min | $11.53 | 7 of 24 |
 
-Before it writes code, your agent thinks about what the person who uses the program would miss after a week. One try each is an example, not a proof. [How we tested](docs/new-programs.md)
+Before it writes code, your agent thinks about what the user would miss after a week. One try each is an example, not a proof. [How we tested](docs/new-programs.md)
 
 Earlier we built five programs, with other popular skills too:
 
@@ -38,7 +38,7 @@ Earlier we built five programs, with other popular skills too:
 | Superpowers | 157 of 160 | 44 min | $5.24 | 1 of 10 |
 | mattpocock/skills | 156 of 160 | 42 min | $8.03 | 1 of 10 |
 
-The films show the first round of these five wishes:
+Films of an earlier round:
 
 <details>
 <summary>A program for a bicycle shop</summary>
