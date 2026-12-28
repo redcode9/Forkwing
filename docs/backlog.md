@@ -140,8 +140,9 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [ ] | FW-71 | P0 | Evaluation | FW-70 | Repeat the low-cost way with new tickets from more than one project. Do the results stay as good and the price at most half? Say in the skill who repairs a new failure then: the text for low cost names the lead, the step after it the agent. |
 | [x] | FW-72 | P0 | Skill | none | Look at the result like a user. [Adopted](look.md): 10 of 12 and again 10 of 12 blind preferences, 20% less time and 14% less cost on six new programs. A first version failed. |
 | [x] | FW-73 | P1 | Skill | none | Write commands that a host does not refuse. [Adopted together with FW-72](look.md): 2 refused commands instead of 11. |
-| [ ] | FW-74 | P0 | Evaluation | FW-72 | Build the [five programs](showcase.md) again, with Forkwing as it is now and with Claude Code alone, Superpowers and mattpocock/skills at the same time. Does it now make the favourite most often? |
+| [x] | FW-74 | P0 | Evaluation | FW-72 | Build the [five programs](showcase.md) again, with Forkwing as it is now and with Claude Code alone, Superpowers and mattpocock/skills at the same time. [Done](five-again.md): fastest and cheapest, but the favourite in only 2 of 10 judgements, Claude Code alone in 6. |
 | [ ] | FW-75 | P0 | Skill | FW-72 | Try what no picture shows: undo, change something that was already used, an empty or wrong entry, two at the same time. Keep it only if new programs get better at the same time and price. |
+| [ ] | FW-76 | P0 | Skill | FW-74 | For a new program, think first about what a person who uses such a program every day would miss, and build the best of it. Forkwing has time and money left for this. Keep it only if testers prefer the results on new wishes. |
 
 ## After v1.8.0 · Independent confirmation
 
