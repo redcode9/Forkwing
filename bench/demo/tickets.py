@@ -41,19 +41,19 @@ def search(word):
 
 # Each edit is (file, old text, new text). An empty old text appends.
 TICKETS = [
-    dict(id="search", title="Search ignores case", file="search.py",
+    dict(id="search", title="Search ignores capitals", file="search.py",
          edits=[("search.py", "word in name", "word.lower() in name.lower()")]),
-    dict(id="heading", title="Fix the page heading", file="orders.py",
+    dict(id="heading", title="Fix the typo in the title", file="orders.py",
          edits=[("orders.py", "Ordres", "Orders")]),
-    dict(id="export", title="CSV export, admins only", file="export.py",
+    dict(id="export", title="Download, only for admins", file="export.py",
          edits=[("export.py", "", '''
 
 def export(user):
     return 200, "".join(f"{number},{name}\\n" for number, name, _ in ORDERS)
 ''')]),
-    dict(id="tax", title="Round VAT to the cent", file="tax.py",
+    dict(id="tax", title="Round the tax to the cent", file="tax.py",
          edits=[("tax.py", "int(cents * 1.22)", "(cents * 122 + 50) // 100")]),
-    dict(id="total", title="Show the total with VAT", file="orders.py",
+    dict(id="total", title="Show the total with tax", file="orders.py",
          edits=[("orders.py", "for _, name, _ in ORDERS)",
                  'for _, name, _ in ORDERS) + f"<p>{sum(with_vat(price) for *_, price in ORDERS)}</p>"')]),
     dict(id="signup", title="Refuse an empty email", file="signup.py",
