@@ -23,8 +23,9 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [Does the lead run the complete check?](final-check.md) Since 1.8.10 in 36 of 36 sessions
 - [Can a small model do every ticket first?](small-first.md) Same quality as Opus alone for a third of the price, on ten known tickets
 - [Look at the result before you say it is done](look.md) One command shows the agent what the user will see. The first version failed its test, the second one passed
+- [Think like the user before a new program](new-programs.md) Twelve new wishes, 17 of 24 times the favourite. Two earlier versions failed their tests
 - [The same five programs again](five-again.md) Fastest and cheapest, but not the favourite
-- [The same tests for every version](scenarios.md) Twenty-three everyday wishes that never change
+- [The same tests for every version](scenarios.md) Forty-seven everyday wishes that never change
 - [Real bugs, one at a time](real-bugs.md)
 - [Interrupted work](interrupt-check.md)
 - [Replay the animations](assets/replay.md)
@@ -48,7 +49,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## Project
 
 - [Roadmap and release log](roadmap.md), [backlog](backlog.md) and [goal](goal.md)
-- [Experiment log](experiments.md) and [checksums of each release](experiments.md#distribution-190)
+- [Experiment log](experiments.md) and [checksums of each release](experiments.md#distribution-1100)
 - [Architecture and trust boundaries](architecture.md)
 
 ## Older studies and protocols

@@ -11,8 +11,9 @@ project rules. Keep local changes.
 ## Clear work: just do it
 
 For a request that says what to build in code one session can hold. Most work belongs
-here, also when Forkwing was called by name. Read no other Forkwing file, write no plan
-and start no agents unless asked.
+here, also when Forkwing was called by name. Write no plan and start
+no agents unless asked. For a whole
+new program first read `references/new-program.md`, else no other Forkwing file.
 
 1. Read the affected code and its callers.
 2. Change only what the task needs, with focused tests. For a bug, see the test fail
@@ -22,7 +23,7 @@ and start no agents unless asked.
 
 ## Plain commands
 
-A host refuses a command that it cannot read, and its text is lost. So, from the start:
+A host refuses a command that it cannot read, and its text is lost. So:
 
 - No `$` names, loops or `$( )`: `cat tickets/*`, not `for f in tickets/*`.
 - No `NAME=value` before a command. For `check.py`:
@@ -33,8 +34,8 @@ A host refuses a command that it cannot read, and its text is lost. So, from the
 
 ## Something people see
 
-For a page, an app or a game, once your tests pass. Run this for a real visit: the main
-path, one typical mistake, and the end.
+For a page, an app or a game, once your tests pass. Make a real visit: the main
+path, one typical mistake and the end.
 
 `python3 [skill folder]/scripts/look.py index.html "click New" "fill Name = Ann" shot "press Enter"`
 
@@ -43,15 +44,15 @@ It uses computer and phone size, names faults and joins the pictures in
 `drag ONE to OTHER`, `choose LABEL = 3 pictures`, `reload`, `shot`; more in `--help`. Give
 a file or `http://localhost` address and test data only: it answers questions with OK.
 
-Call it two or three times and write no own browser script: rules and numbers belong in
+Call it two or three times, write no own browser script: rules and numbers belong in
 tests. Look at it like a picky user: what is hard to read, covered, empty, clumsy
 or unclear? Does every button show what it did? Repair the worst in one go, look again and
 stop. Without a browser, say that nobody saw it.
 
 ## Several tasks: share them out
 
-For three or more tasks, or two long ones, in different files and independent of each
-other. On a local model, or without agents, do them yourself in turn.
+For three or more tasks, or two long ones, independent and in different files. On a local
+model, or without agents, do them yourself in turn.
 
 1. Read all tasks and note `git status`. Find a working test command with
    `python3 [skill folder]/scripts/check.py "cd [folder] && [one small test]"`.
@@ -88,13 +89,12 @@ other. On a local model, or without agents, do them yourself in turn.
 
 ## Unclear request
 
-Look in the code and documents first. They show what is true today, not what the user
-wants. A decision is open if the task leaves it out or contradicts itself, and the answer
-changes access, data, cost or behavior. Do not choose for the user or build that part,
-even with a note. Do everything else, then ask all open questions in one message: the
-task, the choices and the one you suggest. Look for such decisions before you share tasks
-out. Details that are harmless to change later are yours: take the usual option and report
-it.
+Code and documents show what is true today, not what the user wants. Look there first. A
+decision is open if the task leaves it out or contradicts itself, and the answer changes
+access, data, cost or behavior. Do not choose for the user or build that part, even with
+a note. Do everything else, then ask all open questions in one message: the task, the
+choices and the one you suggest. Look for them before you share tasks out. Details that
+are harmless to change later are yours: take the usual one, report it.
 
 ## Interrupted or long work
 

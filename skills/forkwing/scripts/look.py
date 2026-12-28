@@ -8,7 +8,7 @@ look.py http://localhost:3000 "press Space" "hold ArrowRight 900" shot "press p"
 Every step runs in both sizes at the same time. `shot` takes a picture in between, the last one comes by itself. Steps:
   click TEXT (or a CSS selector that starts with # . or [)   fill LABEL = VALUE   type TEXT   press KEY
   drag ONE to OTHER (with the mouse, and with a finger on the phone)
-  choose LABEL = FILE, FILE   choose LABEL = 5 pictures (makes test pictures, some upright)
+  choose LABEL = ENTRY (of a list)   choose LABEL = FILE, FILE   choose LABEL = 5 pictures (makes test pictures, some upright)
   hold KEY MILLISECONDS   wait MILLISECONDS   scroll PIXELS   reload   js EXPRESSION   shot
 
 The last picture goes on below the first screen, for at most two more. Message boxes get OK, so use test data only.
@@ -241,7 +241,9 @@ class Page:
                   windowsVirtualKeyCode=number, **(dict(text=text) if down and text else {}))
 
     def find(self, want, field=False, stay=False):
-        found = self.js(FIND, want, field, stay)
+        until = time.monotonic() + 3  # the page may still fetch its data, or a short message lies above
+        while 'x' not in (found := self.js(FIND, want, field, stay)) and time.monotonic() < until:
+            self.browser.wait(.2)
         if 'no' in found:
             raise Failed(f'"{want}" {found["no"]}')
         if 'x' not in found:
@@ -288,11 +290,16 @@ class Page:
         if not target['objectId']:  # a button that opens the choice, like for a person
             self.call('Page.setInterceptFileChooserDialog', enabled=True)
             before = len(self.browser.events)
+            self.js('document.activeElement?.blur()')
             self.click(want)
             self.browser.wait(.5)
             opened = [e['params'] for e in self.browser.events[before:] if e.get('method') == 'Page.fileChooserOpened']
+            if not opened and self.js('document.activeElement?.tagName') == 'SELECT':
+                if said := self.js(FILL, names):
+                    raise Failed(said)
+                return
             if not opened:
-                raise Failed(f'"{want}" opens no choice of files')
+                raise Failed(f'"{want}" opens no choice of files and is no list')
             target = dict(backendNodeId=opened[-1]['backendNodeId'])
         number = re.fullmatch(r'(\d+) pictures?', names)
         files = self.browser.pictures(int(number[1])) if number else [str(Path(name.strip()).resolve()) for name in ([names] if Path(names).is_file() else names.split(','))]
@@ -401,6 +408,25 @@ def local(address):
     return host in ('localhost', '127.0.0.1', '::1', '0.0.0.0') or host.endswith('.localhost')
 
 
+def stranger(address):
+    """The folder of the program that answers there, if it was started in another project. None if it is ours or nobody can tell."""
+    here, lsof = Path.cwd(), shutil.which('lsof')
+    home = next((p for p in (here, *here.parents) if (p / '.git').exists()), here)
+    if not lsof or urlsplit(address).scheme not in ('http', 'https'):
+        return None
+
+    def ask(*words):
+        try:
+            out = subprocess.run([lsof, '-nP', *words], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return []
+        return [line[1:] for line in out.splitlines() if line[:1] == words[-1][-1]]
+    port = urlsplit(address).port or (443 if address.startswith('https') else 80)
+    folders = [Path(name) for number in ask(f'-iTCP:{port}', '-sTCP:LISTEN', '-Fp') for name in ask('-a', '-p', number, '-d', 'cwd', '-Fn')]
+    # Started in this project, or in a folder above it such as / for a container. One stranger is enough, since both may answer.
+    return next((str(f) for f in folders if not (f in (here, *here.parents) or home in (f, *f.parents))), None)
+
+
 def notes(events):
     """What went wrong while the page ran."""
     found = []
@@ -476,6 +502,7 @@ def main():
     parser.add_argument('page', help='a file or an address on this computer')
     parser.add_argument('steps', nargs='*')
     parser.add_argument('--only', choices=[v[0].lower() for v in VIEWS])
+    parser.add_argument('--other-folder', action='store_true', help='the server was started in another folder, and that is right')
     parser.add_argument('--dark', action='store_true', help='ask the page for its dark colours')
     args = parser.parse_intermixed_args()
     if os.name == 'nt':
@@ -484,6 +511,8 @@ def main():
         address = args.page
         if not address.startswith('file:') and not local(address):
             raise SystemExit('look.py clicks and types, so it opens only pages on this computer.')
+        if not args.other_folder and (folder := stranger(address)):
+            raise SystemExit(f'This port belongs to a program that was started in {folder}, not to yours. Leave that one alone and start yours on a free port. If it is the right one, add --other-folder.')
     else:
         name, mark, rest = args.page.partition('?') if not Path(args.page).is_file() else (args.page, '', '')
         if not Path(name).is_file():
@@ -510,6 +539,9 @@ def main():
         for thread in work:
             thread.join()
         shots = [(view[0], one['pictures']) for view, one in zip(views, seen) if one['pictures']]
+        halves = [any(line.startswith('stopped at step') for line in one['found']) for one in seen]
+        if address.startswith('http') and any(halves) and not all(halves):
+            seen[halves.index(True)]['found'].insert(1, 'both sizes use the data of the same server at the same time. Perhaps the other one did this step already, then use --only')
         for (name, width, height, _), one in zip(views, seen):
             print(*one['said'], sep='\n', end='\n' if one['said'] else '')
             print(f'{name} {width}x{height}: ' + ('no fault that a program can see' if not one['found'] else ''))

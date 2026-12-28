@@ -20,7 +20,7 @@ from bench.hosted_check import CALLS, events, parse
 from bench.real_bugs import agent_command
 from bench.workflows import ROOT
 
-PLANS = {name: json.loads((ROOT / f'bench/manifests/{name}.json').read_text()) for name in ('showcase', 'look', 'programs', 'everyday')}
+PLANS = {name: json.loads((ROOT / f'bench/manifests/{name}.json').read_text()) for name in ('showcase', 'look', 'programs', 'everyday', 'practical', 'daily', 'home', 'work')}
 PLAN = PLANS['showcase']
 SKIP = {'.git', '.claude', '.look', 'node_modules', '__pycache__'}
 
@@ -41,12 +41,12 @@ def state(work):
 
 
 def keep(work, target):
-    """Copy the present files. One that disappears meanwhile is left out."""
+    """Copy the present files. One that disappears meanwhile or may not be read is left out."""
     for name in state(work):
         (target / name).parent.mkdir(parents=True, exist_ok=True)
         try:
             shutil.copy2(work / name, target / name, follow_symlinks=False)
-        except FileNotFoundError:
+        except (FileNotFoundError, PermissionError):
             pass
 
 
