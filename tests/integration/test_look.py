@@ -1,6 +1,8 @@
 """look.py with a real browser. Without one only the message is tested."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -88,9 +90,31 @@ class Look(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        run = subprocess.run([sys.executable, str(LOOK), f'http://127.0.0.1:{server.server_port}/', 'click First start'], cwd=self.folder, capture_output=True, text=True, timeout=110)
+        run = subprocess.run([sys.executable, str(LOOK), f'http://127.0.0.1:{server.server_port}/', 'click First start', '--other-folder'], cwd=self.folder, capture_output=True, text=True, timeout=110)
         self.assertEqual(run.stdout.count('stopped at step 1'), 1, run.stdout + run.stderr)
         self.assertEqual(run.stdout.count('both sizes use the data of the same server'), 1)
+
+    @unittest.skipUnless(shutil.which('lsof'), 'no lsof here')
+    def test_it_knows_whose_program_answers(self):
+        mine, other = self.folder / 'mine', self.folder / 'other'
+        for folder in (mine / 'web', other):
+            folder.mkdir(parents=True)
+        code = "import http.server as h; s = h.HTTPServer(('127.0.0.1', 0), h.SimpleHTTPRequestHandler); print(s.server_port, flush=True); s.serve_forever()"
+        with subprocess.Popen([sys.executable, '-c', code], cwd=mine / 'web', stdout=subprocess.PIPE, text=True) as server:
+            self.addCleanup(server.kill)
+            address = f'http://localhost:{int(server.stdout.readline())}/'
+            here = Path.cwd()
+            self.addCleanup(os.chdir, here)
+            os.chdir(mine)
+            self.assertIsNone(look.stranger(address))
+            os.chdir(other)
+            self.assertEqual(look.stranger(address), str((mine / 'web').resolve()))
+            run = subprocess.run([sys.executable, str(LOOK), address, 'click Buy'], cwd=other, capture_output=True, text=True, timeout=110)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn('belongs to a program that was started in', run.stderr)
+            self.assertFalse((other / '.look').exists())
+            server.kill()
+        self.assertIsNone(look.stranger(address))
 
     @unittest.skipUnless(look.browsers(), 'no browser here')
     def test_choose_also_takes_an_entry_of_a_list(self):

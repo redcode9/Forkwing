@@ -407,6 +407,25 @@ def local(address):
     return host in ('localhost', '127.0.0.1', '::1', '0.0.0.0') or host.endswith('.localhost')
 
 
+def stranger(address):
+    """The folder of the program that answers there, if it was started in another project. None if it is ours or nobody can tell."""
+    here, lsof = Path.cwd(), shutil.which('lsof')
+    if not lsof or urlsplit(address).scheme not in ('http', 'https'):
+        return None
+
+    def ask(*words):
+        try:
+            out = subprocess.run([lsof, '-nP', *words], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return []
+        return [line[1:] for line in out.splitlines() if line[:1] == words[-1][-1]]
+    port = urlsplit(address).port or (443 if address.startswith('https') else 80)
+    folders = [Path(name) for number in ask(f'-iTCP:{port}', '-sTCP:LISTEN', '-Fp') for name in ask('-a', '-p', number, '-d', 'cwd', '-Fn')]
+    if not folders or any(f == here or f in here.parents or here in f.parents for f in folders):
+        return None
+    return str(folders[0])
+
+
 def notes(events):
     """What went wrong while the page ran."""
     found = []
@@ -482,6 +501,7 @@ def main():
     parser.add_argument('page', help='a file or an address on this computer')
     parser.add_argument('steps', nargs='*')
     parser.add_argument('--only', choices=[v[0].lower() for v in VIEWS])
+    parser.add_argument('--other-folder', action='store_true', help='the server was started in another folder, and that is right')
     parser.add_argument('--dark', action='store_true', help='ask the page for its dark colours')
     args = parser.parse_intermixed_args()
     if os.name == 'nt':
@@ -490,6 +510,8 @@ def main():
         address = args.page
         if not address.startswith('file:') and not local(address):
             raise SystemExit('look.py clicks and types, so it opens only pages on this computer.')
+        if not args.other_folder and (folder := stranger(address)):
+            raise SystemExit(f'This port belongs to a program that was started in {folder}, not to yours. Leave that one alone and start yours on a free port. If it is the right one, add --other-folder.')
     else:
         name, mark, rest = args.page.partition('?') if not Path(args.page).is_file() else (args.page, '', '')
         if not Path(name).is_file():
