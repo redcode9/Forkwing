@@ -124,8 +124,8 @@ The agent read the guide in all twelve sessions. The host refused 9 of its comma
 
 **What the programs with the guide missed:** besides the worksheets, a blood pressure of 1420 is cut to 142 and saved without a word, and in the family tree a child can be older than its parent. All three ways made these two faults.
 
-**The third tester** decided seven answers about five programs. Four went against 1.9.0 or Claude Code alone, two in favour of 1.9.0 and one against the guide. Without the third tester the guide would have 329, 1.9.0 323 and Claude Code alone 329. The decision would be the same.
+**The third tester** decided seven answers about six programs from five wishes. Four went against 1.9.0 or Claude Code alone, two in favour of 1.9.0 and one against the guide. Without the third tester the guide would have 329, 1.9.0 323 and Claude Code alone 329. The decision would be the same.
 
-**Limits:** AI testers, and one session for each side. The two rankings of one wish are not independent. Some testers were stopped by a limit of the account and went on later from where they were. For checks about another day or a full list they changed the clock or filled in the data through the program's own address. After the test we moved one guide for optional helpers into another file. The sessions had not used it.
+**Limits:** AI testers, and one session for each side. The two rankings of one wish are not independent. Two messages of Claude Code alone, for the blood pressure and the music player, kept a sentence that says what was not tested, although we remove such sentences. Some testers were stopped by a limit of the account and went on later from where they were. For checks about another day or a full list they changed the clock or filled in the data through the program's own address. After the test we moved one guide for optional helpers into another file. The sessions had not used it.
 
 The [records](new-programs.jsonl) have one line for each session.

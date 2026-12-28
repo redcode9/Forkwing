@@ -27,7 +27,7 @@ We also built twelve other wishes, from a gradebook to a music player. For each,
 | **Forkwing** | **328 of 336** | **59 min** | **$9.86** | **17 of 24** |
 | Claude Code alone | 326 of 336 | 75 min | $11.53 | 7 of 24 |
 
-Before it writes code, your agent thinks about what the person who uses the program would miss after a week. [How we tested](docs/new-programs.md)
+Before it writes code, your agent thinks about what the person who uses the program would miss after a week. One try each is an example, not a proof. [How we tested](docs/new-programs.md)
 
 Earlier we built five programs, with other popular skills too:
 
@@ -57,7 +57,7 @@ Films of these five wishes:
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/ce597900ba3dd82b013f166eed744242257cef84eda0b1fd33bbb3bb69b84f23/docs/assets/cleaner.webp" width="800" alt="Film. Four agents build a tool that moves caches to the Trash. Then the same files are cleaned in all four. Forkwing took 8:05 and $1.08. The tester liked the tool by mattpocock/skills best."></p>
 </details>
 
-There Forkwing was fastest and cheapest, but Claude Code alone made the favourite more often. These are examples, not a proof. [All checks and faults](docs/five-again.md)
+There Forkwing was fastest and cheapest, but Claude Code alone made the favourite more often. [All checks and faults](docs/five-again.md)
 
 Forkwing opens what it built, at the size of a computer and a phone, clicks through it and repairs what looks wrong. [How we tested](docs/look.md)
 
