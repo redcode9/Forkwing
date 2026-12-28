@@ -37,7 +37,10 @@ three calls of `look.py`, many steps in one call. Use made-up data, never the pe
 - Brings a file from another program or country, or one with a broken part.
 - Has nothing in it yet, or hundreds of things. Does nothing at all for a while.
 
-Nothing may be lost, left out or changed without a word. Repair the worst first, in one
-go, try it once more and stop.
+Nothing may be lost, left out or changed without a word. What was saved is replaced only on
+purpose: if the program cannot tell a correction from something new, it keeps both or asks.
+Try each extra together with the things that were there before it.
+
+Repair the worst first, in one go, try it once more and stop.
 
 At the end say in one sentence which extras you added.

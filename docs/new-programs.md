@@ -28,3 +28,35 @@ These numbers are from other models and tasks. We found no study that measured i
 8. We publish the result in any case, with time and price beside it.
 
 These rules decide whether we keep a change. They prove little: two equal versions would reach 8 of 12 by chance about one time in five, and the two rankings of one wish are not independent.
+
+## First try: did not pass, by one check
+
+| Six new wishes | With the guide | Forkwing 1.9.0 | Claude Code alone |
+|---|---:|---:|---:|
+| Favourite, of 12 | **8** | 0 | 4 |
+| Average place | **1.4** | 2.8 | 1.8 |
+| Checks met of 168 | 165 | **166** | **166** |
+| Time | 25:57 | **24:37** | 34:44 |
+| Price | $4.31 | **$3.97** | $5.25 |
+
+The version with the guide stood above 1.9.0 in 11 of 12 rankings and above Claude Code alone in 8. It took 5% more time and 9% more money than 1.9.0, and 25% less time and 18% less money than Claude Code alone. The agent read the guide first in all six sessions.
+
+But it met one check less than the others, and our rule asks for at least as many. So this version is not released.
+
+**The check:** in the poll for a date, two people with the same name answer on one phone, and the second replaces the first. One tester saw it, the other did not find it. The program has a link "Answer for another person", but takes the same name on the same phone for a correction. The chart maker has a fault of the same kind that no check covers: whoever opens a kept chart and pastes another table replaces the kept one. Both times a convenience guesses what the person meant and overwrites something.
+
+**Other faults with the guide:** all three chart makers draw a pie although a number is negative, and only say so. The address labels print an entry cut off if it is far too long, though they warn before. The command for contacts keeps one unusual form of a phone number and leaves the example files in the folder without a word.
+
+**Limits:** AI testers and one session for each side. The answers of 1.9.0 for the address labels were cut off once by the network and went on. When we took the sentences about tests out of the messages, an empty first step was left in some of them. The testers saw it and it changed no check.
+
+## Second try, rules fixed before the first session
+
+The guide now says that saved things are replaced only on purpose, that a program keeps both or asks when it cannot tell a correction from something new, and that each extra is tried together with what was there before.
+
+The rules of the first try stay, with these differences:
+
+1. Six new wishes, set 6. Another agent, which knows neither the guide nor the faults above, writes them after this commit. Nearly every program met nearly every check of set 5, so the new checks are meant to be harder.
+2. This time the guide does not change at all after the wishes are written.
+3. If the two testers disagree about a check of a program, a third tester decides. The third one gets only this check, for all three programs, and does not know what the others said. We add this because one such case decided the first try. The first result stays as it is.
+
+The [records](new-programs.jsonl) have one line for each session.
