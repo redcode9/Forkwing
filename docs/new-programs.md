@@ -59,4 +59,42 @@ The rules of the first try stay, with these differences:
 2. This time neither the guide nor `SKILL.md` changes after the wishes are written.
 3. If the two testers disagree about a check of a program, a third tester decides. The third one gets only this check, for all three programs with new random letters, and does not know what the others said. The answer replaces both answers for the program in question: met twice or not at all. What the third one says about the other two programs does not count. We add this because one such case decided the first try. The first result stays as it is.
 
+## Second try: did not pass
+
+| Six harder wishes | With the guide | Forkwing 1.9.0 | Claude Code alone |
+|---|---:|---:|---:|
+| Favourite, of 12 | **6** | **6** | 0 |
+| Average place | **1.75** | **1.75** | 2.5 |
+| Checks met of 168 | **162** | **162** | 156 |
+| Time | 31:54 | **27:38** | 38:10 |
+| Price | $5.446 | **$4.828** | $5.432 |
+
+Two rules were not met. The version with the guide stood above 1.9.0 in 6 of 12 rankings, and 8 were needed. And it was more expensive than Claude Code alone, by 1.4 cents. It stood above Claude Code alone in 9 of 12, as 1.9.0 did. In the first try 1.9.0 had been above Claude Code alone in only 2 of 12, so one set of wishes says little.
+
+**The third tester** decided one check. In the room planner of 1.9.0, nothing is saved any more after "New room" or after a visit to another browser tab, although the page looks as if it worked. One tester saw it, the other did not. The third one saw it again from a clean start.
+
+**Checks that the guide's programs missed:** the loan planner rounds every payment up, so it shows 847.00 where every bank shows 846.99. In the card game a long column hides the numbers of the cards at 1280x800; the agent had looked only at the start of a game. The bed in the room planner is not back in its place after four turns, which all three got wrong. Outside the checks: with a negative amount, saving says that it worked and replaces the good calculation, also with 1.9.0.
+
+**Where the money went:** in one session `look.py` was called 16 times. We read 123 calls of `look.py` from our last tests, and 52 visits had stopped before their end. Mostly the page had not loaded its data yet, or the agent wanted an entry of a list and `choose` took only files. In several sessions the port was in use, and `look.py` opened the page of another program.
+
+**What we did not do as planned:**
+
+- One session of Claude Code alone, the command that finds words, ended through a fault of our runner. Rule 3 says that its two partners are repeated too, but we repeated only this one. When we noticed it, we knew the totals. Another round could have changed the 1.4 cents, so we left it and count the test as not passed.
+- The three sessions of one wish run at the same time on one computer. In the room planner the session with the guide typed into the page of the 1.9.0 session, because both had chosen the same port. Both lost a little time.
+- The wishes say that the program must never touch files outside its own folder. Two of the three commands that find words therefore search only there. We count both ways as right.
+
+## Third try, rules fixed before the first session
+
+Changes since the second try: `look.py` waits up to three seconds for what it looks for, chooses entries of lists, says when both sizes share a server, and stops if the port belongs to a program from another folder. The guide also asks to look at the fullest screen and to round as everybody does.
+
+After two tries, a pass by luck is more likely. So this try is larger and stricter:
+
+1. Twelve new wishes in two sets, written after this commit by agents that know neither the guide nor the faults above. Neither the skill nor its scripts change after that.
+2. The version with the guide must stand above 1.9.0 in at least 16 of 24 rankings. Two equal versions would reach that about one time in thirteen.
+3. It must meet at least as many checks as 1.9.0 over both testers. The third tester decides as in the second try.
+4. Its total time and its total price are not higher than those of Claude Code alone, and at most 40% higher than those of 1.9.0.
+5. We say that it is better than Claude Code alone on these wishes only if it also stands above it in at least 16 of 24 rankings and meets at least as many checks.
+6. If a session ends through a fault of our runner, all three of this wish are repeated together.
+7. We decide once, after all twelve wishes, and publish the result in any case.
+
 The [records](new-programs.jsonl) have one line for each session.
