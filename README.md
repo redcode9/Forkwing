@@ -56,6 +56,12 @@ Here an agent changes how prices look, and its own test passes. But the cart use
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/cart.svg" width="830" alt="Animation. An agent changes how prices look, from 4.5 to 4.50 EUR, and its own test passes. A red thread leads from prices.py to cart.py. The lime bird follows it and runs the old test of the cart, which fails with a TypeError. The cart is repaired and shows 6.49 EUR again. Nothing new fails."></p>
 
+## It can't forget the last test
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/a01fc8af67dad2ee9731dd7c228aef70e35c53dd34a08e77c70eb217f91c6721/docs/assets/gate.svg" width="830" alt="Animation. A lime bird wants to leave with a note that says Done. A red and white barrier comes down, because each task was tested alone but nobody tested all changes together. The bird turns back and all tests run on the finished work. Nothing new fails, the barrier opens and the bird flies out."></p>
+
+In Claude Code a small script stops your agent when it wants to finish too early. It does so once, so nobody gets stuck. [How it works](docs/how-it-works.md)
+
 ## It can work for less
 
 Add `Keep the cost low, but the results must not get worse.` A small model then does the work, and your strong one checks and repairs it.
@@ -82,7 +88,7 @@ In Codex write `$forkwing`. For one small change just ask your agent. Forkwing c
 
 ## Install
 
-It adds one folder to your project and changes nothing else.
+It adds one folder to your project and changes nothing else. It is free under the [Apache License 2.0](LICENSE).
 
 | Agent | Command | Where you find it |
 |---|---|---|
@@ -91,4 +97,4 @@ It adds one folder to your project and changes nothing else.
 | OpenCode | `npx forkwing@latest --agent opencode` | `.opencode/skills/forkwing/SKILL.md` |
 | Pi | `npx forkwing@latest`, then trust the project | `.agents/skills/forkwing/SKILL.md` |
 
-[Help, update or remove](docs/install.md) · [Come from Superpowers](skills/forkwing/references/migration.md) · [How it works](docs/how-it-works.md) · [The instructions your agent reads](skills/forkwing/SKILL.md) · [All tests, also the ones we lost](docs/README.md) · [Replay the pictures](docs/assets/replay.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Credits](NOTICE) · [Buy me a coffee](https://buymeacoffee.com/redcode9)
+[Help, update or remove](docs/install.md) · [Come from Superpowers](skills/forkwing/references/migration.md) · [The instructions your agent reads](skills/forkwing/SKILL.md) · [All tests, also the ones we lost](docs/README.md) · [Replay the pictures](docs/assets/replay.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Credits](NOTICE) · [Buy me a coffee](https://buymeacoffee.com/redcode9)
