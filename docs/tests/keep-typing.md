@@ -38,7 +38,7 @@ The new version had fewer faults in 7 wishes, as many in 4 and more in one, the 
 
 Neither of our two changes is about such points. They may be chance, or the longer guide may draw attention away from them. Twelve pairs cannot tell these two apart. If both versions were equally good, the last two points of our rules would still fail often. We knew the rules before, so they count.
 
-**Next:** the same change again with a repair for the points above, on new wishes.
+**Next:** the same change again with a repair for the points above, on new wishes. [It passed](whole-wish.md).
 
 The account reached its limit while the two pages for lifts to football games were built. By rule 3 we built this pair once more.
 

@@ -10,6 +10,38 @@ The version that we test here has three changes:
 
 We test all of this together, so the result will say nothing about one part alone.
 
+## Result: yes, we keep it
+
+| Twelve new wishes, each built twice | With the change | Forkwing 1.10.1 | Our rule |
+|---|---:|---:|---|
+| Faults about typing | **6** | 18 | met: at most 9, and at least four fewer |
+| All confirmed faults | **17** | 29 | met: not more |
+| Time of all twelve | 66:28 | **64:18** | met: 3.4% more, 15% allowed |
+| Price of all twelve | $10.63 | **$10.10** | met: 5.2% more, 15% allowed |
+| Checks met, two testers, of 336 | **322** | 316 | met: not fewer |
+| Favourite, of 24 | **15** | 9 | met: at least as often |
+
+[All rows, with every fault and every answer of the testers](whole-wish.jsonl)
+
+Both testers chose the new program in 5 wishes and the older one in 2. In the other 5 they did not agree. Such a lead in favourites can still be chance. The difference in faults is clearer: fewer in 7 wishes, as many in 3 and more in 2.
+
+**What the testers liked.** The reasons often name points that the new look at the wish asks for: a warning that honey may still hold a treatment, a second window that cannot overwrite the first, a question before a strange number is saved.
+
+**What they did not like.** In the dance program a finger could not move a dancer up or down on the phone. In the plan for bringing meals the older program had a calendar and warned the cooks when the family could no longer eat something.
+
+## What is still wrong
+
+- **Dates typed with the keyboard.** In three of the twelve new programs the page is drawn again after the first digit, the field loses the cursor and the date is wrong. No note of `look.py` finds this. It is the next thing to try.
+- **Typed text still goes away in 6 places,** mostly when somebody changes one entry and presses a button that belongs to another one.
+
+## How we counted
+
+Twelve readers used every control and reported 55 faults. Six others tried each one again from an empty start. 46 were confirmed, and nine were the same as another one in the same program. If only entries count that went away because of another press, it is 5 against 11. A third tester decided four checks in three wishes on which the first two disagreed. None of them knew the versions, and we opened the key after the last answer. All copies were still equal to the originals.
+
+**What did not go as planned.** The account reached its limit while one pair was built, the sharing of a grandmother's things. By rule 3 we built it once more. One checker saw the folder names of other wishes in a list, and one tester listed a folder of the browser. Neither shows a version.
+
+**Limits:** one model, one build of each wish with each version, all judges are AI. The three changes were tested together, so nobody can say which one helped.
+
 ## Rules, fixed before the wishes were written
 
 1. Twelve new wishes with 14 checks each, sets 13 and 14, for programs in which people enter and change their own things. Two agents that do not know this change write them after this commit. A reviewer who does not know the wishes may still find faults in the three changes. We repair these before the first session. After the first session nothing changes.
