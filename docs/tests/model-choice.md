@@ -14,7 +14,7 @@ The lowest product wins. If something fails, the full price and time of the stro
 
 ## When the choice changes
 
-Computed with the program itself, without a model:
+With Opus as the strong model, computed with the program itself, without a model:
 
 | Haiku passed at the first check | Start with |
 |---|---|
@@ -26,7 +26,7 @@ Computed with the program itself, without a model:
 | 1 of 8 | Opus |
 | 0 of 4 | Opus |
 
-So a few bad tasks do not change it, and a model that fails most of the time is dropped after four.
+So a few bad tasks do not change it, and a model that fails most of the time is dropped after four. With Sonnet as the strong model there is less to save, so the choice leaves Haiku earlier, for example at 10 of 20 or after three failed tasks.
 
 ## Does the formula fit real sessions?
 

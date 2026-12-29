@@ -14,7 +14,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## Does it work?
 
 - [One wish, four ways](tests/showcase.md), with films. Start here
-- [Public tickets, five ways of working](tests/public-check.md), judged by the hidden tests of SWE-bench Pro
+- [Public tickets, five ways of working](tests/public-check.md) A third of the price with the wish for low cost, in a second try. Without it no advantage, and our goals for speed and price were missed
 - [One session, ten tickets](tests/backlog-check.md), against the agent alone and other workflows
 - Several tickets in one repository, [first check](tests/shared-check.md) and [second check](tests/shared-check-2.md)
 - [How good are the results, beyond the hidden tests?](tests/result-quality.md)

@@ -21,7 +21,7 @@ flowchart TD
 | Tool | What it does |
 |---|---|
 | `check.py` | Runs the tests of all agents again, on the finished work and, if something fails, on the code before. So it can say which failures are new. It also finds and runs old tests that use the changed files. |
-| `check.py --gate` | In Claude Code it runs when the agent wants to finish. If nobody checked all changes together, if code changed after the check or if the check failed, the agent has to go on or say so. It stops the agent once, so nobody gets stuck. |
+| `check.py --gate` | In Claude Code it runs when the agent wants to finish. It acts only after tasks were shared out or a complete check ran. If nobody checked all changes together, if code changed after the check or if the check failed, the agent has to go on or say so. It stops the agent once, so nobody gets stuck. |
 | `look.py` | Opens a page, app or game in the sizes of a computer and a phone, clicks and types, shows pictures and names faults. With `print` it shows the pages that come out of a printer. |
 
 They are plain Python files without other packages. You can read them in `skills/forkwing/scripts`.

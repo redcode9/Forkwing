@@ -56,11 +56,11 @@ Here an agent changes how prices look, and its own test passes. But the cart use
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/cart.svg" width="830" alt="Animation. An agent changes how prices look, from 4.5 to 4.50 EUR, and its own test passes. A red thread leads from prices.py to cart.py. The lime bird follows it and runs the old test of the cart, which fails with a TypeError. The cart is repaired and shows 6.49 EUR again. Nothing new fails."></p>
 
-## It can't forget the last test
+## It stops at an unfinished list
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/a01fc8af67dad2ee9731dd7c228aef70e35c53dd34a08e77c70eb217f91c6721/docs/assets/gate.svg" width="830" alt="Animation. A lime bird wants to leave with a note that says Done. A red and white barrier comes down, because each task was tested alone but nobody tested all changes together. The bird turns back and all tests run on the finished work. Nothing new fails, the barrier opens and the bird flies out."></p>
 
-In Claude Code a small script stops your agent when it wants to finish too early. It does so once, so nobody gets stuck. [How it works](docs/how-it-works.md)
+When several agents shared your list, a small script in Claude Code stops the lead that wants to finish without the last test. It does so once, so nobody gets stuck. Ordinary work without a shared list is never stopped. [How it works](docs/how-it-works.md)
 
 ## It can work for less
 
@@ -68,7 +68,7 @@ Add `Keep the cost low, but the results must not get worse.` A small model then 
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/c6ecf7483e55d81747c8cae5ea2b8a85ef24269fb80cf6e4cf636d87d6a8bd6c/docs/assets/public.svg" width="830" alt="Animated chart. Five paper birds pull ribbons as long as the price of twenty public tickets. Forkwing asked for low cost $1.77 with 19 of 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing without that wish $6.04 with 19. mattpocock/skills $9.08 with 20."></p>
 
-These are real tickets with hidden tests that others wrote. Sonnet was the strong model and Haiku the small one. This was our second try with these tickets: in the first we had a mistake that kept Haiku from working. [All sessions, rules and doubts](docs/tests/public-check.md)
+These are real tickets with hidden tests that others wrote. Sonnet was the strong model and Haiku the small one. This was our second try with these tickets: in the first, a mistake of ours kept Haiku from working, and low cost missed its goal of half the price. New tickets still have to confirm the $1.77. Without that wish Forkwing cost 9% more than Claude Code alone and had no advantage that counts. [All sessions, rules and doubts](docs/tests/public-check.md)
 
 With Opus as the strong model it was a third of the price too:
 
@@ -94,7 +94,7 @@ In Codex write `$forkwing`. For one small change just ask your agent. Forkwing c
 
 ## Install
 
-It adds one folder to your project and changes nothing else. It is free under the [Apache License 2.0](LICENSE).
+It adds one folder to your project and changes nothing else. It is free under the [Apache License 2.0](LICENSE). The two test scripts need Python 3.9 or newer on macOS or Linux, and Chrome or a similar browser to look at pages.
 
 | Agent | Command | Where you find it |
 |---|---|---|

@@ -32,7 +32,7 @@ Both testers chose the new program in 5 wishes and the older one in 2. In the ot
 ## What is still wrong
 
 - **Dates typed with the keyboard.** In three of the twelve new programs the page is drawn again after the first digit, the field loses the cursor and the date is wrong. No note of `look.py` finds this. It is the next thing to try.
-- **Typed text still goes away in 6 places,** mostly when somebody changes one entry and presses a button that belongs to another one.
+- **Typed text still goes away in 5 places,** mostly when somebody changes one entry and presses a button that belongs to another one. In a sixth the text is saved, but the first press on the next picture does nothing.
 
 ## How we counted
 

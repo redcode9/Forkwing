@@ -4,7 +4,9 @@
 
 **Programs with fewer faults.** Before it builds, your agent now looks at your wish once more as your adviser and asks where its plan gives you less than you expect. Its browser check notices typed text that gets lost and shows printed pages as they come out of the printer. In [our test](docs/tests/whole-wish.md) twelve new programs had 17 faults instead of 29, and AI testers who did not know which was which preferred them 15 of 24 times.
 
-**It can't forget the last test.** In Claude Code a small script now stops your agent if it wants to finish before all changes were tested together, if code changed after that test or if the test failed. It stops the agent once and says what is missing. [How it works](docs/how-it-works.md)
+**It stops at an unfinished list.** When several agents shared your list, a small script in Claude Code now stops the lead if it wants to finish before all changes were tested together, if code changed after that test or if the test failed. It does so once and says what is missing. [How it works](docs/how-it-works.md)
+
+**A plugin for models on your own computer.** In OpenCode, `npx forkwing@latest add-local` adds short instructions, the right test command and a syntax check for small local models. [What we measured so far](docs/tests/local-hardware.md)
 
 **Free and open source.** Forkwing now has the [Apache License 2.0](LICENSE). You may use, change and share it, also at work.
 
