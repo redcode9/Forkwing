@@ -801,8 +801,17 @@ def shared_folder(key):
 
 
 def round_folder(root):
-    """Where the round of agents in this checkout stands. It outlives a commit."""
-    return shared_folder(f'round {root}')
+    """Where the round of agents in this checkout stands. It outlives a commit.
+
+    In the .git folder, because a host may give the agent another temporary folder than its hooks.
+    """
+    folder = root / git(root, 'rev-parse', '--git-dir').strip() / 'forkwing'
+    try:
+        folder.mkdir(exist_ok=True)
+        with tempfile.TemporaryFile(dir=folder):
+            return folder
+    except OSError:  # a sandbox without access to it
+        return shared_folder(f'round {root}')
 
 
 def code_now(root, base):
@@ -878,9 +887,8 @@ def gate():
     return 2
 
 
-def finished(root, commit, code, verdicts, checks, problem, outside, allow, everything):
+def finished(kept, commit, code, verdicts, checks, problem, outside, allow, everything):
     """Remember a complete check for the gate. A smaller check cannot hide what it did not repeat."""
-    kept = round_folder(root)
     passed = {c['command'] for c, v in zip(checks, verdicts) if v in ('OK', 'OLD FAIL')}
     failed = [c['command'] for c, v in zip(checks, verdicts) if v not in ('OK', 'OLD FAIL')]
     commands = passed | set(failed)
@@ -973,6 +981,7 @@ def main():
     found = git(cwd, 'rev-parse', '--show-toplevel') if shutil.which('git') else None
     root = Path(found.strip()).resolve() if found else cwd
     commit = found and (git(root, 'rev-parse', '--verify', '-q', args.base + '^{commit}') or '').strip()
+    rounds = round_folder(root) if found else None
     if found and not commit and (args.base != 'HEAD' or git(root, 'rev-parse', '--verify', '-q', 'HEAD')):
         parser.error(f'unknown base commit: {args.base}')
     checks = [dict(name=str(n), command=c, folder=str(cwd), env=args.env) for n, c in enumerate(args.commands, 1)]
@@ -997,7 +1006,7 @@ def main():
             if not any(Plan(c).runner for c in checks):  # a quick try does not replace the last test that passed
                 before = [c for c in kept_now() if c.get('passed')]
             written = keep(before + [dict(c, run=os.getpid()) for c in mine])
-            store(round_folder(root) / f'{args.task}.open', commit or '')
+            store(rounds / f'{args.task}.open', commit or '')
         else:
             files = {p: p.stat().st_mtime_ns for p in sorted(kept.glob('*.json'))}
             checks = [dict(c, age=(time.time() - t / 1e9) // 60) for p, t in files.items() for c in json.loads(p.read_text())]
@@ -1005,7 +1014,7 @@ def main():
                 parser.error(f"--missed knows no task {', '.join(sorted(unknown))}, only {', '.join(dict.fromkeys(c['name'] for c in checks))}")
             if not checks:
                 parser.error('no --task since the last commit or the last clean --all; give the commands instead')
-    ready = [] if args.task or args.alone or not found else list(round_folder(root).glob('*.open'))
+    ready = [] if args.task or args.alone or not found else list(rounds.glob('*.open'))
     code = code_now(root, commit) if found and not args.task else {}
     memory = results_file(root) if found and args.model else None
     changed, tracked, here = [], set(), set()
@@ -1215,7 +1224,7 @@ def main():
     print('Result: ' + (good + ', files outside --allow' * bool(outside) if not bad else problem))
     whole = found and not args.task and not args.alone
     if whole and args.all:
-        counted = stored(round_folder(root) / 'counted.json', {})
+        counted = stored(rounds / 'counted.json', {})
         kept_names = counted.get('names', []) if counted.get('base') == commit else []
         first = {}  # a repair says nothing about the model that started, so only the first check of a task counts
         for check, verdict in zip(checks[:given], verdicts):
@@ -1225,12 +1234,12 @@ def main():
             with contextlib.suppress(OSError):  # some sandboxes do not let anybody write to .git
                 learn(memory, args.model, list(first.values()))
         # After a clean check only the repair of a missed task may follow in the same round.
-        store(round_folder(root) / 'counted.json', dict(base=commit, names=[*kept_names, *first] if bad or outside else args.missed))
+        store(rounds / 'counted.json', dict(base=commit, names=[*kept_names, *first] if bad or outside else args.missed))
     # Commands without a known test runner say nothing about the changes.
-    if whole and (args.all or any(Plan(c).runner for c in checks[:given]) and (ready or (round_folder(root) / 'last.json').exists())):
+    if whole and (args.all or any(Plan(c).runner for c in checks[:given]) and (ready or (rounds / 'last.json').exists())):
         for name in ready:  # tasks that reported during this run wait for the next one
             name.unlink(missing_ok=True)
-        finished(root, commit, code, verdicts[:given], checks[:given], problem, outside, args.allow, args.all)
+        finished(rounds, commit, code, verdicts[:given], checks[:given], problem, outside, args.allow, args.all)
     if args.all and not bad and not outside:
         for file, written in files.items():  # the round is over; the next one starts empty
             if file.exists() and file.stat().st_mtime_ns == written:

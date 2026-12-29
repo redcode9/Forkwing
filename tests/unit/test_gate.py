@@ -142,6 +142,19 @@ class Gate(unittest.TestCase):
         self.check(f'{sys.executable} -m unittest test_b')
         self.assertIn('did not pass', self.gate())
 
+    def test_the_host_has_another_temporary_folder(self):
+        self.task()
+        other = self.root.parent / 'other'
+        other.mkdir()
+        self.env['TMPDIR'] = str(other)  # Claude Code does this for commands in its sandbox
+        self.assertIn('nobody tested', self.gate())
+
+    def test_a_git_folder_without_access(self):
+        (self.root / '.git').chmod(0o500)
+        self.addCleanup((self.root / '.git').chmod, 0o700)
+        self.task()
+        self.assertIn('nobody tested', self.gate())
+
     def test_a_file_that_nobody_may_read(self):
         self.write('secret.bin', 's')
         (self.root / 'secret.bin').chmod(0)
