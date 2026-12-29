@@ -19,6 +19,7 @@
     "skills/forkwing/**/*.md",
     "skills/forkwing/**/*.json",
     "skills/forkwing/**/*.py",
+    "skills/forkwing/local/opencode.js",
     "NOTICE",
     "LICENSE"
   ],

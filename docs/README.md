@@ -14,6 +14,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## Does it work?
 
 - [One wish, four ways](tests/showcase.md), with films. Start here
+- [Public tickets, five ways of working](tests/public-check.md), judged by the hidden tests of SWE-bench Pro
 - [One session, ten tickets](tests/backlog-check.md), against the agent alone and other workflows
 - Several tickets in one repository, [first check](tests/shared-check.md) and [second check](tests/shared-check-2.md)
 - [How good are the results, beyond the hidden tests?](tests/result-quality.md)
@@ -45,6 +46,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 
 ## Small and local models
 
+- [A small model on a normal laptop](tests/local-hardware.md), with OpenCode alone, Superpowers and our plugin
 - [What happened when we asked a local model to edit orders.py?](tests/local-pair.md)
 - [Does a file hint help a local coding agent?](tests/checked-edits.md)
 - [Local pilot with 120 runs](tests/local-pilot.md), [catalog observations](older/local-probe.md) and [model selection](older/local-routing.md)

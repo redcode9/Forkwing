@@ -13,10 +13,12 @@ const targets = new Map([
 const help = `Forkwing v${version}
 Usage: forkwing [install] [--agent codex|claude-code|opencode]
        forkwing add-helpers [--agent codex|claude-code|opencode]
+       forkwing add-local
        forkwing --version
 
 Run in the target project. The default agent is Codex.
 Installs the instructions, check.py and look.py. add-helpers adds the optional Python tools.
+add-local adds one plugin to OpenCode that helps small models on your own computer. It does nothing for cloud models.
 Existing files are never overwritten.`;
 const skill = join(root, 'skills', 'forkwing');
 const helpers = ['profiles', 'schemas', 'scripts'];
@@ -113,14 +115,30 @@ function install(agent) {
   }
   console.log(`Installed Forkwing v${version} for ${agent} in ${dest}`);
   if (agent === 'codex') console.log('In Codex, start your request with $forkwing. It shows the model only the names of skills.');
+  if (agent === 'opencode') console.log('Does your model run on your own computer? Then also run: npx forkwing@latest add-local');
   if (agent === 'claude-code') {
     console.log('With many other skills installed, type /forkwing once. Until then Claude Code may hide what it is for.');
   }
 }
 
+function addLocal() {
+  let parent = process.cwd();
+  for (const component of ['.opencode', 'plugins']) {
+    parent = join(parent, component);
+    const entry = lstatSync(parent, { throwIfNoEntry: false });
+    if (!entry) mkdirSync(parent);
+    else if (!entry.isDirectory()) throw new Error(`Expected a real directory at ${parent}`);
+  }
+  const file = join(parent, 'forkwing.js');
+  if (lstatSync(file, { throwIfNoEntry: false })) throw new Error(`Already exists: ${file}. Delete it first to get the version of v${version}.`);
+  writeFileSync(file, readFileSync(join(skill, 'local', 'opencode.js')), { flag: 'wx' });
+  console.log(`Added ${file}. Restart OpenCode. Delete the file to remove it.`);
+}
+
 function main(args) {
   if (args.length === 1 && ['--version', '-v'].includes(args[0])) return console.log(`v${version}`);
   if (args.length === 1 && ['--help', '-h'].includes(args[0])) return console.log(help);
+  if (args.length === 1 && args[0] === 'add-local') return addLocal();
   const action = args[0] === 'add-helpers' ? addHelpers : install;
   if (['install', 'add-helpers'].includes(args[0])) args.shift();
   if (!args.length) return action('codex');

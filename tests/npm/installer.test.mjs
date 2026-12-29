@@ -34,6 +34,21 @@ test('rejects links and unknown targets', t => {
   assert.ok(!existsSync(join(outside, 'skills')));
 });
 
+test('the plugin for local models is one file and never replaces another', t => {
+  const cwd = project(t);
+  const add = () => spawnSync(process.execPath, [cli, 'add-local'], {cwd, encoding:'utf8'});
+  assert.equal(add().status, 0);
+  const file = join(cwd, '.opencode', 'plugins', 'forkwing.js');
+  assert.deepEqual(readFileSync(file), readFileSync(join(root, 'skills/forkwing/local/opencode.js')));
+  assert.deepEqual(readdirSync(join(cwd, '.opencode'), {recursive:true}).sort(), ['plugins', join('plugins', 'forkwing.js')]);
+  writeFileSync(file, 'mine');
+  assert.equal(add().status, 1);
+  assert.equal(readFileSync(file, 'utf8'), 'mine');
+  const linked = project(t);
+  symlinkSync(cwd, join(linked, '.opencode'), 'junction');
+  assert.equal(spawnSync(process.execPath, [cli, 'add-local'], {cwd: linked}).status, 1);
+});
+
 test('packed npm binary installs all targets offline and protects edits', t => {
   const cwd = project(t);
   const env = {...process.env, npm_config_cache: join(cwd,'cache'), npm_config_offline: 'true'};
@@ -43,7 +58,7 @@ test('packed npm binary installs all targets offline and protects edits', t => {
     '--pack-destination', cwd], {cwd:root, env, encoding:'utf8'});
   const [artifact] = JSON.parse(pack);
   for (const {path} of artifact.files) {
-    assert.match(path, /^(?:NOTICE|LICENSE|README\.md|package\.json|bin\/forkwing\.mjs|skills\/forkwing\/.+\.(?:json|py|md))$/);
+    assert.match(path, /^(?:NOTICE|LICENSE|README\.md|package\.json|bin\/forkwing\.mjs|skills\/forkwing\/.+\.(?:json|py|md)|skills\/forkwing\/local\/opencode\.js)$/);
   }
   const source = join(root, 'skills', 'forkwing');
   const files = readdirSync(source, {recursive:true, withFileTypes:true})
