@@ -30,7 +30,8 @@ places where the plan gives less than they expect:
 - An unlikely value that is saved without a question.
 - Something they enter or close and can never correct or take back.
 
-Change the plan where it does. Name at the end what stays open.
+Repair in the plan what the wish already decides. This adds no features. What needs a decision
+of that person is an open question.
 
 Build all of it from the start and test the extras too.
 
@@ -49,7 +50,8 @@ three calls of `look.py`, many steps in one call. Use made-up data, never the pe
 - Has nothing in it yet, or hundreds of things. Does nothing at all for a while.
 
 Look also at the fullest screen it can reach: the longest list, row or name, the end of a game.
-The start always looks good. If something gets printed, add the step `print` there.
+The start always looks good. If something gets printed, go there
+and add the step `print`.
 
 Round results to the nearest, as banks and calculators do, unless the wish or the trade has
 another rule.

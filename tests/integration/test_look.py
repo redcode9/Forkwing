@@ -1,4 +1,5 @@
 """look.py with a real browser. Without one only the message is tested."""
+import base64
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
@@ -62,29 +63,28 @@ class Look(unittest.TestCase):
     @unittest.skipUnless(look.browsers(), 'no browser here')
     def test_the_page_on_paper(self):
         page = """<!DOCTYPE html><meta name=viewport content="width=device-width"><meta http-equiv="Content-Security-Policy" content="style-src 'nonce-a'"><title>List</title>
-            <style nonce=a>@page{size:A4 SIDE} button{min-height:44px;font-size:16px} p{background:#ddf;color:#000} #kept{print-color-adjust:exact} #white{color:#fff;background:#234} .row{height:500px} @media print{button{display:none} .wide{width:1500px}}</style>
-            <button>Print</button><p id=lost>Mo</p><p id=kept>Tu</p><p id=white>We</p><div class=row></div><div class=row></div><div class="row WIDE"></div>
-            <script>addEventListener('beforeprint', () => document.title += ' b'); addEventListener('afterprint', () => document.title += ' a')</script>"""
-        after = "js [matchMedia('print').matches, innerWidth, document.querySelectorAll('[data-look-paper]').length, document.adoptedStyleSheets.length, getComputedStyle(lost).backgroundColor]"
-        run = self.run_look(page.replace('SIDE', 'portrait'), 'print', after)
+            <style nonce=a>@page{size:A4 landscape;margin:0} button,input{min-height:44px;font-size:16px} .page{break-after:page}</style><button>Print</button><label>Name <input id=n></label>
+            <p class=page>Mo</p><p class=page>Tu</p><p>We</p><script>addEventListener('resize', () => n.value = ''); addEventListener('beforeprint', () => document.title += ' printed')</script>"""
+        steps = ('fill Name = Ann', 'print', "js [n.value, document.title, matchMedia('print').matches]")
+        run = self.run_look(page, *steps)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertEqual(run.stdout.count('on paper: 2 pages, portrait'), 1, run.stdout)  # the phone prints nothing
-        self.assertEqual(run.stdout.count('0, 0, "rgb(221, 221, 255)"]'), 2, run.stdout)
-        self.assertIn('[false, 1280, ', run.stdout)
-        run = self.run_look(page.replace('SIDE', 'landscape').replace('WIDE', 'wide'), '--only', 'computer', 'print')
-        self.assertRegex(run.stdout, r'on paper: \d pages, landscape')
-        self.assertRegex(run.stdout, r'on paper: the content is 15\d\d wide and the paper 1047, so it is cut or gets smaller')
+        self.assertEqual(run.stdout.count('on paper: 3 pages'), 1, run.stdout)  # once is enough for both sizes
+        self.assertIn('["Ann", "List printed", false]', run.stdout)
+        self.assertEqual(self.run_look(page, '--only', 'phone', '--dark', 'print', 'print').stdout.count('on paper: 3 pages'), 2)
+        run = self.run_look(page, '--only', 'computer', 'print', env={**os.environ, 'PATH': '/usr/bin:/bin'})
+        self.assertEqual('No picture' in run.stdout, sys.platform != 'darwin' and not os.path.exists('/usr/bin/pdftoppm'), run.stdout)
 
         browser = look.start(self.folder)
         try:
             sheet = look.Page(browser, 1280, 800, False)
             sheet.open((self.folder / 'index.html').as_uri())
-            sheet.js(look.PAPER, True)
-            colours = sheet.js("() => ['lost', 'kept', 'white'].map(i => { const s = getComputedStyle(document.getElementById(i)); return [s.backgroundColor, s.color] })")
+            seen = sheet.paper(self.folder)
         finally:
             browser.close()
-        none = 'rgba(0, 0, 0, 0)'
-        self.assertEqual(colours, [[none, 'rgb(0, 0, 0)'], ['rgb(221, 221, 255)', 'rgb(0, 0, 0)'], [none, 'rgb(119, 119, 119)']])
+        if sys.platform == 'darwin' or shutil.which('pdftoppm'):
+            self.assertEqual(list(seen), [1, 3])
+            wide, high = (int.from_bytes(base64.b64decode(seen[3])[n:n + 4], 'big') for n in (16, 20))
+            self.assertGreater(wide, high)
 
     @unittest.skipUnless(look.browsers(), 'no browser here')
     def test_a_press_that_empties_another_field(self):

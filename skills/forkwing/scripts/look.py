@@ -10,7 +10,7 @@ Every step runs in both sizes at the same time. `shot` takes a picture in betwee
   drag ONE to OTHER (with the mouse, and with a finger on the phone)
   choose LABEL = ENTRY (of a list)   choose LABEL = FILE, FILE   choose LABEL = 5 pictures (makes test pictures, some upright)
   hold KEY MILLISECONDS   wait MILLISECONDS   scroll PIXELS   reload   js EXPRESSION   shot
-  print (the page on paper in black and white, from the computer only)
+  print (first and last page on paper, in black and white, as a printer gives them)
 
 The last picture goes on below the first screen, for at most two more. Message boxes get OK, so use test data only.
 It opens only pages on this computer, and it does not look into frames or new windows. It needs Python 3.9+ and
@@ -41,15 +41,12 @@ KEYS = dict(Space=(' ', 'Space', 32), Enter=('\r', 'Enter', 13), Escape=('', 'Es
             ArrowLeft=('', 'ArrowLeft', 37), ArrowUp=('', 'ArrowUp', 38), ArrowRight=('', 'ArrowRight', 39), ArrowDown=('', 'ArrowDown', 40),
             Delete=('', 'Delete', 46), Home=('', 'Home', 36), End=('', 'End', 35), PageUp=('', 'PageUp', 33), PageDown=('', 'PageDown', 34))
 
-# Paper: a browser leaves out backgrounds unless the page insists, and makes light text darker. A sheet made here works also if the page forbids inline styles.
-PAPER = r'''on => {
-  if (!on) { document.querySelectorAll('[data-look-paper]').forEach(e => e.removeAttribute('data-look-paper')); document.adoptedStyleSheets = document.adoptedStyleSheets.filter(s => s != window.lookPaper); dispatchEvent(new Event('afterprint')); return }
-  dispatchEvent(new Event('beforeprint'));
-  for (const e of document.querySelectorAll('*')) { const s = getComputedStyle(e); if (s.printColorAdjust == 'exact') continue;
-    const [r, g, b] = (s.color.match(/[\d.]+/g) || [0, 0, 0]).map(Number); e.setAttribute('data-look-paper', r + g + b > 480 ? 'light' : '') }
-  window.lookPaper = new CSSStyleSheet(); window.lookPaper.replaceSync('[data-look-paper]{background:none!important}[data-look-paper=light]{color:#777!important}');
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, window.lookPaper];
-}'''
+# Draws pages of a PDF with what every Mac has. Elsewhere pdftoppm does it.
+MAC = '''ObjC.import('PDFKit'); ObjC.import('AppKit'); function run(a) {
+  const pages = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(a[0]));
+  for (const n of a.slice(2)) { const page = pages.pageAtIndex(n - 1), box = page.boundsForBox(0).size;
+    const tiff = page.thumbnailOfSizeForBox($.NSMakeSize(box.width * 1.4, box.height * 1.4), 0).TIFFRepresentation;
+    $.NSBitmapImageRep.imageRepWithData(tiff).representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $()).writeToFileAtomically(a[1] + '-' + n + '.png', true) } }'''
 
 # Looks at the fields that a visit filled, just before and after a press on a button that belongs to something else. What was typed there must stay.
 TYPED = r'''(() => {
@@ -242,7 +239,7 @@ class Browser:
 class Page:
     def __init__(self, browser, width, height, phone):
         self.browser, self.phone, self.notes, self.said, self.typed, self.next = browser, phone, [], [], False, ''
-        self.session, self.size, self.colours = browser.session, (width, height), []
+        self.session, self.colours = browser.session, []
         for name in ('Page', 'Runtime', 'Network', 'Log'):
             self.call(f'{name}.enable')
         self.call('Page.addScriptToEvaluateOnNewDocument', source=TYPED)
@@ -295,29 +292,25 @@ class Page:
             self.notes.append(f"there are {found['same'] + 1} \"{want}\", I used the first")
         return dict(x=found['x'], y=found['y'])
 
-    def paper(self):
-        """What a printer gives: up to two pictures, and the number of pages."""
+    def paper(self, folder):
+        """The first and the last page as a printer gives them."""
+        if self.colours:  # nobody prints the dark colours
+            self.call('Emulation.setEmulatedMedia', features=[])
         made = base64.b64decode(self.call('Page.printToPDF', paperWidth=8.27, paperHeight=11.69, preferCSSPageSize=True)['data'])
-        pages, size = len(re.findall(rb'/Type\s*/Page\b', made)), re.search(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)', made)
-        wide, high = (round(float(n) * 96 / 72) - 76 for n in size.groups())  # without the usual margin of 1 cm
-        self.said.append(f"on paper: {pages} page{'s' * (pages != 1)}, {'landscape' if wide > high else 'portrait'}")
-        self.call('Emulation.setEmulatedMedia', media='print')
-        self.call('Emulation.setEmulatedVisionDeficiency', type='achromatopsia')
-        self.call('Emulation.setDeviceMetricsOverride', width=wide, height=high, deviceScaleFactor=1, mobile=False)
-        try:
-            self.js(PAPER, True)
-            self.browser.wait(.2)
-            if (real := self.js('document.documentElement.scrollWidth')) > wide + 2:
-                self.notes.append(f'on paper: the content is {real} wide and the paper {wide}, so it is cut or gets smaller')
-            tall = self.js('document.documentElement.scrollHeight')
-            return [self.call('Page.captureScreenshot', format='jpeg', quality=82, captureBeyondViewport=True, clip=dict(x=0, y=n * high, width=wide, height=high, scale=1))['data']
-                    for n in range(min(pages, 2)) if n * high < tall]
-        finally:
-            self.js(PAPER, False)
-            self.call('Emulation.setEmulatedMedia', media='', features=self.colours)
-            self.call('Emulation.setEmulatedVisionDeficiency', type='none')
-            self.call('Emulation.setDeviceMetricsOverride', width=self.size[0], height=self.size[1], deviceScaleFactor=1, mobile=self.phone)
-            self.browser.wait(.1)
+        if self.colours:
+            self.call('Emulation.setEmulatedMedia', features=self.colours)
+        pages = len(re.findall(rb'/Type\s*/Page\b', made))
+        folder, wanted, seen = Path(tempfile.mkdtemp(dir=folder)), sorted({1, pages}), {}
+        (folder / 'x.pdf').write_bytes(made)
+        for number in wanted if shutil.which('pdftoppm') else []:
+            quiet('pdftoppm', '-r', '100', '-png', '-singlefile', '-f', str(number), '-l', str(number), str(folder / 'x.pdf'), str(folder / f'x-{number}'))
+        if sys.platform == 'darwin' and not list(folder.glob('*.png')):
+            quiet('osascript', '-l', 'JavaScript', '-e', MAC, str(folder / 'x.pdf'), str(folder / 'x'), *map(str, wanted))
+        for number in wanted:
+            if (picture := folder / f'x-{number}.png').is_file():
+                seen[number] = base64.b64encode(picture.read_bytes()).decode()
+        self.said.append(f"on paper: {pages} page{'s' * (pages != 1)}" + ('' if seen else '. No picture of it, because pdftoppm is missing here'))
+        return seen
 
     def drag(self, one, other):
         self.find(one)
@@ -459,6 +452,13 @@ class Page:
             pass
 
 
+def quiet(*words):
+    try:
+        subprocess.run(words, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
 def browsers():
     """Every browser that may work, first the ones made for this."""
     if own := os.environ.get('FORKWING_BROWSER'):
@@ -538,11 +538,11 @@ def notes(events):
 
 def sheet(browser, shots, target):
     """Join all pictures into one, so that one look is enough."""
-    figures = ''.join(f'<figure class={view}><figcaption>{view} {n}</figcaption><img src=data:image/jpeg;base64,{data}></figure>' for view, pictures in shots for n, data in enumerate(pictures, 1))
+    figures = ''.join(f'<figure class={view}><figcaption>{view} {n}</figcaption><img src=data:image/jpeg;base64,{data}></figure>' for view, pictures in shots for n, data in pictures.items())
     few = sum(len(pictures) for _, pictures in shots) < 3
     page = Page(browser, 1600, 1000, False)
     page.js('html => { document.open(); document.write(html); document.close() }', f'''<style>*{{margin:0}}body{{background:#777;font:600 15px sans-serif;color:#fff;
-        display:flex;flex-wrap:wrap;gap:10px;padding:8px;width:1580px}}img{{display:block;height:{720 if few else 480}px}}.Paper img{{height:auto;max-width:780px;max-height:960px}}figcaption{{padding:3px}}</style>{figures}''')
+        display:flex;flex-wrap:wrap;gap:10px;padding:8px;width:1580px}}img{{display:block;height:{720 if few else 480}px}}.Paper img{{height:auto;max-width:780px;max-height:960px;filter:grayscale(1)}}figcaption{{padding:3px}}</style>{figures}''')
     page.browser.wait(.3)
     size = page.js('() => [document.body.scrollWidth, document.body.scrollHeight]')
     found = page.call('Page.captureScreenshot', format='png', captureBeyondViewport=True, clip=dict(x=0, y=0, width=size[0], height=size[1], scale=1))
@@ -552,7 +552,7 @@ def sheet(browser, shots, target):
 def visit(browser, view, address, args, one):
     """Do all steps in one size. What is seen goes into one."""
     _, width, height, phone = view
-    pictures, faults, stopped, page = one['pictures'], [], None, None
+    pictures, faults, stopped, page, printed = one['pictures'], [], None, None, 0
     try:
         page = Page(browser, width, height, phone)
         one['said'] = page.said
@@ -568,8 +568,9 @@ def visit(browser, view, address, args, one):
             try:
                 page.next = args.steps[number].strip() if number < len(args.steps) else ''
                 if text.strip() == 'print':
-                    if not phone:
-                        one['paper'] += page.paper()
+                    if not phone or args.only:
+                        printed += 1
+                        one['paper'].update({f'{printed}, page {n}': data for n, data in page.paper(args.folder).items()})
                     continue
                 if text.strip() != 'shot':
                     page.step(text)
@@ -620,18 +621,19 @@ def main():
     (out / 'look.png').unlink(missing_ok=True)  # never show an old picture
     views = [v for v in VIEWS if args.only in (None, v[0].lower())]
     folder, seen = tempfile.mkdtemp(prefix='look-'), []
+    args.folder = folder
     running = []
     try:
         for view in views:
             running.append(start(folder))
-            seen.append(dict(pictures=[], paper=[], found=['the visit did not end'], said=[]))
+            seen.append(dict(pictures=[], paper={}, found=['the visit did not end'], said=[]))
         # Both at once, because a visit is mostly waiting.
         work = [threading.Thread(target=visit, args=(browser, view, address, args, one), daemon=True) for browser, view, one in zip(running, views, seen)]
         for thread in work:
             thread.start()
         for thread in work:
             thread.join()
-        shots = [(view[0], one['pictures']) for view, one in zip(views, seen) if one['pictures']] + [('Paper', one['paper']) for one in seen if one['paper']]
+        shots = [(view[0], dict(enumerate(one['pictures'], 1))) for view, one in zip(views, seen) if one['pictures']] + [('Paper', one['paper']) for one in seen if one['paper']]
         halves = [any(line.startswith('stopped at step') for line in one['found']) for one in seen]
         if address.startswith('http') and any(halves) and not all(halves):
             seen[halves.index(True)]['found'].insert(1, 'both sizes use the data of the same server at the same time. Perhaps the other one did this step already, then use --only')
