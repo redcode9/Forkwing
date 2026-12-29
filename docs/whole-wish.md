@@ -5,7 +5,7 @@ In our [last test](keep-typing.md) a change took the faults from 36 to 22, but t
 The version that we test here has three changes:
 
 - **The change of the last test,** as it was: `look.py` notices typed text that goes away, a first press that is lost and a text that is cut. The guide says that open entries stay.
-- **One more look at the wish before the first line of code.** The agent stops being the maker for a moment and advises the person. It looks for places where its plan gives less than they expect, with five examples from the reports of our testers. The idea comes from [a study](https://arxiv.org/abs/2611.16289) in which agents solved more tasks after they had named where they read a task too narrowly.
+- **One more look at the wish before the first line of code.** The agent stops being the maker for a moment and advises the person. It looks for places where its plan gives less than they expect, with five examples from the reports of our testers. The idea comes from [a study](https://arxiv.org/abs/2611.16289) in which agents solved more tasks after they had acted as an adviser and named where a requirement could be handled differently.
 - **Paper.** `look.py` has a new step `print`. It shows the page as a printer gives it, in black and white and without the backgrounds that browsers leave out, and says how many pages it takes.
 
 We test all of this together, so the result will say nothing about one part alone.

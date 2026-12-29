@@ -16,6 +16,8 @@ Does a new version of Forkwing really give better results? Only the same test ca
 | [Set 10](../bench/manifests/office.json) | members and fees of a club, repair jobs, dates that must not be missed, lesson cards, a plan for a renovation, a secret vote. Harder checks | 14 |
 | [Set 11](../bench/manifests/family.json) | meter readings at home, a vegetable garden, knitting patterns, lifts to football games, packing for camping, rehearsals of a theatre group. Harder checks | 14 |
 | [Set 12](../bench/manifests/trade.json) | cutting boards with little waste, how much people in a care home drink, booking talks with teachers, the till of a stall, holidays in an office, selling things for others. Harder checks | 14 |
+| [Set 13](../bench/manifests/clubs.json) | nest boxes in a park, neighbours who cook for a family, formations of a dance group, sharing out a grandmother's things, a diary for bee hives, a diary that shows the same day in earlier years. Harder checks | 14 |
+| [Set 14](../bench/manifests/services.json) | rooms for holiday guests, allergens in a bakery, reports of damage in a village, a wound diary for a nurse, exercise plans of a physiotherapist, stand-ins for sick teachers. Harder checks | 14 |
 
 ## Rules
 

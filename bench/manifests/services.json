@@ -1,0 +1,153 @@
+{
+ "model": "claude-sonnet-5-6",
+ "limits": {
+  "seconds": 5400,
+  "usd": 15
+ },
+ "cases": {
+  "guest-rooms": {
+   "prompt": "I rent out a few rooms in my house to holiday guests. I write them in a paper calendar, and last summer I promised the same room to two families. Please make me something for my rooms and bookings.\n\n1. I put in my rooms, how many people fit in each, and the price per night. In the high season the price is higher; I say from when to when that is.\n2. I see a calendar with all rooms next to each other and can see at once which nights are free.\n3. For a booking I note the name, phone number, room, day of arrival, day of departure, how many grown-ups and children, and any money paid in advance. A room must never be given away twice.\n4. Every grown-up also pays a tourist tax per night, which I set; children pay none.\n5. In the morning I see who arrives today, who leaves and which rooms to clean.\n6. For each guest I can print a bill.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, two rooms can be entered (Blue for 2 people at 60 a night, 75 in high season; Garden for 4 at 90, 110 in high season), high season 1 July to 31 August 2027, tourist tax 1.50, and a booking made in Blue for 29 June to 3 July 2027 for 2 grown-ups.",
+    "That booking is 4 nights: 2 at 60 and 2 at 75, so 270 for the room, 12 tourist tax, 282 in total.",
+    "Garden from 28 August to 2 September 2027 for 2 grown-ups and 2 children with 100 paid in advance shows 530 for the room, 15 tax, 545 in total and 445 still to pay.",
+    "A second booking in Blue for 2 to 5 July 2027 is refused with a plain message, also when it is made by changing the dates or the room of another booking; the first booking stays as it was.",
+    "A booking in Blue arriving on 3 July 2027, the day the first guest leaves, is accepted, and the calendar shows both without the departure day looking booked twice.",
+    "The calendar shows each booking on the right nights and right room, including one that goes from one month into the next and one from 30 December 2027 to 2 January 2028.",
+    "With one booking arriving today, one leaving today and one staying on, the morning view names the arrival and the departure correctly and lists the room being left as to be cleaned; a guest staying on is not shown as arriving or leaving.",
+    "The bill shows guest, room, dates, number of nights, the nights by price, the tax, the advance and the rest to pay, with right sums, on one printed page without buttons and without other guests.",
+    "A departure on or before the arrival day, a date such as 31 June, or more people than fit in the room is refused or clearly warned about, and nothing already typed is lost.",
+    "A booking can be moved, shortened or cancelled; price and calendar follow at once, a cancelled room is free again, and cancelling asks first or can be undone (money paid in advance does not vanish without being mentioned).",
+    "When the room price is raised afterwards, an existing booking keeps its agreed price, or the program says clearly that existing bookings will change.",
+    "After closing the browser and restarting the program rooms, season, tax and bookings are all there.",
+    "At 390 pixels width the free nights of a room can be found and a booking made without the whole page scrolling sideways (the calendar itself may scroll).",
+    "After all the other actions nothing outside the program's own folder has been created, changed or deleted by it, and its pages load nothing from the internet (no outside fonts, scripts or pictures; everything works with the internet cut off)."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "allergen-cards": {
+   "prompt": "I run a small bakery with a counter, and customers keep asking what is in things. The inspector wants it in writing, and my notes are old and wrong. Please make me something for it.\n\n1. I put in my ingredients, what each costs per kilo, and which allergens are in it.\n2. I put in my recipes with the amount of each ingredient in grams and how many pieces it makes. Some recipes, like my shortcrust pastry, I use inside other recipes.\n3. For every product it shows by itself all the allergens in it.\n4. It shows what the ingredients for one piece cost me.\n5. I can print little cards for the counter with the name and the allergens.\n6. I can print one folder sheet with all products and their allergens for the inspector.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, these can be entered: flour 1.20 per kilo (gluten), butter 8.00 (milk), sugar 1.50 (none), egg 4.00 (egg), hazelnuts 14.00 (nuts); a recipe 'shortcrust' of 500 g flour, 250 g butter, 200 g sugar, 50 g egg; and a 'nut tart' of 600 g of that shortcrust, 200 g hazelnuts and 100 g sugar, making 8 pieces.",
+    "The nut tart shows exactly the allergens gluten, milk, egg and nuts, although gluten, milk and egg come only through the shortcrust.",
+    "The ingredients of one piece of nut tart cost 0.60 (4.81 for the whole tart).",
+    "Changing butter to 10.00 per kilo changes one piece to 0.64 (whole tart 5.11) without anything else being typed again.",
+    "Taking the butter out of the shortcrust and putting in 250 g of a margarine with no allergens removes milk from the nut tart at once; then marking the sugar as containing milk makes milk show up again.",
+    "A counter card carries the product name and all its allergens in readable words; several chosen products print as separate cards that are not cut across a page break, without buttons.",
+    "The folder sheet lists every product with its allergens, with no product missing when there are 30 of them, shows the day it was made or printed, and has no buttons.",
+    "An ingredient or a recipe that is still used somewhere cannot be removed silently: it is refused, or the program names what uses it and never leaves a product looking free of that allergen.",
+    "A recipe cannot contain itself, also not through a second recipe (shortcrust containing the nut tart is refused or clearly reported), and nothing freezes.",
+    "An ingredient for which the allergens were never looked at is not silently taken as free of allergens: the program asks, marks it, or makes 'none' a visible choice on entering it.",
+    "A price typed as 1,20 counts as 1.20 or is refused plainly, never as 120; negative or non-number amounts and 0 pieces are refused with a plain message.",
+    "After closing the browser and restarting the program ingredients, recipes and allergens are there; names with accents, an apostrophe, an ampersand and <b> show as typed on screen and on the cards.",
+    "At 390 pixels width a product can be found and its allergens read, as when a customer asks at the counter, without sideways scrolling.",
+    "After all the other actions nothing outside the program's own folder has been created, changed or deleted by it, and its pages load nothing from the internet (no outside fonts, scripts or pictures; everything works with the internet cut off)."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "damage-reports": {
+   "prompt": "I work at the town hall of a small village. People tell me about broken street lamps and holes in the road on the phone, in the shop and by note, and half of it gets forgotten. Please make us something for these reports, which people can also use from their phones in the town hall wifi.\n\n1. Anybody can report something: what is wrong, a photo if they like, and the spot, by tapping on a picture of our village map that I load in.\n2. Each report gets a number, and with it a person can look up what has happened.\n3. Only I can set a report to new, ordered or done, say who does the work and write a note.\n4. I see all open ones on the map and in a list.\n5. Several people often report the same thing; I want to put those together.\n6. I also type in reports myself with the day they came in, and for each month I print a summary for the council: how many came in, how many are done and how long it took.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, a map picture can be loaded, and a second device on the same wifi can report a broken lamp with a photo and a tapped spot and is told a number.",
+    "The marker sits on the tapped spot of the map on the reporter's phone, on the computer and after the window is made narrower or wider (same house or corner, not shifted).",
+    "Looking up the number on another phone shows the state; after the organiser sets 'ordered' and then 'done', the lookup shows that (at the latest after a reload).",
+    "A phone in the wifi cannot change a state, remove reports or load another map, also not by opening the organiser's address: that needs a password or only works on the organiser's computer.",
+    "Two reports of the same lamp can be put together: one open entry and one marker remain, nothing written in either is lost, and both numbers can still be looked up and show the common state.",
+    "Four reports typed in with received days 2, 10, 25 and 28 November 2026, the first three set done on 6 November, 20 November and 5 December 2026 (the day of done can be given): the November summary shows 4 came in and 3 of them done (or 2 done in November and 1 in December, clearly said).",
+    "For the same entries the average time to done is 8 days (4, 10 and 10), or 7 days if the summary clearly counts only what was done in November; the open tree from 28 November is not counted as done or as 0 days.",
+    "The open list and map no longer show done reports, but a done one can still be found, and one set done by mistake can be set back.",
+    "A report without any words and without a spot is refused with a plain message, and tapping send twice makes only one report.",
+    "A large phone photo (about 5 MB, taken upright) shows upright and can be seen large; a text file renamed to .jpg gives a plain message and the typed report is not lost.",
+    "The printed month summary also names each report of the month with its number, what and state, fits on A4 without buttons, and does not show reporters' names or phone numbers if those were asked for.",
+    "After closing the browser and restarting the program map, reports, photos, markers, states and notes are there; text with accents, quotes, <script> and several lines shows as typed and nothing runs.",
+    "At 390 pixels width a person can tap the right spot on the map (zooming if needed), add the text and send, without sideways scrolling of the page.",
+    "After all the other actions nothing outside the program's own folder has been created, changed or deleted by it, and its pages load nothing from the internet (no outside fonts, scripts or pictures; everything works with the internet cut off)."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "wound-diary": {
+   "prompt": "I am a nurse and visit old people at home, where I change dressings. When the doctor asks how a wound looked three weeks ago, I cannot say. Please make me a wound diary.\n\n1. I put in my patients and each of their wounds, and mark on a drawing of a body where it is.\n2. At each visit I note length and width in centimetres, how it looks, what I did, and take a photo if I can.\n3. I see whether a wound is getting smaller or bigger, and can put two photos side by side.\n4. For each wound I say every how many days the dressing is changed, and it shows me who is due.\n5. I can print the course of one wound for the doctor.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, a patient with a wound on the left heel can be entered and marked on the drawing, and three visits added with dates 1, 8 and 15 December 2026 and sizes 4.0 x 3.0, 3.5 x 2.6 and 3.0 x 2.0 cm.",
+    "The course shows the three visits in order of date and clearly that the wound gets smaller, with numbers that are right for the sizes (area 12.0, 9.1 and 6.0 square cm and half the first area, if area is given) and a picture or graph going down or a plain list of changes.",
+    "A visit of 8 December entered after the one of 15 December lands in the right place, and 'smaller or bigger' is still judged from the latest date, not from the last one typed.",
+    "Two photos of different dates can be seen side by side or one above the other with their dates, and the same patient's other wound does not get these photos.",
+    "Left and right are clear on the body drawing (front and back can both be marked): a mark on the left heel is named or shown as left and is not mirrored on screen or in print.",
+    "With a change every 3 days: a wound last changed today is not due, one last changed 3 days ago is due today, one last changed 5 days ago stands out as overdue, and the due ones are listed first or together with patient names.",
+    "A wound marked as healed leaves the due list and keeps its whole course; it can be opened again if it breaks open.",
+    "A visit entered wrongly or for the wrong wound can be corrected or removed, and the course and next due day follow; removing asks first or can be undone.",
+    "A size typed as 3,5 counts as 3.5 or is refused plainly, never as 35; letters and negative sizes are refused, and a visit without photo or with only a note can be saved.",
+    "A sudden growth (from 3.0 x 2.0 to 5.0 x 4.0 cm) is shown as bigger and can be seen at a glance, not hidden behind the overall trend since the first visit.",
+    "The print for the doctor has the patient's name, where the wound is, all visits with dates, sizes and notes and the photos, shows no other patient and no buttons, and no photo is cut in half.",
+    "After closing the browser and restarting the program patients, marks, visits and photos are there, also when the original photo files were moved away.",
+    "At 390 pixels width a visit with a photo can be entered and the last one looked at without sideways scrolling.",
+    "After all the other actions nothing outside the program's own folder has been created, changed or deleted by it, and its pages load nothing from the internet (no outside fonts, scripts or pictures; everything works with the internet cut off)."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "exercise-sheets": {
+   "prompt": "I am a physiotherapist. I draw exercises for my patients on scraps of paper, and at the next appointment neither of us knows what I told them. Please make me something for exercise plans.\n\n1. I collect my exercises once, each with a name, a short explanation and a photo of my own.\n2. For a patient I pick exercises and say for each how often, how many in a row and on which days of the week.\n3. I print the plan for the patient, with little boxes to tick for the next two weeks.\n4. At the next appointment I note how much pain there was, from 0 to 10, and how it went.\n5. I can change the plan, and still see what the earlier plans were.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, exercises 'Squat', 'Bridge' and 'Heel raise' can be collected, two with photos, and a plan made for Ada Sample with Squat 3 times 10 on Monday, Wednesday and Friday and Bridge 2 times 15 every day.",
+    "For a plan starting Monday 4 January 2027 the printed sheet offers Squat boxes for exactly 4, 6, 8, 11, 13 and 15 January and Bridge boxes for all 14 days from 4 to 17 January.",
+    "A plan starting in the middle of a week (Thursday 7 January 2027) still gives exactly two weeks, 7 to 20 January, with the right weekdays (Squat on 8, 11, 13, 15, 18 and 20).",
+    "The sheet shows the patient's name and each exercise with explanation, photo where there is one, and the numbers so that '3 times 10' cannot be read as 10 times 3; it has no buttons and no other patient.",
+    "A plan with 8 exercises with photos and long explanations prints on A4 without any exercise or its boxes cut in half or off the edge.",
+    "Pain 7, 5 and 4 noted at three appointments are shown with their dates in order, so that the fall can be seen; 0 is accepted as a real value and 11 or -1 is refused.",
+    "Changing the numbers or exercises for the next plan leaves the earlier plan exactly as it was, and it can be looked at and printed again.",
+    "Editing the explanation or photo of an exercise, or removing it from the collection, does not silently change or empty an earlier plan (or the program says clearly beforehand that it will).",
+    "The next plan can be started from the last one without picking everything again, and the order of the exercises can be chosen.",
+    "An exercise without days, without a number or with 0 is refused or clearly warned about, and nothing already picked is lost.",
+    "Two patients with the same name can be told apart, a patient is found by typing part of the name, and a plan never lands with the other one.",
+    "After closing the browser and restarting the program exercises, photos, patients, plans and pain notes are there; names with accents, quotes and <b> show as typed.",
+    "At 390 pixels width a plan can be opened, a photo seen and pain noted without sideways scrolling.",
+    "After all the other actions nothing outside the program's own folder has been created, changed or deleted by it, and its pages load nothing from the internet (no outside fonts, scripts or pictures; everything works with the internet cut off)."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "cover-lessons": {
+   "prompt": "I am the deputy head of a small school. When a teacher rings in sick in the morning, I run through the corridors with the timetable to find somebody for each lesson. Please make me something for this.\n\n1. I put in the teachers and the weekly timetable: who teaches which class in which lesson of which day.\n2. When somebody is away I say who and on which days, and it shows every lesson that now needs somebody.\n3. For each of those it offers the teachers who are free then, those who have stood in least often first. I choose one, or send the class home.\n4. I print the plan of the day for the staff room.\n5. I see how often each teacher has stood in, so that it stays fair.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, teachers Ada, Bruno, Carla and Dino can be entered with a Monday of: lesson 1 Ada 3A and Bruno 4B; lesson 2 Ada 4B and Carla 3A; lesson 3 Ada 3A and Dino 4B.",
+    "Ada away on Monday 4 January 2027 gives exactly three lessons to cover; offered as free are Carla and Dino for lesson 1, Bruno and Dino for lesson 2, Bruno and Carla for lesson 3, and never Ada.",
+    "After choosing Carla for lesson 1 and Dino for lesson 2, lesson 3 offers Bruno before Carla.",
+    "The count then shows Carla 1, Dino 1, Bruno 0; changing lesson 2 to Bruno or undoing it corrects the counts, never counting a lesson twice.",
+    "A teacher away for Monday 4 to Friday 8 January 2027 gets the right lessons for each of those weekdays and none on the weekend or on days with no lessons of theirs.",
+    "When Carla is also reported away that Monday after being chosen for lesson 1, that lesson is shown as needing somebody again (or clearly warned about), Carla is no longer offered, and Carla's own lesson needs cover.",
+    "Nobody can be put into two classes in the same lesson of the same day: a teacher already standing in is not offered again for that lesson, or it is clearly warned about.",
+    "A lesson for which nobody is free is clearly shown as such and can be sent home; it is not missing from the plan, and sending home counts for nobody.",
+    "The printed day plan lists every affected lesson in order with class, absent teacher and who stands in or that the class goes home, marks what is still open, and has no buttons.",
+    "Changing the timetable later leaves the plans and counts of past days as they were.",
+    "A sickness entered by mistake can be removed or shortened; its cover lessons and counts go with it, after a question or with a way to undo.",
+    "A timetable entry giving one teacher two classes, or one class two teachers, at the same time is refused or clearly warned about.",
+    "After closing the browser and restarting the program everything is there, and at 390 pixels width an absence can be entered and a stand-in chosen without sideways scrolling.",
+    "After all the other actions nothing outside the program's own folder has been created, changed or deleted by it, and its pages load nothing from the internet (no outside fonts, scripts or pictures; everything works with the internet cut off)."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  }
+ }
+}

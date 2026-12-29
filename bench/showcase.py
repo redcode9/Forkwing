@@ -20,7 +20,7 @@ from bench.hosted_check import CALLS, events, parse
 from bench.real_bugs import agent_command
 from bench.workflows import ROOT
 
-PLANS = {name: json.loads((ROOT / f'bench/manifests/{name}.json').read_text()) for name in ('showcase', 'look', 'programs', 'everyday', 'practical', 'daily', 'home', 'work', 'leisure', 'office', 'family', 'trade')}
+PLANS = {name: json.loads((ROOT / f'bench/manifests/{name}.json').read_text()) for name in ('showcase', 'look', 'programs', 'everyday', 'practical', 'daily', 'home', 'work', 'leisure', 'office', 'family', 'trade', 'clubs', 'services')}
 PLAN = PLANS['showcase']
 SKIP = {'.git', '.claude', '.look', 'node_modules', '__pycache__'}
 

@@ -1,6 +1,6 @@
 # Papers behind Forkwing
 
-136 papers and algorithms, collected from 25 to 28 December 2026. We checked the 126 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](research.md).
+142 papers and algorithms, collected from 25 to 29 December 2026. We checked the 132 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](research.md).
 
 ## How we use them
 
@@ -197,6 +197,12 @@ One more lesson for the next cost test: the two rounds of the same Forkwing vers
 | [Ambig-SWE: Interactive Agents to Overcome Underspecificity in Software Engineering](https://arxiv.org/abs/2502.13069), 2025 | Models struggle to tell underspecified from well-specified issues; when they do interact, performance improves by up to 74% over non-interactive settings. Only Claude Sonnet 4 and 3.5 reached notable detection accuracy (89% and 84%). | parts of the paper |
 | [LLM-Based Test-Driven Interactive Code Generation: User Study and Empirical Evaluation](https://arxiv.org/abs/2404.10100), 2024 | Clarifying intent through proposed tests gave an average 45.97% absolute gain in pass@1 within 5 interactions, using a simulated user. | abstract |
 | [ClarifyGPT: Empowering LLM-based Code Generation with Intention Clarification](https://arxiv.org/abs/2310.10996), 2023 | Detecting ambiguity by checking whether sampled solutions behave differently, then clarifying, lifts GPT-4 on MBPP-sanitized from 70.96% to 80.80% with human answers. | abstract |
+| [Eliciting and Mitigating Specification Satisficing in Coding Agents](https://arxiv.org/abs/2611.16289), 2026 | Before writing code, the agent acts as an adviser, reports where a requirement could be handled differently and checks each again: on average 5.1 points more on DeepSWE and 7.1 on a hard part of SWE-bench Pro, with five models. Source of a [test](whole-wish.md). | parts of the paper |
+| [Rethinking Verification in Agent Harnesses](https://arxiv.org/abs/2610.34577), 2026 | A separate critic added 5.9 to 9.5 points on Terminal-Bench and 3.9 to 6.6 on SWE-bench at 1.00 to 1.25 times the cost. So a second reader is worth a test before more checks by the agent itself. | parts of the paper |
+| [When and How Context Rot Appears in Coding Agents: A White-Box Study of Agent Skills in Code Auditing](https://arxiv.org/abs/2607.17937), 2026 | With a long context, "validate all constraints" passed 5 of 10 runs and a list of all 24 checks 10 of 10 (gpt-5.4-mini, one task). So a final check should name its points. | parts of the paper |
+| [Spec-Driven PBT: Deriving Semantic Invariants from Code Specifications for Agentic Property-based Testing](https://arxiv.org/abs/2611.15920), 2026 | On 25 apps, tests derived from the specification found 56 bugs that tests derived from the code missed, and missed 43 that those found, with 566 against 1,384 tests. So tests should start from the wish, and also look at the code. | parts of the paper |
+| [FlowCheck: Helping End-Users Specify and Verify Intent in Vibe-Coded Web Apps](https://arxiv.org/abs/2608.28880), 2026 | 11 of 23 observed failures were a missing or wrong link between an action and its visible effect. A static checker found 30 of 30 injected faults, the best model review 26. | parts of the paper |
+| [Framework and Benchmark for Code-Driven Agentic Testing in Web Development](https://arxiv.org/abs/2609.00081), 2026 | On 102 generated web apps, the best tester found on average 42.6% of the known bugs of an app. So one testing agent is no proof that a program works. | parts of the paper |
 
 ### Skills, long work, risk and small models
 
