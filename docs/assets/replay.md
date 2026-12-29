@@ -7,7 +7,7 @@ python3.11 -m bench.demo.visuals
 python3.11 -m unittest tests.integration.test_readme -v
 ```
 
-The first command [draws the six animations](../../bench/demo/visuals.py). The second fails if a replay, a record or a number in the README changes. The animations stop on the complete result, and with reduced motion they show it at once. The films repeat, and with reduced motion the page shows their last picture. The [paper](../../bench/demo/paper.py) and the birds are drawn by code, the two fonts are [free](../../bench/demo/fonts/OFL.txt).
+The first command [draws the seven animations](../../bench/demo/visuals.py). The second fails if a replay, a record or a number in the README changes. The animations stop on the complete result, and with reduced motion they show it at once. The films repeat, and with reduced motion the page shows their last picture. The [paper](../../bench/demo/paper.py) and the birds are drawn by code, the two fonts are [free](../../bench/demo/fonts/OFL.txt).
 
 ## The list that becomes a page
 
@@ -36,6 +36,19 @@ The script makes one prepared edit to `prices.py` and to its test, then runs [ch
 | Cart repaired | OK | Nothing new fails |
 
 No agent or model runs. [What the check found in real results, and its limits](../tests/result-quality.md#old-tests-that-no-agent-ran)
+
+## The gate
+
+[Animation](gate.svg) · Run `python3.11 -m bench.demo.tickets` and read `stopped`
+
+The script repairs the prices and the cart in one go, tests only the prices as a task of its own and then calls the gate the way Claude Code does when an agent wants to finish.
+
+| Step | Exit status of the gate |
+|---|---|
+| The task was tested alone | 2, "nobody tested all changes together" |
+| `check.py --all` passed | 0 |
+
+No agent or model runs. In Claude Code the gate stops an agent once. It cannot force it to repair anything.
 
 ## The charts
 

@@ -7,7 +7,7 @@ import unittest
 from xml.etree import ElementTree
 
 from bench.demo.readme import ROOT, access, decisions, retry
-from bench.demo.tickets import TICKETS, old_test, replay, same_file, share, two_red
+from bench.demo.tickets import TICKETS, old_test, replay, same_file, share, stopped, two_red
 from bench.demo.visuals import ASSETS, QUOTES, VISUALS
 
 FILMS = ("wishes.webp", "race.webp", "look.webp", "clumsy.webp")  # real programs, see docs/assets/replay.md
@@ -68,6 +68,13 @@ class Walkthrough(unittest.TestCase):
         self.assertRegex(broken["output"], r"(?m)^NEW FAIL \[related\] .*test_cart\.py$")
         self.assertIn("TypeError", broken["output"])
         self.assertIn("ran 1 more test file(s) that use the changed code, nothing new fails", repaired["output"])
+
+    def test_the_gate_stops_unfinished_work_once(self):
+        run = stopped()
+        self.assertEqual([run[step]["status"] for step in ("alone", "first", "together", "second")], [0, 2, 0, 0])
+        self.assertIn("nobody tested all changes together", run["first"]["output"])
+        self.assertIn("Result: nothing new fails", run["together"]["output"])
+        self.assertEqual(run["second"]["output"], "")
 
     def test_two_red_tests(self):
         run = two_red()

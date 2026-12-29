@@ -9,7 +9,7 @@ import re
 from bench.demo.hero import hero
 from bench.demo.paper import (CREASE, DUST, EDGE, INK, KRAFT, KRAFT_EDGE, LIME, LIME_EDGE, PAPER, PENCIL, RED, Scene, bird, flying, n, sheet, sticker, text)
 from bench.demo.readme import ROOT
-from bench.demo.tickets import PRICES, SHOW_EUR, old_test
+from bench.demo.tickets import PRICES, SHOW_EUR, old_test, stopped
 
 ASSETS = ROOT / "docs/assets"
 NAMES = {"guide": "Forkwing", "named": "Forkwing", "installed": "Forkwing", "without": "Claude Code alone", "superpowers": "Superpowers",
@@ -221,7 +221,45 @@ def forgotten():
     return card
 
 
-VISUALS = {"hero.svg": hero, "twelve.svg": twelve, "five.svg": five, "receipts.svg": receipts, "tape.svg": tape, "cart.svg": forgotten}
+def gate():
+    """A bird that wants to leave with work that nobody tested as a whole."""
+    run = stopped()
+    said = "nobody tested all changes together"
+    if [step["status"] for step in run.values()] != [0, 2, 0, 0] or said not in run["first"]["output"]:
+        raise SystemExit("The replay changed. Draw it again.")
+    card = Scene("Not finished yet", "Replay of the real gate. The lime bird wants to leave with its note Done. A barrier comes down, because each task "
+                 f"was tested alone but {said}. The bird turns back, the test of everything passes, the barrier opens and it flies out.",
+                 760, 384, 13, 2, ("print",))
+    live, still = card.live, card.still
+    down, back, tested, up = 2.6, 5.0, 7.6, 9.0
+    page = (sheet(36, 86, 300, 190) + text(60, 126, "Tested", 24, PENCIL) + f'<path d="M60 142h252" stroke="{CREASE}" stroke-width="2"/>'
+            + text(60, 186, "each task alone", 29) + text(60, 240, "all together", 29))
+    good, better = sticker(300, 177, 17), sticker(300, 231, 17)
+    for layer in (live, still):
+        layer += [page, good]
+    live.append(card.show(better, (tested, None)))
+    still.append(better)
+    stripes = "".join(f'<path d="M{x} -9h20l-10 18h-20z" fill="{RED}"/>' for x in range(-128, -20, 40))
+    arm = f'<path d="M0-9H-144v18H0z" fill="{PAPER}"/>{stripes}<path d="M0 9H-144" stroke="{EDGE}" stroke-width="2"/>'
+    post = f'<path d="M690 128h26v148h-26z" fill="{KRAFT}"/><path d="M716 128l8 8v140h-8z" fill="{KRAFT_EDGE}"/><circle cx="703" cy="156" r="6" fill="{INK}"/>'
+    live.append('<g transform="translate(703 156)">' + card.moved(arm, "rotate", [(0, 78), (down - .3, 78), (down, 0), (up, 0), (up + .5, 78)]) + "</g>" + post)
+    still.append(f'<g transform="translate(703 156) rotate(78)">{arm}</g>' + post)
+    note = f'<g transform="translate(-34 20) rotate(-5)">{sheet(0, 0, 92, 38, LIME, LIME_EDGE)}{text(14, 28, "Done!", 25)}</g>'
+    path = [(0, "-110 150"), (.5, "-110 150"), (down, "470 128"), (down + .35, "446 134"), (back, "446 134"), (back + 1.2, "420 70"), (tested + .4, "420 70"),
+            (up + .3, "470 110"), (up + 2, "880 60")]
+    live.append(card.moved(flying("lime", .95, .8, high=44, phase=.5, until=26) + note, "translate", path))
+    for layer in (live, still):  # room for the wings and the open barrier
+        layer[:] = ['<g transform="translate(0 14)">' + "".join(layer) + "</g>"]
+    says = [("Every agent says that its part works", 0, down, PAPER), ("Stop: " + said, down, back, PAPER),
+            ("So it runs all tests on the finished work", back, tested, PAPER), ("Nothing new fails", tested, up, PAPER), ("Now it may finish", up, None, LIME)]
+    for words, start, end, fill in says:
+        strip = sheet(36, 312, 696, 60, fill, LIME_EDGE if fill == LIME else EDGE) + text(60, 351, words, 27, RED if start == down else INK)
+        live.append(card.show(strip, (start, end), fade=0))
+    still.append(strip)
+    return card
+
+
+VISUALS = {"gate.svg": gate, "hero.svg": hero, "twelve.svg": twelve, "five.svg": five, "receipts.svg": receipts, "tape.svg": tape, "cart.svg": forgotten}
 
 if __name__ == "__main__":
     for name, draw in VISUALS.items():

@@ -4,6 +4,7 @@ Run `python3.11 -m bench.demo.tickets`. No agent or model runs. The split follow
 in SKILL.md: one agent per separate task, and tickets that share a file go to the same agent.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -196,6 +197,27 @@ def old_test():
         return dict(broken=broken, repaired=check())
 
 
+def stopped():
+    """An agent tests its task alone and wants to finish. The gate stops it until all changes were tested together."""
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp, "shop").resolve()
+        root.mkdir()
+        for name, text in PRICES.items():
+            (root / name).write_text(text)
+        git(root, "init", "-q")
+        git(root, "add", ".")
+        git(root, "commit", "-qm", "base")
+        for change in [*SHOW_EUR, *KEEP_CART]:
+            edit(root, change)
+
+        def check(*words):
+            run = subprocess.run([sys.executable, "-B", str(CHECK), *words], cwd=root, capture_output=True, text=True, timeout=60,
+                                 input="{}", env={**os.environ, "TMPDIR": temp})
+            return dict(status=run.returncode, output=run.stdout + run.stderr)
+
+        return dict(alone=check("--task", "prices", ONLY_PRICES), first=check("--gate"), together=check("--all"), second=check("--gate"))
+
+
 # Two tests fail after the change. One of them failed before it too.
 SHOP = {
     "tax.py": "def vat(cents):\n    return cents * 22 // 100\n",
@@ -275,4 +297,4 @@ def replay():
 
 
 if __name__ == "__main__":
-    print(json.dumps(dict(replay(), same_file=same_file(), old_test=old_test(), two_red=two_red()), indent=2))
+    print(json.dumps(dict(replay(), same_file=same_file(), old_test=old_test(), two_red=two_red(), stopped=stopped()), indent=2))
