@@ -30,6 +30,37 @@ def handler(key, forward, calls, lock, limit, started):
         def log_message(self, *args):
             pass
 
+        def do_GET(self):
+            # A plugin may ask which engine answers here. Only a real server can say so.
+            probe = getattr(forward, 'probe', None)
+            if not probe or self.path != '/props':
+                return self.send_error(404)
+            status, mime, body = probe(self.path)
+            self.send_response(status)
+            self.send_header('Content-Type', mime)
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def pass_on(self, call, status, mime, parts):
+            """Send the answer while it is written. If the host hangs up, the model stops too."""
+            call.update(status=status, body=b'')
+            self.close_connection = True
+            try:
+                self.send_response(status)
+                self.send_header('Content-Type', mime)
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                for part in parts:
+                    call['body'] += part
+                    self.wfile.write(part)
+                    self.wfile.flush()
+            except OSError:
+                call['undelivered'] = True
+            finally:
+                parts.close()
+                call['end'] = round(time.monotonic() - started, 2)
+
         def do_POST(self):
             try:
                 length = int(self.headers.get('Content-Length', '0'))
@@ -52,6 +83,8 @@ def handler(key, forward, calls, lock, limit, started):
                 return
             # Count the answer before sending it. The host may already be gone.
             status, mime, body = forward(request)
+            if not isinstance(body, bytes):
+                return self.pass_on(call, status, mime, body)
             call.update(status=status, body=body, end=round(time.monotonic() - started, 2))
             try:
                 self.send_response(status)
@@ -114,7 +147,7 @@ def run(arm, prompt, *, binary, rg, sources, host_deps, files=None, forward=scri
         for path, content in (files or {}).items():
             (project / path).parent.mkdir(parents=True, exist_ok=True)
             (project / path).write_text(content)
-        env = {'PATH': f'{tools}:/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': str(home), 'TMPDIR': str(home),
+        env = {'PATH': f'{tools}:/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': str(home), 'TMPDIR': str(home), 'TMPPREFIX': str(home / 'zsh'),
                'XDG_CONFIG_HOME': str(home / 'config'), 'XDG_DATA_HOME': str(home / 'data'),
                'XDG_CACHE_HOME': str(home / 'cache'), 'OPENCODE_DISABLE_AUTOUPDATE': 'true',
                'OPENCODE_DISABLE_MODELS_FETCH': 'true', 'NO_COLOR': '1'}
@@ -137,7 +170,8 @@ def run(arm, prompt, *, binary, rg, sources, host_deps, files=None, forward=scri
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            profile = sandbox(home, port, project, env)
+            # Ordinary commands need these two: 2>/dev/null and text blocks in zsh.
+            profile = sandbox(home, port, project, env) + ' (allow file-write* (literal "/dev/null"))'
             began = time.monotonic()
             try:
                 code = run_host(profile, project, env, [str(tools / 'opencode'), 'run', prompt], timeout)
