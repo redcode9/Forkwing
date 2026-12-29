@@ -12,6 +12,8 @@ Does a new version of Forkwing really give better results? Only the same test ca
 | [Set 6](../bench/manifests/daily.json) | a card game, the table of a table tennis club, a loan planner, a habit tracker, a room planner, a command that finds words in files. Harder checks | 14 |
 | [Set 7](../bench/manifests/home.json) | draughts, household jobs in turns, a blood pressure diary, a family tree, a music player, a list of the freezer. Harder checks | 14 |
 | [Set 8](../bench/manifests/work.json) | orders in a café, a gradebook, worksheets with sums, a time tracker, a shift planner, a command that writes letters from a list. Harder checks | 14 |
+| [Set 9](../bench/manifests/leisure.json) | drawing names for presents, jigsaws from own photos, a typing course, pocket money, word searches, the books at home. Harder checks | 14 |
+| [Set 10](../bench/manifests/office.json) | members and fees of a club, repair jobs, dates that must not be missed, lesson cards, a plan for a renovation, a secret vote. Harder checks | 14 |
 
 ## Rules
 
