@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.11.0 · 2026-12-29
+
+**It can't forget the last test.** In Claude Code a small script now stops your agent if it wants to finish before all changes were tested together, if code changed after that test or if the test failed. It stops the agent once and says what is missing. [How it works](docs/how-it-works.md)
+
+**Free and open source.** Forkwing now has the [Apache License 2.0](LICENSE). You may use, change and share it, also at work.
+
+**The model that fits your project.** If you ask for low cost, Forkwing chooses who starts by price, time and how often each model got it right in your own project. [The formula and its limits](docs/tests/model-choice.md)
+
+**Easier to read.** The documentation is sorted into guides and test results, and you can report a security problem in private.
+
 ## v1.10.1 · 2026-12-28
 
 **A project page to watch.** Animations, films of real programs and moving charts now show what Forkwing does. The page has 546 words instead of 891. The full tables, with everything that went wrong, are in the [test pages](docs/README.md). The instructions for your agent are the same as in 1.10.0.
