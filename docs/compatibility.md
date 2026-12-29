@@ -20,7 +20,7 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 | Pi 1.11.0 | Discovery and loading verified with a scripted model | [Four cases](#pi-activation-check). No built-in agents |
 | Hermes 1.0.8 | Discovery and loading verified with a scripted model, after a fix | [Forkwing 1.8.0 is blocked](#hermes-activation-check). [Two and three workers side by side](#hermes-workers) |
 | Other Agent Skills hosts | Documented | Manual installation only, no verified execution |
-| Local model servers | Read-only catalog discovery | [Local matching](../skills/forkwing/references/local-models.md) tested against fixtures and a loopback stub. Inference requires a host |
+| Local model servers | Read-only catalog discovery | [Local matching](../skills/forkwing/references/toolkit.md#local-catalogs) tested against fixtures and a loopback stub. Inference requires a host |
 
 The manual check used no child, with sandboxed workspace and temporary-directory writes and restricted network access. No model or token measurement was inferred.
 

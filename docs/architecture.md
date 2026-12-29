@@ -4,7 +4,7 @@ The lead owns authorization, tools, integration and the final verdict. The porta
 
 ## Local catalog discovery
 
-The [local model guide](../skills/forkwing/references/local-models.md) lists the allowed loopback endpoints. Only `local-models` and an explicitly opted-in `resolve` read them. Discovery never changes permissions, loads weights or requests inference. Catalog metadata can contain private paths. Keep it on the machine.
+The [toolkit](../skills/forkwing/references/toolkit.md#local-catalogs) lists the allowed loopback endpoints. Only `local-models` and an explicitly opted-in `resolve` read them. Discovery never changes permissions, loads weights or requests inference. Catalog metadata can contain private paths. Keep it on the machine.
 
 ## Identity and policy
 
