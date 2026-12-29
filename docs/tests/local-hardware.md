@@ -1,11 +1,11 @@
 # A small model on a normal laptop
 
-Does Forkwing help a model that runs on your own computer? We measure it on a MacBook Pro with an M2 Pro chip and 16 GB of memory, without any cloud.
+Does Forkwing help a model that runs on your own computer? We measure it on a Mac with an M2 Pro chip and 16 GB of memory, without any cloud.
 
 ## Rules, fixed before the first counted run
 
 1. **Computer and model.** Ling 3.0 tiny in the 4-bit form Q4_K_M (4.8 GB) runs in llama.cpp build b13747 with a context of 32,768 tokens. The coding agent is OpenCode 1.19.6. The model has no way to the internet.
-2. **Eight tasks** that [other tests](result-quality.md) of ours use too, with hidden checks: a double dash in a URL, prices with two decimals, who may delete a note, an import that survives a crash, a wrong monthly statement, partial refunds, work that somebody left half done, and workspaces for several teams. Together they have 49 checks. We wrote these tasks ourselves.
+2. **Eight tasks** that [other tests](result-quality.md) of ours use too, with hidden checks: a double dash in a URL, prices with two decimals, who may delete a note, an import that survives a crash, a wrong monthly statement, partial refunds, work that somebody left half done, and workspaces for several teams. Together they have 50 checks. We wrote these tasks ourselves.
 3. **Three ways:** OpenCode alone, OpenCode with [Superpowers](https://github.com/obra/superpowers) 7.1.0, and OpenCode with the plugin that `npx forkwing add-local` installs. Every way does every task twice, 48 runs in total. Prompt, tools, limits and the random seed of a round are the same, and the prompt cache is empty at the start.
 4. **Limits:** five minutes and 50 model calls for each run.
 5. **We count** solved tasks (every check passes and the run ended by itself), passed checks, minutes, and the tokens that the model had to read new.
