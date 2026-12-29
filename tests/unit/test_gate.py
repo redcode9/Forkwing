@@ -122,6 +122,52 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.check(self.test), 0)
         self.assertEqual(self.gate(), '')
 
+    def test_a_new_task_does_not_hide_a_failure(self):
+        self.write('a.py', 'def a(): return 2\n')
+        self.task()
+        self.check('--all')
+        self.check('--task', '02', f'{sys.executable} -c 0')
+        said = self.gate()
+        self.assertIn('02: tested alone', said)
+        self.assertIn('did not pass (1 NEW FAIL). Not passed since then: ' + self.test, said)
+        self.assertEqual(self.gate(), '')
+
+    def test_files_outside_stay_outside(self):
+        self.task()
+        self.assertEqual(self.check('--all', '--allow', 'b.py'), 1)
+        self.check(self.test)
+        self.assertIn('files outside --allow', self.gate())
+
+    def test_a_smaller_check_covers_only_what_it_tests(self):
+        self.task()
+        self.check('--all')
+        self.write('settings.json', '{}')
+        self.write('test_b.py', 'import unittest\nclass B(unittest.TestCase):\n    def test_b(self): pass\n')
+        self.check(f'{sys.executable} -m unittest test_b')
+        self.assertIn('Code changed', self.gate())
+        self.task()
+        self.check('--all')
+        self.write('settings.json', '{"a": 1}')
+        self.check(self.test)  # the same commands as before
+        self.assertEqual(self.gate(), '')
+
+    def test_source_that_changes_during_the_check(self):
+        self.write('b.py', 'B = 1\n')
+        self.commit()
+        self.write('a.py', 'def a(): return 1  # newer\n')
+        edit = "import pathlib; pathlib.Path('b.py').write_text('B = 2')"
+        (self.root.parent / 'edit.py').write_text(edit)
+        self.check('--task', '01', f'{sys.executable} ../edit.py && {self.test}')
+        self.git('checkout', 'b.py')
+        self.check('--all')
+        self.assertIn('Code changed', self.gate())
+
+    def test_source_that_the_tests_write_again_is_no_change(self):
+        (self.root.parent / 'make.py').write_text("import pathlib; pathlib.Path('made.py').write_text('M = 1')")
+        self.check('--task', '01', f'{sys.executable} ../make.py && {self.test}')
+        self.assertEqual(self.check('--all'), 0)
+        self.assertEqual(self.gate(), '')
+
     def test_strange_input_locks_nobody_in(self):
         self.task()
         for given in ('', 'no json', '[]', '{"cwd": 3}', '{"cwd": "/no/such/folder"}'):

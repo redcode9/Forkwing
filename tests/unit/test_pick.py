@@ -68,6 +68,11 @@ class Pick(unittest.TestCase):
             run('--task', '02', 'false')  # a new round without a commit in between
             run('--all', '--model', 'haiku')
             self.assertEqual(counts(), {'haiku': [1, 4]})
+            subprocess.run(['git', '-c', 'user.name=x', '-c', 'user.email=x@example.com', 'commit', '--allow-empty', '-qm', 'x'], cwd=root, check=True)  # that round was given up
+            for expected in ([1, 5], [1, 5], [2, 6]):  # missed, repaired, a new round
+                run('--task', '02', 'true')
+                run('--all', '--model', 'haiku', *(['--missed', '02'] if expected == [1, 5] and counts() == {'haiku': [1, 4]} else []))
+                self.assertEqual(counts(), {'haiku': expected})
             self.assertEqual(subprocess.run(['git', 'status', '--short'], cwd=root, capture_output=True, text=True).stdout, '')
 
 

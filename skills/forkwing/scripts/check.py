@@ -806,12 +806,25 @@ def round_folder(root):
 
 
 def code_now(root, base):
-    """The changed program files and when each was last written, so that a later change shows."""
+    """The changed program files with a hash of each, so that a later change shows."""
     names = set(git(root, 'ls-files', '-z', '--others', '--exclude-standard', *([] if base else ['--cached'])).split('\0'))
     names |= set(git(root, 'diff', '--no-renames', '--name-only', '-z', base, '--').split('\0')) if base else set()
     own = os.path.relpath(Path(__file__).resolve().parents[1], root) + '/'
     kept = [n for n in names if n and not NOISE.search(n) and not re.search(r'\.(md|log)$|(?<!requirements)\.txt$|(^|/)\.look/', n) and not n.startswith(own)]
-    return {n: (root / n).stat().st_mtime_ns if (root / n).is_file() else 0 for n in sorted(kept)}
+
+    def state(file):
+        if not file.is_file():
+            return ''
+        size = file.stat().st_size
+        return hashlib.sha256(file.read_bytes()).hexdigest() if size < 5e6 else f'{size} {file.stat().st_mtime_ns}'
+    return {n: state(root / n) for n in sorted(kept)}
+
+
+def after_tests(root, base, before):
+    """What the tests themselves wrote is no later change. Source that somebody edited meanwhile is one."""
+    now, tracked = code_now(root, base), set(git(root, 'ls-files', '-z').split('\0'))
+    edited = {n for n in now if SOURCE.search(n) and (n in before or n in tracked)}
+    return {**{n: s for n, s in now.items() if n not in edited}, **{n: s for n, s in before.items() if n in edited or SOURCE.search(n)}}
 
 
 def stored(file, default):
@@ -840,39 +853,44 @@ def gate():
         ready = [p for p in sorted(kept.glob('*.open')) if time.time() - p.stat().st_mtime < 12 * 3600]
         last = stored(kept / 'last.json', {})
         script = f'python3 {shlex.quote(str(Path(__file__).resolve()))}'
+        fresh = last and time.time() - last['time'] < 12 * 3600
+        why = []
         if ready:
             base = stored(ready[0], '')
             moved_on = base and base != (git(root, 'rev-parse', '--verify', '-q', 'HEAD^{commit}') or '').strip()
             command = f'{script} --base {base[:12]} with their test commands' if moved_on else f'{script} --all'
-            why = f'{some([p.stem for p in ready])}: tested alone, but nobody tested all changes together. When all agents are done run: {command}'
-        elif not last or time.time() - last['time'] > 12 * 3600:
-            return 0
-        elif last['bad']:
-            why = f"The last complete check did not pass ({last['bad']}). Repair it and check again, or tell the user plainly what fails"
-        elif code_now(root, last['base']) != last['code']:
-            why = f'Code changed after the last complete check. Check it again with the test commands: {script}'
-        else:
+            why.append(f'{some([p.stem for p in ready])}: tested alone, but nobody tested all changes together. When all agents are done run: {command}.')
+        if fresh and last['bad']:
+            again = f". Not passed since then: {some(last['failed'])}" if last['failed'] else ''
+            why.append(f"The last complete check did not pass ({last['bad']}){again}. Repair it and check again, or tell the user plainly what fails.")
+        elif fresh and not ready and code_now(root, last['base']) != last['code']:
+            why.append(f'Code changed after the last complete check. Check it again with the test commands: {script}')
+        if not why:
             return 0
         for file in [*ready, kept / 'last.json']:  # it says each thing once, so nobody gets stuck
             file.unlink(missing_ok=True)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return 0  # a broken gate must not lock anybody in
-    print(f'Forkwing: not finished yet. {why}.', file=sys.stderr)
+    print('Forkwing: not finished yet. ' + ' '.join(why), file=sys.stderr)
     return 2
 
 
-def finished(root, commit, code, verdicts, checks, problem, everything):
-    """Remember a complete check for the gate. A smaller check cannot hide what failed before."""
+def finished(root, commit, code, verdicts, checks, problem, outside, allow, everything):
+    """Remember a complete check for the gate. A smaller check cannot hide what it did not repeat."""
     kept = round_folder(root)
     passed = {c['command'] for c, v in zip(checks, verdicts) if v in ('OK', 'OLD FAIL')}
     failed = [c['command'] for c, v in zip(checks, verdicts) if v not in ('OK', 'OLD FAIL')]
+    commands = passed | set(failed)
     before = stored(kept / 'last.json', {})
-    if not everything:
-        if not any(Plan(c).runner for c in checks):
-            return  # not a test
-        still = [c for c in before.get('failed', ()) if c not in passed and c not in failed]
-        problem, failed = problem or (before['bad'] if still else ''), failed + still
-    store(kept / 'last.json', dict(time=time.time(), base=commit, bad=problem, failed=failed, code=code))
+    if before and not everything:
+        still = [c for c in before['failed'] if c not in commands]
+        if (still or before['outside'] and not allow) and before['bad'] not in problem:
+            problem = ', '.join(filter(None, [before['bad'], problem]))
+        failed, outside = failed + still, outside or before['outside'] and not allow
+        if not commands >= set(before['commands']):  # its related tests cover this kind of code, but no other files
+            code = {**{n: s for n, s in code.items() if CODE.search(n)}, **{n: s for n, s in before['code'].items() if not CODE.search(n)}}
+            commands |= set(before['commands'])
+    store(kept / 'last.json', dict(time=time.time(), base=commit, bad=problem, failed=failed, outside=bool(outside), commands=sorted(commands), code=code))
 
 
 # Price and time of one ticket next to the strongest model, from docs/tests/small-first.md and backlog-check.md.
@@ -1112,7 +1130,7 @@ def main():
                 shutil.rmtree(copy, ignore_errors=True)
             old = run_all('base', failing)
         if found and not args.task:  # what the tests themselves wrote is no later change
-            code = {n: code[n] if n in code and SOURCE.search(n) else when for n, when in code_now(root, commit).items()}
+            code = after_tests(root, commit, code)
     finally:
         for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             signal.signal(number, finish_first)
@@ -1192,7 +1210,8 @@ def main():
     print('Result: ' + (good + ', files outside --allow' * bool(outside) if not bad else problem))
     whole = found and not args.task and not args.alone
     if whole and args.all:
-        kept_names = stored(round_folder(root) / 'counted.json', [])
+        counted = stored(round_folder(root) / 'counted.json', {})
+        kept_names = counted.get('names', []) if counted.get('base') == commit else []
         first = {}  # a repair says nothing about the model that started, so only the first check of a task counts
         for check, verdict in zip(checks[:given], verdicts):
             if check['name'] not in kept_names:
@@ -1200,12 +1219,13 @@ def main():
         if memory and first:
             with contextlib.suppress(OSError):  # some sandboxes do not let anybody write to .git
                 learn(memory, args.model, list(first.values()))
-        store(round_folder(root) / 'counted.json', [] if not bad and not outside and not args.missed else [*kept_names, *first])
-    if whole and (args.all or ready or (round_folder(root) / 'last.json').exists()):
-        if args.all or any(Plan(c).runner for c in checks[:given]):
-            for name in ready:  # tasks that reported during this run wait for the next one
-                name.unlink(missing_ok=True)
-        finished(root, commit, code, verdicts[:given], checks[:given], problem, args.all)
+        # After a clean check only the repair of a missed task may follow in the same round.
+        store(round_folder(root) / 'counted.json', dict(base=commit, names=[*kept_names, *first] if bad or outside else args.missed))
+    # Commands without a known test runner say nothing about the changes.
+    if whole and (args.all or any(Plan(c).runner for c in checks[:given]) and (ready or (round_folder(root) / 'last.json').exists())):
+        for name in ready:  # tasks that reported during this run wait for the next one
+            name.unlink(missing_ok=True)
+        finished(root, commit, code, verdicts[:given], checks[:given], problem, outside, args.allow, args.all)
     if args.all and not bad and not outside:
         for file, written in files.items():  # the round is over; the next one starts empty
             if file.exists() and file.stat().st_mtime_ns == written:
