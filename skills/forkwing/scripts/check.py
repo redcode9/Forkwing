@@ -16,10 +16,15 @@ Without --task it also runs test files that use the changed files and that no co
 (pytest, unittest and JavaScript runners), or lists them. It assumes that a command without
 test paths runs every test in its folder.
 
+  --pick haiku opus names the model to start with if the work should cost little. It weighs
+  price, time and how often each model passed the first complete check in this project.
+  --gate is for the hook that a host calls when the agent wants to stop: it answers with
+  exit status 2 and the reason if the complete check is missing, failed or out of date.
+
 Give one check per command (cargo: add --no-fail-fast). The base commit is written and
 run only for commands that fail now. Commands run through the shell with your own rights,
 so this permits nothing that you could not run yourself. The script writes only below the
-temporary folder. Ignored files are not listed as changed. Exit status: 0 nothing new
+temporary folder, and with --model one file with counts into .git. Ignored files are not listed as changed. Exit status: 0 nothing new
 fails and every command ran, 1 otherwise, 2 wrong use. Read the result also after 0: it says if
 old tests had no command. In doubt the verdict is UNKNOWN. Python 3.9+, Linux or macOS.
 """
@@ -54,6 +59,7 @@ TITLE = re.compile(r'_+ .+ _+$')
 PROGRESS = re.compile(r'[.FEsxX]*\.[.FEsxX]*( +\[ *\d+%\])?| +\[ *\d+%\]|[FE]|')
 HEADER = re.compile(r'___|\s*(✖|●|---- |--- FAIL|not ok|FAILED? |ERROR |=====)')
 CODE = re.compile(r'\.(py|[cm]?[jt]sx?|vue|svelte)$')
+SOURCE = re.compile(CODE.pattern + r'|\.(go|rs|rb|php|java|kt|swift|cs|c|cc|cpp|h|hpp|scala|dart|sh|sql|html|css)$')
 TEST = re.compile(r'(^|/)(tests?|test_[^/]*|[^/]*_test)\.py$|(^|/)(__tests__/.*|test-[^/]*|[^/]*[._-](test|spec))\.[cm]?[jt]sx?$')
 WORD = re.compile(r'''(?:[^\s'"\\]|'[^']*'|"(?:\\.|[^"\\])*"|\\.)+''')
 RUNNER = re.compile(r'(?:^|[\s/])(-m pytest|pytest|py\.test|-m unittest|jest|vitest|mocha|ava|node(?=.*\s--test\b)|bun test|'
@@ -784,9 +790,9 @@ def moved(text, root, copy):
     return text
 
 
-def shared_folder(key):
+def shared_folder(key, parent=None):
     """A private folder that all agents on the same checkout and commit find again."""
-    folder = Path(tempfile.gettempdir()) / f'fw-tasks-{os.getuid()}-{hashlib.sha256(key.encode()).hexdigest()[:16]}'
+    folder = Path(parent or tempfile.gettempdir()) / f'fw-tasks-{os.getuid()}-{hashlib.sha256(key.encode()).hexdigest()[:16]}'
     folder.mkdir(mode=0o700, exist_ok=True)
     info = folder.lstat()  # the commands in it will run, so nobody else may write here
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
@@ -794,13 +800,176 @@ def shared_folder(key):
     return folder
 
 
+def round_folder(root, write=False):
+    """Where the round of agents in this checkout stands. It outlives a commit.
+
+    In the .git folder, because a host may give the agent another temporary folder than its hooks.
+    """
+    folder = root / git(root, 'rev-parse', '--git-dir').strip() / 'forkwing'
+    try:
+        if write:  # a plain check leaves nothing behind
+            folder.mkdir(exist_ok=True)
+        with tempfile.TemporaryFile(dir=folder if folder.is_dir() else folder.parent):
+            return folder
+    except OSError:  # a sandbox without access to it
+        return shared_folder(f'round {root}')
+
+
+def round_to_judge(root):
+    """The gate runs outside of the sandbox, so it also looks where a sandboxed agent had to write."""
+    folder = round_folder(root)
+    for parent in () if folder.is_dir() else (tempfile.gettempdir(), f'/tmp/claude-{os.getuid()}'):
+        if Path(parent).is_dir() and any((found := shared_folder(f'round {root}', parent)).iterdir()):
+            return found
+    return folder
+
+
+def code_now(root, base):
+    """The changed program files with a hash of each, so that a later change shows."""
+    names = set(git(root, 'ls-files', '-z', '--others', '--exclude-standard', *([] if base else ['--cached'])).split('\0'))
+    names |= set(git(root, 'diff', '--no-renames', '--name-only', '-z', base, '--').split('\0')) if base else set()
+    own = os.path.relpath(Path(__file__).resolve().parents[1], root) + '/'
+    kept = [n for n in names if n and not NOISE.search(n) and not re.search(r'\.(md|log)$|(?<!requirements)\.txt$|(^|/)\.look/', n) and not n.startswith(own)]
+
+    def state(file):
+        if not file.is_file():
+            return ''
+        found = file.stat()
+        with contextlib.suppress(OSError):  # a file that nobody may read
+            if found.st_size < 5e6:
+                return hashlib.sha256(file.read_bytes()).hexdigest()
+        return f'{found.st_size} {found.st_mtime_ns}'
+    return {n: state(root / n) for n in sorted(kept)}
+
+
+def after_tests(root, base, before):
+    """What the tests themselves wrote is no later change. Source that somebody edited meanwhile is one."""
+    now, tracked = code_now(root, base), set(git(root, 'ls-files', '-z').split('\0'))
+    edited = {n for n in now if SOURCE.search(n) and (n in before or n in tracked)}
+    return {**{n: s for n, s in now.items() if n not in edited}, **{n: s for n, s in before.items() if n in edited or SOURCE.search(n)}}
+
+
+def stored(file, default):
+    try:
+        found = json.loads(file.read_text())
+        return found if isinstance(found, type(default)) else default
+    except (OSError, ValueError):
+        return default
+
+
+def store(file, value):
+    part = file.with_name(f'{file.name}.{os.getpid()}')
+    part.write_text(json.dumps(value))
+    part.replace(file)
+
+
+def gate():
+    """For the hook that a host calls when the agent wants to stop. Exit status 2 keeps the agent at work, once."""
+    try:
+        said = json.loads(sys.stdin.read() or '{}')
+        folder = Path(said.get('cwd') or '.').resolve()
+        if said.get('stop_hook_active') or not shutil.which('git') or not (found := git(folder, 'rev-parse', '--show-toplevel')):
+            return 0
+        root = Path(found.strip()).resolve()
+        kept = round_to_judge(root)
+        ready = [p for p in sorted(kept.glob('*.open')) if time.time() - p.stat().st_mtime < 12 * 3600]
+        last = stored(kept / 'last.json', {})
+        script = f'python3 {shlex.quote(str(Path(__file__).resolve()))}'
+        fresh = last and time.time() - last['time'] < 12 * 3600
+        why = []
+        if ready:
+            base = stored(ready[0], '')
+            moved_on = base and base != (git(root, 'rev-parse', '--verify', '-q', 'HEAD^{commit}') or '').strip()
+            command = f'{script} --base {base[:12]} with their test commands' if moved_on else f'{script} --all'
+            why.append(f'{some([p.stem for p in ready])}: tested alone, but nobody tested all changes together. When all agents are done run: {command}.')
+        if fresh and last['bad']:
+            again = f". Not passed since then: {some(last['failed'])}" if last['failed'] else ''
+            why.append(f"The last complete check did not pass ({last['bad']}){again}. Repair it and check again, or tell the user plainly what fails.")
+        elif fresh and not ready and code_now(root, last['base']) != last['code']:
+            why.append(f'Code changed after the last complete check. Check it again with the test commands: {script}')
+        if not why:
+            return 0
+        for file in [*ready, kept / 'last.json']:  # it says each thing once, so nobody gets stuck
+            file.unlink(missing_ok=True)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return 0  # a broken gate must not lock anybody in
+    print('Forkwing: not finished yet. ' + ' '.join(why), file=sys.stderr)
+    return 2
+
+
+def finished(kept, commit, code, verdicts, checks, problem, outside, allow, everything):
+    """Remember a complete check for the gate. A smaller check cannot hide what it did not repeat."""
+    passed = {c['command'] for c, v in zip(checks, verdicts) if v in ('OK', 'OLD FAIL')}
+    failed = [c['command'] for c, v in zip(checks, verdicts) if v not in ('OK', 'OLD FAIL')]
+    commands = passed | set(failed)
+    before = stored(kept / 'last.json', {})
+    if before and not everything:
+        still = [c for c in before['failed'] if c not in commands]
+        # Only a related old test failed, and after a commit nothing runs it again.
+        related = before['bad'] and not before['failed'] and not before['outside'] and before['base'] != commit
+        if (still or related or before['outside'] and not allow) and before['bad'] not in problem:
+            problem = ', '.join(filter(None, [before['bad'], problem]))
+        failed, outside = failed + still, outside or before['outside'] and not allow
+        if not commands >= set(before['commands']):  # its related tests cover this kind of code, but no other files
+            code = {**{n: s for n, s in code.items() if CODE.search(n)}, **{n: s for n, s in before['code'].items() if not CODE.search(n)}}
+            commands |= set(before['commands'])
+    store(kept / 'last.json', dict(time=time.time(), base=commit, bad=problem, failed=failed, outside=bool(outside), commands=sorted(commands), code=code))
+
+
+# Price and time of one ticket next to the strongest model, from docs/tests/small-first.md and backlog-check.md.
+KNOWN = {'haiku': (.06, .3), 'sonnet': (.4, .5), 'opus': (1, 1)}
+REVIEW = (.13, .5)  # what it adds that the strongest model reads and checks the work of a smaller one, from the same runs
+
+
+def results_file(root):
+    """What each model reached in this project. It stays in the .git folder, so nobody commits it by mistake."""
+    return root / git(root, 'rev-parse', '--git-common-dir').strip() / 'forkwing-models.json'
+
+
+def results(file):
+    return {k: v for k, v in stored(file, {}).items() if isinstance(v, list) and len(v) == 2 and all(isinstance(n, int) for n in v)}
+
+
+def learn(file, model, passed):
+    """Add the first complete check of these tasks."""
+    kept = results(file)
+    done, tried = kept.get(model, (0, 0))
+    store(file, {**kept, model: [done + sum(passed), tried + len(passed)]})
+
+
+def pick(models, kept):
+    """The model to start with: least expected price times expected time, if the last one repairs what fails."""
+    if not models or len(set(models)) < len(models):
+        raise SystemExit('--pick needs the names of the models you may use, the weakest first')
+    lines, scores = [], []
+    costs = [next((v for k, v in KNOWN.items() if k in name), (.5 ** (len(models) - 1 - place),) * 2) for place, name in enumerate(models)]
+    top_price, top_hours = costs[-1]  # the last model reads, checks and repairs, at its own price
+    for place, (name, (price, hours)) in enumerate(zip(models, costs)):
+        done, tried = kept.get(name, (0, 0))
+        fails = 1 - (done + 4) / (tried + 5)  # five tickets of trust before there are own results
+        last = place == len(models) - 1
+        scores.append(price * hours if last else (price + top_price * (REVIEW[0] + fails)) * (hours + top_hours * (REVIEW[1] + fails)))
+        lines.append(f"{name}: {f'{done} of {tried} tasks passed the first complete check here' if tried else 'no result in this project yet'}")
+    best = models[scores.index(min(scores))]
+    print('\n'.join(lines))
+    print(f'Start with {best}.' + (f' Let {models[-1]} repair what the complete check or your review finds.' if best != models[-1] else ''))
+    return 0
+
+
 def main():
+    if sys.argv[1:] == ['--gate']:
+        return gate()
+    if sys.argv[1:2] == ['--pick']:
+        found = git(Path.cwd(), 'rev-parse', '--show-toplevel') if shutil.which('git') else None
+        return pick(sys.argv[2:], results(results_file(Path(found.strip()))) if found else {})
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--base', default='HEAD', help='commit to compare with (default HEAD)')
     parser.add_argument('--allow', action='append', default=[], metavar='PATH',
                         help='only these files or folders may change (repeat; * matches)')
     parser.add_argument('--task', metavar='NAME', help='look only at the present code and keep the command for --all')
     parser.add_argument('--all', action='store_true', help='check the last command of every task')
+    parser.add_argument('--model', metavar='NAME', help='with --all: the model that did the tasks, so that --pick can learn from the result')
+    parser.add_argument('--missed', action='append', default=[], metavar='TASK', help='with --model: your review found this task incomplete')
     parser.add_argument('--alone', action='store_true', help='run no other tests that use the changed files')
     parser.add_argument('--env', action='append', default=[], nargs=2, metavar=('NAME', 'VALUE'),
                         help='set a variable for every run')
@@ -815,12 +984,15 @@ def main():
     if args.alone and args.all:
         parser.error('--all also runs related tests, so it takes no --alone')
 
+    if (args.model or args.missed) and not (args.model and args.all):
+        parser.error('--model goes with --all, and --missed with --model')
     if args.all and args.env:
         parser.error('--all uses the --env of each task')
     cwd = Path.cwd().resolve()
     found = git(cwd, 'rev-parse', '--show-toplevel') if shutil.which('git') else None
     root = Path(found.strip()).resolve() if found else cwd
     commit = found and (git(root, 'rev-parse', '--verify', '-q', args.base + '^{commit}') or '').strip()
+    rounds = round_folder(root, bool(args.task or args.all)) if found else None
     if found and not commit and (args.base != 'HEAD' or git(root, 'rev-parse', '--verify', '-q', 'HEAD')):
         parser.error(f'unknown base commit: {args.base}')
     checks = [dict(name=str(n), command=c, folder=str(cwd), env=args.env) for n, c in enumerate(args.commands, 1)]
@@ -845,11 +1017,17 @@ def main():
             if not any(Plan(c).runner for c in checks):  # a quick try does not replace the last test that passed
                 before = [c for c in kept_now() if c.get('passed')]
             written = keep(before + [dict(c, run=os.getpid()) for c in mine])
+            store(rounds / f'{args.task}.open', commit or '')
         else:
             files = {p: p.stat().st_mtime_ns for p in sorted(kept.glob('*.json'))}
             checks = [dict(c, age=(time.time() - t / 1e9) // 60) for p, t in files.items() for c in json.loads(p.read_text())]
+            if unknown := set(args.missed) - {c['name'] for c in checks}:
+                parser.error(f"--missed knows no task {', '.join(sorted(unknown))}, only {', '.join(dict.fromkeys(c['name'] for c in checks))}")
             if not checks:
                 parser.error('no --task since the last commit or the last clean --all; give the commands instead')
+    ready = [] if args.task or args.alone or not found else list(rounds.glob('*.open'))
+    code = code_now(root, commit) if found and not args.task else {}
+    memory = results_file(root) if found and args.model else None
     changed, tracked, here = [], set(), set()
     if found:
         fields = git(root, 'diff', '--no-renames', '--name-status', '-z', commit, '--').split('\0') if commit else []
@@ -976,6 +1154,8 @@ def main():
                 notes = [f'no base copy: {error}']
                 shutil.rmtree(copy, ignore_errors=True)
             old = run_all('base', failing)
+        if found and not args.task:  # what the tests themselves wrote is no later change
+            code = after_tests(root, commit, code)
     finally:
         for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             signal.signal(number, finish_first)
@@ -1051,8 +1231,26 @@ def main():
         places = some([p if p != '.' else 'the main folder' for p in lost], 4)
         good = (f"these commands show no new failure, but no known test command ran the old tests that use the changed code in {places}. "
                 'Check again with a test command for them' + ' instead of --all' * args.all)
-    print('Result: ' + (good if not bad else ', '.join(
-        f'{bad.count(v)} {v}' for v in dict.fromkeys(bad))) + (', files outside --allow' if outside else ''))
+    problem = ', '.join([f'{bad.count(v)} {v}' for v in dict.fromkeys(bad)] + ['files outside --allow'] * bool(outside))
+    print('Result: ' + (good + ', files outside --allow' * bool(outside) if not bad else problem))
+    whole = found and not args.task and not args.alone
+    if whole and args.all:
+        counted = stored(rounds / 'counted.json', {})
+        kept_names = counted.get('names', []) if counted.get('base') == commit else []
+        first = {}  # a repair says nothing about the model that started, so only the first check of a task counts
+        for check, verdict in zip(checks[:given], verdicts):
+            if check['name'] not in kept_names:
+                first[check['name']] = first.get(check['name'], True) and verdict in ('OK', 'OLD FAIL') and check['name'] not in args.missed
+        if memory and first:
+            with contextlib.suppress(OSError):  # some sandboxes do not let anybody write to .git
+                learn(memory, args.model, list(first.values()))
+        # After a clean check only the repair of a missed task may follow in the same round.
+        store(rounds / 'counted.json', dict(base=commit, names=[*kept_names, *first] if bad or outside else args.missed))
+    # Commands without a known test runner say nothing about the changes.
+    if whole and (args.all or any(Plan(c).runner for c in checks[:given]) and (ready or (rounds / 'last.json').exists())):
+        for name in ready:  # tasks that reported during this run wait for the next one
+            name.unlink(missing_ok=True)
+        finished(rounds, commit, code, verdicts[:given], checks[:given], problem, outside, args.allow, args.all)
     if args.all and not bad and not outside:
         for file, written in files.items():  # the round is over; the next one starts empty
             if file.exists() and file.stat().st_mtime_ns == written:

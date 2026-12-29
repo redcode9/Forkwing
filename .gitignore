@@ -18,10 +18,6 @@ GEMINI.md
 .cursorrules
 .github/copilot-instructions.md
 .github/instructions/
-/PROJECT_STATE.md
-/BACKLOG.md
-/Forkwing-requisiti.md
-/*.png
 
 # Credentials and machine-specific settings
 .env

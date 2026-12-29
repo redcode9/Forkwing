@@ -9,7 +9,7 @@ import re
 from bench.demo.hero import hero
 from bench.demo.paper import (CREASE, DUST, EDGE, INK, KRAFT, KRAFT_EDGE, LIME, LIME_EDGE, PAPER, PENCIL, RED, Scene, bird, flying, n, sheet, sticker, text)
 from bench.demo.readme import ROOT
-from bench.demo.tickets import PRICES, SHOW_EUR, old_test
+from bench.demo.tickets import PRICES, SHOW_EUR, old_test, stopped
 
 ASSETS = ROOT / "docs/assets"
 NAMES = {"guide": "Forkwing", "named": "Forkwing", "installed": "Forkwing", "without": "Claude Code alone", "superpowers": "Superpowers",
@@ -19,7 +19,7 @@ QUOTES = {
     "hero.svg": ("In one message start one agent per group", "Put tasks together if they share a file",
                  "Send new failures, with output, to the agent that made the change"),
     "cart.svg": ("runs other tests that use the changed files and names what fails only now",),
-    "receipts.svg": ("If the user wants low cost, start all on the host's small model",),
+    "receipts.svg": ("says which model starts all tasks. Do on this session's model only what is not done",),
     "look.webp": ("It uses computer and phone size", "Repair the worst in one go, look again"),
     "clumsy.webp": ("Leaves something half done, goes elsewhere and comes back.",),
 }
@@ -27,7 +27,7 @@ HEART = "M0 7C-10 0-7-7-3-6-1-6 0-4 0-3 0-4 1-6 3-6 7-7 10 0 0 7z"
 
 
 def records(name):
-    return [json.loads(line) for line in (ROOT / "docs" / name).read_text(encoding="utf-8").splitlines()]
+    return [json.loads(line) for line in (ROOT / "docs/tests" / name).read_text(encoding="utf-8").splitlines()]
 
 
 def together(runs, modes):
@@ -94,6 +94,43 @@ def five():
         raise SystemExit("The records changed. Draw it again.")
     return race("Five programs, four ways", f"Four paper birds pull ribbons as long as the work took. {said(found)}.", found,
                 f"Testers liked Claude Code alone best {found['without']['liked']} of {found['without']['votes']} times", "Five wishes, same start, same model")
+
+
+def public():
+    """The price of twenty public tickets for each way of working. A bird pulls a ribbon as long as the price."""
+    ways = {"low-again": "Forkwing, low cost", "superpowers": "Superpowers", "alone": "Claude Code alone", "forkwing": "Forkwing", "mattpocock-skills": "mattpocock/skills"}
+    runs = records("public-check.jsonl")
+    found = {}
+    for mode in ways:
+        mine = [run for run in runs if run["mode"] == mode]
+        found[mode] = dict(usd=sum(run["usd"] for run in mine), solved=sum(run["solved"] for run in mine), tickets=sum(len(run["tickets"]) for run in mine))
+    cheap, alone = found["low-again"], found["alone"]
+    if sorted(found, key=lambda mode: found[mode]["usd"]) != list(ways) or cheap["solved"] < alone["solved"] or cheap["usd"] > .34 * alone["usd"]:
+        raise SystemExit("The records changed. Draw it again.")
+    about = ". ".join(f"{ways[mode]}: ${way['usd']:.2f}, {way['solved']} of {way['tickets']} solved" for mode, way in found.items())
+    rows, longest = len(found), max(way["usd"] for way in found.values())
+    height = 104 * rows + 100
+    card = Scene("Twenty public tickets, five ways", f"Paper birds pull ribbons as long as the price. {about}.", 760, height, 8, 1, ("print",))
+    card.defs.append("".join(f'<g id="{name}">{flying(tone, .7, .5, phase=.5, until=6.5)}</g><g id="{name}0">{bird(tone, .7, 50)}</g>'
+                             for name, tone in (("a", "lime"), ("b", "kraft"))))
+    for i, (mode, way) in enumerate(found.items()):
+        y, ours, width = 28 + 104 * i, "Forkwing" in ways[mode], 450 * way["usd"] / longest
+        kind, stop = "a" if ours else "b", .4 + 4 * way["usd"] / longest
+        label = sheet(36, y, len(ways[mode]) * 12.5 + 28, 34) + text(50, y + 25, ways[mode], 23)
+        band = ribbon(y + 38, width, 44, ours) + text(26 + width, y + 69, f"${way['usd']:.2f}", 25, anchor="end")
+        solved = sheet(560, y, 172, 34, LIME if ours else PAPER, LIME_EDGE if ours else EDGE) + text(646, y + 25, f"{way['solved']} of {way['tickets']} solved", 21, anchor="middle")
+        card.defs.append(f'<clipPath id="c{i}"><path d="M0 {y + 34}H{n(46 + width)}v54H0z">'
+                         + card.track("", [(.4, f"{20 - width:.0f} 0"), (stop, "0 0")], "translate", "0 0 1 1") + "</path></clipPath>")
+        fly = [(.4, f"122 {y + 56}"), (stop, f"{n(36 + width + 58)} {y + 56}")]
+        card.live.append(f'<g clip-path="url(#c{i})">{band}</g>' + card.moved(f'<use href="#{kind}"/>', "translate", fly, "0 0 1 1") + label
+                         + card.show(solved, (stop + .2, None)))
+        card.still.append(band + f'<use href="#{kind}0" x="{n(36 + width + 58)}" y="{y + 56}"/>' + label + solved)
+    y = 104 * rows + 36
+    before = sheet(36, y, 696, 52) + text(60, y + 35, "Twenty public tickets. The ribbon is the price", 24)
+    after = sheet(36, y, 696, 52, LIME, LIME_EDGE) + text(60, y + 35, f"Low cost: ${cheap['usd']:.2f} instead of ${alone['usd']:.2f}, as many solved", 24)
+    card.live.append(card.show(before, (0, 5.4), fade=0) + card.show(after, (5.4, None), fade=0))
+    card.still.append(after)
+    return card
 
 
 def receipts():
@@ -221,7 +258,45 @@ def forgotten():
     return card
 
 
-VISUALS = {"hero.svg": hero, "twelve.svg": twelve, "five.svg": five, "receipts.svg": receipts, "tape.svg": tape, "cart.svg": forgotten}
+def gate():
+    """A bird that wants to leave with work that nobody tested as a whole."""
+    run = stopped()
+    said = "nobody tested all changes together"
+    if [step["status"] for step in run.values()] != [0, 2, 0, 0] or said not in run["first"]["output"]:
+        raise SystemExit("The replay changed. Draw it again.")
+    card = Scene("Not finished yet", "Replay of the real gate. The lime bird wants to leave with its note Done. A barrier comes down, because each task "
+                 f"was tested alone but {said}. The bird turns back, the test of everything passes, the barrier opens and it flies out.",
+                 760, 384, 13, 2, ("print",))
+    live, still = card.live, card.still
+    down, back, tested, up = 2.6, 5.0, 7.6, 9.0
+    page = (sheet(36, 86, 300, 190) + text(60, 126, "Tested", 24, PENCIL) + f'<path d="M60 142h252" stroke="{CREASE}" stroke-width="2"/>'
+            + text(60, 186, "each task alone", 29) + text(60, 240, "all together", 29))
+    good, better = sticker(300, 177, 17), sticker(300, 231, 17)
+    for layer in (live, still):
+        layer += [page, good]
+    live.append(card.show(better, (tested, None)))
+    still.append(better)
+    stripes = "".join(f'<path d="M{x} -9h20l-10 18h-20z" fill="{RED}"/>' for x in range(-128, -20, 40))
+    arm = f'<path d="M0-9H-144v18H0z" fill="{PAPER}"/>{stripes}<path d="M0 9H-144" stroke="{EDGE}" stroke-width="2"/>'
+    post = f'<path d="M690 128h26v148h-26z" fill="{KRAFT}"/><path d="M716 128l8 8v140h-8z" fill="{KRAFT_EDGE}"/><circle cx="703" cy="156" r="6" fill="{INK}"/>'
+    live.append('<g transform="translate(703 156)">' + card.moved(arm, "rotate", [(0, 78), (down - .3, 78), (down, 0), (up, 0), (up + .5, 78)]) + "</g>" + post)
+    still.append(f'<g transform="translate(703 156) rotate(78)">{arm}</g>' + post)
+    note = f'<g transform="translate(-34 20) rotate(-5)">{sheet(0, 0, 92, 38, LIME, LIME_EDGE)}{text(14, 28, "Done!", 25)}</g>'
+    path = [(0, "-110 150"), (.5, "-110 150"), (down, "470 128"), (down + .35, "446 134"), (back, "446 134"), (back + 1.2, "420 70"), (tested + .4, "420 70"),
+            (up + .3, "470 110"), (up + 2, "880 60")]
+    live.append(card.moved(flying("lime", .95, .8, high=44, phase=.5, until=26) + note, "translate", path))
+    for layer in (live, still):  # room for the wings and the open barrier
+        layer[:] = ['<g transform="translate(0 14)">' + "".join(layer) + "</g>"]
+    says = [("Every agent says that its part works", 0, down, PAPER), ("Stop: " + said, down, back, PAPER),
+            ("So it runs all tests on the finished work", back, tested, PAPER), ("Nothing new fails", tested, up, PAPER), ("Now it may finish", up, None, LIME)]
+    for words, start, end, fill in says:
+        strip = sheet(36, 312, 696, 60, fill, LIME_EDGE if fill == LIME else EDGE) + text(60, 351, words, 27, RED if start == down else INK)
+        live.append(card.show(strip, (start, end), fade=0))
+    still.append(strip)
+    return card
+
+
+VISUALS = {"gate.svg": gate, "public.svg": public, "hero.svg": hero, "twelve.svg": twelve, "five.svg": five, "receipts.svg": receipts, "tape.svg": tape, "cart.svg": forgotten}
 
 if __name__ == "__main__":
     for name, draw in VISUALS.items():

@@ -7,57 +7,64 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [Install, upgrade or remove](install.md)
 - [How it works](how-it-works.md), in one picture
 - [What we tested on each host](compatibility.md)
-- [Does it work in Codex with a real model?](codex-check.md) In 4 of 4 sessions
-- [Does an agent ask, or does it guess?](open-decisions.md) It names its choices, and one sentence makes it ask
+- [Does it work in Codex with a real model?](tests/codex-check.md) In 4 of 4 sessions
+- [Does an agent ask, or does it guess?](tests/open-decisions.md) It names its choices, and one sentence makes it ask
 - [Resume a reviewed change](journal.md), [recover an integration](recovery.md) and [disposable workspaces](workspaces.md), all with the optional helpers
 
 ## Does it work?
 
-- [One wish, four ways](showcase.md), with films. Start here
-- [One session, ten tickets](backlog-check.md), against the agent alone and other workflows
-- Several tickets in one repository, [first check](shared-check.md) and [second check](shared-check-2.md)
-- [How good are the results, beyond the hidden tests?](result-quality.md)
-- [Does it load when you do not name it?](activation-rate.md)
-- [Does it leave fewer broken tests behind?](broken-results.md)
-- [Does it help an agent to repair what it breaks?](trap-tickets.md) Not in this test
-- [Does the lead run the complete check?](final-check.md) Since 1.8.10 in 36 of 36 sessions
-- [Can a small model do every ticket first?](small-first.md) Same quality as Opus alone for a third of the price, on ten known tickets
-- [Look at the result before you say it is done](look.md) One command shows the agent what the user will see. The first version failed its test, the second one passed
-- [Think like the user before a new program](new-programs.md) Twelve new wishes, 17 of 24 times the favourite. Two earlier versions failed their tests
-- [The same five programs again](five-again.md) Fastest and cheapest, but not the favourite
-- [The same tests for every version](scenarios.md) Forty-seven everyday wishes that never change
-- [Real bugs, one at a time](real-bugs.md)
-- [Interrupted work](interrupt-check.md)
+- [One wish, four ways](tests/showcase.md), with films. Start here
+- [Public tickets, five ways of working](tests/public-check.md) A third of the price with the wish for low cost, in a second try. Without it no advantage, and our goals for speed and price were missed
+- [One session, ten tickets](tests/backlog-check.md), against the agent alone and other workflows
+- Several tickets in one repository, [first check](tests/shared-check.md) and [second check](tests/shared-check-2.md)
+- [How good are the results, beyond the hidden tests?](tests/result-quality.md)
+- [Does it load when you do not name it?](tests/activation-rate.md)
+- [Does it leave fewer broken tests behind?](tests/broken-results.md)
+- [Does it help an agent to repair what it breaks?](tests/trap-tickets.md) Not in this test
+- [Does the lead run the complete check?](tests/final-check.md) Since 1.8.10 in 36 of 36 sessions
+- [Can a small model do every ticket first?](tests/small-first.md) Same quality as Opus alone for a third of the price, on ten known tickets
+- [Which model should start?](tests/model-choice.md) Price, time and the results in your own project decide
+- [Look at the result before you say it is done](tests/look.md) One command shows the agent what the user will see. The first version failed its test, the second one passed
+- [Think like the user before a new program](tests/new-programs.md) Twelve new wishes, 17 of 24 times the favourite. Two earlier versions failed their tests
+- [Does the program do all that the person meant?](tests/whole-wish.md) 17 faults instead of 29 in twelve new programs, and 15 of 24 times the favourite
+- [The same five programs again](tests/five-again.md) Fastest and cheapest, but not the favourite
+- [The same tests for every version](tests/scenarios.md) Eighty-three everyday wishes that never change
+- [Real bugs, one at a time](tests/real-bugs.md)
+- [Interrupted work](tests/interrupt-check.md)
 - [Replay the animations](assets/replay.md)
 
 ## What we tried and learned
 
 - [Papers behind Forkwing](papers.md) and what each one changed
-- [Can cheap agents do the tickets for a strong lead?](small-agents.md) It saved money, but less than we asked for while the lead kept the hard ones
-- [Do agents write less if they use the edit tool?](edit-tool.md)
-- [Does a second reader find misread tickets?](second-reader.md)
-- [When some tasks share code](share-groups.md)
-- [Workflows compared with Forkwing](workflows-compared.md)
+- [Does typed text stay?](tests/keep-typing.md) Faults went from 36 to 22 at the same speed, but testers liked the older programs a little more. The next try, with new wishes, [passed](tests/whole-wish.md)
+- [Does every button work?](tests/every-button.md) A list of unpressed buttons cost time and did not lead to fewer faults. A third of all faults was one mistake
+- [Does an agent believe a wrong reason?](tests/false-reasons.md) Hardly: Claude Code alone saw through 11 of 12, so we added nothing
+- [Can cheap agents do the tickets for a strong lead?](tests/small-agents.md) It saved money, but less than we asked for while the lead kept the hard ones
+- [Do agents write less if they use the edit tool?](tests/edit-tool.md)
+- [Does a second reader find misread tickets?](tests/second-reader.md)
+- [When some tasks share code](tests/share-groups.md)
+- [Workflows compared with Forkwing](tests/workflows-compared.md)
 - [Why Markdown and Python, and not Rust?](language.md)
 
 ## Small and local models
 
-- [What happened when we asked a local model to edit orders.py?](local-pair.md)
-- [Does a file hint help a local coding agent?](checked-edits.md)
-- [Local pilot with 120 runs](local-pilot.md), [catalog observations](local-probe.md) and [model selection](local-routing.md)
+- [A small model on a normal laptop](tests/local-hardware.md) It solves small tasks only. Neither Superpowers nor our own plugin helped, so we left the plugin out
+- [What happened when we asked a local model to edit orders.py?](tests/local-pair.md)
+- [Does a file hint help a local coding agent?](tests/checked-edits.md)
+- [Local pilot with 120 runs](tests/local-pilot.md), [catalog observations](older/local-probe.md) and [model selection](older/local-routing.md)
 
 ## Project
 
-- [Roadmap and release log](roadmap.md), [backlog](backlog.md) and [goal](goal.md)
-- [Experiment log](experiments.md) and [checksums of each release](experiments.md#distribution-1100)
+- [What comes next](roadmap.md)
+- [Release log](older/release-log.md) with the [checksums of each release](older/experiments.md#distribution-1101)
 - [Architecture and trust boundaries](architecture.md)
 
 ## Older studies and protocols
 
 These describe earlier versions or the test programs.
 
-- [Evidence and decisions](research.md), [benchmark protocol](benchmarks.md) and [comparison plan](comparison.md)
-- [Activation controls](activation-controls.md) and [activation preflight](activation.md)
-- [Instruction detail](calibration.md), [context exchange](context-study.md), [queue study](queue-study.md) and [size of a fair comparison](power-screen.md)
-- [Two workers](two-workers.md), [checkpoints](checkpoints.md), [local lab](lab.md), [offline runs](ledger.md) and [session evidence](session.md)
-- [Local results](results.md) and [local validation](validation.md)
+- [Evidence and decisions](older/research.md), [benchmark protocol](older/benchmarks.md) and [comparison plan](older/comparison.md)
+- [Activation controls](older/activation-controls.md) and [activation preflight](older/activation.md)
+- [Instruction detail](older/calibration.md), [context exchange](older/context-study.md), [queue study](older/queue-study.md) and [size of a fair comparison](older/power-screen.md)
+- [Two workers](older/two-workers.md), [checkpoints](older/checkpoints.md), [local lab](older/lab.md), [offline runs](older/ledger.md) and [session evidence](older/session.md)
+- [Local results](older/results.md) and [local validation](older/validation.md)

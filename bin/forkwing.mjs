@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { chmodSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { chmodSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,6 +21,14 @@ Existing files are never overwritten.`;
 const skill = join(root, 'skills', 'forkwing');
 const helpers = ['profiles', 'schemas', 'scripts'];
 const scripts = ['check.py', 'look.py']; // the scripts of the default installation
+// Claude Code reads hooks from the head of a skill. This one keeps the agent at work until all changes were tested together.
+const gate = `hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: f="$CLAUDE_PROJECT_DIR/.claude/skills/forkwing/scripts/check.py"; [ ! -f "$f" ] || python3 "$f" --gate
+          timeout: 30
+`;
 
 function copy(from, to, types) {
   cpSync(from, to, {
@@ -88,7 +96,9 @@ function install(agent) {
 
   const staging = mkdtempSync(join(parent, '..', '.forkwing-'));
   try {
-    copy(join(skill, 'SKILL.md'), join(staging, 'SKILL.md'), /\.md$/);
+    const guide = readFileSync(join(skill, 'SKILL.md'), 'utf8');
+    const head = guide.indexOf('\n---\n') + 1;
+    writeFileSync(join(staging, 'SKILL.md'), agent === 'claude-code' ? guide.slice(0, head) + gate + guide.slice(head) : guide);
     copy(join(skill, 'references'), join(staging, 'references'), /\.md$/);
     mkdirSync(join(staging, 'scripts'));
     for (const script of scripts) copy(join(skill, 'scripts', script), join(staging, 'scripts', script), /\.py$/);

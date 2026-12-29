@@ -1,6 +1,6 @@
 # Replay the orders dashboard checks
 
-These public exercises are for demonstrations only. Exclude them from the pilot and confirmation. The [restricted local replay](../../docs/local-pair.md) reconstructs measured tool requests. The full native-capability recording below remains open.
+These public exercises are for demonstrations only. Exclude them from the pilot and confirmation. The [restricted local replay](../../docs/tests/local-pair.md) reconstructs measured tool requests. The full native-capability recording below remains open.
 
 Start both tasks independently from [orders.py](base/orders.py). Its SHA-256 is `c2a07cd468b53772aec2226cf4ca04eda2febfbb64e3fcd3eb2a8438f6d42cfa`. Only this file goes into the starting commit. Clone that same commit into both projects. Keep [check.py](check.py) outside them. Its SHA-256 is `afb383234d3ccebc304c60429224b2f7f78a6bbb482f951ebf0a3ec2d9574c84`.
 
@@ -73,4 +73,4 @@ with cases() as examples:
 PY
 ```
 
-The packet contains a diff, command, result, risks and rollback. The demonstration uses scripted checks. Read the [separate review findings](../../docs/experiments.md#fw-0609--review-a-change-from-the-issue-to-the-diff) and the [private review procedure](../../skills/forkwing/references/toolkit.md#keep-the-review-local) before applying it to your own code.
+The packet contains a diff, command, result, risks and rollback. The demonstration uses scripted checks. Read the [separate review findings](../../docs/older/experiments.md#fw-0609--review-a-change-from-the-issue-to-the-diff) and the [private review procedure](../../skills/forkwing/references/toolkit.md#keep-the-review-local) before applying it to your own code.

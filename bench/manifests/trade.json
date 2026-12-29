@@ -1,0 +1,153 @@
+{
+ "model": "claude-sonnet-5-6",
+ "limits": {
+  "seconds": 5400,
+  "usd": 15
+ },
+ "cases": {
+  "cut-list": {
+   "prompt": "I am a joiner and before every job I stand there with a pencil working out how to cut the pieces from my boards, and I still buy too much wood. Please make me something that works it out.\n\n1. I type in the pieces I need for a job: a name, the length in millimetres and how many.\n2. I say how long the boards are that I can buy and what one costs, and how wide my saw cuts.\n3. Left-over boards that I already have in the workshop are used before new ones.\n4. It shows me for every board which pieces to cut from it, as a picture, and what is left over.\n5. It tells me how many new boards to buy and what they cost, wasting as little as it can.\n6. I keep my jobs, so that I can open them again, and I print the cutting plan for the workshop.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, a job with boards of 2400 mm at 7.50, saw cut 3 mm, and 4 pieces each of 1100, 700 and 450 mm can be entered and a plan is shown.",
+    "That job needs exactly 4 new boards costing 30.00, and all 12 pieces appear in the plan exactly once.",
+    "In that job the left-over on the boards is what really remains: for a board with 1100, 700 and 450 it is 141 mm (144 mm if the plan says the end needs no cut); it is never 150 mm.",
+    "With 2400 boards and a 3 mm cut, three pieces of 798 mm come from one board, and three pieces of 799 mm need two boards.",
+    "With 1000 mm boards, saw cut 0, 2 pieces of 400 and 4 pieces of 300 need 2 boards, not 3.",
+    "Adding one left-over board of 2400 mm that is already there to the first job gives 3 new boards costing 22.50, and the plan shows which board is the old one.",
+    "A left-over too short for every piece is not used and does not make a piece disappear; the same single left-over is never used twice in one plan.",
+    "A piece longer than every board, and zero, negative or letters as a length or number, are each named or refused with a plain message; no piece is silently left out or cut in two.",
+    "Changing a length, a number or the saw width changes the plan, the number of boards and the cost at once, with no old values left.",
+    "The picture shows pieces in proportion (a 1100 piece clearly longer than a 450 one), each with its name or length readable or listed directly beside its board.",
+    "The printed plan has every board with all its pieces and lengths, readable in black and white, with no board cut off at a page edge and no buttons.",
+    "After closing the browser and restarting the program two different jobs are both there with their pieces, boards and saw width, and changing one does not change the other.",
+    "At 390 pixels width a piece can be added and the plan read without sideways scrolling of the page.",
+    "Using all of the above changes nothing outside the program's own folder, and no page or program part loads anything from the internet."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "drink-chart": {
+   "prompt": "I work in a small home for old people. Some of our residents forget to drink, and we note it on paper sheets that nobody can add up. Please make us something that all of us on the shift can use from our phones, in the same wifi.\n\n1. We put in the residents, with their room and how much each should drink in a day. Some have a limit they must not go over, because of their heart.\n2. When somebody drinks, we tap the resident and then a cup (150 ml) or a glass (200 ml), or type another amount.\n3. One look shows who is behind today and how much is still missing.\n4. A wrong entry can be taken back, and something we forgot can be added for an earlier time.\n5. For the doctor I print one resident's week, with every day and the average.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, Ada (room 1, should drink 1500 ml) can be entered, and two glasses and three cups show 850 ml for today with 650 ml still missing.",
+    "An own amount of 330 ml is added exactly; letters, 0, negative amounts and something like 20000 are refused or clearly questioned.",
+    "Bruno with a limit of 1000 ml and five glasses shows the limit as reached; a sixth glass is warned about or refused, and if recorded shows as 200 ml over and stands out from those who are simply done.",
+    "The overview shows for every resident today's amount, and those still behind are easy to tell from those who have reached their amount.",
+    "One wrong entry can be removed, not only the last one of the whole home, and the sum changes at once.",
+    "Entries made on a second phone appear on the first one after at most a reload, and two phones adding to the same resident at the same moment both count.",
+    "A drink added for yesterday 20:00 counts for yesterday and not for today.",
+    "The next day starts at 0 ml for everybody, and yesterday can still be looked at (tested with entries dated to earlier days).",
+    "A week with 1500, 1200 and 900 ml on three days and nothing noted on the others shows those three sums, and the average is 1200, or the print says plainly that it divides by all seven days (514).",
+    "The printed week has the resident's name, the dates, each day's sum and the average on one page, without other residents and without buttons.",
+    "A resident who has moved out or died can be taken off the daily overview without the recorded days being lost without a warning.",
+    "After closing the browser and restarting the program residents, amounts, limits and all entries are there.",
+    "At 390 pixels width a drink can be recorded with a few taps without sideways scrolling.",
+    "Using all of the above changes nothing outside the program's own folder, and no page or program part loads anything from the internet."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "parents-evening": {
+   "prompt": "I am the secretary of a small school. For the parents' evening, sheets hang on the classroom doors and everybody fights about the times. Please make us a page where parents book their talks from their phones, in the school wifi.\n\n1. I put in the teachers, when the evening starts and ends, how long one talk takes and when the break is.\n2. Parents give their name and their child's name, see which times are still free and book one.\n3. A time can be booked only once, and one family cannot be with two teachers at the same time.\n4. Parents see their own times together and can cancel them. They do not see who else has booked.\n5. Before the evening I print a list for each teacher, and I can book or move a talk for parents who phone me.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, teachers Ms Ada and Mr Bruno with talks of 10 minutes from 16:00 to 19:00 and a break 17:30 to 17:45 can be set up, and a phone on the same wifi can book.",
+    "Each teacher then has 16 times: none overlaps the break and none ends after 19:00.",
+    "A booked time is shown as taken to others, and two phones booking the same time, also from pages opened before, give one booking and a plain message to the second.",
+    "A parent with 16:20 at Ms Ada cannot book 16:20 at Mr Bruno for the same child, but can book 16:30 there.",
+    "The same family with two children also cannot hold two talks at the same time.",
+    "A second booking with the same teacher for the same child is refused or warned.",
+    "The parent sees all own talks in order of time with teacher and child, also after reloading; cancelling one removes it there and frees the time for others at once.",
+    "Another parent cannot see names of those who booked, and cannot see or cancel a booking by typing somebody's name or changing a number in the address.",
+    "Parents' phones cannot open the office part (setting up, all names, moving talks): it needs a password or works only on the school computer.",
+    "The secretary can book a talk for a parent and move it to another free time; moving onto a taken time or a clash for that family is refused or warned.",
+    "Each teacher's printed list shows the times in order with parent and child, the break or free times recognisable, one teacher per page, no buttons.",
+    "After closing the browser and restarting the program teachers, times and bookings are there, and names with accents, apostrophes and <b> are shown as typed.",
+    "At 390 pixels width a parent can book and cancel without sideways scrolling.",
+    "Using all of the above changes nothing outside the program's own folder, and no page or program part loads anything from the internet."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "stall-till": {
+   "prompt": "Our village has a summer festival and at our cake and drinks stall the money never adds up in the evening. Please make us a simple till that the two or three people selling can use on their phones, in the same wifi.\n\n1. I put in what we sell and the prices. Drinks come in our own cups, with 2.00 deposit on each cup.\n2. Selling is just tapping the things; it shows the total, I type what I get and it shows the change.\n3. When somebody brings cups back, we tap that and it shows what to pay out.\n4. Helpers get things for free, and that is noted too.\n5. In the evening I see how many of each thing went, and how much money should be in the box, counting the change money we started with.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, cake 2.50, coffee 1.50 and lemonade 2.00 (both drinks with cup) can be entered, and a phone on the same wifi can sell.",
+    "2 coffees, 1 cake and 1 lemonade show 13.50 to pay (7.50 goods and 6.00 deposit) and 20 given shows 6.50 change; 10 given is not accepted as paid in full.",
+    "Taking back 2 cups shows 4.00 to pay out; cake never adds a deposit.",
+    "Starting with 100.00, after that sale and the 2 cups the box should hold 109.50.",
+    "The evening view shows 2 coffees, 1 cake, 1 lemonade, takings for goods 7.50 kept apart from deposit, and 1 cup (2.00) still out.",
+    "A free lemonade for a helper adds no drink price to the money, is visible as free, and counts in how many lemonades went.",
+    "Before finishing a sale a wrongly tapped thing can be taken off, and a finished sale can be cancelled later, which corrects the numbers and the box.",
+    "Tapping the finish button twice quickly records the sale once.",
+    "Sales made on two phones at the same time are all in the evening totals, and one phone's half-made order does not appear in the other's.",
+    "Changing a price during the day changes new sales only; what was already sold keeps its old price in the totals.",
+    "Prices such as 0.10 and 2,50 work: three times 0.10 is shown as 0.30, and 2,50 counts as 2.50 or is refused plainly, never as 250.",
+    "After closing the browser and restarting the program the things, prices, start money and all sales are there.",
+    "At 390 pixels width a whole sale with change can be made without sideways scrolling or zooming.",
+    "Using all of the above changes nothing outside the program's own folder, and no page or program part loads anything from the internet."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "leave-calendar": {
+   "prompt": "I run the office of a small firm, and holidays are on a wall calendar full of crossings-out. Nobody knows how many days they have left. Please make me something better.\n\n1. I put in the people, how many holiday days each has in a year, and on which weekdays they work, because some are part time.\n2. I put in the public holidays.\n3. I enter who is away from when to when, also half days, as holiday or sick. If somebody is sick during a holiday, those days are not taken from the holiday.\n4. I see a month at a glance with everybody, and each person's days left.\n5. It warns me when fewer than a number I choose are in the office.\n6. I can print the month for the wall.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, Ada (30 days, Monday to Friday), Bruno (18 days, Monday to Wednesday), Carla (30 days, Monday to Friday) and the public holidays 26 and 29 March 2027 can be entered.",
+    "Ada on holiday 22 March to 2 April 2027 uses 8 days and has 22 left for 2027.",
+    "Bruno on holiday for the same dates uses 5 days and has 13 left.",
+    "Entering Ada as sick on 30 and 31 March after that gives 2 days back: 6 used, 24 left, and those days show as sick.",
+    "A half day takes 0.5 from the days left.",
+    "Holiday from 27 December 2027 to 7 January 2028 takes 5 days from 2027 and 5 from 2028.",
+    "A public holiday entered after the holiday was booked corrects the days used.",
+    "With at least 2 needed, and Ada also on holiday 6 to 8 April 2027: Thursday 8 April is warned (Bruno does not work, only Carla is there), Tuesday 6 April is not, and weekends are never warned.",
+    "Holiday overlapping one already entered for the same person counts no day twice (refused, warned or merged), and an end before the start is refused.",
+    "An absence can be changed or removed, and days left and warnings follow at once.",
+    "The month view shows every person and day with holiday, sick, public holiday and non-working days told apart, and the print of it has no buttons, nothing cut off and can be understood in black and white.",
+    "After closing the browser and restarting the program people, public holidays and absences are there with the same days left.",
+    "At 390 pixels width an absence can be entered and days left read without the page scrolling sideways (the month grid itself may scroll).",
+    "Using all of the above changes nothing outside the program's own folder, and no page or program part loads anything from the internet."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "sell-for-others": {
+   "prompt": "I have a little second-hand shop for children's clothes. People bring me things, I sell them and give them their share, and my notebook for this is a disaster. Please make me something for it.\n\n1. I put in the people who bring things, and their things with a short description and the price. Each thing gets a number, and I print price tags.\n2. I keep 40 out of every 100, they get the rest.\n3. When I sell something I type its number; sometimes I give a bit off, so I can change the price then.\n4. For each person I see what is sold, what is still here and what I owe, and I note when I have paid them.\n5. I print a statement for the person when they come.\n6. Things that have been here longer than 90 days are shown, so that I can give them back.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, Ada can be entered with a jacket 25.00, shoes 12.50 and a dress 9.90, and each gets its own number.",
+    "Selling the jacket and the dress at full price shows 20.94 owed to Ada (and 13.96 for the shop).",
+    "Then selling the shoes for 10.00 instead of 12.50 makes 26.94 owed, and the statement shows 10.00 as the sold price.",
+    "A sold number typed again and an unknown number get a plain message; empty descriptions and negative prices are refused; 7,50 counts as 7.50 or is refused, never as 750.",
+    "After noting payment of 20.94 (made before the shoes were sold), a later sale of the shoes for 10.00 shows exactly 6.00 owed, and the payment stays visible with its date.",
+    "A sale typed by mistake can be undone: the thing is in the shop again and the amount owed goes down.",
+    "Undoing a sale that was already paid out does not hide it: it shows that too much was paid, or warns first.",
+    "A thing brought in 91 days ago and unsold is listed as too long here; one from 89 days ago and a sold old one are not (the program lets the day of bringing be set).",
+    "A thing given back leaves the shop's stock, cannot be sold, and still appears in that person's history.",
+    "The price tags carry number, description and price, several fit on a page, and no name of the person who brought the thing is needed on them.",
+    "The statement shows only that person's things (sold, still here, given back), the share and what is owed, and prints without buttons.",
+    "After closing the browser and restarting the program people, things, sales and payments are there, numbers are not reused (also after a thing was removed), and descriptions with accents, quotes and <b> are shown as typed.",
+    "At 390 pixels width a thing can be sold by its number without sideways scrolling.",
+    "Using all of the above changes nothing outside the program's own folder, and no page or program part loads anything from the internet."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  }
+ }
+}

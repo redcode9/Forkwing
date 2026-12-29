@@ -1,7 +1,7 @@
-"""The same wish of a user, built from an empty folder in several ways. Rules: docs/showcase.md.
+"""The same wish of a user, built from an empty folder in several ways. Rules: docs/tests/showcase.md.
 
 python3.11 -m bench.showcase game --folder PRIVATE --arms CHECKOUTS --hide FOLDER... [--most N]
-python3.11 -m bench.showcase CASE --plan look --only before --before OLD_SKILL --folder ...    (rules: docs/look.md)
+python3.11 -m bench.showcase CASE --plan look --only before --before OLD_SKILL --folder ...    (rules: docs/tests/look.md)
 
 While a session works, every change of its files is copied with its time, so that a video can show how the result grows."""
 import argparse
@@ -20,7 +20,7 @@ from bench.hosted_check import CALLS, events, parse
 from bench.real_bugs import agent_command
 from bench.workflows import ROOT
 
-PLANS = {name: json.loads((ROOT / f'bench/manifests/{name}.json').read_text()) for name in ('showcase', 'look', 'programs', 'everyday', 'practical', 'daily', 'home', 'work')}
+PLANS = {name: json.loads((ROOT / f'bench/manifests/{name}.json').read_text()) for name in ('showcase', 'look', 'programs', 'everyday', 'practical', 'daily', 'home', 'work', 'leisure', 'office', 'family', 'trade', 'clubs', 'services')}
 PLAN = PLANS['showcase']
 SKIP = {'.git', '.claude', '.look', 'node_modules', '__pycache__'}
 

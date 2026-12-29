@@ -1,0 +1,186 @@
+{
+ "source": "https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro",
+ "model": "claude-sonnet-5-6",
+ "stop_usd": 40,
+ "low": " Keep the cost of this work as low as you can, but the results must not get worse.",
+ "groups": [
+  [
+   "ansible-d9f1866249756efc",
+   "ansible-189fcb37f973f0b1",
+   "ansible-a1569ea4ca6af548",
+   "ansible-f86c58e2d235d8b9",
+   "ansible-0fd88717c953b92e",
+   "ansible-622a493ae03bd5e5",
+   "ansible-7e1a347695c7987a",
+   "ansible-d58e69c82d7edd05",
+   "ansible-f8ef34672b961a95",
+   "ansible-d6d2251929c84c3a"
+  ],
+  [
+   "ansible-42355d181a11b51e",
+   "ansible-d72025be751c8946",
+   "ansible-77658704217d5f16",
+   "ansible-395e5e20fab9cad5",
+   "ansible-935528e22e5283ee",
+   "ansible-bf98f031f3f5af31",
+   "ansible-1ee70fc272aff6bf",
+   "ansible-164881d871964aa6",
+   "ansible-c616e54a6e23fa56",
+   "ansible-cd9c4eb5a6b2bfaf"
+  ]
+ ],
+ "tasks": [
+  {
+   "id": "ansible-d9f1866249756efc",
+   "instance": "instance_ansible__ansible-d9f1866249756efc264b00ff7497e92c11a9885f-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "prompt_sha256": "7a9d398eec6f26647ff9a20e3b76bc48b71fbdc89b23fbc3bf4baf733d196bb5"
+  },
+  {
+   "id": "ansible-189fcb37f973f0b1",
+   "instance": "instance_ansible__ansible-189fcb37f973f0b1d52b555728208eeb9a6fce83-v906c969b551b346ef54a2c0b41e04f632b7b73c2",
+   "prompt_sha256": "317133df3cfddf7aa367714bca559c62e3528e2d4f311c8c1b673beea5ef556b"
+  },
+  {
+   "id": "ansible-a1569ea4ca6af548",
+   "instance": "instance_ansible__ansible-a1569ea4ca6af5480cf0b7b3135f5e12add28a44-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "prompt_sha256": "fa60ba55e0eb15e6a64cc26b95f7d1c2016a3c86f3570d3a153c98ae04c9953d"
+  },
+  {
+   "id": "ansible-f86c58e2d235d8b9",
+   "instance": "instance_ansible__ansible-f86c58e2d235d8b96029d102c71ee2dfafd57997-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "prompt_sha256": "f024497d82ebad14f15ae24200f1d182624c5a72c657ee9a77d21dda5c5cd859"
+  },
+  {
+   "id": "ansible-0fd88717c953b92e",
+   "instance": "instance_ansible__ansible-0fd88717c953b92ed8a50495d55e630eb5d59166-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "prompt_sha256": "20540aeec4ea91aea61d92777855f20b4a1c468e8ab43c316beab3a512b31307"
+  },
+  {
+   "id": "ansible-622a493ae03bd5e5",
+   "instance": "instance_ansible__ansible-622a493ae03bd5e5cf517d336fc426e9d12208c7-v906c969b551b346ef54a2c0b41e04f632b7b73c2",
+   "prompt_sha256": "5140ffd507f49f356eeed128847916b7f779378716b2f061a73d4ebf67e183f8"
+  },
+  {
+   "id": "ansible-7e1a347695c7987a",
+   "instance": "instance_ansible__ansible-7e1a347695c7987ae56ef1b6919156d9254010ad-v390e508d27db7a51eece36bb6d9698b63a5b638a",
+   "prompt_sha256": "4b8a1840a36d63e4733b3c03f3f176cfc451f698a5850287f69320d448563fdf"
+  },
+  {
+   "id": "ansible-d58e69c82d7edd05",
+   "instance": "instance_ansible__ansible-d58e69c82d7edd0583dd8e78d76b075c33c3151e-v173091e2e36d38c978002990795f66cfc0af30ad",
+   "prompt_sha256": "6f5032c1ccd32c2ab41aca69c26ce93c1ee06db64295fd44a2e6e12f3ed59543"
+  },
+  {
+   "id": "ansible-f8ef34672b961a95",
+   "instance": "instance_ansible__ansible-f8ef34672b961a95ec7282643679492862c688ec-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "prompt_sha256": "411412d3ba1065d2caf5a5a594b68a463bbcd8865add6574b68e7d37fe1905a9"
+  },
+  {
+   "id": "ansible-d6d2251929c84c3a",
+   "instance": "instance_ansible__ansible-d6d2251929c84c3aa883bad7db0f19cc9ff0339e-v30a923fb5c164d6cd18280c02422f75e611e8fb2",
+   "prompt_sha256": "3e72298264072976f19d99fc86e5c97e934a131e8c09a75ebde58b78e6fad3d9"
+  },
+  {
+   "id": "ansible-42355d181a11b51e",
+   "instance": "instance_ansible__ansible-42355d181a11b51ebfc56f6f4b3d9c74e01cb13b-v1055803c3a812189a1133297f7f5468579283f86",
+   "prompt_sha256": "edd1d8f7e40bf14aecaf6e86cff68611cdc62c4222503f21792b7089321bbfa7"
+  },
+  {
+   "id": "ansible-d72025be751c8946",
+   "instance": "instance_ansible__ansible-d72025be751c894673ba85caa063d835a0ad3a8c-v390e508d27db7a51eece36bb6d9698b63a5b638a",
+   "prompt_sha256": "fadebc47f24ff81f093e38f78c60297601dd5992986af09e0e948e82b06bbe03"
+  },
+  {
+   "id": "ansible-77658704217d5f16",
+   "instance": "instance_ansible__ansible-77658704217d5f166404fc67997203c25381cb6e-v390e508d27db7a51eece36bb6d9698b63a5b638a",
+   "prompt_sha256": "014b52386d4deb65decbe7224a48c10150c7c4b469e8992f25e6cd73cc615fce"
+  },
+  {
+   "id": "ansible-395e5e20fab9cad5",
+   "instance": "instance_ansible__ansible-395e5e20fab9cad517243372fa3c3c5d9e09ab2a-v7eee2454f617569fd6889f2211f75bc02a35f9f8",
+   "prompt_sha256": "b937c2288135864b361db44d928543bedb44e08043a0418b89ffc60e935dbe79"
+  },
+  {
+   "id": "ansible-935528e22e5283ee",
+   "instance": "instance_ansible__ansible-935528e22e5283ee3f63a8772830d3d01f55ed8c-vba6da65a0f3baefda7a058ebbd0a8dcafb8512f5",
+   "prompt_sha256": "13cf88bdd8fcae676a6764a8aef51f7a99ee6997ac17451380b5a60337d4fad7"
+  },
+  {
+   "id": "ansible-bf98f031f3f5af31",
+   "instance": "instance_ansible__ansible-bf98f031f3f5af31a2d78dc2f0a58fe92ebae0bb-v1055803c3a812189a1133297f7f5468579283f86",
+   "prompt_sha256": "1045bd7deec7ae943a5b597eb2ec53de20002a5f1098aaa2704048762f00c37f"
+  },
+  {
+   "id": "ansible-1ee70fc272aff6bf",
+   "instance": "instance_ansible__ansible-1ee70fc272aff6bf3415357c6e13c5de5b928d9b-v1055803c3a812189a1133297f7f5468579283f86",
+   "prompt_sha256": "e2d88b68ae0ed259228ab71cccf728ea1ddc120cc90769bc8b18c4668a0cd5d6"
+  },
+  {
+   "id": "ansible-164881d871964aa6",
+   "instance": "instance_ansible__ansible-164881d871964aa64e0f911d03ae270acbad253c-v390e508d27db7a51eece36bb6d9698b63a5b638a",
+   "prompt_sha256": "b013f74fc428fcb3d109b54d201b19c33a2d00a55b9dd71438f238453b506f1b"
+  },
+  {
+   "id": "ansible-c616e54a6e23fa56",
+   "instance": "instance_ansible__ansible-c616e54a6e23fa5616a1d56d243f69576164ef9b-v1055803c3a812189a1133297f7f5468579283f86",
+   "prompt_sha256": "206b71e85ba369ca748b604d054a1a0b1729ba8f32a30f60ac7beed5de238f83"
+  },
+  {
+   "id": "ansible-cd9c4eb5a6b2bfaf",
+   "instance": "instance_ansible__ansible-cd9c4eb5a6b2bfaf4a6709f001ce3d0c92c1eed2-v0f01c69f1e2528b935359cfe578530722bca2c59",
+   "prompt_sha256": "8ab40e72f8ffb357a3c7670ff29343dd5820d6795fe5c555d4c9f56d2e7ddcfd"
+  }
+ ],
+ "order": [
+  {
+   "group": 1,
+   "mode": "mattpocock-skills"
+  },
+  {
+   "group": 1,
+   "mode": "low"
+  },
+  {
+   "group": 1,
+   "mode": "superpowers"
+  },
+  {
+   "group": 1,
+   "mode": "forkwing"
+  },
+  {
+   "group": 1,
+   "mode": "alone"
+  },
+  {
+   "group": 2,
+   "mode": "superpowers"
+  },
+  {
+   "group": 2,
+   "mode": "low"
+  },
+  {
+   "group": 2,
+   "mode": "forkwing"
+  },
+  {
+   "group": 2,
+   "mode": "alone"
+  },
+  {
+   "group": 2,
+   "mode": "mattpocock-skills"
+  }
+ ],
+ "again": [
+  {
+   "group": 1,
+   "mode": "low-again"
+  },
+  {
+   "group": 2,
+   "mode": "low-again"
+  }
+ ]
+}

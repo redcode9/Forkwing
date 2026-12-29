@@ -1,4 +1,4 @@
-"""Does the lead run the complete check? Rules: docs/final-check.md.
+"""Does the lead run the complete check? Rules: docs/tests/final-check.md.
 
 python3.11 -m bench.final_check run --clones CLONES --venvs VENVS --tasks TASKS... --folder PRIVATE --previous SKILL --most 24 --hide FOLDER...
 python3.11 -m bench.final_check grade --clones CLONES --venvs VENVS --tasks TASKS... --folder PRIVATE --output ROWS.jsonl
@@ -94,7 +94,7 @@ def main():
     parser.add_argument('--previous', type=Path, help='skills/forkwing of 1.8.9')
     parser.add_argument('--hide', type=Path, nargs='*', default=[], help='more folders the agent must not read')
     parser.add_argument('--most', type=int, default=24, help='sessions in this call')
-    parser.add_argument('--output', type=Path, default=ROOT / 'docs/final-check.jsonl')
+    parser.add_argument('--output', type=Path, default=ROOT / 'docs/tests/final-check.jsonl')
     args = parser.parse_args()
     args.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     tasks = {t['id']: t for path in args.tasks for t in json.loads(path.read_text())}

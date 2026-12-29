@@ -1,4 +1,4 @@
-"""Repeat tickets that are known to go wrong. Rules: docs/trap-tickets.md.
+"""Repeat tickets that are known to go wrong. Rules: docs/tests/trap-tickets.md.
 
 python3.11 -m bench.trap_tickets run --clones CLONES --venvs VENVS --tasks TASKS... --folder PRIVATE --most 18 --hide FOLDER...
 python3.11 -m bench.trap_tickets grade --clones CLONES --venvs VENVS --tasks TASKS... --folder PRIVATE --output ROWS.jsonl
@@ -138,7 +138,7 @@ def main():
     parser.add_argument('--tasks', type=Path, nargs='+', required=True)
     parser.add_argument('--hide', type=Path, nargs='*', default=[], help='more folders the agent must not read')
     parser.add_argument('--most', type=int, default=18, help='sessions in this call')
-    parser.add_argument('--output', type=Path, default=ROOT / 'docs/trap-tickets.jsonl')
+    parser.add_argument('--output', type=Path, default=ROOT / 'docs/tests/trap-tickets.jsonl')
     args = parser.parse_args()
     args.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     tasks = {t['id']: t for path in args.tasks for t in json.loads(path.read_text())}

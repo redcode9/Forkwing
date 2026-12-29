@@ -7,7 +7,7 @@ import unittest
 from bench import arms, showcase
 
 
-# Results of two versions can only be compared if the scenario is the same. Add new ones, never change these: docs/scenarios.md
+# Results of two versions can only be compared if the scenario is the same. Add new ones, never change these: docs/tests/scenarios.md
 FIXED = {
     'game': 'f9306b7ccf1d2dec',
     'shop': '333b47062039f2ae',
@@ -56,6 +56,42 @@ FIXED = {
     'time-tracker': 'b4de5de31138bee6',
     'shift-rota': '8a6cd4b5933a4c1c',
     'class-letters': 'bcf1435f4679f6ec',
+    'secret-santa': '80493bb0950754b2',
+    'photo-jigsaw': '132a7c37a217171a',
+    'typing-tutor': 'c9fd5ff883e61f2c',
+    'pocket-money': '353328959f68dfb0',
+    'word-search': '75708dc96885096f',
+    'book-shelf': 'e147138edf355e07',
+    'member-fees': '17c76edfa2e5734a',
+    'repair-jobs': '49ba58b1d2d0106f',
+    'due-dates': '25b7904fa4cf137f',
+    'lesson-cards': 'd1a236afe49340ff',
+    'project-timeline': '9336678a50841f8a',
+    'club-vote': 'e253296693ec5f3a',
+    'meter-readings': 'e5c2425a16008a97',
+    'vegetable-garden': '44cc57555b6f6c6d',
+    'knitting-pattern': '066b0b8c94200604',
+    'football-lifts': 'ace532c8796ea8d9',
+    'camping-packing': 'daecdf0a03d3bded',
+    'theatre-rehearsals': 'd7a96ec74a960566',
+    'cut-list': '2ff7c49edbeeb42d',
+    'drink-chart': '5d2d23bfd7c71daa',
+    'parents-evening': 'd9f2169858ce23c5',
+    'stall-till': 'b8f80f1ef1931f7c',
+    'leave-calendar': '4b0ee289be950298',
+    'sell-for-others': '6a8c771f6f854c1e',
+    'nest-boxes': '1f8e0a57869dc6ed',
+    'meal-help': '834daa3f5898c021',
+    'dance-formations': '1f19639d1a68ec6c',
+    'grandmas-things': '92aed6bd6bcbc444',
+    'bee-hives': '301c00933e03f9e0',
+    'same-day-diary': '583957a56fa8f3a8',
+    'guest-rooms': '326a70ce489313ab',
+    'allergen-cards': 'c219c5d5996ccce4',
+    'damage-reports': '2e25ea74c82cff0e',
+    'wound-diary': '1cec9da60c724575',
+    'exercise-sheets': '971af8d6a674fc29',
+    'cover-lessons': 'd0acb408e28b05dc',
     'tester': '8375ec8ad4eeaef9',
 }
 
@@ -72,7 +108,7 @@ class Showcase(unittest.TestCase):
             self.assertEqual(len(cases), 6)
             for case in cases.values():
                 self.assertEqual((case['order'], len(case['checks'])), (['before', 'named'], 12))
-        for plan in ('practical', 'daily', 'home', 'work'):
+        for plan in ('practical', 'daily', 'home', 'work', 'leisure', 'office', 'family', 'trade', 'clubs', 'services'):
             cases = showcase.PLANS[plan]['cases']
             self.assertEqual(len(cases), 6)
             for case in cases.values():

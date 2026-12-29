@@ -21,7 +21,7 @@ One MacBook, 30 or more starts per program, in alternating order. The computer w
 | Python 3.11 | 1,509 ms |
 | Node 20 | 1,531 ms |
 
-In the twelve sessions of our [ten-ticket check](backlog-check.md) no Forkwing helper ran at all. Nearly all the time went to the model, the subagents and the tests of the project. A rewrite would have saved nothing there. Many of our slower helpers mostly wait for Git, which a new language does not change.
+In the twelve sessions of our [ten-ticket check](tests/backlog-check.md) no Forkwing helper ran at all. Nearly all the time went to the model, the subagents and the tests of the project. A rewrite would have saved nothing there. Many of our slower helpers mostly wait for Git, which a new language does not change.
 
 A Rust program would also need one signed binary per system. Users could no longer read the code before they run it.
 

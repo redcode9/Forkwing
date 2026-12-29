@@ -2,7 +2,7 @@
 
 Grades: the hidden tests, regressions near the change, the size of the change, the tests
 the agent wrote and whether the final report claims more than the transcript shows.
-The rules are in docs/result-quality.md.
+The rules are in docs/tests/result-quality.md.
 """
 import argparse
 from collections import Counter

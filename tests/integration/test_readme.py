@@ -7,7 +7,7 @@ import unittest
 from xml.etree import ElementTree
 
 from bench.demo.readme import ROOT, access, decisions, retry
-from bench.demo.tickets import TICKETS, old_test, replay, same_file, share, two_red
+from bench.demo.tickets import TICKETS, old_test, replay, same_file, share, stopped, two_red
 from bench.demo.visuals import ASSETS, QUOTES, VISUALS
 
 FILMS = ("wishes.webp", "race.webp", "look.webp", "clumsy.webp")  # real programs, see docs/assets/replay.md
@@ -69,6 +69,13 @@ class Walkthrough(unittest.TestCase):
         self.assertIn("TypeError", broken["output"])
         self.assertIn("ran 1 more test file(s) that use the changed code, nothing new fails", repaired["output"])
 
+    def test_the_gate_stops_unfinished_work_once(self):
+        run = stopped()
+        self.assertEqual([run[step]["status"] for step in ("alone", "first", "together", "second")], [0, 2, 0, 0])
+        self.assertIn("nobody tested all changes together", run["first"]["output"])
+        self.assertIn("Result: nothing new fails", run["together"]["output"])
+        self.assertEqual(run["second"]["output"], "")
+
     def test_two_red_tests(self):
         run = two_red()
         self.assertEqual((run["before"], run["after"]), (["test_tax", "test_search"], ["test_tax", "test_signup"]))
@@ -80,7 +87,7 @@ class Walkthrough(unittest.TestCase):
         self.assertIn("Result: nothing new fails", run["repaired"]["output"])
 
     def test_real_session(self):
-        runs = [json.loads(line) for line in (ROOT / "docs/session-lanes.jsonl").read_text(encoding="utf-8").splitlines()]
+        runs = [json.loads(line) for line in (ROOT / "docs/tests/session-lanes.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual(len(runs), 6)
         run = sorted(runs, key=lambda r: r["seconds"])[2]
         start, end = min(a["start"] for a in run["agents"]), max(a["end"] for a in run["agents"])
@@ -134,7 +141,7 @@ class Page(unittest.TestCase):
         text = dict((source.rsplit("/", 1)[1], alt) for source, alt in re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', README))
 
         def runs(name):
-            return [json.loads(line) for line in (ROOT / "docs" / name).read_text(encoding="utf-8").splitlines()]
+            return [json.loads(line) for line in (ROOT / "docs/tests" / name).read_text(encoding="utf-8").splitlines()]
 
         def clock(run):
             return f"{int(run['seconds']) // 60}:{int(run['seconds']) % 60:02}"
@@ -161,10 +168,25 @@ class Page(unittest.TestCase):
             mine = [run for run in prices if run["mode"] == mode]
             self.assertRegex(text["receipts.svg"], rf"\${sum(run['usd'] for run in mine):.2f} with {sum(run['solved'] for run in mine)}\b")
 
+    def test_public_tickets_are_the_recorded_ones(self):
+        runs = [json.loads(line) for line in (ROOT / "docs/tests/public-check.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(runs), 12)
+        alt = re.search(r'/public\.svg" width="\d+" alt="([^"]+)"', README)[1]
+        page = (ROOT / "docs/tests/public-check.md").read_text(encoding="utf-8")
+        for mode, name in {"low-again": "Forkwing asked for low cost", "superpowers": "Superpowers", "alone": "Claude Code alone",
+                           "forkwing": "Forkwing without that wish", "mattpocock-skills": "mattpocock/skills", "low": ""}.items():
+            mine = [run for run in runs if run["mode"] == mode]
+            price, solved = f"${sum(run['usd'] for run in mine):.2f}", sum(run["solved"] for run in mine)
+            row = next(line for line in page.splitlines() if line.startswith("|") and price in line)
+            cells = [cell.strip(" *") for cell in row.split("|")[2:5]]
+            self.assertEqual(cells, [str(solved), str(sum(run["clean"] for run in mine)), f"{sum(run['seconds'] for run in mine) / 60:.1f}"], mode)
+            if name:
+                self.assertIn(f"{name} {price} with {solved}", alt)
+
     def test_each_receipt_is_as_long_as_its_price(self):
         svg = (ASSETS / "receipts.svg").read_text(encoding="utf-8")
         slot = float(re.search(r'id="slot"><path d="M0 ([\d.]+)H', svg)[1])
-        runs = [json.loads(line) for line in (ROOT / "docs/small-first.jsonl").read_text(encoding="utf-8").splitlines()]
+        runs = [json.loads(line) for line in (ROOT / "docs/tests/small-first.jsonl").read_text(encoding="utf-8").splitlines()]
         scale = []
         for mode in {run["mode"] for run in runs}:
             d = re.search(rf'<path id="paper-{mode}" d="M\d+ ([^"]+)z"', svg)[1]
@@ -177,7 +199,7 @@ class Page(unittest.TestCase):
 
     def test_the_bad_news_is_the_recorded_one(self):
         def total(file, mode, key):
-            lines = (ROOT / "docs" / file).read_text(encoding="utf-8").splitlines()
+            lines = (ROOT / "docs/tests" / file).read_text(encoding="utf-8").splitlines()
             return sum(run[key] for run in map(json.loads, lines) if run["mode"] == mode)
 
         minutes = [f"{total('small-first.jsonl', mode, 'seconds') / 60:.0f}" for mode in ("told", "first")]
