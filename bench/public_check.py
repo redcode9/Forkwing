@@ -4,9 +4,11 @@ python3.11 -m bench.public_check --clones CLONES --venvs VENVS --tasks TASKS --f
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 
 from bench import arms
 from bench.backlog_check import REQUEST, trial
@@ -23,6 +25,14 @@ def installed(folder):
     """Forkwing as the installer gives it to a user, with the hook that stops an unfinished round."""
     subprocess.run(['node', str(ROOT / 'bin/forkwing.mjs'), '--agent', 'claude-code'], cwd=folder, check=True, capture_output=True)
     return Path(folder) / '.claude/skills/forkwing'
+
+
+def quiet(most=30, minutes=10):
+    """Other work on this computer must not decide who is fast. Wait a little for a calm moment and note the load."""
+    end = time.time() + minutes * 60
+    while os.getloadavg()[0] > most and time.time() < end:
+        time.sleep(10)
+    return round(os.getloadavg()[0], 1)
 
 
 def verdicts(rows):
@@ -59,12 +69,13 @@ def main():
                 raise SystemExit('stopped at the limit of the rules')
             way, source = ('without', None) if mode == 'alone' else ('previous', skill) if mode in ('forkwing', 'low') else (
                 mode, args.arms.resolve() / arms.ARMS[mode]['folder'])
+            load = quiet()
             row = trial(PLAN['groups'][step['group'] - 1], way, tasks, args.clones.resolve(), args.venvs.absolute(), args.folder, name,
                         PLAN['model'], source, [p.resolve() for p in args.hide], REQUEST + PLAN['low'] * (mode == 'low'))
             text = (args.folder / f'{name}.out').read_text(errors='replace')
             if row['exit'] and 'hit your' in text[-5000:]:
                 raise SystemExit(f'{name}: the account reached its limit, so this session does not count and runs again')
-            rows.append(dict(row, mode=mode, group=step['group'], by_model=by_model(text), stopped=text.count('Forkwing: not finished yet')))
+            rows.append(dict(row, mode=mode, group=step['group'], by_model=by_model(text), stopped=text.count('Forkwing: not finished yet'), load=[load, round(os.getloadavg()[2], 1)]))
             with log.open('a') as stream:
                 print(json.dumps(rows[-1]), file=stream)
             print(name, row['exit'], f"solved {row['solved']}, clean {row['clean']}, {row['seconds']} s, ${row['usd'] or 0:.2f}, stopped {rows[-1]['stopped']}", flush=True)

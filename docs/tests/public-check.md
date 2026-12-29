@@ -16,7 +16,8 @@ We did not write these tickets and we do not judge them. They are real bugs and 
 5. **No harm:** Forkwing is not worse than any other way. If it is, the new version is not released.
 6. **Faster than all:** no harm, and at least 25% less time than each of the three others.
 7. **Cheaper than all:** asked for low cost, Forkwing is not worse and costs at most half of each of the three others.
-8. We publish time, price, tickets and all three answers, whatever they are. A session that a limit of the account or the network cuts off is repeated once and named here. Everything else counts as it is. No new session starts above $40.
+8. **A busy computer.** It has 16 GB and is used for other work too. A session starts when the load is below 30, or after ten minutes of waiting. We publish the load at the start and the average of the last 15 minutes at the end of each session. If the averages of two ways differ by more than half, their times are no basis for "faster".
+9. We publish time, price, tickets and all three answers, whatever they are. A session that a limit of the account or the network cuts off is repeated once and named here. Everything else counts as it is. No new session starts above $40.
 
 **Known before.** Twenty tickets of one project, done once in each way, prove no general advantage. Agents solve most of these tickets, so the lists can show time and price better than quality.
 
