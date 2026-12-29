@@ -1,40 +1,44 @@
 # How Forkwing works
 
-Ask for a change and say what must keep working. The lead is the coding agent you are already talking to. A worker is another agent the host allows it to use.
+Your coding agent reads a short page of instructions and gets three small tools. You keep talking to the same agent. Here we call it the lead.
 
 ```mermaid
 flowchart TD
-    A["You ask for a change"] --> B["The lead decides how to test it"]
-    B --> C{"Can the work split safely?"}
-    C -->|No| D["The lead makes the change"]
-    C -->|Yes| E["Each worker gets one task"]
-    E --> F["The lead combines the changes"]
-    D --> G{"Do the tests pass?"}
-    F --> G
-    G -->|Yes| H["Show the change and the evidence"]
-    G -->|No| I["Fix it within budget or explain the blocker"]
+    A["You ask"] --> B{"How big is it?"}
+    B -->|"One change"| C["The lead just does it"]
+    B -->|"A whole program"| D["It thinks about the person who will use it, builds it and tries it like a clumsy user"]
+    B -->|"Several tasks"| E["One agent for each group of tasks, all at the same time"]
+    E --> F["One check of all changes together, with old tests that use the changed files"]
+    F -->|"Something broke"| G["Back to the agent that broke it"]
+    G --> F
+    C --> H["Report: what changed, what was tested, what is open"]
+    D --> H
+    F -->|"Nothing new fails"| H
 ```
 
-## Example · Export orders
+## The three tools
 
-The lead agrees on the CSV columns and who may download them. With independent copies and permission to delegate, one worker can implement the API while another adds the download button. Without isolation the edits run in sequence. The final check covers both a successful download and an unauthorized request.
+| Tool | What it does |
+|---|---|
+| `check.py` | Runs the tests of all agents again, on the finished work and, if something fails, on the code before. So it can say which failures are new. It also finds and runs old tests that use the changed files. |
+| `check.py --gate` | In Claude Code it runs when the agent wants to finish. If nobody checked all changes together, if code changed after the check or if the check failed, the agent has to go on or say so. It stops the agent once, so nobody gets stuck. |
+| `look.py` | Opens a page, app or game in the sizes of a computer and a phone, clicks and types, shows pictures and names faults. With `print` it shows the pages that come out of a printer. |
 
-The host enforces permissions. Forkwing recommends actions and checks evidence. It never needs a provider API key.
+They are plain Python files without other packages. You can read them in `skills/forkwing/scripts`.
 
-## See the decision locally
+## Which model does the work?
 
-From the Forkwing checkout, run these commands against the same example.
+Your own model, unless you ask for low cost. Then `check.py --pick` names the one to start with. It compares price and time, and how many tasks each model finished at the first check **in your project**. A small model starts as long as that pays, and your strong model reads and repairs its work. If the small one fails too often in your project, the choice moves to a stronger one. The counts stay in your `.git` folder.
 
-```sh
-fw=skills/forkwing/scripts/forkwing.py
-python3.11 "$fw" decide < tests/fixtures/state.json
-python3.11 "$fw" handoff < tests/fixtures/state.json
+```text
+$ check.py --pick haiku opus
+haiku: 1 of 8 tasks passed the first complete check here
+opus: no result in this project yet
+Start with opus.
 ```
 
-The first command suggests two workers. The second prints only the API assignment. Neither command starts an agent.
+## What it does not do
 
-## Remove the skill
+It has no server and needs no key. It gives your agent no new permission, and it cannot make a very small model good at coding.
 
-Follow the [removal steps for your installer](install.md#upgrade-or-remove).
-
-[Architecture](architecture.md) · [Host support](compatibility.md) · [Toolkit](../skills/forkwing/references/toolkit.md)
+[Install](install.md) · [Supported agents](compatibility.md) · [All tests](README.md)

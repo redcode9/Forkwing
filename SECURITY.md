@@ -1,7 +1,11 @@
 # Security
 
-The lead agent owns authorization, tools, integration and final review. Treat runtime inputs and worker outputs as untrusted claims. Verify evidence independently. The simulator does not enforce workspace isolation or host billing, and it has no OS lock or transactional multi-file rollback. Never run untrusted code through it.
+**Found a problem?** Please report it privately: open the [Security tab](https://github.com/redcode9/Forkwing/security) of this repository and choose "Report a vulnerability". Do not open a public issue for it.
 
-Treat local catalog responses as untrusted data. Model IDs may contain local paths. Inspect only trusted loopback services and keep catalog output out of transcripts.
+**What Forkwing can do on your computer.** It is a folder of instructions and Python scripts. It has no server, sends nothing anywhere and needs no key. Your coding agent decides what may run and asks you as always. Forkwing never widens these permissions.
 
-Keep credentials, checkpoint data and private logs out of shared artifacts. Simulator logs are private temporary JSONL files; identifiers are hashed and summaries omitted. Do not publish logs or include credentials in issues. Report suspected security problems privately to the project maintainer; no public disclosure contact is designated.
+- `check.py` runs the test commands that your agents used, with your rights. It writes to the temporary folder and, if you use `--model`, one file with counts into `.git`.
+- `look.py` opens a local page in a browser without a window and with an empty profile. Give it test data only, because it presses buttons and answers questions with OK.
+- In Claude Code a hook runs `check.py --gate` when the agent wants to finish. It can keep the agent at work once. It changes no files of your project.
+
+**What it cannot do.** It is no sandbox. If you let an agent run untrusted code, Forkwing does not protect you from that code.

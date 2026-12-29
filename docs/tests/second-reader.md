@@ -2,7 +2,7 @@
 
 **Result:** not well enough. Forkwing gets no second reader for ordinary tickets.
 
-The plan for more care (FW-39 in the [backlog](../backlog.md)) had two parts. The first was a script that finds new tests which also pass without the change. Before writing it we looked at 260 graded tickets from our saved sessions, of which seven were not solved.
+The plan for more care (FW-39 in the [backlog](../older/backlog.md)) had two parts. The first was a script that finds new tests which also pass without the change. Before writing it we looked at 260 graded tickets from our saved sessions, of which seven were not solved.
 
 | Signal | Solved, 253 | Not solved, 7 |
 |---|---:|---:|
