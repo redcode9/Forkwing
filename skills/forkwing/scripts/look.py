@@ -53,7 +53,7 @@ TYPED = r'''(() => {
   window.lookForget = () => { watch = [] };
   window.lookLeave = () => { const e = entry; entry = null; e?.dispatchEvent(new Event('change', {bubbles: true})) };
   window.lookLost = () => { const said = gone ? [`the press on "${gone}" right after typing did nothing, because the page moved this button or drew it again before the mouse was up`] : []; gone = '';
-    watch = watch.filter(w => { const e = now(w), all = e ? [e] : alike(w.key).filter(e => e.getBoundingClientRect().width > 0);  // a list can have more rows now
+    watch = watch.filter(w => { const all = alike(w.key).filter(e => e.getBoundingClientRect().width > 0);  // a list can have more rows now, or another order
       if (!all.length || all.some(e => e.value.includes(w.value) || e.value && w.value.includes(e.value))) return true;
       typed = typed.filter(t => t != w.t); said.push(`pressing "${pressed}" took away "${short(w.value)}", which was typed in "${w.says}" and not saved yet. Is this button there for that?`) }); return said };
   // A press can already work when the mouse goes down. Then it does not matter what happens to the button.
