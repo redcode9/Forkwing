@@ -33,6 +33,8 @@ The new version had fewer faults in 7 wishes, as many in 4 and more in one, the 
 - The change to give back disappears a few seconds after a sale.
 - A holiday calendar for the wall shows days away, public holidays and weekends in nearly the same grey when it is printed in black and white.
 - A shop can give a thing back to its owner only after 90 days.
+- A wrong meter reading, ten times the usual use in one day, is saved without a question.
+- Two phones of the same family answer for a football game, and the second one undoes the first without a word. This is a lost entry too, but one that was already saved, so our change does not look for it.
 
 Neither of our two changes is about such points. They may be chance, or the longer guide may draw attention away from them. Twelve pairs cannot tell these two apart. If both versions were equally good, the last two points of our rules would still fail often. We knew the rules before, so they count.
 
@@ -44,9 +46,9 @@ The account reached its limit while the two pages for lifts to football games we
 
 ## How the faults were counted
 
-Twelve readers used every control and reported 61 faults. Six others tried each one again from an empty start, with their own scripts, and decided which ones are about typing. 58 were confirmed, two had the same cause as another one in the same program, and one did not happen with a real double press. Nobody of them knew the versions. We compared all programs with the originals afterwards: nothing had changed.
+Twelve readers used every control and reported 61 faults. Six others tried each one again from an empty start, with their own scripts, and decided which ones are about typing. 58 were confirmed, two had the same cause as another one in the same program, and one did not happen with a real double press. None of them knew the versions. A fault is about typing as rule 5 says it. If only entries count that went away because of another press, it is 6 against 13. We compared all programs with the originals afterwards: nothing had changed.
 
-The two testers disagreed about nine answers. In earlier tests a third one decided such cases. We left that out: it could not have changed the favourites, and these had already decided.
+The two testers disagreed about nine answers. Rule 6 says "as in earlier tests", and there a third tester decided such cases. We left the third one out, which departs from our rules. The checks, 321 against 322, could have turned either way. The favourites could not, and they alone are enough for the decision.
 
 ## Rules, fixed before the wishes were written
 
