@@ -22,6 +22,6 @@
     "NOTICE"
   ],
   "scripts": {
-    "test": "node --test tests/npm/installer.test.mjs"
+    "test": "node --test tests/npm/installer.test.mjs tests/npm/local.test.mjs"
   }
 }

@@ -116,6 +116,7 @@ function syntax(file) {
   const kind = extname(file), text = readFileSync(file, "utf8")
   try {
     if (kind === ".json") JSON.parse(text)
+    if (/^\.([cm]?[jt]sx?|html)$/.test(kind) && typeof Bun === "undefined") return // only Bun can check these
     if (/^\.[cm]?[jt]sx?$/.test(kind)) new Bun.Transpiler({ loader: kind.includes("ts") ? (kind.endsWith("x") ? "tsx" : "ts") : "jsx" }).transformSync(text)
     if (kind === ".html") for (const [, attributes, code] of text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))
       if (!/\bsrc=|json/i.test(attributes)) new Bun.Transpiler({ loader: "js" }).transformSync(code)
