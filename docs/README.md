@@ -33,6 +33,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## What we tried and learned
 
 - [Papers behind Forkwing](papers.md) and what each one changed
+- [Does typed text stay?](keep-typing.md) Faults went from 36 to 22 at the same speed, but testers liked the older programs a little more. Next try with new wishes
 - [Does every button work?](every-button.md) A list of unpressed buttons cost time and did not lead to fewer faults. A third of all faults was one mistake
 - [Does an agent believe a wrong reason?](false-reasons.md) Hardly: Claude Code alone saw through 11 of 12, so we added nothing
 - [Can cheap agents do the tickets for a strong lead?](small-agents.md) It saved money, but less than we asked for while the lead kept the hard ones

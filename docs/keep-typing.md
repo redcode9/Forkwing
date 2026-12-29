@@ -2,10 +2,51 @@
 
 In our [last test](every-button.md) one mistake made up a third of all faults in 24 new programs: somebody types something, presses another button before saving, and what they typed is gone. A picture does not show it. Two smaller faults have the same origin, a page that is drawn again: the first press after typing reaches nothing, and a long text is cut without a word.
 
-The version that we test here has two changes:
+We tried a version with two changes:
 
 - `look.py` looks at the fields that it filled, just before and after it presses a button that belongs to something else. It says when an entry went away, when the first press after typing was lost, and when a field takes only a part of the text. It needs no extra visit and no new command.
 - The guide for new programs got two sentences: open entries stay when the page is drawn again or another button is pressed, unless that button is there to discard them, and a text that is too long gets a reason and is not cut.
+
+**The result:** it did what it was made for. The faults about typing went from 17 to 7 and all faults from 36 to 22, at nearly the same time and price. But testers who did not know the versions chose the programs of Forkwing 1.10.1 as their favourite 13 times and the new ones 11 times. Our rules ask for at least as many, so Forkwing does not have the change yet.
+
+## Result
+
+| Twelve new wishes, each built twice | With the change | Forkwing 1.10.1 | Our rule |
+|---|---:|---:|---|
+| Faults about typing | **7** | 17 | met: at most 8, and at least four fewer |
+| All confirmed faults | **22** | 36 | met: not more |
+| Time of all twelve | 69:26 | **69:04** | met: 0.5% more, 15% allowed |
+| Price of all twelve | $10.84 | **$10.30** | met: 5.2% more, 15% allowed |
+| Checks met, two testers, of 336 | 321 | **322** | not met: one fewer |
+| Favourite, of 24 | 11 | **13** | not met: two fewer |
+
+[All rows, with every fault and every answer of the testers](keep-typing.jsonl)
+
+The new version had fewer faults in 7 wishes, as many in 4 and more in one, the till of a stall. All programs together have 1,244 controls, 622 for each version.
+
+## What we learned
+
+**Fewer faults did not make a favourite.** The testers hardly ever named lost text as their reason. They chose by single decisions about the task. These went against the new programs:
+
+- A school books two children of one family with two teachers at the same time, and nobody is warned.
+- Actors tap "I cannot come", and the page never shows what they chose.
+- The change to give back disappears a few seconds after a sale.
+- A holiday calendar for the wall shows days away, public holidays and weekends in nearly the same grey when it is printed in black and white.
+- A shop can give a thing back to its owner only after 90 days.
+
+Neither of our two changes is about such points. They may be chance, or the longer guide may draw attention away from them. Twelve pairs cannot tell these two apart. If both versions were equally good, the last two points of our rules would still fail often. We knew the rules before, so they count.
+
+**Next:** the same change again with a repair for the points above, on new wishes.
+
+The account reached its limit while the two pages for lifts to football games were built. By rule 3 we built this pair once more.
+
+**Limits:** one model, one way of working, one build of each wish with each version, all judges are AI. The change itself is in the history of this repository, commit `c244e0e`.
+
+## How the faults were counted
+
+Twelve readers used every control and reported 61 faults. Six others tried each one again from an empty start, with their own scripts, and decided which ones are about typing. 58 were confirmed, two had the same cause as another one in the same program, and one did not happen with a real double press. Nobody of them knew the versions. We compared all programs with the originals afterwards: nothing had changed.
+
+The two testers disagreed about nine answers. In earlier tests a third one decided such cases. We left that out: it could not have changed the favourites, and these had already decided.
 
 ## Rules, fixed before the wishes were written
 
