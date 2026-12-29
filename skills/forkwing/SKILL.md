@@ -45,9 +45,9 @@ It uses computer and phone size, names faults and joins the pictures in
 a file or `http://localhost` address and test data only: it answers questions with OK.
 
 Call it two or three times, write no own browser script: rules and numbers belong in
-tests. Look at it like a picky user: what is hard to read, covered, empty, clumsy
-or unclear? Does every button show what it did? Repair the worst in one go, look again and
-stop. Without a browser, say that nobody saw it.
+tests. Look at it like a picky user: what is hard to read, covered, empty or clumsy?
+Does every button show what it did? Repair the worst in one go, look again, stop.
+Without a browser, say that nobody saw it.
 
 ## Several tasks: share them out
 
@@ -66,12 +66,12 @@ model, or without agents, do them yourself in turn.
    > Task [number]: [path of the task, or its exact words]. Change only [paths].
    > Test command that works here: [command]
 
-   If the user wants low cost, start all on the host's small model, in Claude Code
-   with `model: "haiku"`, hard tasks too. Do on this session's model only what the check
-   and the diffs show as not done.
+   If the user wants low cost, `check.py --pick haiku [this session's model]`, with the
+   names of your host, says which model starts all tasks. Do on this session's model only
+   what is not done. Add `--model [name]` to step 3, and `--missed [task]` if your review
+   finds one incomplete.
 
-   If they only run in the background, they wake you: no timer, no polling, no check
-   before all report.
+   In the background they wake you: no timer, no polling, no check before all report.
 3. Make this your next call after the reports, with ten minutes. Do not test by hand
    first: that misses broken old tests.
 
@@ -79,8 +79,7 @@ model, or without agents, do them yourself in turn.
 
    It repeats every task's last command and last good test, runs other tests that use the
    changed files and names what fails only now. In the same turn read the diffs and look
-   for missing tasks. Without agents, give the test commands instead of `--all`. Without
-   Python, run the tests yourself.
+   for missing tasks. Without agents, give the test commands instead of `--all`.
 4. If nothing new fails and nothing is missing, report and test no more. Only report old
    failures and related tests that did not run. For UNKNOWN, NOT RUN or a request for a
    test command, follow the reason and repeat that command. Send new failures, with
@@ -93,13 +92,13 @@ Code and documents show what is true today, not what the user wants. Look there 
 decision is open if the task leaves it out or contradicts itself, and the answer changes
 access, data, cost or behavior. Do not choose for the user or build that part, even with
 a note. Do everything else, then ask all open questions in one message: the task, the
-choices and the one you suggest. Look for them before you share tasks out. Details that
-are harmless to change later are yours: take the usual one, report it.
+choices and the one you suggest. Look for them before you share tasks out. Harmless
+details are yours: take the usual one, report it.
 
 ## Interrupted or long work
 
 To continue, read any handoff note, then check `git status`, the diff and the tests, and
-trust them over it. If someone calls the work done, check every requirement against the
+trust them over it. If someone calls it done, check every requirement against the
 code first. For work that outlasts the session keep a short note outside the commit: goal,
 done and how checked, open, decisions with reasons, what failed. Replace old lines.
 

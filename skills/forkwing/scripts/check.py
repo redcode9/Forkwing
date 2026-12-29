@@ -16,10 +16,15 @@ Without --task it also runs test files that use the changed files and that no co
 (pytest, unittest and JavaScript runners), or lists them. It assumes that a command without
 test paths runs every test in its folder.
 
+  --pick haiku opus names the model to start with if the work should cost little. It weighs
+  price, time and how often each model passed the first complete check in this project.
+  --gate is for the hook that a host calls when the agent wants to stop: it answers with
+  exit status 2 and the reason if the complete check is missing, failed or out of date.
+
 Give one check per command (cargo: add --no-fail-fast). The base commit is written and
 run only for commands that fail now. Commands run through the shell with your own rights,
 so this permits nothing that you could not run yourself. The script writes only below the
-temporary folder. Ignored files are not listed as changed. Exit status: 0 nothing new
+temporary folder, and with --model one file with counts into .git. Ignored files are not listed as changed. Exit status: 0 nothing new
 fails and every command ran, 1 otherwise, 2 wrong use. Read the result also after 0: it says if
 old tests had no command. In doubt the verdict is UNKNOWN. Python 3.9+, Linux or macOS.
 """
@@ -794,13 +799,113 @@ def shared_folder(key):
     return folder
 
 
+def round_folder(root):
+    """Where the round of agents in this checkout stands. It outlives a commit."""
+    return shared_folder(f'round {root}')
+
+
+def code_now(root, base):
+    """The changed program files and when each was last written, so that a later change shows."""
+    names = set(git(root, 'ls-files', '-z', '--others', '--exclude-standard').split('\0'))
+    names |= set(git(root, 'diff', '--no-renames', '--name-only', '-z', base, '--').split('\0')) if base else set()
+    own = os.path.relpath(Path(__file__).resolve().parents[1], root) + '/'
+    kept = [n for n in names if n and not NOISE.search(n) and not re.search(r'\.(md|txt|log)$|^\.look/', n) and not n.startswith(own)]
+    return {n: (root / n).stat().st_mtime_ns if (root / n).is_file() else 0 for n in sorted(kept)}
+
+
+def gate():
+    """For the hook that a host calls when the agent wants to stop. Exit status 2 keeps the agent at work, once."""
+    try:
+        said = json.loads(sys.stdin.read() or '{}')
+        folder = Path(said.get('cwd') or '.').resolve()
+        if said.get('stop_hook_active') or not shutil.which('git') or not (found := git(folder, 'rev-parse', '--show-toplevel')):
+            return 0
+        root = Path(found.strip()).resolve()
+        kept = round_folder(root)
+        ready = [p for p in sorted(kept.glob('*.open')) if time.time() - p.stat().st_mtime < 12 * 3600]
+        last = json.loads((kept / 'last.json').read_text()) if (kept / 'last.json').is_file() else None
+        command = f'python3 {Path(__file__).resolve()} --all'
+        if ready:
+            why = f"{some([p.stem for p in ready])}: tested alone, but nobody tested all changes together. When all agents are done run: {command}"
+        elif not last or time.time() - last['time'] > 12 * 3600:
+            return 0
+        else:
+            (kept / 'last.json').unlink()  # each result stops the agent once at most
+            if code_now(root, last['base']) != last['code']:
+                why = f'Code changed after the last complete check. Run it again: {command}, or with the test commands if no task is left'
+            elif last['bad']:
+                why = f"The last complete check did not pass ({last['bad']}). Repair it and check again, or tell the user plainly what fails"
+            else:
+                return 0
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return 0  # a broken gate must not lock anybody in
+    print(f'Forkwing: not finished yet. {why}.', file=sys.stderr)
+    return 2
+
+
+# Price and time of one ticket next to the strongest model, from docs/tests/small-first.md and backlog-check.md.
+KNOWN = {'haiku': (.06, .3), 'sonnet': (.4, .5), 'opus': (1, 1)}
+REVIEW = (.13, .5)  # what it adds that the strongest model reads and checks the work of a smaller one, from the same runs
+
+
+def results_file(root):
+    """What each model reached in this project. It stays in the .git folder, so nobody commits it by mistake."""
+    return Path(git(root, 'rev-parse', '--path-format=absolute', '--git-common-dir').strip()) / 'forkwing-models.json'
+
+
+def results(file):
+    try:
+        kept = json.loads(file.read_text())
+        return kept if isinstance(kept['models'], dict) and isinstance(kept['seen'], list) else dict(models={}, seen=[])
+    except (OSError, ValueError, KeyError, TypeError):
+        return dict(models={}, seen=[])
+
+
+def learn(file, base, model, passed):
+    """Count the first complete check of each task. A repair says nothing about the model that started."""
+    kept = results(file)
+    for task, good in passed.items():
+        if f'{base}:{task}' not in kept['seen']:
+            kept['seen'] = [*kept['seen'][-199:], f'{base}:{task}']
+            done, tried = kept['models'].get(model, (0, 0))
+            kept['models'][model] = (done + good, tried + 1)
+    part = file.with_suffix(f'.{os.getpid()}')
+    part.write_text(json.dumps(kept))
+    part.replace(file)
+
+
+def pick(models, kept):
+    """The model to start with: least expected price times expected time, if the last one repairs what fails."""
+    if not models or len(set(models)) < len(models):
+        raise SystemExit('--pick needs the names of the models you may use, the weakest first')
+    lines, scores = [], []
+    for place, name in enumerate(models):
+        price, hours = next((v for k, v in KNOWN.items() if k in name), (.5 ** (len(models) - 1 - place),) * 2)
+        done, tried = kept.get(name, (0, 0))
+        fails = 1 - (done + 4) / (tried + 5)  # five tickets of trust before there are own results
+        last = place == len(models) - 1
+        scores.append(price * hours if last else (price + REVIEW[0] + fails) * (hours + REVIEW[1] + fails))
+        lines.append(f"{name}: {f'{done} of {tried} tasks passed the first complete check here' if tried else 'no result in this project yet'}")
+    best = models[scores.index(min(scores))]
+    print('\n'.join(lines))
+    print(f'Start with {best}.' + (f' Let {models[-1]} repair what the complete check or your review finds.' if best != models[-1] else ''))
+    return 0
+
+
 def main():
+    if sys.argv[1:] == ['--gate']:
+        return gate()
+    if sys.argv[1:2] == ['--pick']:
+        found = git(Path.cwd(), 'rev-parse', '--show-toplevel') if shutil.which('git') else None
+        return pick(sys.argv[2:], results(results_file(Path(found.strip())))['models'] if found else {})
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--base', default='HEAD', help='commit to compare with (default HEAD)')
     parser.add_argument('--allow', action='append', default=[], metavar='PATH',
                         help='only these files or folders may change (repeat; * matches)')
     parser.add_argument('--task', metavar='NAME', help='look only at the present code and keep the command for --all')
     parser.add_argument('--all', action='store_true', help='check the last command of every task')
+    parser.add_argument('--model', metavar='NAME', help='with --all: the model that did the tasks, so that --pick can learn from the result')
+    parser.add_argument('--missed', action='append', default=[], metavar='TASK', help='with --model: your review found this task incomplete')
     parser.add_argument('--alone', action='store_true', help='run no other tests that use the changed files')
     parser.add_argument('--env', action='append', default=[], nargs=2, metavar=('NAME', 'VALUE'),
                         help='set a variable for every run')
@@ -815,6 +920,8 @@ def main():
     if args.alone and args.all:
         parser.error('--all also runs related tests, so it takes no --alone')
 
+    if (args.model or args.missed) and not (args.model and args.all):
+        parser.error('--model goes with --all, and --missed with --model')
     if args.all and args.env:
         parser.error('--all uses the --env of each task')
     cwd = Path.cwd().resolve()
@@ -845,11 +952,15 @@ def main():
             if not any(Plan(c).runner for c in checks):  # a quick try does not replace the last test that passed
                 before = [c for c in kept_now() if c.get('passed')]
             written = keep(before + [dict(c, run=os.getpid()) for c in mine])
+            (round_folder(root) / f'{args.task}.open').touch()
         else:
             files = {p: p.stat().st_mtime_ns for p in sorted(kept.glob('*.json'))}
             checks = [dict(c, age=(time.time() - t / 1e9) // 60) for p, t in files.items() for c in json.loads(p.read_text())]
             if not checks:
                 parser.error('no --task since the last commit or the last clean --all; give the commands instead')
+    ready = list(round_folder(root).glob('*.open')) if args.all else []
+    code = code_now(root, commit) if found and not args.task else {}
+    memory = results_file(root) if found and args.model else None
     changed, tracked, here = [], set(), set()
     if found:
         fields = git(root, 'diff', '--no-renames', '--name-status', '-z', commit, '--').split('\0') if commit else []
@@ -1051,8 +1162,18 @@ def main():
         places = some([p if p != '.' else 'the main folder' for p in lost], 4)
         good = (f"these commands show no new failure, but no known test command ran the old tests that use the changed code in {places}. "
                 'Check again with a test command for them' + ' instead of --all' * args.all)
-    print('Result: ' + (good if not bad else ', '.join(
-        f'{bad.count(v)} {v}' for v in dict.fromkeys(bad))) + (', files outside --allow' if outside else ''))
+    problem = ', '.join([f'{bad.count(v)} {v}' for v in dict.fromkeys(bad)] + ['files outside --allow'] * bool(outside))
+    print('Result: ' + (good + ', files outside --allow' * bool(outside) if not bad else problem))
+    if found and args.model and commit:
+        good_so_far = {}
+        for check, verdict in zip(checks[:given], verdicts):
+            good_so_far[check['name']] = good_so_far.get(check['name'], True) and verdict in ('OK', 'OLD FAIL') and check['name'] not in args.missed
+        with contextlib.suppress(OSError):  # some sandboxes do not let anybody write to .git
+            learn(memory, commit, args.model, good_so_far)
+    if found and not args.task and not args.alone and (args.all or (round_folder(root) / 'last.json').exists()):
+        for name in ready:  # tasks that reported during this run wait for the next one
+            name.unlink(missing_ok=True)
+        (round_folder(root) / 'last.json').write_text(json.dumps(dict(time=time.time(), base=commit, bad=problem, code=code)))
     if args.all and not bad and not outside:
         for file, written in files.items():  # the round is over; the next one starts empty
             if file.exists() and file.stat().st_mtime_ns == written:

@@ -4,7 +4,7 @@ This is unreleased work on two public development tasks. [Source and exact promp
 
 ## What changed
 
-We replayed the same export and heading requests after the original model repeatedly searched for files and replaced a module with an incomplete fragment. The candidate shortens the entry instructions from 2,240 to 1,784 bytes. The optional [focus command](../../skills/forkwing/references/repository.md#find-a-file-when-search-stalls) searches an explicit file list for a literal from the request. When exactly one file matches, it returns a read hint. On a repeated request with the previous key and unchanged data it returns `stop`. The caller must enforce that result.
+We replayed the same export and heading requests after the original model repeatedly searched for files and replaced a module with an incomplete fragment. The candidate shortens the entry instructions from 2,240 to 1,784 bytes. The optional [focus command](../../skills/forkwing/references/toolkit.md#find-a-file-when-search-stalls) searches an explicit file list for a literal from the request. When exactly one file matches, it returns a read hint. On a repeated request with the previous key and unchanged data it returns `stop`. The caller must enforce that result.
 
 [Yang et al.](https://arxiv.org/abs/2405.15793) studied how the interface an agent uses affects software engineering tasks. We tested one narrow prediction here. Would the same candidate skill with an explicit target fix more headings than the candidate alone? We also checked for regressions in the export task. Neither task is hidden.
 
@@ -44,7 +44,7 @@ Module reports the separate commit check. Unchanged means no diff. Parsed means 
 
 ## Cost of finding a file
 
-For the single unchanged 530-byte fixture, 101 calls to `focus` in the same interpreter took 0.14 ms median and 0.19 ms p95 to recommend a read. Passing the previous key took 0.15 ms median and 0.18 ms p95 to stop. Across 21 fresh Python CLI calls each, the medians were 48.56 and 48.99 ms and p95 was 50.86 and 50.54 ms. These timings include a warm filesystem and concurrent local work. They exclude model latency. To repeat, run the [focus request](../../skills/forkwing/references/repository.md#find-a-file-when-search-stalls) in `bench/demo/base` with only `orders.py` in paths. Time each call with `time.perf_counter_ns` and use nearest-rank p95.
+For the single unchanged 530-byte fixture, 101 calls to `focus` in the same interpreter took 0.14 ms median and 0.19 ms p95 to recommend a read. Passing the previous key took 0.15 ms median and 0.18 ms p95 to stop. Across 21 fresh Python CLI calls each, the medians were 48.56 and 48.99 ms and p95 was 50.86 and 50.54 ms. These timings include a warm filesystem and concurrent local work. They exclude model latency. To repeat, run the [focus request](../../skills/forkwing/references/toolkit.md#find-a-file-when-search-stalls) in `bench/demo/base` with only `orders.py` in paths. Time each call with `time.perf_counter_ns` and use nearest-rank p95.
 
 ## Interpretation
 

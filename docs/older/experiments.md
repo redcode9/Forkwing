@@ -165,7 +165,7 @@ Run `python3.11 bench/js_imports.py` with network access. On 22 December 2026 th
 | [date-fns addDays](https://github.com/date-fns/date-fns/blob/313b902b9a72c64501074db9bc2b9897d2db5140/src/addDays/index.ts) | 241 | 3/3 | 3/3 |
 | [Zod external](https://github.com/colinhacks/zod/blob/ca42965df46b2f7e2747db29c40a26bcb32a51d5/src/external.ts) | 82 | 6/6 | 6/6 |
 
-[Two synthetic cases](../../tests/unit/test_js_imports.py) cover aliases, links, generated files, computed imports and incomplete inventories. These are development examples selected for specific syntax. Two files cannot estimate population accuracy, task success or cost. Exclude both repositories from confirmation. See [limitations](../../skills/forkwing/references/repository.md#javascript-and-typescript-suggestions).
+[Two synthetic cases](../../tests/unit/test_js_imports.py) cover aliases, links, generated files, computed imports and incomplete inventories. These are development examples selected for specific syntax. Two files cannot estimate population accuracy, task success or cost. Exclude both repositories from confirmation. See [limitations](../../skills/forkwing/references/toolkit.md#javascript-and-typescript-suggestions).
 
 ## FW-19 · Oversized files
 

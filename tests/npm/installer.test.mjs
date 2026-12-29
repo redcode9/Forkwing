@@ -70,11 +70,18 @@ test('packed npm binary installs all targets offline and protects edits', t => {
     const scripts = ['check.py', 'look.py'].map(name => join('scripts', name));
     assert.deepEqual(installed(), [...guides, ...scripts, ...notices].sort());
     assert.ok(installed().length <= 17);
-    [...guides, ...scripts].forEach(same);
+    [...guides, ...scripts].filter(path => path !== 'SKILL.md').forEach(same);
+    // Only Claude Code gets the hook that stops an unfinished round. The instructions stay the same.
+    const [, head, body] = readFileSync(join(dest, 'SKILL.md'), 'utf8').split(/^---$/m);
+    const [, plainHead, plainBody] = readFileSync(join(source, 'SKILL.md'), 'utf8').split(/^---$/m);
+    assert.equal(body, plainBody);
+    assert.ok(head.startsWith(plainHead));
+    assert.equal(head.includes('scripts/check.py" --gate'), agent === 'claude-code');
+    assert.equal(head.length > plainHead.length, agent === 'claude-code');
     const helpers = [...args, 'add-helpers', '--agent', agent];
     execFileSync(process.execPath, helpers, options);
     assert.deepEqual(installed(), [...files, ...notices].sort());
-    files.forEach(same);
+    files.filter(path => path !== 'SKILL.md').forEach(same);
     assert.equal(spawnSync(process.execPath, helpers, options).status, 1);
     assert.deepEqual(readFileSync(join(dest, 'NOTICE')), readFileSync(join(root, 'NOTICE')));
     const skill = join(dest,'SKILL.md');
