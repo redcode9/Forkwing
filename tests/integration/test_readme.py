@@ -168,6 +168,21 @@ class Page(unittest.TestCase):
             mine = [run for run in prices if run["mode"] == mode]
             self.assertRegex(text["receipts.svg"], rf"\${sum(run['usd'] for run in mine):.2f} with {sum(run['solved'] for run in mine)}\b")
 
+    def test_public_tickets_are_the_recorded_ones(self):
+        runs = [json.loads(line) for line in (ROOT / "docs/tests/public-check.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(runs), 12)
+        alt = re.search(r'/public\.svg" width="\d+" alt="([^"]+)"', README)[1]
+        page = (ROOT / "docs/tests/public-check.md").read_text(encoding="utf-8")
+        for mode, name in {"low-again": "Forkwing asked for low cost", "superpowers": "Superpowers", "alone": "Claude Code alone",
+                           "forkwing": "Forkwing without that wish", "mattpocock-skills": "mattpocock/skills", "low": ""}.items():
+            mine = [run for run in runs if run["mode"] == mode]
+            price, solved = f"${sum(run['usd'] for run in mine):.2f}", sum(run["solved"] for run in mine)
+            row = next(line for line in page.splitlines() if line.startswith("|") and price in line)
+            cells = [cell.strip(" *") for cell in row.split("|")[2:5]]
+            self.assertEqual(cells, [str(solved), str(sum(run["clean"] for run in mine)), f"{sum(run['seconds'] for run in mine) / 60:.1f}"], mode)
+            if name:
+                self.assertIn(f"{name} {price} with {solved}", alt)
+
     def test_each_receipt_is_as_long_as_its_price(self):
         svg = (ASSETS / "receipts.svg").read_text(encoding="utf-8")
         slot = float(re.search(r'id="slot"><path d="M0 ([\d.]+)H', svg)[1])

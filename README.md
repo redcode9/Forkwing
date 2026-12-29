@@ -66,9 +66,15 @@ In Claude Code a small script stops your agent when it wants to finish too early
 
 Add `Keep the cost low, but the results must not get worse.` A small model then does the work, and your strong one checks and repairs it.
 
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/c6ecf7483e55d81747c8cae5ea2b8a85ef24269fb80cf6e4cf636d87d6a8bd6c/docs/assets/public.svg" width="830" alt="Animated chart. Five paper birds pull ribbons as long as the price of twenty public tickets. Forkwing asked for low cost $1.77 with 19 of 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing without that wish $6.04 with 19. mattpocock/skills $9.08 with 20."></p>
+
+These are real tickets with hidden tests that others wrote. Sonnet was the strong model and Haiku the small one. This was our second try with these tickets: in the first we had a mistake that kept Haiku from working. [All sessions, rules and doubts](docs/tests/public-check.md)
+
+With Opus as the strong model it was a third of the price too:
+
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/receipts.svg" width="830" alt="Five till receipts, each exactly as long as its price, for ten tickets done twice. Opus alone $14.77 with 19 of 20 solved. Opus, asked for low cost, $11.49 with 19. Forkwing, asked for low cost, $4.88 with 20. Forkwing with only Haiku $0.87 with 18. Haiku alone $0.88 with 17."></p>
 
-Each paper is as long as its price, for ten tickets done twice. Below it: how many were solved. Opus with the same sentence was faster, 40 minutes against 48. Without it a long list usually costs more than one agent alone. [How we tested](docs/tests/small-first.md)
+Each paper is as long as its price, for ten tickets done twice. Below it: how many were solved. Opus with the same sentence was faster, 40 minutes against 48. [How we tested](docs/tests/small-first.md)
 
 ## Long lists of real tickets
 
