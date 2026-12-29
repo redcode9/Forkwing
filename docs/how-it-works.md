@@ -28,7 +28,7 @@ They are plain Python files without other packages. You can read them in `skills
 
 ## Which model does the work?
 
-Your own model, unless you ask for low cost. Then `check.py --pick` names the one to start with. It compares price and time, and how many tasks each model finished at the first check **in your project**. A small model starts as long as that pays, and your strong model reads and repairs its work. If the small one fails too often in your project, the choice moves to a stronger one. The counts stay in your `.git` folder.
+Your own model, unless you ask for low cost. Then `check.py --pick` names the one to start with. It compares price and time, and how many tasks each model finished at the first check **in your project**. A small model starts as long as that pays, and your strong model reads and repairs its work. If the small one fails too often in your project, the choice moves to a stronger one. The counts stay in your `.git` folder. [The formula and its limits](tests/model-choice.md)
 
 ```text
 $ check.py --pick haiku opus
