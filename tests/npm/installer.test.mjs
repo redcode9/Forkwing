@@ -91,7 +91,12 @@ test('packed npm binary installs all targets offline and protects edits', t => {
     const [, plainHead, plainBody] = readFileSync(join(source, 'SKILL.md'), 'utf8').split(/^---$/m);
     assert.equal(body, plainBody);
     assert.ok(head.startsWith(plainHead));
-    assert.equal(head.includes('scripts/check.py" --gate'), agent === 'claude-code');
+    if (agent === 'claude-code') {
+      const hook = head.match(/command: (.*)/)[1];
+      const stop = env => spawnSync('sh', ['-c', hook], {env: {...process.env, ...env}, input: '{}'}).status;
+      assert.equal(stop({CLAUDE_PROJECT_DIR: consumer}), 0);
+      assert.equal(stop({CLAUDE_PROJECT_DIR: cwd}), 0); // a deleted skill must not keep anybody at work
+    }
     assert.equal(head.length > plainHead.length, agent === 'claude-code');
     const helpers = [...args, 'add-helpers', '--agent', agent];
     execFileSync(process.execPath, helpers, options);

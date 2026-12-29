@@ -28,7 +28,7 @@ const gate = `hooks:
   Stop:
     - hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/skills/forkwing/scripts/check.py" --gate
+          command: f="$CLAUDE_PROJECT_DIR/.claude/skills/forkwing/scripts/check.py"; [ ! -f "$f" ] || python3 "$f" --gate
           timeout: 30
 `;
 

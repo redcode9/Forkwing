@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -38,8 +39,10 @@ class Gate(unittest.TestCase):
     def check(self, *words):
         return subprocess.run([sys.executable, str(CHECK), *words], cwd=self.root, env=self.env, capture_output=True, text=True).returncode
 
+    test = f'{sys.executable} -m unittest test_a'
+
     def task(self):
-        return self.check('--task', '01', f'{sys.executable} -m unittest test_a')
+        return self.check('--task', '01', self.test)
 
     def gate(self, given=None, **more):
         given = json.dumps({'cwd': str(self.root), **more}) if given is None else given
@@ -51,13 +54,28 @@ class Gate(unittest.TestCase):
     def test_a_round_that_nobody_tested_as_a_whole(self):
         self.assertEqual(self.gate(), '')  # work without agents is never stopped
         self.task()
-        self.assertIn('nobody tested all changes together', self.gate())
         self.assertEqual(self.gate(stop_hook_active=True), '')  # the host asks a second time: no endless loop
+        self.assertIn('--all', self.gate())
+        self.assertEqual(self.gate(), '')  # it says each thing once
+        self.task()
         self.commit()
-        self.assertIn('nobody tested all changes together', self.gate())
+        said = self.gate()
+        self.assertIn('nobody tested all changes together', said)
+        self.assertIn('--base', said)  # after a commit there is nothing left for --all
         self.write('a.py', 'def a(): return 1\n')
         self.task()
         self.assertEqual(self.check('--all'), 0)
+        self.assertEqual(self.gate(), '')
+
+    def test_a_check_with_the_commands_ends_the_round_too(self):
+        self.task()
+        self.check('true')  # no test
+        self.assertIn('nobody tested', self.gate())
+        self.task()
+        self.check('--alone', self.test)
+        self.assertIn('nobody tested', self.gate())
+        self.task()
+        self.assertEqual(self.check(self.test), 0)
         self.assertEqual(self.gate(), '')
 
     def test_code_that_changed_after_the_check(self):
@@ -65,15 +83,43 @@ class Gate(unittest.TestCase):
         self.check('--all')
         self.write('notes.md', 'only words')
         self.commit()
+        self.assertEqual(self.gate(), '')
         self.write('a.py', 'def a(): return 2\n')
         self.assertIn('Code changed after the last complete check', self.gate())
+        self.assertEqual(self.gate(), '')
+
+    def test_files_of_the_tests_are_no_change(self):
+        self.write('test_a.py', TEST + 'open("report.xml", "w").write("1")\n')
+        self.task()
+        self.assertEqual(self.check('--all'), 0)
+        self.assertEqual(self.gate(), '')
+        (self.root / 'report.xml').unlink()
+        self.commit()  # nothing is changed when the check starts
+        self.task()
+        (self.root / 'report.xml').unlink()
+        self.check('--all')
+        self.assertEqual(self.gate(), '')
+
+    def test_a_project_without_a_commit(self):
+        shutil.rmtree(self.root / '.git')
+        self.git('init', '-q')
+        self.task()
+        self.check('--all')
+        self.commit()
         self.assertEqual(self.gate(), '')
 
     def test_a_check_that_did_not_pass(self):
         self.write('a.py', 'def a(): return 2\n')
         self.task()
         self.assertEqual(self.check('--all'), 1)
+        self.write('test_b.py', 'import unittest\nclass B(unittest.TestCase):\n    def test_b(self): pass\n')
+        self.check(f'{sys.executable} -m unittest test_b')  # a smaller check hides nothing
         self.assertIn('did not pass (1 NEW FAIL)', self.gate())
+        self.assertEqual(self.gate(), '')
+        self.task()
+        self.check('--all')
+        self.write('a.py', 'def a(): return 1\n')
+        self.assertEqual(self.check(self.test), 0)
         self.assertEqual(self.gate(), '')
 
     def test_strange_input_locks_nobody_in(self):

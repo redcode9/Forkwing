@@ -35,15 +35,15 @@ class Pick(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 check.pick(wrong, {})
 
-    def test_only_the_first_check_of_a_task_counts(self):
+    def test_broken_counts_are_no_counts(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder, 'x.json')
-            check.learn(file, 'c1', 'haiku', {'01': True, '02': False})
-            check.learn(file, 'c1', 'haiku', {'02': True})  # repaired
-            check.learn(file, 'c2', 'haiku', {'01': True})
-            self.assertEqual(check.results(file)['models'], {'haiku': [2, 3]})
-            file.write_text('{"models": 3')
-            self.assertEqual(check.results(file)['models'], {})
+            check.learn(file, 'haiku', [True, False])
+            check.learn(file, 'haiku', [True])
+            self.assertEqual(check.results(file), {'haiku': [2, 3]})
+            for text in ('{"haiku": 3', '[]', '{"haiku": [1]}', '{"haiku": ["1", 2]}'):
+                file.write_text(text)
+                self.assertEqual(check.results(file), {})
 
     @unittest.skipUnless(os.name == 'posix', 'check.py needs Linux or macOS')
     def test_a_complete_check_teaches(self):
@@ -56,10 +56,18 @@ class Pick(unittest.TestCase):
             run = lambda *words: subprocess.run([sys.executable, str(SCRIPTS / 'check.py'), *words], cwd=root, env=env, capture_output=True, text=True)
             for task in ('01', '02', '03'):
                 run('--task', task, 'true' if task != '02' else 'false')
+            counts = lambda: json.loads((root / '.git/forkwing-models.json').read_text())
+            self.assertIn('only 01, 02, 03', run('--all', '--model', 'haiku', '--missed', '3').stderr)
             self.assertEqual(run('--all', '--model', 'haiku', '--missed', '03').returncode, 1)
-            self.assertEqual(json.loads((root / '.git/forkwing-models.json').read_text())['models'], {'haiku': [1, 3]})
+            self.assertEqual(counts(), {'haiku': [1, 3]})
+            run('--task', '02', 'true')  # repaired: only the first check of a task counts
+            self.assertEqual(run('--all', '--model', 'haiku').returncode, 0)
+            self.assertEqual(counts(), {'haiku': [1, 3]})
             self.assertIn('haiku: 1 of 3 tasks', run('--pick', 'haiku', 'opus').stdout)
             self.assertEqual(run('--model', 'haiku', 'true').returncode, 2)
+            run('--task', '02', 'false')  # a new round without a commit in between
+            run('--all', '--model', 'haiku')
+            self.assertEqual(counts(), {'haiku': [1, 4]})
             self.assertEqual(subprocess.run(['git', 'status', '--short'], cwd=root, capture_output=True, text=True).stdout, '')
 
 
