@@ -354,6 +354,8 @@ class Page:
         place = self.find(want, field)
         if self.phone:
             self.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[place])
+            if self.typed:
+                self.browser.wait(.1)  # both sizes stay at the same step
             self.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
         else:
             for kind in ('mouseMoved', 'mousePressed', 'mouseReleased'):
