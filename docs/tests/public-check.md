@@ -2,6 +2,49 @@
 
 We did not write these tickets and we do not judge them. They are real bugs and wishes from [SWE-bench Pro](https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro) by Scale AI, and its hidden tests decide what counts as solved. But we ran the sessions ourselves. Nobody else has repeated them yet, so this is a public test and not an independent one. [Repeat it](#repeat-it) and tell us if you see something else.
 
+## Result
+
+**A third of the price when you ask for low cost, after we repaired a mistake that this test had found. Otherwise no harm, but also no advantage that counts.**
+
+### The ten sessions
+
+| 20 tickets, Sonnet 5.6 | Solved | Clean | Minutes | Price | Load |
+|---|---:|---:|---:|---:|---:|
+| Forkwing, asked for low cost | **20** | **20** | **13.3** | $5.68 | 15 |
+| Superpowers | **20** | 18 | 21.6 | **$4.94** | 12 |
+| Claude Code alone | 19 | 19 | 23.0 | $5.52 | 8 |
+| Forkwing | 19 | 19 | 20.8 | $6.04 | 12 |
+| mattpocock/skills | **20** | 19 | 139.6 | $9.08 | 18 |
+
+| Our question | Answer |
+|---|---|
+| Is Forkwing worse than another way? (rule 5) | **No.** It is never two tickets behind |
+| Is it at least 25% faster than all others? (rule 6) | **No.** 10% faster than Claude Code alone, 4% faster than Superpowers |
+| Asked for low cost, does it cost at most half? (rule 7) | **No.** It cost more than Superpowers and Claude Code alone |
+
+### The same with the mistake repaired
+
+In the low-cost sessions above Haiku did nothing: our formula [chose Sonnet for everything](#rules-fixed-before-the-first-session). With the correction Haiku did all tickets, and Sonnet read and repaired them.
+
+| 20 tickets | Solved | Clean | Minutes | Price | Load |
+|---|---:|---:|---:|---:|---:|
+| Forkwing, asked for low cost, corrected | 19 | **20** | 22.8 | **$1.77** | 8 |
+| Claude Code alone, from the table above | 19 | 19 | 23.0 | $5.52 | 8 |
+
+By the rule that we had set for it the correction stays: cheaper than before and not worse. It costs 32% of Claude Code alone and 36% of Superpowers, the cheapest other way.
+
+**Read this with care.** We made the correction after we had seen the first result and tried it on the same tickets, so rule 7 stays answered with no. New tickets have to confirm it. An [earlier test](small-first.md) with Haiku and Opus also came to a third of the price.
+
+[All rows](public-check.jsonl)
+
+### What this says
+
+On twenty separate tickets that Sonnet nearly always solves, no way of working makes the results clearly better. The differences of one or two tickets can be chance. Forkwing as installed cost 9% more than Claude Code alone.
+
+**The times are not equally good.** The computer had other work during the first five sessions. The load during Forkwing was half as high again as during Claude Code alone, so by rule 8 we do not call it faster.
+
+**mattpocock/skills took so long for one reason.** Its agent ran the whole test suite of Ansible for each project, about eight minutes each time. In the first session it did this before and after its work for all ten projects, and the limit of 90 minutes ended the session. The work itself was done after 22 minutes. This is careful, and it did not solve more tickets than others here.
+
 ## Rules, fixed before the first session
 
 1. **Tickets.** Twenty tickets of Ansible in two lists of ten: the first list of [this test](small-agents.md) and the list of [this one](small-first.md). We know them, and the same tickets let us compare versions. The skill says nothing about them.

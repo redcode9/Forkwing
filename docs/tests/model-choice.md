@@ -32,7 +32,9 @@ So a few bad tasks do not change it, and a model that fails most of the time is 
 
 In our recorded test Haiku alone solved 17 of 20 tickets. With this number the formula expects 0.35 of the price and 0.96 of the time of Opus. The sessions in which Haiku started and Opus repaired cost $4.88 instead of $14.77 and took 48 minutes instead of 51. That is 0.33 and 0.94, with 20 instead of 19 tickets solved.
 
-**This is no independent proof.** The cost of reading and checking comes from the same sessions, so the formula had to come close. It was one project, ten tickets done twice. We have not yet measured a project in which the small model is weak and the choice moves away from it.
+**This is no independent proof.** The cost of reading and checking comes from the same sessions, so the formula had to come close. It was one project, ten tickets done twice.
+
+With Sonnet as the strong model our first formula was wrong and never chose Haiku. The [test with public tickets](public-check.md) found that. With the correction twenty tickets cost $1.77 instead of the $5.52 of Sonnet alone, with 19 solved in both. We have not yet measured a project in which the small model is weak and the choice moves away from it.
 
 ## Limits
 

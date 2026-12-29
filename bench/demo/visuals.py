@@ -96,6 +96,43 @@ def five():
                 f"Testers liked Claude Code alone best {found['without']['liked']} of {found['without']['votes']} times", "Five wishes, same start, same model")
 
 
+def public():
+    """The price of twenty public tickets for each way of working. A bird pulls a ribbon as long as the price."""
+    ways = {"low-again": "Forkwing, low cost", "superpowers": "Superpowers", "alone": "Claude Code alone", "forkwing": "Forkwing", "mattpocock-skills": "mattpocock/skills"}
+    runs = records("public-check.jsonl")
+    found = {}
+    for mode in ways:
+        mine = [run for run in runs if run["mode"] == mode]
+        found[mode] = dict(usd=sum(run["usd"] for run in mine), solved=sum(run["solved"] for run in mine), tickets=sum(len(run["tickets"]) for run in mine))
+    cheap, alone = found["low-again"], found["alone"]
+    if sorted(found, key=lambda mode: found[mode]["usd"]) != list(ways) or cheap["solved"] < alone["solved"] or cheap["usd"] > .34 * alone["usd"]:
+        raise SystemExit("The records changed. Draw it again.")
+    about = ". ".join(f"{ways[mode]}: ${way['usd']:.2f}, {way['solved']} of {way['tickets']} solved" for mode, way in found.items())
+    rows, longest = len(found), max(way["usd"] for way in found.values())
+    height = 104 * rows + 100
+    card = Scene("Twenty public tickets, five ways", f"Paper birds pull ribbons as long as the price. {about}.", 760, height, 8, 1, ("print",))
+    card.defs.append("".join(f'<g id="{name}">{flying(tone, .7, .5, phase=.5, until=6.5)}</g><g id="{name}0">{bird(tone, .7, 50)}</g>'
+                             for name, tone in (("a", "lime"), ("b", "kraft"))))
+    for i, (mode, way) in enumerate(found.items()):
+        y, ours, width = 28 + 104 * i, "Forkwing" in ways[mode], 450 * way["usd"] / longest
+        kind, stop = "a" if ours else "b", .4 + 4 * way["usd"] / longest
+        label = sheet(36, y, len(ways[mode]) * 12.5 + 28, 34) + text(50, y + 25, ways[mode], 23)
+        band = ribbon(y + 38, width, 44, ours) + text(26 + width, y + 69, f"${way['usd']:.2f}", 25, anchor="end")
+        solved = sheet(560, y, 172, 34, LIME if ours else PAPER, LIME_EDGE if ours else EDGE) + text(646, y + 25, f"{way['solved']} of {way['tickets']} solved", 21, anchor="middle")
+        card.defs.append(f'<clipPath id="c{i}"><path d="M0 {y + 34}H{n(46 + width)}v54H0z">'
+                         + card.track("", [(.4, f"{20 - width:.0f} 0"), (stop, "0 0")], "translate", "0 0 1 1") + "</path></clipPath>")
+        fly = [(.4, f"122 {y + 56}"), (stop, f"{n(36 + width + 58)} {y + 56}")]
+        card.live.append(f'<g clip-path="url(#c{i})">{band}</g>' + card.moved(f'<use href="#{kind}"/>', "translate", fly, "0 0 1 1") + label
+                         + card.show(solved, (stop + .2, None)))
+        card.still.append(band + f'<use href="#{kind}0" x="{n(36 + width + 58)}" y="{y + 56}"/>' + label + solved)
+    y = 104 * rows + 36
+    before = sheet(36, y, 696, 52) + text(60, y + 35, "Twenty public tickets. The ribbon is the price", 24)
+    after = sheet(36, y, 696, 52, LIME, LIME_EDGE) + text(60, y + 35, f"Low cost: ${cheap['usd']:.2f} instead of ${alone['usd']:.2f}, as many solved", 24)
+    card.live.append(card.show(before, (0, 5.4), fade=0) + card.show(after, (5.4, None), fade=0))
+    card.still.append(after)
+    return card
+
+
 def receipts():
     """What ten tickets cost, done twice with each way of working. The printed part of a receipt is as long as the price."""
     names = dict(strong=("Opus", "alone"), told=("Opus,", "low cost"), first=("Forkwing,", "low cost"), both=("Forkwing,", "all Haiku"),
@@ -259,7 +296,7 @@ def gate():
     return card
 
 
-VISUALS = {"gate.svg": gate, "hero.svg": hero, "twelve.svg": twelve, "five.svg": five, "receipts.svg": receipts, "tape.svg": tape, "cart.svg": forgotten}
+VISUALS = {"gate.svg": gate, "public.svg": public, "hero.svg": hero, "twelve.svg": twelve, "five.svg": five, "receipts.svg": receipts, "tape.svg": tape, "cart.svg": forgotten}
 
 if __name__ == "__main__":
     for name, draw in VISUALS.items():
