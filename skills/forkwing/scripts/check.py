@@ -815,8 +815,11 @@ def code_now(root, base):
     def state(file):
         if not file.is_file():
             return ''
-        size = file.stat().st_size
-        return hashlib.sha256(file.read_bytes()).hexdigest() if size < 5e6 else f'{size} {file.stat().st_mtime_ns}'
+        found = file.stat()
+        with contextlib.suppress(OSError):  # a file that nobody may read
+            if found.st_size < 5e6:
+                return hashlib.sha256(file.read_bytes()).hexdigest()
+        return f'{found.st_size} {found.st_mtime_ns}'
     return {n: state(root / n) for n in sorted(kept)}
 
 
@@ -884,7 +887,9 @@ def finished(root, commit, code, verdicts, checks, problem, outside, allow, ever
     before = stored(kept / 'last.json', {})
     if before and not everything:
         still = [c for c in before['failed'] if c not in commands]
-        if (still or before['outside'] and not allow) and before['bad'] not in problem:
+        # Only a related old test failed, and after a commit nothing runs it again.
+        related = before['bad'] and not before['failed'] and not before['outside'] and before['base'] != commit
+        if (still or related or before['outside'] and not allow) and before['bad'] not in problem:
             problem = ', '.join(filter(None, [before['bad'], problem]))
         failed, outside = failed + still, outside or before['outside'] and not allow
         if not commands >= set(before['commands']):  # its related tests cover this kind of code, but no other files

@@ -26,6 +26,8 @@ flowchart TD
 
 They are plain Python files without other packages. You can read them in `skills/forkwing/scripts`.
 
+**Limits of the gate.** Only Claude Code calls it by itself. It does not see tasks that were tested in another working copy. If you add files that are neither Python nor JavaScript after a check, it asks once more, also when a wider test covered them.
+
 ## Which model does the work?
 
 Your own model, unless you ask for low cost. Then `check.py --pick` names the one to start with. It compares price and time, and how many tasks each model finished at the first check **in your project**. A small model starts as long as that pays, and your strong model reads and repairs its work. If the small one fails too often in your project, the choice moves to a stronger one. The counts stay in your `.git` folder. [The formula and its limits](tests/model-choice.md)

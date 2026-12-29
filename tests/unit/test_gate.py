@@ -132,6 +132,23 @@ class Gate(unittest.TestCase):
         self.assertIn('did not pass (1 NEW FAIL). Not passed since then: ' + self.test, said)
         self.assertEqual(self.gate(), '')
 
+    def test_a_failure_in_an_old_test_survives_a_commit(self):
+        self.write('test_b.py', 'import unittest\nclass B(unittest.TestCase):\n    def test_b(self): pass\n')
+        self.commit()
+        self.write('a.py', 'def a(): return 2\n')
+        self.check('--task', '01', f'{sys.executable} -m unittest test_b')
+        self.assertEqual(self.check('--all'), 1)
+        self.commit()
+        self.check(f'{sys.executable} -m unittest test_b')
+        self.assertIn('did not pass', self.gate())
+
+    def test_a_file_that_nobody_may_read(self):
+        self.write('secret.bin', 's')
+        (self.root / 'secret.bin').chmod(0)
+        self.task()
+        self.assertEqual(self.check('--all'), 0)
+        self.assertEqual(self.gate(), '')
+
     def test_files_outside_stay_outside(self):
         self.task()
         self.assertEqual(self.check('--all', '--allow', 'b.py'), 1)
