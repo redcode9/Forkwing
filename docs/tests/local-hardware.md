@@ -14,7 +14,7 @@ By rule 8 the plugin stays out of Forkwing. Its [code](../../bench/local_plugin.
 
 **Small tasks work, larger ones do not.** The double dash, the two decimals and the rule for deleting a note were solved in 17 of 18 runs. The other five tasks were solved in none of 30 runs, whatever the way of working. A model of this size is good for one clear change with a test.
 
-**Why the plugin lost.** On the small tasks it read about 3,700 new tokens instead of 9,400 and took 23 seconds instead of 38 on average. But this leaves out one run that went on until the five minutes were over, although its code was right, so it counts as not solved. On the larger tasks OpenCode alone stopped too early with unfinished work. The plugin kept the model going, and in eight of ten runs it worked until the time was over without getting further. Pushing a model on does not give it what it cannot do.
+**Why the plugin lost.** On the small tasks it read about 3,700 new tokens instead of 9,400 and took 23 seconds instead of 38 on average. But this leaves out one run that went on until the five minutes were over, although its code was right, so it counts as not solved. With that run the plugin was worse here too: 15,900 tokens and 69 seconds. On the larger tasks OpenCode alone stopped too early with unfinished work. The plugin kept the model going, and in eight of ten runs it worked until the time was over without getting further. Pushing a model on does not give it what it cannot do.
 
 **Limits:** one model, one computer, two runs of each task. The computer was used for other work too. In three calls the time ran out before the server could count the tokens. Three runs were interrupted because the computer needed the memory, and we repeated them by rule 7.
 

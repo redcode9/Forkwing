@@ -60,7 +60,7 @@ Here an agent changes how prices look, and its own test passes. But the cart use
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/a01fc8af67dad2ee9731dd7c228aef70e35c53dd34a08e77c70eb217f91c6721/docs/assets/gate.svg" width="830" alt="Animation. A lime bird wants to leave with a note that says Done. A red and white barrier comes down, because each task was tested alone but nobody tested all changes together. The bird turns back and all tests run on the finished work. Nothing new fails, the barrier opens and the bird flies out."></p>
 
-When several agents shared your list, a small script in Claude Code stops the lead that wants to finish without the last test. It does so once, so nobody gets stuck. Ordinary work without a shared list is never stopped. [How it works](docs/how-it-works.md)
+When several agents shared your list, a small script in Claude Code stops the lead that wants to finish without the last test. It does so once, so nobody gets stuck. If you never shared a list, it does not stop you. [How it works](docs/how-it-works.md)
 
 ## It can work for less
 
@@ -90,7 +90,7 @@ Each of the three missed one ticket of 65. On the 40 new ones Forkwing's lead ov
 /forkwing Find three bugs in this project and fix them.
 ```
 
-In Codex write `$forkwing`. For one small change just ask your agent. Forkwing can't make a very small model good at coding. [We tried](docs/tests/local-hardware.md).
+In Codex write `$forkwing`. For one small change just ask your agent. Forkwing can't make a very small model good at coding. We built a plugin for that, and [it did not help](docs/tests/local-hardware.md).
 
 ## Install
 
