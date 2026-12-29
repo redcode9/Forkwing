@@ -100,6 +100,15 @@ class Look(unittest.TestCase):
         self.assertIn('-> "1234"', run.stdout)
 
     @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_a_list_that_grows_and_a_change_without_a_click(self):
+        run = self.run_look("""<!DOCTYPE html><meta name=viewport content="width=device-width"><title>Lines</title><style>button,input{min-height:44px;font-size:16px}</style>
+            <div id=rows></div><div><button onclick="n++; draw()">Add line</button></div><p id=o></p><script>
+            let n = 2, t; const draw = () => { rows.innerHTML = '<div><label>Item <input onchange="t = Date.now()"></label><button>Remove</button></div>'.repeat(n) }; draw()</script>""",
+            'fill Item = Milk', 'wait 600', 'js Date.now() - t > 500', 'click Add line', '--only', 'computer')
+        self.assertIn('-> true', run.stdout, run.stderr)
+        self.assertIn('pressing "Add line" took away "Milk"', run.stdout)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
     def test_a_step_that_fails_says_what_is_there(self):
         run = self.run_look(GOOD, 'click Delete', '--only', 'phone')
         self.assertEqual(run.returncode, 1)

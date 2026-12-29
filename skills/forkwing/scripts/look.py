@@ -49,17 +49,19 @@ TYPED = r'''(() => {
   const now = t => { const all = alike(t.key), e = all.length == t.many ? all[t.nth] : null; return e?.getBoundingClientRect().width > 0 ? e : null };
   let typed = [], watch = [], pressed = '', entry = null, left = false, down = null, gone = '';
   window.lookTyped = (e, late) => { if (late) entry = e; if (e.type == 'search' || /search|find|filter/i.test(label(e) + e.id + e.name)) return;
-    const all = alike(key(e)), t = {key: key(e), many: all.length, nth: all.indexOf(e), says: label(e)}, other = o => o.key != t.key || o.nth != t.nth; typed = [...typed.filter(other), t] };
-  window.lookLeave = () => { watch = []; const e = entry; entry = null; e?.dispatchEvent(new Event('change', {bubbles: true})) };
+    const all = alike(key(e)), t = {key: key(e), many: all.length, nth: all.indexOf(e), says: label(e)}, other = o => o.key != t.key || o.nth != t.nth; typed = [...typed.filter(other), t]; watch = watch.filter(other) };
+  window.lookForget = () => { watch = [] };
+  window.lookLeave = () => { const e = entry; entry = null; e?.dispatchEvent(new Event('change', {bubbles: true})) };
   window.lookLost = () => { const said = gone ? [`the press on "${gone}" right after typing did nothing, because the page moved this button or drew it again before the mouse was up`] : []; gone = '';
-    watch = watch.filter(w => { const e = now(w); if (!e || e.value.includes(w.value) || e.value && w.value.includes(e.value)) return true;
+    watch = watch.filter(w => { const e = now(w), all = e ? [e] : alike(w.key).filter(e => e.getBoundingClientRect().width > 0);  // a list can have more rows now
+      if (!all.length || all.some(e => e.value.includes(w.value) || e.value && w.value.includes(e.value))) return true;
       typed = typed.filter(t => t != w.t); said.push(`pressing "${pressed}" took away "${short(w.value)}", which was typed in "${w.says}" and not saved yet. Is this button there for that?`) }); return said };
   // A press can already work when the mouse goes down. Then it does not matter what happens to the button.
   const early = new WeakSet(), add = EventTarget.prototype.addEventListener;
   EventTarget.prototype.addEventListener = function (type, ...rest) { if (/^(mouse|pointer)down$/.test(type) && this instanceof Element) early.add(this); return add.call(this, type, ...rest) };
   // A field tells the page about its entry when the next press leaves it. If the page then draws everything again, the press is lost.
   add.call(window, 'blur', e => { if (entry && e.target == entry) { left = true; lookLeave() } }, true);
-  add.call(window, 'mousedown', e => { left = false; down = e.composedPath().some(x => early.has(x) || x instanceof Element && (x.onmousedown || x.onpointerdown)) ? null : e.target.closest?.(kind) }, true);
+  add.call(window, 'mousedown', e => { left = false; down = e.composedPath().some(x => x instanceof Element && !x.contains(entry) && (early.has(x) || x.onmousedown || x.onpointerdown)) ? null : e.target.closest?.(kind) }, true);
   add.call(window, 'mouseup', () => { gone = left && down ? name(down) : ''; down = null }, true);
   add.call(window, 'click', e => { const b = e.target.closest?.(kind); watch = []; if (!b) return; gone = ''; pressed = name(b);
     // A field belongs to the buttons of its form or dialog, or else of the smallest part of the page that has any. They may take the entry.
@@ -88,7 +90,7 @@ FIND = r'''(want, field, stay) => {
   if (t && !e.contains(t) && !t.contains(e) && !(t.matches('input') && getComputedStyle(t).opacity == 0) && ![...(e.labels || [])].some(l => l.contains(t))) return {no: 'is covered by ' + (plain(t)[0] || t.tagName).slice(0, 40)};
   return {x, y, same};
 }'''
-FILL = r'''(value) => {
+FILL = r'''(value, click) => {
   const e = document.activeElement;
   if (!e.isContentEditable && !e.matches('input,select,textarea')) return 'the field did not take the focus';
   if (['checkbox', 'radio', 'file'].includes(e.type)) return 'a ' + e.type + ' cannot be filled' + (e.type == 'file' ? '' : ', use click');
@@ -99,7 +101,7 @@ FILL = r'''(value) => {
   else Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value')?.set.call(e, value);
   if (!e.isContentEditable && e.value.replace(/\r/g, '') != value && !(e.type == 'color' || e.type == 'range')) return `the field did not take "${value}"` + ({date: ', write 2026-12-24', time: ', write 18:30', number: ', write 12.5'}[e.type] || '');
   e.dispatchEvent(new Event('input', {bubbles: true}));
-  const late = window.lookTyped && e == document.activeElement && e.tagName != 'SELECT'; if (!late) e.dispatchEvent(new Event('change', {bubbles: true}));
+  const late = click && window.lookTyped && e == document.activeElement && e.tagName != 'SELECT'; if (!late) e.dispatchEvent(new Event('change', {bubbles: true}));
   if (e.isConnected && !['color', 'range'].includes(e.type) && !e.isContentEditable) window.lookTyped?.(e, late); else if (late) e.dispatchEvent(new Event('change', {bubbles: true})); return cut;
 }'''
 FILES = r'''want => {
@@ -228,7 +230,7 @@ class Browser:
 
 class Page:
     def __init__(self, browser, width, height, phone):
-        self.browser, self.phone, self.notes, self.said, self.typed = browser, phone, [], [], False
+        self.browser, self.phone, self.notes, self.said, self.typed, self.next = browser, phone, [], [], False, ''
         self.session = browser.session
         for name in ('Page', 'Runtime', 'Network', 'Log'):
             self.call(f'{name}.enable')
@@ -341,7 +343,7 @@ class Page:
         self.call('DOM.setFileInputFiles', files=files, **target)
 
     def enter(self, value):
-        said = self.js(FILL, value)
+        said = self.js(FILL, value, self.next.startswith('click '))
         self.typed = True
         if isinstance(said, dict):
             self.notes.append(said['note'])
@@ -365,8 +367,8 @@ class Page:
         where = self.js('location.href')
         if where.startswith('http') and not local(where):
             raise Failed(f'the page went to {where[:80]}. look.py clicks only on this computer')
-        if what not in ('click', 'wait'):
-            self.js('() => window.lookLeave?.()')
+        if what in ('type', 'press', 'hold', 'choose', 'drag'):
+            self.js('() => window.lookForget?.()')
         if what in ('wait', 'scroll', 'hold') and rest:
             try:
                 float(rest.split()[-1])
@@ -522,11 +524,11 @@ def visit(browser, view, address, args, one):
         page.open(address)
 
         def take():
-            page.js('() => window.lookLeave?.()')
             pictures.append(page.call('Page.captureScreenshot', format='jpeg', quality=82)['data'])
 
         for number, text in enumerate([*args.steps, 'shot'], 1):
             try:
+                page.next = args.steps[number].strip() if number < len(args.steps) else ''
                 if text.strip() != 'shot':
                     page.step(text)
                     continue
