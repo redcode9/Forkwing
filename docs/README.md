@@ -25,7 +25,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [Look at the result before you say it is done](look.md) One command shows the agent what the user will see. The first version failed its test, the second one passed
 - [Think like the user before a new program](new-programs.md) Twelve new wishes, 17 of 24 times the favourite. Two earlier versions failed their tests
 - [The same five programs again](five-again.md) Fastest and cheapest, but not the favourite
-- [The same tests for every version](scenarios.md) Forty-seven everyday wishes that never change
+- [The same tests for every version](scenarios.md) Fifty-nine everyday wishes that never change
 - [Real bugs, one at a time](real-bugs.md)
 - [Interrupted work](interrupt-check.md)
 - [Replay the animations](assets/replay.md)
@@ -33,6 +33,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## What we tried and learned
 
 - [Papers behind Forkwing](papers.md) and what each one changed
+- [Does every button work?](every-button.md) A list of unpressed buttons cost time and did not lead to fewer faults. A third of all faults was one mistake
 - [Does an agent believe a wrong reason?](false-reasons.md) Hardly: Claude Code alone saw through 11 of 12, so we added nothing
 - [Can cheap agents do the tickets for a strong lead?](small-agents.md) It saved money, but less than we asked for while the lead kept the hard ones
 - [Do agents write less if they use the edit tool?](edit-tool.md)
