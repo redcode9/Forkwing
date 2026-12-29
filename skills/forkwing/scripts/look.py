@@ -10,6 +10,7 @@ Every step runs in both sizes at the same time. `shot` takes a picture in betwee
   drag ONE to OTHER (with the mouse, and with a finger on the phone)
   choose LABEL = ENTRY (of a list)   choose LABEL = FILE, FILE   choose LABEL = 5 pictures (makes test pictures, some upright)
   hold KEY MILLISECONDS   wait MILLISECONDS   scroll PIXELS   reload   js EXPRESSION   shot
+  print (the page on paper in black and white, from the computer only)
 
 The last picture goes on below the first screen, for at most two more. Message boxes get OK, so use test data only.
 It opens only pages on this computer, and it does not look into frames or new windows. It needs Python 3.9+ and
@@ -40,6 +41,44 @@ KEYS = dict(Space=(' ', 'Space', 32), Enter=('\r', 'Enter', 13), Escape=('', 'Es
             ArrowLeft=('', 'ArrowLeft', 37), ArrowUp=('', 'ArrowUp', 38), ArrowRight=('', 'ArrowRight', 39), ArrowDown=('', 'ArrowDown', 40),
             Delete=('', 'Delete', 46), Home=('', 'Home', 36), End=('', 'End', 35), PageUp=('', 'PageUp', 33), PageDown=('', 'PageDown', 34))
 
+# Paper: a browser leaves out backgrounds unless the page insists, and makes light text darker. A sheet made here works also if the page forbids inline styles.
+PAPER = r'''on => {
+  if (!on) { document.querySelectorAll('[data-look-paper]').forEach(e => e.removeAttribute('data-look-paper')); document.adoptedStyleSheets = document.adoptedStyleSheets.filter(s => s != window.lookPaper); dispatchEvent(new Event('afterprint')); return }
+  dispatchEvent(new Event('beforeprint'));
+  for (const e of document.querySelectorAll('*')) { const s = getComputedStyle(e); if (s.printColorAdjust == 'exact') continue;
+    const [r, g, b] = (s.color.match(/[\d.]+/g) || [0, 0, 0]).map(Number); e.setAttribute('data-look-paper', r + g + b > 480 ? 'light' : '') }
+  window.lookPaper = new CSSStyleSheet(); window.lookPaper.replaceSync('[data-look-paper]{background:none!important}[data-look-paper=light]{color:#777!important}');
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, window.lookPaper];
+}'''
+
+# Looks at the fields that a visit filled, just before and after a press on a button that belongs to something else. What was typed there must stay.
+TYPED = r'''(() => {
+  const kind = 'button,[role=button],input[type=button],input[type=submit],input[type=reset]', short = text => (text || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  const name = e => short(e.innerText || e.getAttribute('aria-label') || e.value || e.title || e.id), label = e => short(e.labels?.[0]?.innerText || e.getAttribute('aria-label') || e.placeholder || e.name || e.id);
+  const key = e => [e.tagName, e.id, e.name, label(e)].join('|'), alike = k => [...document.querySelectorAll('input,textarea,select')].filter(e => key(e) == k);
+  // The same field again, also if the page drew a new one in its place.
+  const now = t => { const all = alike(t.key), e = all.length == t.many ? all[t.nth] : null; return e?.getBoundingClientRect().width > 0 ? e : null };
+  let typed = [], watch = [], pressed = '', entry = null, left = false, down = null, gone = '';
+  window.lookTyped = (e, late) => { if (late) entry = e; if (e.type == 'search' || /search|find|filter/i.test(label(e) + e.id + e.name)) return;
+    const all = alike(key(e)), t = {key: key(e), many: all.length, nth: all.indexOf(e), says: label(e)}, other = o => o.key != t.key || o.nth != t.nth; typed = [...typed.filter(other), t]; watch = watch.filter(other) };
+  window.lookForget = () => { watch = [] };
+  window.lookLeave = () => { const e = entry; entry = null; e?.dispatchEvent(new Event('change', {bubbles: true})) };
+  window.lookLost = () => { const said = gone ? [`the press on "${gone}" right after typing did nothing, because the page moved this button or drew it again before the mouse was up`] : []; gone = '';
+    watch = watch.filter(w => { const all = alike(w.key).filter(e => e.getBoundingClientRect().width > 0);  // a list can have more rows now, or another order
+      if (!all.length || all.some(e => e.value.includes(w.value) || e.value && w.value.includes(e.value))) return true;
+      typed = typed.filter(t => t != w.t); said.push(`pressing "${pressed}" took away "${short(w.value)}", which was typed in "${w.says}" and not saved yet. Is this button there for that?`) }); return said };
+  // A press can already work when the mouse goes down. Then it does not matter what happens to the button.
+  const early = new WeakSet(), add = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type, ...rest) { if (/^(mouse|pointer)down$/.test(type) && this instanceof Element) early.add(this); return add.call(this, type, ...rest) };
+  // A field tells the page about its entry when the next press leaves it. If the page then draws everything again, the press is lost.
+  add.call(window, 'blur', e => { if (entry && e.target == entry) { left = true; lookLeave() } }, true);
+  add.call(window, 'mousedown', e => { left = false; down = e.composedPath().some(x => x instanceof Element && !x.contains(entry) && (early.has(x) || x.onmousedown || x.onpointerdown)) ? null : e.target.closest?.(kind) }, true);
+  add.call(window, 'mouseup', () => { gone = left && down ? name(down) : ''; down = null }, true);
+  add.call(window, 'click', e => { const b = e.target.closest?.(kind); watch = []; if (!b) return; gone = ''; pressed = name(b);
+    // A field belongs to the buttons of its form or dialog, or else of the smallest part of the page that has any. They may take the entry.
+    typed = typed.filter(t => { const f = now(t); if (!f?.value) return false; let part = f.form || f.parentElement; while (part && !f.form && !part.querySelector(kind)) part = part.parentElement;
+      if (part?.contains(b) || b.form && b.form == f.form || f.closest('dialog,[role=dialog]')?.contains(b) || /clear|reset|cancel|close|discard|default|empty|start over/i.test(pressed)) return false;
+      watch.push({...t, t, value: f.value}); return true }) }, true) })()'''
 # Finds what a person means by a text: a button, link, field or label. Exact words win, then the smallest element.
 FIND = r'''(want, field, stay) => {
   const seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility != 'hidden' && s.display != 'none' };
@@ -62,16 +101,19 @@ FIND = r'''(want, field, stay) => {
   if (t && !e.contains(t) && !t.contains(e) && !(t.matches('input') && getComputedStyle(t).opacity == 0) && ![...(e.labels || [])].some(l => l.contains(t))) return {no: 'is covered by ' + (plain(t)[0] || t.tagName).slice(0, 40)};
   return {x, y, same};
 }'''
-FILL = r'''(value) => {
+FILL = r'''(value, click) => {
   const e = document.activeElement;
   if (!e.isContentEditable && !e.matches('input,select,textarea')) return 'the field did not take the focus';
   if (['checkbox', 'radio', 'file'].includes(e.type)) return 'a ' + e.type + ' cannot be filled' + (e.type == 'file' ? '' : ', use click');
   if (e.tagName == 'SELECT') { const o = [...e.options].find(o => o.text.trim().toLowerCase() == value.toLowerCase() || o.value == value) || [...e.options].find(o => o.text.toLowerCase().includes(value.toLowerCase()));
     if (!o) return 'no choice ' + value + ', there is ' + [...e.options].map(o => o.text.trim()).slice(0, 8).join(', '); value = o.value; }
+  let cut; if (e.maxLength > 0 && value.length > e.maxLength && (e.tagName == 'TEXTAREA' || ['text', 'search', 'tel', 'url', 'email', 'password'].includes(e.type))) cut = {note: `the field takes only ${value.slice(0, e.maxLength)} of ${value} and does not say so`}, value = value.slice(0, e.maxLength);
   if (e.isContentEditable) e.textContent = value;
   else Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value')?.set.call(e, value);
   if (!e.isContentEditable && e.value.replace(/\r/g, '') != value && !(e.type == 'color' || e.type == 'range')) return `the field did not take "${value}"` + ({date: ', write 2026-12-24', time: ', write 18:30', number: ', write 12.5'}[e.type] || '');
-  e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true}));
+  e.dispatchEvent(new Event('input', {bubbles: true}));
+  const late = click && window.lookTyped && e == document.activeElement && e.tagName != 'SELECT'; if (!late) e.dispatchEvent(new Event('change', {bubbles: true}));
+  if (e.isConnected && !['color', 'range'].includes(e.type) && !e.isContentEditable) window.lookTyped?.(e, late); else if (late) e.dispatchEvent(new Event('change', {bubbles: true})); return cut;
 }'''
 FILES = r'''want => {
   const all = [...document.querySelectorAll('input[type=file]')], w = want.toLowerCase();
@@ -199,10 +241,11 @@ class Browser:
 
 class Page:
     def __init__(self, browser, width, height, phone):
-        self.browser, self.phone, self.notes, self.said = browser, phone, [], []
-        self.session = browser.session
+        self.browser, self.phone, self.notes, self.said, self.typed, self.next = browser, phone, [], [], False, ''
+        self.session, self.size, self.colours = browser.session, (width, height), []
         for name in ('Page', 'Runtime', 'Network', 'Log'):
             self.call(f'{name}.enable')
+        self.call('Page.addScriptToEvaluateOnNewDocument', source=TYPED)
         self.call('Emulation.setDeviceMetricsOverride', width=width, height=height, deviceScaleFactor=1, mobile=phone)
         if phone:
             self.call('Emulation.setTouchEmulationEnabled', enabled=True)
@@ -252,6 +295,30 @@ class Page:
             self.notes.append(f"there are {found['same'] + 1} \"{want}\", I used the first")
         return dict(x=found['x'], y=found['y'])
 
+    def paper(self):
+        """What a printer gives: up to two pictures, and the number of pages."""
+        made = base64.b64decode(self.call('Page.printToPDF', paperWidth=8.27, paperHeight=11.69, preferCSSPageSize=True)['data'])
+        pages, size = len(re.findall(rb'/Type\s*/Page\b', made)), re.search(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)', made)
+        wide, high = (round(float(n) * 96 / 72) - 76 for n in size.groups())  # without the usual margin of 1 cm
+        self.said.append(f"on paper: {pages} page{'s' * (pages != 1)}, {'landscape' if wide > high else 'portrait'}")
+        self.call('Emulation.setEmulatedMedia', media='print')
+        self.call('Emulation.setEmulatedVisionDeficiency', type='achromatopsia')
+        self.call('Emulation.setDeviceMetricsOverride', width=wide, height=high, deviceScaleFactor=1, mobile=False)
+        try:
+            self.js(PAPER, True)
+            self.browser.wait(.2)
+            if (real := self.js('document.documentElement.scrollWidth')) > wide + 2:
+                self.notes.append(f'on paper: the content is {real} wide and the paper {wide}, so it is cut or gets smaller')
+            tall = self.js('document.documentElement.scrollHeight')
+            return [self.call('Page.captureScreenshot', format='jpeg', quality=82, captureBeyondViewport=True, clip=dict(x=0, y=n * high, width=wide, height=high, scale=1))['data']
+                    for n in range(min(pages, 2)) if n * high < tall]
+        finally:
+            self.js(PAPER, False)
+            self.call('Emulation.setEmulatedMedia', media='', features=self.colours)
+            self.call('Emulation.setEmulatedVisionDeficiency', type='none')
+            self.call('Emulation.setDeviceMetricsOverride', width=self.size[0], height=self.size[1], deviceScaleFactor=1, mobile=self.phone)
+            self.browser.wait(.1)
+
     def drag(self, one, other):
         self.find(one)
         end = self.find(other)
@@ -295,9 +362,7 @@ class Page:
             self.browser.wait(.5)
             opened = [e['params'] for e in self.browser.events[before:] if e.get('method') == 'Page.fileChooserOpened']
             if not opened and self.js('document.activeElement?.tagName') == 'SELECT':
-                if said := self.js(FILL, names):
-                    raise Failed(said)
-                return
+                return self.enter(names)
             if not opened:
                 raise Failed(f'"{want}" opens no choice of files and is no list')
             target = dict(backendNodeId=opened[-1]['backendNodeId'])
@@ -312,26 +377,45 @@ class Page:
             raise Failed(f'"{want}" ' + ('is disabled' if able[0] else 'takes only one file'))
         self.call('DOM.setFileInputFiles', files=files, **target)
 
+    def enter(self, value):
+        said = self.js(FILL, value, self.next.startswith('click '))
+        self.typed = True
+        if isinstance(said, dict):
+            self.notes.append(said['note'])
+        elif said:
+            raise Failed(said)
+
     def click(self, want, field=False):
         place = self.find(want, field)
         if self.phone:
             self.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[place])
+            if self.typed:
+                self.browser.wait(.1)  # both sizes stay at the same step
             self.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
         else:
             for kind in ('mouseMoved', 'mousePressed', 'mouseReleased'):
                 self.call('Input.dispatchMouseEvent', type=kind, button='left', clickCount=1, **place)
+                if self.typed and kind == 'mousePressed':
+                    self.browser.wait(.1)  # as long as a finger needs
+        self.typed = False
 
     def step(self, text):
         what, _, rest = text.strip().partition(' ')
         where = self.js('location.href')
         if where.startswith('http') and not local(where):
             raise Failed(f'the page went to {where[:80]}. look.py clicks only on this computer')
+        if what in ('type', 'press', 'hold', 'choose', 'drag'):
+            self.js('() => window.lookForget?.()')
         if what in ('wait', 'scroll', 'hold') and rest:
             try:
                 float(rest.split()[-1])
             except ValueError:
                 raise Failed('the last word must be a number') from None
         if what == 'click':
+            if self.typed:
+                self.browser.wait(.25)  # a page may still react to the entry, and nobody is faster with the mouse
+                if 'x' not in self.js(FIND, rest, False, False):
+                    self.js('() => window.lookLeave?.()')  # perhaps the button comes when the field is left
             self.click(rest)
         elif what == 'drag' and ' to ' in rest:
             words = rest.split(' to ')
@@ -346,8 +430,7 @@ class Page:
             label, value = (part.strip() for part in rest.split('=', 1))
             self.click(label, True)
             self.browser.wait(.05)
-            if said := self.js(FILL, value):
-                raise Failed(said)
+            self.enter(value)
         elif what == 'choose' and '=' in rest:
             self.choose(*(part.strip() for part in rest.split('=', 1)))
         elif what == 'type':
@@ -370,6 +453,10 @@ class Page:
         else:
             raise Failed(f'I do not know the step "{text}". See look.py --help')
         self.browser.wait(.25)
+        try:
+            self.notes += self.js('() => window.lookLost?.() || []')
+        except Failed:  # the page is just going somewhere else
+            pass
 
 
 def browsers():
@@ -451,11 +538,11 @@ def notes(events):
 
 def sheet(browser, shots, target):
     """Join all pictures into one, so that one look is enough."""
-    figures = ''.join(f'<figure><figcaption>{view} {n}</figcaption><img src=data:image/jpeg;base64,{data}></figure>' for view, pictures in shots for n, data in enumerate(pictures, 1))
+    figures = ''.join(f'<figure class={view}><figcaption>{view} {n}</figcaption><img src=data:image/jpeg;base64,{data}></figure>' for view, pictures in shots for n, data in enumerate(pictures, 1))
     few = sum(len(pictures) for _, pictures in shots) < 3
     page = Page(browser, 1600, 1000, False)
     page.js('html => { document.open(); document.write(html); document.close() }', f'''<style>*{{margin:0}}body{{background:#777;font:600 15px sans-serif;color:#fff;
-        display:flex;flex-wrap:wrap;gap:10px;padding:8px;width:1580px}}img{{display:block;height:{720 if few else 480}px}}figcaption{{padding:3px}}</style>{figures}''')
+        display:flex;flex-wrap:wrap;gap:10px;padding:8px;width:1580px}}img{{display:block;height:{720 if few else 480}px}}.Paper img{{height:auto;max-width:780px;max-height:960px}}figcaption{{padding:3px}}</style>{figures}''')
     page.browser.wait(.3)
     size = page.js('() => [document.body.scrollWidth, document.body.scrollHeight]')
     found = page.call('Page.captureScreenshot', format='png', captureBeyondViewport=True, clip=dict(x=0, y=0, width=size[0], height=size[1], scale=1))
@@ -470,7 +557,8 @@ def visit(browser, view, address, args, one):
         page = Page(browser, width, height, phone)
         one['said'] = page.said
         if args.dark:
-            page.call('Emulation.setEmulatedMedia', features=[dict(name='prefers-color-scheme', value='dark')])
+            page.colours = [dict(name='prefers-color-scheme', value='dark')]
+            page.call('Emulation.setEmulatedMedia', features=page.colours)
         page.open(address)
 
         def take():
@@ -478,6 +566,11 @@ def visit(browser, view, address, args, one):
 
         for number, text in enumerate([*args.steps, 'shot'], 1):
             try:
+                page.next = args.steps[number].strip() if number < len(args.steps) else ''
+                if text.strip() == 'print':
+                    if not phone:
+                        one['paper'] += page.paper()
+                    continue
                 if text.strip() != 'shot':
                     page.step(text)
                     continue
@@ -531,14 +624,14 @@ def main():
     try:
         for view in views:
             running.append(start(folder))
-            seen.append(dict(pictures=[], found=['the visit did not end'], said=[]))
+            seen.append(dict(pictures=[], paper=[], found=['the visit did not end'], said=[]))
         # Both at once, because a visit is mostly waiting.
         work = [threading.Thread(target=visit, args=(browser, view, address, args, one), daemon=True) for browser, view, one in zip(running, views, seen)]
         for thread in work:
             thread.start()
         for thread in work:
             thread.join()
-        shots = [(view[0], one['pictures']) for view, one in zip(views, seen) if one['pictures']]
+        shots = [(view[0], one['pictures']) for view, one in zip(views, seen) if one['pictures']] + [('Paper', one['paper']) for one in seen if one['paper']]
         halves = [any(line.startswith('stopped at step') for line in one['found']) for one in seen]
         if address.startswith('http') and any(halves) and not all(halves):
             seen[halves.index(True)]['found'].insert(1, 'both sizes use the data of the same server at the same time. Perhaps the other one did this step already, then use --only')
