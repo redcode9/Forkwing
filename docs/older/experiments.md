@@ -184,9 +184,18 @@ At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timest
 
 On 22 December 2026 a second reader received the pinned date-fns and Zod entry files without the expected targets. The reader independently identified three and six direct paths respectively but could not access the tree listings. The [tree replay](../../bench/js_imports.py) verified every path against both immutable inventories and reproduced 9 hits, 0 missing and 0 extra. The two selected files and the [synthetic controls](context-study.md) are development cases. Repeating the 30 context exchanges yielded 0 failed final checks and one cold dynamic omission. The [blind session handoff](session.md#blind-handoff-control) recovered the chosen compatibility constraint and both checks.
 
+## Distribution 1.11.0
+
+GitHub published the release on 29 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/52604333519). All 51 files of the package are the same as in the tagged code. The package installed 17 files each for Codex, Claude Code and OpenCode, and so did `npx 'redcode9/Forkwing#v1.11.0'` for Claude Code with an empty cache. In that installation the choice of the model and the script of the hook ran. npm has not published this version yet.
+
+| File | SHA-256 |
+|---|---|
+| `forkwing-1.11.0.tgz` | `947e8ebdfcd9fa90d285e3bfd9f5493d7daaa535b7a8b46899e75d693b705f01` |
+| `forkwing-v1.11.0.zip` | `af0d1fba74e04373d067aeb69c93b1e60601ecfb67b930b82e2b1f1559b78ba0` |
+
 ## Distribution 1.10.1
 
-GitHub published the release on 28 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/52383732556). All 51 files of the package are the same as in the tagged code. The package installed 17 files each for Codex, Claude Code and OpenCode, and so did `npx 'redcode9/Forkwing#v1.10.1'` for Claude Code with an empty cache. The installed `look.py` starts with Python 3.9. The ZIP is the same as in 1.10.0, because it holds the skill only and the skill did not change. npm has not published this version yet.
+GitHub published the release on 28 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/52383732556). All 51 files of the package are the same as in the tagged code. The package installed 17 files each for Codex, Claude Code and OpenCode, and so did `npx 'redcode9/Forkwing#v1.10.1'` for Claude Code with an empty cache. The installed `look.py` starts with Python 3.9. The ZIP is the same as in 1.10.0, because it holds the skill only and the skill did not change. npm published the same package later.
 
 - GitHub tarball SHA-256 `14e1952cb55daa7eb85f10140318cd535af58ddc58ab78fc6190bc001c6a6207`
 - GitHub ZIP SHA-256 `75d1288f2e2fb3f996f0142238934f8c53507da5eb7728125d2dd10c814168f5`
