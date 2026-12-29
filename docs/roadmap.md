@@ -7,7 +7,7 @@ Forkwing grows by tests. An idea gets rules first, then a test, and it stays onl
 - **Does somebody else get the same numbers?** All sessions so far are ours. The [public tickets](tests/public-check.md) and the programs that run them are here, so anybody can repeat them.
 - **Does the low-cost way hold in other projects?** We [measured it](tests/small-first.md) on tickets from one project.
 - **Does it work as well in Codex, OpenCode and Pi as in Claude Code?** We [tried them](compatibility.md), but nearly all paid tests ran in Claude Code.
-- **How small may a local model be?** We [test one](tests/local-hardware.md) on a Mac with 16 GB.
+- **How small may a local model be?** The [first one that we tested](tests/local-hardware.md) on a Mac with 16 GB solves small tasks only.
 
 ## We want to build
 

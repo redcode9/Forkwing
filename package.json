@@ -1,6 +1,6 @@
 {
   "name": "forkwing",
-  "version": "1.10.1",
+  "version": "1.11.0",
   "description": "Install the Forkwing orchestration skill for coding agents in your project.",
   "author": "redcode9",
   "license": "Apache-2.0",
@@ -19,11 +19,10 @@
     "skills/forkwing/**/*.md",
     "skills/forkwing/**/*.json",
     "skills/forkwing/**/*.py",
-    "skills/forkwing/local/opencode.js",
     "NOTICE",
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test tests/npm/installer.test.mjs tests/npm/local.test.mjs"
+    "test": "node --test tests/npm/installer.test.mjs tests/npm/local_plugin.test.mjs"
   }
 }

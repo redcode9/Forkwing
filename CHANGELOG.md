@@ -6,13 +6,13 @@
 
 **It stops at an unfinished list.** When several agents shared your list, a small script in Claude Code now stops the lead if it wants to finish before all changes were tested together, if code changed after that test or if the test failed. It does so once and says what is missing. [How it works](docs/how-it-works.md)
 
-**A plugin for models on your own computer.** In OpenCode, `npx forkwing@latest add-local` adds short instructions, the right test command and a syntax check for small local models. [What we measured so far](docs/tests/local-hardware.md)
-
 **Free and open source.** Forkwing now has the [Apache License 2.0](LICENSE). You may use, change and share it, also at work.
 
 **A third of the price, also with Sonnet.** If you ask for low cost, Forkwing chooses who starts by price, time and how often each model got it right in your own project. On [twenty public tickets](docs/tests/public-check.md) Haiku worked and Sonnet checked for $1.77. Claude Code with Sonnet alone took $5.52, and both solved 19. We repaired a mistake in the choice between two rounds with these tickets, so new ones still have to confirm it. [The formula and its limits](docs/tests/model-choice.md)
 
 **Compared in public, also where we do not win.** Without the wish for low cost, Forkwing was neither better nor clearly faster than Claude Code alone, Superpowers and mattpocock/skills on these tickets, and it cost 9% more than Claude Code alone.
+
+**Not in it: a plugin for local models.** We built one and tested it on a Mac with 16 GB. It was worse than OpenCode alone, so we left it out. [What happened](docs/tests/local-hardware.md)
 
 **Easier to read.** The documentation is sorted into guides and test results, and you can report a security problem in private.
 

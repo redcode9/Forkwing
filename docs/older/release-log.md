@@ -1,6 +1,6 @@
 # Release log
 
-**Current release** [v1.10.1](https://github.com/redcode9/Forkwing/releases/tag/v1.10.1). For a new program it thinks first about the person who will use it. It looks at the finished page, app or game like a user and repairs what is wrong. It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
+**Current release** [v1.11.0](https://github.com/redcode9/Forkwing/releases/tag/v1.11.0). For a new program it thinks first about the person who will use it. It looks at the finished page, app or game like a user and repairs what is wrong. It shares several tasks out to agents and checks them with one command, together with old tests that use the changed files. [Open the delivery backlog](backlog.md) for priorities, dependencies, acceptance tests and release gates.
 
 ## What works today
 

@@ -2,8 +2,6 @@
 
 A model on the user's own computer costs nothing per token. It costs time, mostly for reading, and it loses the thread in long instructions. So give it little to read and let programs do what programs can do.
 
-**In OpenCode** `npx forkwing@latest add-local` puts one plugin into `.opencode/plugins/`. It notices llama.cpp, Ollama and LM Studio by itself and does nothing for cloud models. It gives the model a short guide with the files and the test command of the project, short tool texts and a syntax check after every edit. It stops endless repetition and reminds the model, at most twice, if it wants to stop with untested changes. Without the plugin, and in other hosts, follow the rules below.
-
 ## If you are the local model
 
 1. Do all tasks yourself, one after the other. One computer serves one agent well and two badly.

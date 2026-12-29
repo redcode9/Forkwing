@@ -5,7 +5,7 @@ import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import test from "node:test"
-import { Forkwing } from "../../skills/forkwing/local/opencode.js"
+import { Forkwing } from "../../bench/local_plugin.js"
 
 const { isLocal, syntax, project, repeats, steady } = Forkwing.helpers
 

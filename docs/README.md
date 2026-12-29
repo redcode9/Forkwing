@@ -48,7 +48,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 
 ## Small and local models
 
-- [A small model on a normal laptop](tests/local-hardware.md), with OpenCode alone, Superpowers and our plugin
+- [A small model on a normal laptop](tests/local-hardware.md) It solves small tasks only. Neither Superpowers nor our own plugin helped, so we left the plugin out
 - [What happened when we asked a local model to edit orders.py?](tests/local-pair.md)
 - [Does a file hint help a local coding agent?](tests/checked-edits.md)
 - [Local pilot with 120 runs](tests/local-pilot.md), [catalog observations](older/local-probe.md) and [model selection](older/local-routing.md)

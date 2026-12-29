@@ -1,4 +1,5 @@
-// Forkwing for local models in OpenCode. Does nothing when the model runs in a cloud.
+// A trial, not part of Forkwing: it lost its test, see docs/tests/local-hardware.md.
+// A plugin for local models in OpenCode. Does nothing when the model runs in a cloud.
 //
 // A small model reads slowly and loses the thread in long instructions. So it gets a
 // short guide instead of the general one, short tool texts, a syntax check after every
