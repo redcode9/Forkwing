@@ -41,6 +41,20 @@ We have not measured how often a model picks Forkwing by its name alone in Codex
 omit_skill_descriptions = false
 ```
 
+### Claude Code asks about a hook
+
+The installed skill holds one hook. When your agent wants to finish, it runs `check.py --gate`, which reads the last test results and can keep the agent at work once. [What it looks at](how-it-works.md#the-three-tools). To turn it off, delete the lines from `hooks:` to `timeout: 30` at the top of `.claude/skills/forkwing/SKILL.md`. Other agents have no such hook yet, there the skill only asks for the last test.
+
+### A model on your own computer
+
+In OpenCode add one plugin that helps small models with short instructions, the right test command and a syntax check after each edit.
+
+```sh
+npx forkwing@latest add-local
+```
+
+It writes `.opencode/plugins/forkwing.js` and does nothing for cloud models. Delete the file to remove it. [What we measured](tests/local-hardware.md)
+
 ### Optional helpers
 
 The installer adds only `SKILL.md`, the guides, the notices and two scripts, `scripts/check.py` and `scripts/look.py`. That is all an agent needs for normal work. Versions through 1.6.0 installed everything.
