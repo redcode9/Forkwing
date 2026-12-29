@@ -60,6 +60,31 @@ class Look(unittest.TestCase):
         self.assertNotIn('wider than', computer)
 
     @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_a_press_that_empties_another_field(self):
+        page = """<!DOCTYPE html><meta name=viewport content="width=device-width"><title>Fees</title><style>button,input{min-height:44px;font-size:16px}</style><div id=app></div><script>
+            let names = [], price = ''; const draw = () => { app.innerHTML = `<section><label>Name <input id=n></label><button onclick="names.push(n.value); draw()">Add</button></section>
+            <section><label>Price <input id=p value="${KEPT}"></label><button onclick="price = p.value; draw()">Save price</button></section><p>${names}</p>` }; draw()</script>"""
+        run = self.run_look(page.replace('KEPT', 'price'), 'fill Price = 25', 'fill Name = Mo', 'click Add', 'fill Price = 30', 'click Save price')
+        self.assertEqual(run.stdout.count('pressing "Add" emptied "Price", where "25" was typed and not saved yet'), 2, run.stdout + run.stderr)
+        self.assertEqual(run.stdout.count('emptied'), 2, run.stdout)  # what a button sends may go away
+        run = self.run_look(page.replace('KEPT', "window.p ? p.value : ''"), 'fill Price = 25', 'fill Name = Mo', 'click Add')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_a_press_that_is_lost_after_typing(self):
+        page = """<!DOCTYPE html><meta name=viewport content="width=device-width"><title>Plan</title><style>button,input{min-height:44px;font-size:16px}</style>
+            <label>Title <input id=t onchange="setTimeout(draw, 20)"></label><div id=jobs></div><p id=done></p><script>
+            const draw = () => { KEEP jobs.innerHTML = '<button onclick="done.textContent = `open ${t.value}`">Edit</button>' }; draw()</script>"""
+        run = self.run_look(page.replace('KEEP', ''), 'fill Title = Loft', 'click Edit', 'js done.textContent', '--only', 'computer')
+        self.assertIn('the press on "Edit" right after typing did nothing', run.stdout, run.stderr)
+        self.assertIn('-> ""', run.stdout)
+        run = self.run_look(page.replace('KEEP', "if (jobs.innerHTML) return void (jobs.style.marginTop = '300px');"), 'fill Title = Loft', 'click Edit', '--only', 'computer')
+        self.assertIn('the press on "Edit" right after typing did nothing', run.stdout, run.stderr)
+        run = self.run_look(page.replace('KEEP', 'if (jobs.innerHTML) return;'), 'fill Title = Loft', 'click Edit', 'js done.textContent')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(run.stdout.count('-> "open Loft"'), 2)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
     def test_a_step_that_fails_says_what_is_there(self):
         run = self.run_look(GOOD, 'click Delete', '--only', 'phone')
         self.assertEqual(run.returncode, 1)

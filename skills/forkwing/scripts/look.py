@@ -40,6 +40,26 @@ KEYS = dict(Space=(' ', 'Space', 32), Enter=('\r', 'Enter', 13), Escape=('', 'Es
             ArrowLeft=('', 'ArrowLeft', 37), ArrowUp=('', 'ArrowUp', 38), ArrowRight=('', 'ArrowRight', 39), ArrowDown=('', 'ArrowDown', 40),
             Delete=('', 'Delete', 46), Home=('', 'Home', 36), End=('', 'End', 35), PageUp=('', 'PageUp', 33), PageDown=('', 'PageDown', 34))
 
+# Remembers what a visit typed, to see if a press on something else empties it, and if the first press after typing is lost.
+TYPED = r'''(() => { const kind = 'button,[role=button],input[type=button],input[type=submit],input[type=reset]';
+  const name = e => (e.innerText || e.getAttribute('aria-label') || e.value || e.title || e.id || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  // What a visit typed and did not send yet: a press on a button that belongs to other things must not empty it.
+  // A field belongs to the buttons in the smallest part of the page around it that has any.
+  const typed = [], same = t => { const all = [...document.querySelectorAll(t.kind)].filter(e => key(e) == t.key); return all.length == t.many ? all[t.nth] : null };
+  const key = e => [e.id, e.name, e.placeholder, (e.labels?.[0]?.innerText || e.getAttribute('aria-label') || '').trim()].join('|');
+  window.lookTyped = e => { if (['checkbox', 'radio', 'file'].includes(e.type) || e.isContentEditable) return; const kind = e.tagName.toLowerCase(), all = [...document.querySelectorAll(kind)].filter(o => key(o) == key(e));
+    const old = typed.findIndex(t => same(t) == e); if (old >= 0) typed.splice(old, 1); typed.push({kind, key: key(e), many: all.length, nth: all.indexOf(e), value: e.value, says: (e.labels?.[0]?.innerText || e.getAttribute('aria-label') || e.placeholder || e.name || e.id || kind).trim().replace(/\s+/g, ' ').slice(0, 40)}) };
+  // A real entry tells the page about itself when the next press leaves the field. If the page then moves the button or draws it again, the press is lost.
+  let entry = null, left = false, down = null, gone = '';
+  window.lookEntered = e => { entry = e }; window.lookLeave = () => { const e = entry; entry = null; if (e) e.dispatchEvent(new Event('change', {bubbles: true})) };
+  addEventListener('blur', e => { if (entry && e.target == entry) { left = true; lookLeave() } }, true);
+  addEventListener('mousedown', e => { left = false; down = e.target.closest?.(kind) }, true);
+  addEventListener('mouseup', () => { gone = left && down ? name(down) : ''; down = null }, true);
+  let pressed = '';
+  window.lookLost = () => { const no = gone ? [`the press on "${gone}" right after typing did nothing, because the page moved this button or drew it again before the mouse was up`] : []; gone = ''; const lost = pressed ? typed.filter(t => { const e = same(t); return e && e.getBoundingClientRect().width > 0 && e.value != t.value && !(e.value && t.value.includes(e.value)) }) : [];
+    for (const t of lost) typed.splice(typed.indexOf(t), 1); return no.concat(lost.map(t => `pressing "${pressed}" emptied "${t.says}", where "${t.value.slice(0, 40)}" was typed and not saved yet`)) };
+  addEventListener('click', e => { const b = e.target.closest?.(kind); pressed = ''; if (!b) return; gone = ''; pressed = name(b);
+    for (const t of [...typed]) { const f = same(t); let part = f?.form || f?.parentElement; while (part && !f.form && !part.querySelector(kind)) part = part.parentElement; if (!f || part?.contains(b) || b.form && b.form == f.form) typed.splice(typed.indexOf(t), 1) } }, true); })()'''
 # Finds what a person means by a text: a button, link, field or label. Exact words win, then the smallest element.
 FIND = r'''(want, field, stay) => {
   const seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility != 'hidden' && s.display != 'none' };
@@ -68,10 +88,13 @@ FILL = r'''(value) => {
   if (['checkbox', 'radio', 'file'].includes(e.type)) return 'a ' + e.type + ' cannot be filled' + (e.type == 'file' ? '' : ', use click');
   if (e.tagName == 'SELECT') { const o = [...e.options].find(o => o.text.trim().toLowerCase() == value.toLowerCase() || o.value == value) || [...e.options].find(o => o.text.toLowerCase().includes(value.toLowerCase()));
     if (!o) return 'no choice ' + value + ', there is ' + [...e.options].map(o => o.text.trim()).slice(0, 8).join(', '); value = o.value; }
+  let cut; if (e.maxLength > 0 && value.length > e.maxLength) cut = {note: `the field takes only ${value.slice(0, e.maxLength)} of ${value} and does not say so`}, value = value.slice(0, e.maxLength);
   if (e.isContentEditable) e.textContent = value;
   else Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value')?.set.call(e, value);
   if (!e.isContentEditable && e.value.replace(/\r/g, '') != value && !(e.type == 'color' || e.type == 'range')) return `the field did not take "${value}"` + ({date: ', write 2026-12-24', time: ', write 18:30', number: ', write 12.5'}[e.type] || '');
-  e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true}));
+  e.dispatchEvent(new Event('input', {bubbles: true}));
+  if (window.lookEntered && e == document.activeElement && e.tagName != 'SELECT') lookEntered(e); else e.dispatchEvent(new Event('change', {bubbles: true}));
+  if (e.isConnected) window.lookTyped?.(e); return cut;
 }'''
 FILES = r'''want => {
   const all = [...document.querySelectorAll('input[type=file]')], w = want.toLowerCase();
@@ -199,10 +222,11 @@ class Browser:
 
 class Page:
     def __init__(self, browser, width, height, phone):
-        self.browser, self.phone, self.notes, self.said = browser, phone, [], []
+        self.browser, self.phone, self.notes, self.said, self.typed = browser, phone, [], [], False
         self.session = browser.session
         for name in ('Page', 'Runtime', 'Network', 'Log'):
             self.call(f'{name}.enable')
+        self.call('Page.addScriptToEvaluateOnNewDocument', source=TYPED)
         self.call('Emulation.setDeviceMetricsOverride', width=width, height=height, deviceScaleFactor=1, mobile=phone)
         if phone:
             self.call('Emulation.setTouchEmulationEnabled', enabled=True)
@@ -295,9 +319,7 @@ class Page:
             self.browser.wait(.5)
             opened = [e['params'] for e in self.browser.events[before:] if e.get('method') == 'Page.fileChooserOpened']
             if not opened and self.js('document.activeElement?.tagName') == 'SELECT':
-                if said := self.js(FILL, names):
-                    raise Failed(said)
-                return
+                return self.enter(names)
             if not opened:
                 raise Failed(f'"{want}" opens no choice of files and is no list')
             target = dict(backendNodeId=opened[-1]['backendNodeId'])
@@ -312,6 +334,14 @@ class Page:
             raise Failed(f'"{want}" ' + ('is disabled' if able[0] else 'takes only one file'))
         self.call('DOM.setFileInputFiles', files=files, **target)
 
+    def enter(self, value):
+        said = self.js(FILL, value)
+        self.typed = True
+        if isinstance(said, dict):
+            self.notes.append(said['note'])
+        elif said:
+            raise Failed(said)
+
     def click(self, want, field=False):
         place = self.find(want, field)
         if self.phone:
@@ -320,12 +350,17 @@ class Page:
         else:
             for kind in ('mouseMoved', 'mousePressed', 'mouseReleased'):
                 self.call('Input.dispatchMouseEvent', type=kind, button='left', clickCount=1, **place)
+                if self.typed and kind == 'mousePressed':
+                    self.browser.wait(.1)  # as long as a finger needs
+        self.typed = False
 
     def step(self, text):
         what, _, rest = text.strip().partition(' ')
         where = self.js('location.href')
         if where.startswith('http') and not local(where):
             raise Failed(f'the page went to {where[:80]}. look.py clicks only on this computer')
+        if what not in ('click', 'fill', 'drag'):
+            self.js('() => window.lookLeave?.()')
         if what in ('wait', 'scroll', 'hold') and rest:
             try:
                 float(rest.split()[-1])
@@ -346,8 +381,7 @@ class Page:
             label, value = (part.strip() for part in rest.split('=', 1))
             self.click(label, True)
             self.browser.wait(.05)
-            if said := self.js(FILL, value):
-                raise Failed(said)
+            self.enter(value)
         elif what == 'choose' and '=' in rest:
             self.choose(*(part.strip() for part in rest.split('=', 1)))
         elif what == 'type':
@@ -370,6 +404,10 @@ class Page:
         else:
             raise Failed(f'I do not know the step "{text}". See look.py --help')
         self.browser.wait(.25)
+        try:
+            self.notes += self.js('() => window.lookLost?.() || []')
+        except Failed:  # the page is just going somewhere else
+            pass
 
 
 def browsers():
@@ -474,6 +512,7 @@ def visit(browser, view, address, args, one):
         page.open(address)
 
         def take():
+            page.js('() => window.lookLeave?.()')
             pictures.append(page.call('Page.captureScreenshot', format='jpeg', quality=82)['data'])
 
         for number, text in enumerate([*args.steps, 'shot'], 1):
