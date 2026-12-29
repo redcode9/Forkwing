@@ -154,6 +154,9 @@ class Gate(unittest.TestCase):
         self.addCleanup((self.root / '.git').chmod, 0o700)
         self.task()
         self.assertIn('nobody tested', self.gate())
+        self.task()
+        (self.root / '.git').chmod(0o700)  # only the agent had no access
+        self.assertIn('nobody tested', self.gate())
 
     def test_a_file_that_nobody_may_read(self):
         self.write('secret.bin', 's')

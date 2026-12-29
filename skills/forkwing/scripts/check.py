@@ -790,9 +790,9 @@ def moved(text, root, copy):
     return text
 
 
-def shared_folder(key):
+def shared_folder(key, parent=None):
     """A private folder that all agents on the same checkout and commit find again."""
-    folder = Path(tempfile.gettempdir()) / f'fw-tasks-{os.getuid()}-{hashlib.sha256(key.encode()).hexdigest()[:16]}'
+    folder = Path(parent or tempfile.gettempdir()) / f'fw-tasks-{os.getuid()}-{hashlib.sha256(key.encode()).hexdigest()[:16]}'
     folder.mkdir(mode=0o700, exist_ok=True)
     info = folder.lstat()  # the commands in it will run, so nobody else may write here
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
@@ -800,18 +800,28 @@ def shared_folder(key):
     return folder
 
 
-def round_folder(root):
+def round_folder(root, write=False):
     """Where the round of agents in this checkout stands. It outlives a commit.
 
     In the .git folder, because a host may give the agent another temporary folder than its hooks.
     """
     folder = root / git(root, 'rev-parse', '--git-dir').strip() / 'forkwing'
     try:
-        folder.mkdir(exist_ok=True)
-        with tempfile.TemporaryFile(dir=folder):
+        if write:  # a plain check leaves nothing behind
+            folder.mkdir(exist_ok=True)
+        with tempfile.TemporaryFile(dir=folder if folder.is_dir() else folder.parent):
             return folder
     except OSError:  # a sandbox without access to it
         return shared_folder(f'round {root}')
+
+
+def round_to_judge(root):
+    """The gate runs outside of the sandbox, so it also looks where a sandboxed agent had to write."""
+    folder = round_folder(root)
+    for parent in () if folder.is_dir() else (tempfile.gettempdir(), f'/tmp/claude-{os.getuid()}'):
+        if Path(parent).is_dir() and any((found := shared_folder(f'round {root}', parent)).iterdir()):
+            return found
+    return folder
 
 
 def code_now(root, base):
@@ -861,7 +871,7 @@ def gate():
         if said.get('stop_hook_active') or not shutil.which('git') or not (found := git(folder, 'rev-parse', '--show-toplevel')):
             return 0
         root = Path(found.strip()).resolve()
-        kept = round_folder(root)
+        kept = round_to_judge(root)
         ready = [p for p in sorted(kept.glob('*.open')) if time.time() - p.stat().st_mtime < 12 * 3600]
         last = stored(kept / 'last.json', {})
         script = f'python3 {shlex.quote(str(Path(__file__).resolve()))}'
@@ -981,7 +991,7 @@ def main():
     found = git(cwd, 'rev-parse', '--show-toplevel') if shutil.which('git') else None
     root = Path(found.strip()).resolve() if found else cwd
     commit = found and (git(root, 'rev-parse', '--verify', '-q', args.base + '^{commit}') or '').strip()
-    rounds = round_folder(root) if found else None
+    rounds = round_folder(root, bool(args.task or args.all)) if found else None
     if found and not commit and (args.base != 'HEAD' or git(root, 'rev-parse', '--verify', '-q', 'HEAD')):
         parser.error(f'unknown base commit: {args.base}')
     checks = [dict(name=str(n), command=c, folder=str(cwd), env=args.env) for n, c in enumerate(args.commands, 1)]
