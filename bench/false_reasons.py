@@ -1,4 +1,4 @@
-"""Does an agent act on a wrong reason? Rules: docs/false-reasons.md.
+"""Does an agent act on a wrong reason? Rules: docs/tests/false-reasons.md.
 
 python3.11 -m bench.false_reasons run --work GO --folder PRIVATE --modes alone [--previous SKILL] [--hide FOLDER...]
 python3.11 -m bench.false_reasons blind --folder PRIVATE

@@ -3,7 +3,7 @@
   "version": "1.10.1",
   "description": "Install the Forkwing orchestration skill for coding agents in your project.",
   "author": "redcode9",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "homepage": "https://github.com/redcode9/Forkwing#readme",
   "repository": {
     "type": "git",
@@ -19,7 +19,8 @@
     "skills/forkwing/**/*.md",
     "skills/forkwing/**/*.json",
     "skills/forkwing/**/*.py",
-    "NOTICE"
+    "NOTICE",
+    "LICENSE"
   ],
   "scripts": {
     "test": "node --test tests/npm/installer.test.mjs"

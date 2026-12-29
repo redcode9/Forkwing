@@ -1,4 +1,4 @@
-"""Can cheap agents do the tickets for a strong lead? Rules: docs/small-agents.md.
+"""Can cheap agents do the tickets for a strong lead? Rules: docs/tests/small-agents.md.
 
 python3.11 -m bench.small_agents --clones CLONES --venvs VENVS --tasks TASKS --folder PRIVATE --previous SKILL --hide FOLDER... [--output ROWS.jsonl]
 """

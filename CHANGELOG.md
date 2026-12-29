@@ -6,11 +6,11 @@
 
 ## v1.10.0 · 2026-12-28
 
-**Programs that people like better.** When you ask for a new program, your agent now thinks first about who will use it, what they will bring and what they would miss after a week. It builds the best of it. Then it tries what clumsy users do: press twice, type nonsense, change something that is already in use. In [our test](docs/new-programs.md) twelve wishes, from a gradebook to a music player, were built with and without Forkwing. AI testers who did not know which was which made Forkwing's program their favourite in 17 of 24 judgements. It took 21% less time and cost 14% less than Claude Code alone. The checks were nearly level, with 328 and 326 of 336. Two earlier versions of this change did not pass, and we publish them too.
+**Programs that people like better.** When you ask for a new program, your agent now thinks first about who will use it, what they will bring and what they would miss after a week. It builds the best of it. Then it tries what clumsy users do: press twice, type nonsense, change something that is already in use. In [our test](docs/tests/new-programs.md) twelve wishes, from a gradebook to a music player, were built with and without Forkwing. AI testers who did not know which was which made Forkwing's program their favourite in 17 of 24 judgements. It took 21% less time and cost 14% less than Claude Code alone. The checks were nearly level, with 328 and 326 of 336. Two earlier versions of this change did not pass, and we publish them too.
 
 **Fewer failed visits.** When your agent looks at the page it built, it now waits until the page is ready, can choose from lists, and stops if another project's program answers at the same address.
 
-**The same scenarios every time.** [Forty-seven everyday wishes](docs/scenarios.md) are fixed now, so that every later version can be compared with the same ones.
+**The same scenarios every time.** [Forty-seven everyday wishes](docs/tests/scenarios.md) are fixed now, so that every later version can be compared with the same ones.
 
 ## v1.9.0 · 2026-12-27
 
@@ -18,29 +18,29 @@
 
 **Fewer refused commands.** Your agent now writes its commands so that Claude Code can approve them more easily. On six new programs 2 commands were refused instead of 11.
 
-**Better results in our test.** Six people's wishes, from an office booking page to a diary for medicines, were each built with and without these two changes. AI testers who did not know which was which preferred the new results in 20 of 24 comparisons. The work took 20% less time and cost 14% less, and two of the six programs saved all of the time. An earlier attempt had failed the same kind of test. Afterwards we shortened the instructions and compared them with the longer ones on six more programs. This release contains the shorter ones, so the numbers above come from the longer ones. The shorter ones failed their first test, because the agent could not open its page in two programs. After a repair testers preferred them in 8 of 12 comparisons, but they took 6% more time, cost 10% more and had 5 commands refused instead of 2. [All tests, with faults and limits](docs/look.md)
+**Better results in our test.** Six people's wishes, from an office booking page to a diary for medicines, were each built with and without these two changes. AI testers who did not know which was which preferred the new results in 20 of 24 comparisons. The work took 20% less time and cost 14% less, and two of the six programs saved all of the time. An earlier attempt had failed the same kind of test. Afterwards we shortened the instructions and compared them with the longer ones on six more programs. This release contains the shorter ones, so the numbers above come from the longer ones. The shorter ones failed their first test, because the agent could not open its page in two programs. After a repair testers preferred them in 8 of 12 comparisons, but they took 6% more time, cost 10% more and had 5 commands refused instead of 2. [All tests, with faults and limits](docs/tests/look.md)
 
-**See it for yourself.** Watch four agents build [the same five programs](docs/showcase.md): a game, a shop program, a restaurant website, a money app and a Mac cleaner. Forkwing was the fastest and cheapest over all five, and Claude Code alone made the tester's favourite more often. We made these films before Forkwing could look at its results.
+**See it for yourself.** Watch four agents build [the same five programs](docs/tests/showcase.md): a game, a shop program, a restaurant website, a money app and a Mac cleaner. Forkwing was the fastest and cheapest over all five, and Claude Code alone made the tester's favourite more often. We made these films before Forkwing could look at its results.
 
 ## v1.8.11 · 2026-12-27
 
-**Ask for low cost and pay a third.** If you tell Forkwing to keep the cost low, a small model now does every ticket that it shares out, and your strong model reads the changes and repairs what is wrong. In a [paid test with fixed rules](docs/small-first.md) Haiku 5.5 worked and Opus 5.6 checked. This solved 20 of 20 tickets for $4.88. Opus alone solved 19 for $14.77, and 19 for $11.49 with the same request. These are ten known tickets from one project, done twice, so it is no proof yet. We tested it in Claude Code only. Nothing changes if you do not ask for low cost.
+**Ask for low cost and pay a third.** If you tell Forkwing to keep the cost low, a small model now does every ticket that it shares out, and your strong model reads the changes and repairs what is wrong. In a [paid test with fixed rules](docs/tests/small-first.md) Haiku 5.5 worked and Opus 5.6 checked. This solved 20 of 20 tickets for $4.88. Opus alone solved 19 for $14.77, and 19 for $11.49 with the same request. These are ten known tickets from one project, done twice, so it is no proof yet. We tested it in Claude Code only. Nothing changes if you do not ask for low cost.
 
-**It asks about open decisions.** If a ticket leaves out something that changes access, data, cost or behavior, the skill now tells the agent to build the rest and ask. In a [paid test](docs/open-decisions.md) with Sonnet 5.6 it asked about 7 of 12 such decisions, or 4 if you read the answers strictly, and 1.8.10 about none. One sentence in your request does the same.
+**It asks about open decisions.** If a ticket leaves out something that changes access, data, cost or behavior, the skill now tells the agent to build the rest and ask. In a [paid test](docs/tests/open-decisions.md) with Sonnet 5.6 it asked about 7 of 12 such decisions, or 4 if you read the answers strictly, and 1.8.10 about none. One sentence in your request does the same.
 
-- **Codex works with a real model.** In [four sessions](docs/codex-check.md) with GPT-6.3 Astra every agent reported back, the final check ran and hidden tests accepted all 12 tickets. For more tickets than places, the skill now tells the lead to start the next agent when one reports. We have not tested that yet.
+- **Codex works with a real model.** In [four sessions](docs/tests/codex-check.md) with GPT-6.3 Astra every agent reported back, the final check ran and hidden tests accepted all 12 tickets. For more tickets than places, the skill now tells the lead to start the next agent when one reports. We have not tested that yet.
 - If a path is missing in the current folder but exists in the main folder of the repository, the check now says so.
-- We also publish a [test that did not reach its goal](docs/small-agents.md). Cheap agents for the clear tickets only saved 20%, and we had asked for 25%.
+- We also publish a [test that did not reach its goal](docs/tests/small-agents.md). Cheap agents for the clear tickets only saved 20%, and we had asked for 25%.
 
 ## v1.8.10 · 2026-12-26
 
-**The complete check now runs.** After all agents report, the lead must repeat their tests together with old tests that use the changed code. In an earlier test 1.8.9 skipped this step in 12 of 36 sessions. The skill now makes it the next call after the reports, and every agent reminds the lead. In a [paid test with fixed rules](docs/final-check.md) the lead ran it in 36 of 36 sessions, and in 30 of 36 with 1.8.9. This shows that the check runs, not that fewer tests break.
+**The complete check now runs.** After all agents report, the lead must repeat their tests together with old tests that use the changed code. In an earlier test 1.8.9 skipped this step in 12 of 36 sessions. The skill now makes it the next call after the reports, and every agent reminds the lead. In a [paid test with fixed rules](docs/tests/final-check.md) the lead ran it in 36 of 36 sessions, and in 30 of 36 with 1.8.9. This shows that the check runs, not that fewer tests break.
 
 **Fewer false "nothing new fails".** If no known test command ran the old tests that use the changed code, the result now says so and asks for one.
 
 - A quick try after the tests no longer hides them. The check keeps the last test that passed for each task.
 - Each project in a repository gets its own share of up to 40 related test files. Before, all projects shared 40. In the paid test half of the complete checks took more than 26 seconds, with 1.8.9 more than 16.
-- We also publish a [test that Forkwing did not win](docs/trap-tickets.md). On six tickets that had gone wrong before, 1.8.9 left old tests broken in 3 of 36 sessions, the agent alone in 1.
+- We also publish a [test that Forkwing did not win](docs/tests/trap-tickets.md). On six tickets that had gone wrong before, 1.8.9 left old tests broken in 3 of 36 sessions, the agent alone in 1.
 
 ## v1.8.9 · 2026-12-25
 
@@ -52,7 +52,7 @@
 
 ## v1.8.8 · 2026-12-25
 
-**Advice for Claude Code with many skills.** Claude Code hides the descriptions of rarely used skills if you have many. A fresh Forkwing is then only a name in a long list. In a [paid test](docs/activation-rate.md#result-only-with-its-description) with 293 other skills it loaded by itself in 1 of 48 sessions that way, and in 47 of 48 with its description. Type `/forkwing` once to bring its description back, and again if it stops loading by itself. The installer and the [guide](docs/install.md#claude-code-with-many-other-skills) now say so.
+**Advice for Claude Code with many skills.** Claude Code hides the descriptions of rarely used skills if you have many. A fresh Forkwing is then only a name in a long list. In a [paid test](docs/tests/activation-rate.md#result-only-with-its-description) with 293 other skills it loaded by itself in 1 of 48 sessions that way, and in 47 of 48 with its description. Type `/forkwing` once to bring its description back, and again if it stops loading by itself. The installer and the [guide](docs/install.md#claude-code-with-many-other-skills) now say so.
 
 **Clearer advice for unclear answers.** If the output hides the error of a failing test, the check cannot compare it with the old code and says UNKNOWN. It now also says how to repeat the command so that the error is shown. Errors that contain a temporary path are no longer cut off at different places in the two runs.
 
@@ -77,13 +77,13 @@
 
 - New option `--alone`: compare only the given test. Agents now use it for this question. The final check of the lead still runs the related tests. In three rebuilt cases, each measured once, the answer came after 3, 22 and 47 seconds instead of 155, 103 and 605.
 - The search for related tests takes about half the time in these cases and chooses the same tests.
-- We found this in a [paid test](docs/edit-tool.md#result-of-the-second-test) of another change. That change made the sessions slower and is not in the skill.
+- We found this in a [paid test](docs/tests/edit-tool.md#result-of-the-second-test) of another change. That change made the sessions slower and is not in the skill.
 
 ## v1.8.4 · 2026-12-24
 
 **A corrected explanation. The skill is the same as in 1.8.3.** The README said that Forkwing cost more than the agent alone because ten agents each start from zero. That is the smaller part. About 70% of the difference is text: the agents write almost twice as much for changes of the same size.
 
-- We tried one sentence that keeps the agents from editing files with shell scripts. On 40 new tickets it solved as many and lowered the cost by 6%. We had asked for 10% before the runs, so [it is not in the skill](docs/edit-tool.md).
+- We tried one sentence that keeps the agents from editing files with shell scripts. On 40 new tickets it solved as many and lowered the cost by 6%. We had asked for 10% before the runs, so [it is not in the skill](docs/tests/edit-tool.md).
 
 If you have 1.8.3, you do not need to upgrade.
 
@@ -96,14 +96,14 @@ If you have 1.8.3, you do not need to upgrade.
 
 **What we measured.**
 
-- In Claude Code the skill [loaded by itself in 48 of 48 sessions](docs/activation-rate.md) where it should and in none of 48 where it should not.
-- On 40 new tickets the agent alone, Forkwing and Superpowers each solved 39. Forkwing took 6% less time than the agent alone and about half the time of Superpowers, and it cost the most. [One long session decides the second number](docs/backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone). These sessions ran before the change to the check.
+- In Claude Code the skill [loaded by itself in 48 of 48 sessions](docs/tests/activation-rate.md) where it should and in none of 48 where it should not.
+- On 40 new tickets the agent alone, Forkwing and Superpowers each solved 39. Forkwing took 6% less time than the agent alone and about half the time of Superpowers, and it cost the most. [One long session decides the second number](docs/tests/backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone). These sessions ran before the change to the check.
 
 Back up the installed skill before upgrading and restore the backup to roll back. No data migration is needed.
 
 ## v1.8.2 · 2026-12-24
 
-**A faster check on slow projects.** On two saved qutebrowser projects the check took 34 to 58 seconds instead of 180 to 191. [How we measured it](docs/result-quality.md#old-tests-that-no-agent-ran).
+**A faster check on slow projects.** On two saved qutebrowser projects the check took 34 to 58 seconds instead of 180 to 191. [How we measured it](docs/tests/result-quality.md#old-tests-that-no-agent-ran).
 
 - The check no longer adds end-to-end tests and benchmarks on its own. It names those that use the changed files. In 1.8.1 one of them could delay the check by minutes and end it with UNKNOWN.
 - Related old tests run in small groups, the most likely to break first, and stop after one minute instead of two. A slow file usually costs only its own group now. The check names the files that did not finish in time.
@@ -116,12 +116,12 @@ Back up the installed skill before upgrading and restore the backup to roll back
 
 **Old tests that nobody ran.** An agent can pass its own test and still break an old one elsewhere. The check now looks for such tests.
 
-- `check.py` now also runs old tests that use the files you changed, when no agent ran them. It names the ones that newly fail and lists related tests that it did not run. On 140 saved results it named all ten broken test files that the agents had missed, without a false alarm. The ten come from two tickets, and the idea came from those same results. [See the limits](docs/result-quality.md#old-tests-that-no-agent-ran).
+- `check.py` now also runs old tests that use the files you changed, when no agent ran them. It names the ones that newly fail and lists related tests that it did not run. On 140 saved results it named all ten broken test files that the agents had missed, without a false alarm. The ten come from two tickets, and the idea came from those same results. [See the limits](docs/tests/result-quality.md#old-tests-that-no-agent-ran).
 - Tests that read the Git state are now compared fairly. The copy of the old code has its own small repository.
 - Hermes loads the skill again. It had blocked 1.8.0 because of two example lines in a guide.
 - The README is new, with animations that you can replay.
 
-We [compared this skill](docs/shared-check-2.md) with the agent alone and with Superpowers on 12 tickets that no earlier run had used, twice each. All three solved every ticket and broke no old test. Forkwing took 35 minutes, the agent alone 41 and Superpowers 46. That is below the margin that we had set for a win, and Forkwing cost the most. We make no claim that Forkwing beats Superpowers.
+We [compared this skill](docs/tests/shared-check-2.md) with the agent alone and with Superpowers on 12 tickets that no earlier run had used, twice each. All three solved every ticket and broke no old test. Forkwing took 35 minutes, the agent alone 41 and Superpowers 46. That is below the margin that we had set for a win, and Forkwing cost the most. We make no claim that Forkwing beats Superpowers.
 
 Back up the installed skill before upgrading and restore the backup to roll back. No data migration is needed.
 
@@ -136,7 +136,7 @@ Back up the installed skill before upgrading and restore the backup to roll back
 - For work that outlasts a session, the skill asks for one short note and checks it against the code before it goes on.
 - The guides for planning and verification are much shorter. `references/delegation.md` is gone. Its rules are in `SKILL.md` and `references/worker.md`.
 
-We [measured this version](docs/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers) on two groups of ten tickets that no earlier run had used. It solved 20 of 20, like 1.7.0, in 67% less time and for 85% less money. It was level with Superpowers in time, tokens and cost. It left 18 of 20 tickets clean, 1.7.0 and Superpowers 19. The agent alone was faster and left 15 clean. We make no claim that Forkwing beats Superpowers.
+We [measured this version](docs/tests/backlog-check.md#third-result-much-faster-than-170-level-with-superpowers) on two groups of ten tickets that no earlier run had used. It solved 20 of 20, like 1.7.0, in 67% less time and for 85% less money. It was level with Superpowers in time, tokens and cost. It left 18 of 20 tickets clean, 1.7.0 and Superpowers 19. The agent alone was faster and left 15 clean. We make no claim that Forkwing beats Superpowers.
 
 Back up the installed skill before upgrading and restore the backup to roll back. No data migration is needed.
 
@@ -153,7 +153,7 @@ Back up the installed skill before upgrading and restore the backup to roll back
 - Use Forkwing in [Pi](docs/compatibility.md#pi-activation-check) with the default installation. Pi has no built-in agents.
 - See [what we checked on each host](docs/compatibility.md). OpenCode can leave worker processes running after you stop it.
 
-We [measured the skill with paid models](docs/real-bugs.md). On 20 well-specified tasks, Claude Code alone, with Forkwing and with Superpowers solved all of them. Forkwing never loaded there, and the agent alone used the fewest tokens. We make no claim that Forkwing beats another workflow.
+We [measured the skill with paid models](docs/tests/real-bugs.md). On 20 well-specified tasks, Claude Code alone, with Forkwing and with Superpowers solved all of them. Forkwing never loaded there, and the agent alone used the fewest tokens. We make no claim that Forkwing beats another workflow.
 
 Back up the installed skill before upgrading and restore the backup to roll back. No data migration is needed.
 

@@ -80,7 +80,7 @@ class Walkthrough(unittest.TestCase):
         self.assertIn("Result: nothing new fails", run["repaired"]["output"])
 
     def test_real_session(self):
-        runs = [json.loads(line) for line in (ROOT / "docs/session-lanes.jsonl").read_text(encoding="utf-8").splitlines()]
+        runs = [json.loads(line) for line in (ROOT / "docs/tests/session-lanes.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual(len(runs), 6)
         run = sorted(runs, key=lambda r: r["seconds"])[2]
         start, end = min(a["start"] for a in run["agents"]), max(a["end"] for a in run["agents"])
@@ -134,7 +134,7 @@ class Page(unittest.TestCase):
         text = dict((source.rsplit("/", 1)[1], alt) for source, alt in re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', README))
 
         def runs(name):
-            return [json.loads(line) for line in (ROOT / "docs" / name).read_text(encoding="utf-8").splitlines()]
+            return [json.loads(line) for line in (ROOT / "docs/tests" / name).read_text(encoding="utf-8").splitlines()]
 
         def clock(run):
             return f"{int(run['seconds']) // 60}:{int(run['seconds']) % 60:02}"
@@ -164,7 +164,7 @@ class Page(unittest.TestCase):
     def test_each_receipt_is_as_long_as_its_price(self):
         svg = (ASSETS / "receipts.svg").read_text(encoding="utf-8")
         slot = float(re.search(r'id="slot"><path d="M0 ([\d.]+)H', svg)[1])
-        runs = [json.loads(line) for line in (ROOT / "docs/small-first.jsonl").read_text(encoding="utf-8").splitlines()]
+        runs = [json.loads(line) for line in (ROOT / "docs/tests/small-first.jsonl").read_text(encoding="utf-8").splitlines()]
         scale = []
         for mode in {run["mode"] for run in runs}:
             d = re.search(rf'<path id="paper-{mode}" d="M\d+ ([^"]+)z"', svg)[1]
@@ -177,7 +177,7 @@ class Page(unittest.TestCase):
 
     def test_the_bad_news_is_the_recorded_one(self):
         def total(file, mode, key):
-            lines = (ROOT / "docs" / file).read_text(encoding="utf-8").splitlines()
+            lines = (ROOT / "docs/tests" / file).read_text(encoding="utf-8").splitlines()
             return sum(run[key] for run in map(json.loads, lines) if run["mode"] == mode)
 
         minutes = [f"{total('small-first.jsonl', mode, 'seconds') / 60:.0f}" for mode in ("told", "first")]

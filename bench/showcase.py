@@ -1,7 +1,7 @@
-"""The same wish of a user, built from an empty folder in several ways. Rules: docs/showcase.md.
+"""The same wish of a user, built from an empty folder in several ways. Rules: docs/tests/showcase.md.
 
 python3.11 -m bench.showcase game --folder PRIVATE --arms CHECKOUTS --hide FOLDER... [--most N]
-python3.11 -m bench.showcase CASE --plan look --only before --before OLD_SKILL --folder ...    (rules: docs/look.md)
+python3.11 -m bench.showcase CASE --plan look --only before --before OLD_SKILL --folder ...    (rules: docs/tests/look.md)
 
 While a session works, every change of its files is copied with its time, so that a video can show how the result grows."""
 import argparse

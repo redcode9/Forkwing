@@ -45,7 +45,7 @@ The coordinator binds identity, revision and attempt before integration.
 
 ### Optional duration estimates
 
-Set `estimated_ms` to a positive integer on every plan node to prioritize the longest estimated remaining dependency path. Use estimates from comparable past work. Omit them when unavailable. A partial set keeps the existing depth order. Ties use task IDs. Resource conflicts, isolation and budget checks still apply. See the [synthetic experiment](research.md#duration-weighted-task-priority).
+Set `estimated_ms` to a positive integer on every plan node to prioritize the longest estimated remaining dependency path. Use estimates from comparable past work. Omit them when unavailable. A partial set keeps the existing depth order. Ties use task IDs. Resource conflicts, isolation and budget checks still apply. See the [synthetic experiment](older/research.md#duration-weighted-task-priority).
 
 ### Conflict search and routing
 

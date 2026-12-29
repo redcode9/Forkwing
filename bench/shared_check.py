@@ -2,7 +2,7 @@
 
 backlog_check gives every ticket its own copy of the project. Here the tickets are tasks
 whose fixes are all missing from one later commit of one project, so that the work can
-meet in the same files. See docs/shared-check.md.
+meet in the same files. See docs/tests/shared-check.md.
 
 validate: check candidate bundles with tests, without a model, and write the manifest.
 run: give one agent session all tickets of a bundle in one repository.

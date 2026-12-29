@@ -8,12 +8,12 @@ Local validation on 2026-12-21 used Python 3.11.18, Apple Git 2.54.0 and install
 | Single-agent manual workflow | Verified in the current Codex session | Read the installed skill, reproduced a singular-label failure, changed label.py, passed two tests and git diff --check |
 | CLI presence and JSON flag | Verified locally | codex --version and codex exec --help |
 | App Server skills/list | Verified locally | Fresh isolated home, exact project path enabled on install and absent after removal, no model turn |
-| Explicit $forkwing activation | Codex CLI 0.179.0 with controlled responses | [Skill content, child thread identity, write denials and cancellation](experiments.md#native-child-follow-up) verified on macOS. No inference or live billing. |
+| Explicit $forkwing activation | Codex CLI 0.179.0 with controlled responses | [Skill content, child thread identity, write denials and cancellation](older/experiments.md#native-child-follow-up) verified on macOS. No inference or live billing. |
 | Codex turn usage and generic signals | Simulated | Declared fixtures, partial child accounting |
-| Three tickets with a real model | [4 of 4 sessions](codex-check.md), Codex CLI 0.179.0 with gpt-6.3-astra | One agent per ticket, complete check by the lead, 12 of 12 tickets solved. No comparison with another way of working. |
-| Two-worker dispatch | Scripted provider, native Codex threads | [Two separate child identities for API and UI, zero for shared writes](two-workers.md). No model inference, work or throughput claim. |
+| Three tickets with a real model | [4 of 4 sessions](tests/codex-check.md), Codex CLI 0.179.0 with gpt-6.3-astra | One agent per ticket, complete check by the lead, 12 of 12 tickets solved. No comparison with another way of working. |
+| Two-worker dispatch | Scripted provider, native Codex threads | [Two separate child identities for API and UI, zero for shared writes](older/two-workers.md). No model inference, work or throughput claim. |
 | Recovery | Controlled replay | State and text patches |
-| Native Codex workers | Verified in current session | One real builder and independent read-only explorer, see [validation](validation.md) |
+| Native Codex workers | Verified in current session | One real builder and independent read-only explorer, see [validation](older/validation.md) |
 | Desktop, web and other App Server methods | Pending | No verification claimed |
 | Claude Code 2.1.355 | Scripted session, workers and cancellation | A scripted session sent the skill text marker. [Worker identity, token counts, write boundaries and stops](#claude-code-worker-checks) were observed without a model. Plugin recognition was checked on 2.1.353. |
 | OpenCode 1.19.6 | Project discovery verified | An isolated macOS arm64 copy from npm found the exact project SKILL.md with `debug skill`. The installed 1.14.48 build exited on signal 9. A scripted session returned the skill text marker through the skill tool. |
@@ -37,11 +37,11 @@ Supported means the specific check passed. Limited means the available control c
 | Metering | Limited | Limited | Limited |
 | Descendant cancellation | Limited | Limited | Blocked |
 
-The [archive checks](experiments.md#distribution-140) covered all three project destinations. On 22 December 2026 all four installer tests passed on Node 24.18.0. The archive test failed on unsupported Node 18.16.1 because Dirent.parentPath was missing.
+The [archive checks](older/experiments.md#distribution-140) covered all three project destinations. On 22 December 2026 all four installer tests passed on Node 24.18.0. The archive test failed on unsupported Node 18.16.1 because Dirent.parentPath was missing.
 
-The [Codex controls](experiments.md#native-child-follow-up) observed skill content, denied writes, requested profiles, distinct thread IDs, local response bytes and two related processes exiting. The loopback provider ran no model. Live identity and billing are unknown. The [activation checks](#scripted-activation-checks) cover explicit loading on Claude Code and OpenCode. Use an outer sandbox, a recording provider and process cleanup for any comparison on these hosts.
+The [Codex controls](older/experiments.md#native-child-follow-up) observed skill content, denied writes, requested profiles, distinct thread IDs, local response bytes and two related processes exiting. The loopback provider ran no model. Live identity and billing are unknown. The [activation checks](#scripted-activation-checks) cover explicit loading on Claude Code and OpenCode. Use an outer sandbox, a recording provider and process cleanup for any comparison on these hosts.
 
-In [eight local coding runs](local-pair.md), OpenCode sent requests through a loopback proxy to a fresh llama.cpp process with pinned Qwen weights. The proxy recorded model-server token counts, including auxiliary calls. The host could not spawn workers in this configuration. Independent billing reconciliation and descendant coverage remain open. The [negative controls](activation-controls.md) check the skill tool separately from explicit instruction loading.
+In [eight local coding runs](tests/local-pair.md), OpenCode sent requests through a loopback proxy to a fresh llama.cpp process with pinned Qwen weights. The proxy recorded model-server token counts, including auxiliary calls. The host could not spawn workers in this configuration. Independent billing reconciliation and descendant coverage remain open. The [negative controls](older/activation-controls.md) check the skill tool separately from explicit instruction loading.
 
 ## Scripted activation checks
 
@@ -165,7 +165,7 @@ separate live validation. Recognition never grants permission to delegate.
 
 ## Catalog checks for 1.6.0
 
-A probe on macOS arm64 on 22 December 2026 returned unavailable for all three fixed loopback addresses. No server was listening on these ports. An empty inventory and an unreachable service have different meanings. The [follow-up probes](local-probe.md) used isolated local server instances. The catalog calls did not measure live coding or billing.
+A probe on macOS arm64 on 22 December 2026 returned unavailable for all three fixed loopback addresses. No server was listening on these ports. An empty inventory and an unreachable service have different meanings. The [follow-up probes](older/local-probe.md) used isolated local server instances. The catalog calls did not measure live coding or billing.
 
 | Runtime | Documented GET | Local control | Real server |
 |---|---|---|---|

@@ -23,8 +23,8 @@ class BrokenResults(unittest.TestCase):
         self.assertEqual(near(['lib/ansible/modules/network/f5/x.py', 'lib/ansible/cli/a.py']), ['test/units/modules/network/f5'])
 
     def test_the_report_matches_the_records(self):
-        rows = [json.loads(line) for line in (ROOT / 'docs/broken-results.jsonl').read_text().splitlines()]
-        text = (ROOT / 'docs/broken-results.md').read_text()
+        rows = [json.loads(line) for line in (ROOT / 'docs/tests/broken-results.jsonl').read_text().splitlines()]
+        text = (ROOT / 'docs/tests/broken-results.md').read_text()
         for name, mode in (('Agent alone', 'without'), ('Forkwing', 'named'), ('Superpowers', 'superpowers')):
             mine = [r for r in rows if r['mode'] == mode and r['broken'] is not None]
             self.assertIn(f"| {name} | {len(mine)} | {sum(bool(r['broken']) for r in mine)} |", text)

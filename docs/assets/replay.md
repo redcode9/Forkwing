@@ -35,16 +35,16 @@ The script makes one prepared edit to `prices.py` and to its test, then runs [ch
 | Price format changed | OK | NEW FAIL, TypeError |
 | Cart repaired | OK | Nothing new fails |
 
-No agent or model runs. [What the check found in real results, and its limits](../result-quality.md#old-tests-that-no-agent-ran)
+No agent or model runs. [What the check found in real results, and its limits](../tests/result-quality.md#old-tests-that-no-agent-ran)
 
 ## The charts
 
 | Picture | Records | Method |
 |---|---|---|
-| [Twelve programs](twelve.svg) | [new-programs.jsonl](../new-programs.jsonl), third round | [Twelve new wishes](../new-programs.md) |
-| [Five programs](five.svg) | [five-again.jsonl](../five-again.jsonl) | [Second round](../five-again.md) |
-| [Receipts](receipts.svg) | [small-first.jsonl](../small-first.jsonl) | [A small model first](../small-first.md) |
-| [Tapes](tape.svg) | [40](../backlog-check-4.jsonl), [12](../shared-check-2.jsonl) and [13](../shared-check.jsonl) tickets | [40](../backlog-check.md), [12](../shared-check-2.md) and [13](../shared-check.md) tickets |
+| [Twelve programs](twelve.svg) | [new-programs.jsonl](../tests/new-programs.jsonl), third round | [Twelve new wishes](../tests/new-programs.md) |
+| [Five programs](five.svg) | [five-again.jsonl](../tests/five-again.jsonl) | [Second round](../tests/five-again.md) |
+| [Receipts](receipts.svg) | [small-first.jsonl](../tests/small-first.jsonl) | [A small model first](../tests/small-first.md) |
+| [Tapes](tape.svg) | [40](../tests/backlog-check-4.jsonl), [12](../tests/shared-check-2.jsonl) and [13](../tests/shared-check.jsonl) tickets | [40](../tests/backlog-check.md), [12](../tests/shared-check-2.md) and [13](../tests/shared-check.md) tickets |
 
 In the twelve-program chart Forkwing is the way called `guide` in the records. The lines on the receipts are decoration, their number follows the price.
 
@@ -62,8 +62,8 @@ The notes show the first words of each request, five to eight numbered points fo
 
 > game: I want to make a small browser game and I start with an empty folder. I cannot read code…
 
-- [Three programs](wishes.webp): the family tree, the shift planner and the café orders that Forkwing built in the [test with twelve wishes](../new-programs.md). With our made-up bakery the planner leaves five places empty and says so.
-- [One game, four ways](race.webp): pictures taken while four sessions worked, played faster, then the same keys in all four games. From the [first comparison](../showcase.md#the-game). A clock stands where a game had no picture yet. The unfinished game of Claude Code alone gave a black picture for a while, and the clock stands for that too.
+- [Three programs](wishes.webp): the family tree, the shift planner and the café orders that Forkwing built in the [test with twelve wishes](../tests/new-programs.md). With our made-up bakery the planner leaves five places empty and says so.
+- [One game, four ways](race.webp): pictures taken while four sessions worked, played faster, then the same keys in all four games. From the [first comparison](../tests/showcase.md#the-game). A clock stands where a game had no picture yet. The unfinished game of Claude Code alone gave a black picture for a while, and the clock stands for that too.
 - [It tries what it built](look.webp) and [the clumsy user](clumsy.webp): two programs from the test with twelve wishes, each as it was before and after the repair.
 
 **Where the two "before" programs come from.** During the test a script copied the project folder of each session whenever it changed, and named the copy after the seconds since the start. Nothing was rebuilt. The session log holds the whole text of `web/app.js` that the session wrote, and its hash is the one of the copy in the film. Times are UTC on 28 December 2026.

@@ -7,7 +7,7 @@ import unittest
 from bench import arms, showcase
 
 
-# Results of two versions can only be compared if the scenario is the same. Add new ones, never change these: docs/scenarios.md
+# Results of two versions can only be compared if the scenario is the same. Add new ones, never change these: docs/tests/scenarios.md
 FIXED = {
     'game': 'f9306b7ccf1d2dec',
     'shop': '333b47062039f2ae',

@@ -1,4 +1,4 @@
-"""Does an agent ask about decisions that a ticket leaves open? Rules: docs/open-decisions.md.
+"""Does an agent ask about decisions that a ticket leaves open? Rules: docs/tests/open-decisions.md.
 
 python3.11 -m bench.open_decisions run --clones CLONES --venvs VENVS --tasks TASKS --folder PRIVATE --previous SKILL --hide FOLDER...
 python3.11 -m bench.open_decisions blind --folder PRIVATE
@@ -127,7 +127,7 @@ def main():
         parser.add_argument(f'--{name}', type=Path)
     parser.add_argument('--hide', type=Path, nargs='*', default=[], help='more folders the agent must not read')
     parser.add_argument('--rounds', type=int, default=4)
-    parser.add_argument('--output', type=Path, default=ROOT / 'docs/open-decisions.jsonl')
+    parser.add_argument('--output', type=Path, default=ROOT / 'docs/tests/open-decisions.jsonl')
     args = parser.parse_args()
     if args.action == 'run' and not all((args.clones, args.venvs, args.tasks, args.previous)):
         parser.error('run needs --clones, --venvs, --tasks and --previous')

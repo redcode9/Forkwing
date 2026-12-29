@@ -26,7 +26,7 @@ The installer writes one project directory, leaves global settings alone and ref
 
 Type `/forkwing` once after the installation if you have dozens of other skills. Forkwing loads by itself because the model reads its description. Claude Code gives the list of all skills [1% of the model's context](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short) and drops descriptions beyond that, first those of the skills that you use least. A new skill then shows only its name.
 
-We checked the requests of Claude Code 2.1.358 with a local server, without a model. With 60 more skills of a public pack every description was there, and with 80 the first ones were missing. With 293 Forkwing had lost its own, and then it [loaded by itself in 1 of 48 paid sessions](activation-rate.md#result-only-with-its-description) instead of 47. After one `/forkwing` it was back, also in the next session. These numbers are for Sonnet 5.6. A model with a smaller context has room for fewer skills: with Sonnet 4.5 and Haiku 4.5 the description was gone with 20 more.
+We checked the requests of Claude Code 2.1.358 with a local server, without a model. With 60 more skills of a public pack every description was there, and with 80 the first ones were missing. With 293 Forkwing had lost its own, and then it [loaded by itself in 1 of 48 paid sessions](tests/activation-rate.md#result-only-with-its-description) instead of 47. After one `/forkwing` it was back, also in the next session. These numbers are for Sonnet 5.6. A model with a smaller context has room for fewer skills: with Sonnet 4.5 and Haiku 4.5 the description was gone with 20 more.
 
 The description can disappear again if you use many other skills more often. If Forkwing stops loading by itself, call it by name. You can also raise `skillListingBudgetFraction` in your settings, which costs context in every session.
 
@@ -34,7 +34,7 @@ The description can disappear again if you use many other skills more often. If 
 
 Start your request with `$forkwing`. Since version 0.176.0 Codex gives the model [only the name and place of each skill](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli), not what it is for, even if Forkwing is your only skill. We saw the same in the requests of Codex 0.179.0 with a local server and without a model. With `$forkwing` the whole skill was in the request.
 
-We have not measured how often a model picks Forkwing by its name alone in Codex. In Claude Code that happened in [1 of 48 sessions](activation-rate.md#result-only-with-its-description). To put descriptions back into the list, add this to `~/.codex/config.toml` and restart Codex. It applies to all your skills and costs context in every session. With hundreds of skills Codex still cuts them short, and next to 293 others only the first words of ours were left.
+We have not measured how often a model picks Forkwing by its name alone in Codex. In Claude Code that happened in [1 of 48 sessions](tests/activation-rate.md#result-only-with-its-description). To put descriptions back into the list, add this to `~/.codex/config.toml` and restart Codex. It applies to all your skills and costs context in every session. With hundreds of skills Codex still cuts them short, and next to 293 others only the first words of ours were left.
 
 ```toml
 [features]
@@ -98,7 +98,7 @@ For rollback, move the new installation aside and restore the backup to the orig
 
 Completed checkpoints accumulate on develop. See the [planned scope](backlog.md#release-planning) for the next feature release. Only an urgent production fix warrants a separate patch.
 
-The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` in package.json, update the changelog and examples, and run `npm test` and `python3.11 -m unittest discover -s tests -v`. The ZIP builder and tag CI reject noncanonical versions and mismatched tags. A passing tag build uploads the ZIP, checksum and npm tarball as workflow artifacts. Publish only the verified tag artifacts after main and tag CI pass. Check both public channels with the [distribution verifier](experiments.md#fw-01--public-release-check).
+The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` in package.json, update the changelog and examples, and run `npm test` and `python3.11 -m unittest discover -s tests -v`. The ZIP builder and tag CI reject noncanonical versions and mismatched tags. A passing tag build uploads the ZIP, checksum and npm tarball as workflow artifacts. Publish only the verified tag artifacts after main and tag CI pass. Check both public channels with the [distribution verifier](older/experiments.md#fw-01--public-release-check).
 
 ```sh
 python3.11 bench/package_skill.py

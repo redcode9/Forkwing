@@ -28,7 +28,7 @@ Twelve such requests went to Forkwing and to Claude Code alone. Two AI testers t
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/twelve.svg" width="830" alt="Animated chart. Two paper birds pull ribbons as long as the work took. Forkwing needed 59 minutes and $9.86 for twelve programs, Claude Code alone 75 minutes and $11.53. A heart stands for each time a tester liked a program best: 17 of 24 for Forkwing, 7 for Claude Code alone."></p>
 
-[All twelve, with every fault we found](docs/new-programs.md)
+[All twelve, with every fault we found](docs/tests/new-programs.md)
 
 ## One request, four ways
 
@@ -38,7 +38,7 @@ Later we repeated this with five requests. Forkwing was the fastest and cheapest
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/five.svg" width="830" alt="Animated chart. Four paper birds pull ribbons as long as five programs took. Forkwing 23 minutes, $3.73 and 2 of 10 hearts. mattpocock/skills 42 minutes, $8.03 and 1 heart. Superpowers 44 minutes, $5.23 and 1 heart. Claude Code alone 52 minutes, $5.88 and 6 hearts."></p>
 
-One try each is an example, not a proof. [All checks and faults](docs/five-again.md)
+One try each is an example, not a proof. [All checks and faults](docs/tests/five-again.md)
 
 ## It tries what it built
 
@@ -48,7 +48,7 @@ Forkwing saw `[object HTMLLabelElement]` in its own form, where a question shoul
 
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/clumsy-still.webp"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/clumsy.webp" width="830" alt="Film. The clumsy user changes a number in the freezer list from 3 to 6, forgets to save, goes elsewhere and comes back. In the program as first built the number is 3 again, without a word. After the repair the 6 is still there."></picture></p>
 
-We replayed both faults with the first saved version and the finished program. [What Forkwing still misses](docs/look.md)
+We replayed both faults with the first saved version and the finished program. [What Forkwing still misses](docs/tests/look.md)
 
 ## It finds what a change broke elsewhere
 
@@ -62,13 +62,13 @@ Add `Keep the cost low, but the results must not get worse.` A small model then 
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/receipts.svg" width="830" alt="Five till receipts, each exactly as long as its price, for ten tickets done twice. Opus alone $14.77 with 19 of 20 solved. Opus, asked for low cost, $11.49 with 19. Forkwing, asked for low cost, $4.88 with 20. Forkwing with only Haiku $0.87 with 18. Haiku alone $0.88 with 17."></p>
 
-Each paper is as long as its price, for ten tickets done twice. Below it: how many were solved. Opus with the same sentence was faster, 40 minutes against 48. Without it a long list usually costs more than one agent alone. [How we tested](docs/small-first.md)
+Each paper is as long as its price, for ten tickets done twice. Below it: how many were solved. Opus with the same sentence was faster, 40 minutes against 48. Without it a long list usually costs more than one agent alone. [How we tested](docs/tests/small-first.md)
 
 ## Long lists of real tickets
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/tape.svg" width="830" alt="Three folded paper tapes with the minutes for 65 real tickets. Forkwing 36, 35 and 9. Claude Code alone 38, 41 and 21. Superpowers 70, 46 and 26. The parts are 40 new tickets, 12 new ones done twice and 13 that were mostly known."></p>
 
-Each of the three missed one ticket of 65. On the 40 new ones Forkwing's lead over Claude Code alone is too small to count, and it cost more, $11.74 against $8.70. [All sessions](docs/backlog-check.md)
+Each of the three missed one ticket of 65. On the 40 new ones Forkwing's lead over Claude Code alone is too small to count, and it cost more, $11.74 against $8.70. [All sessions](docs/tests/backlog-check.md)
 
 ## More things to say
 

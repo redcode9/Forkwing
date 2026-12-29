@@ -1,6 +1,6 @@
 # Papers behind Forkwing
 
-142 papers and algorithms, collected from 25 to 29 December 2026. We checked the 132 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](research.md).
+142 papers and algorithms, collected from 25 to 29 December 2026. We checked the 132 on arXiv against its own records: each one exists under this title. The last column says how much of a paper we read. A number in a paper is no Forkwing measurement. Older notes are in [Evidence and decisions](older/research.md).
 
 ## How we use them
 
@@ -13,7 +13,7 @@ A change starts from a problem that we measured or from a paper. We test it on s
 | After a clean final check, look only at what changed since | [Our own measurement](#result-faster-than-184-not-proven-against-the-agent-alone) | [Built and dropped](#a-shortcut-that-we-dropped), because it missed broken tests. |
 | Search for all names at once | [Our own measurement](#a-shortcut-that-we-dropped) | In 1.8.7. The same tests in about half the time of a check. |
 | Fewer agents with more tickets each | [Cohesion](https://arxiv.org/abs/2606.00953), [LPT](https://arxiv.org/abs/1801.05489) | Not now. We simulated five agents with the times of the same 18 sessions, which had eight to ten. The wait for the agents grew by 11% on average with perfect sizes and by 42% with random groups. |
-| Fewer turns: independent calls together, short reports | [TurnCost](https://arxiv.org/abs/2610.15093), [Harness optimizations](https://arxiv.org/abs/2611.12122), [Delegent](https://arxiv.org/abs/2611.33098) | Next for the cost. In the [fourth ticket check](edit-tool.md#where-the-rest-of-the-cost-comes-from) Forkwing made 875 calls and the agent alone 381. |
+| Fewer turns: independent calls together, short reports | [TurnCost](https://arxiv.org/abs/2610.15093), [Harness optimizations](https://arxiv.org/abs/2611.12122), [Delegent](https://arxiv.org/abs/2611.33098) | Next for the cost. In the [fourth ticket check](tests/edit-tool.md#where-the-rest-of-the-cost-comes-from) Forkwing made 875 calls and the agent alone 381. |
 | Tell each agent exactly what to read | Our own measurement | Dropped before a test. In the six sessions of the [last test](#result-faster-than-184-not-proven-against-the-agent-alone) the agents read files that they did not change for about $0.90, before their first change. That is an estimate, and at most about 4.6% of the bill. |
 | Read hidden errors from a report file of pytest | Our own measurement | Built and dropped. It turned two UNKNOWN answers of rebuilt sessions into old failures. But the extra option changes how some tests run, and a review built a case where that hid a new failure. |
 | One test per requirement instead of many | [Agent-written tests](https://arxiv.org/abs/2602.07900) | Next for the cost, on saved results first. |
@@ -21,17 +21,17 @@ A change starts from a problem that we measured or from a paper. We test it on s
 | Repeat a new failure once in a new process | [DeFlaker](https://cs.cornell.edu/~legunsen/pubs/BellETAL18DeFlaker.pdf), [Flaky Python tests](https://arxiv.org/abs/2101.09077) | Later. Of 956 saved checks 19 named a new failure. A rough search found five that could have failed by chance, and at least one looks like it. A pass would mean UNKNOWN, never OK. |
 | Say what may be touched before a risky step | [Overeager agents](https://arxiv.org/abs/2605.18583), [SABER](https://arxiv.org/abs/2606.01317) | Planned, with traps in a test project. |
 | Approvals in a handoff count only with their source | [Handoff summaries](https://arxiv.org/abs/2611.06545), [Handoff debt](https://arxiv.org/abs/2606.02875) | Planned. |
-| Does the skill still load among 293 others? | [Implicit routing](https://arxiv.org/abs/2610.18522), [Skill-Use](https://arxiv.org/abs/2608.04828) | [Yes, in 47 of 48 sessions, but only while the host shows its description](activation-rate.md#result-only-with-its-description). |
-| Give clear tickets to a small model | [Delegent](https://arxiv.org/abs/2611.33098) | [Tested and not adopted](small-agents.md). Same results as Opus alone for 20% less money. We had asked for 25%. |
-| Let a small model do every ticket first | [FrugalGPT](https://arxiv.org/abs/2305.05176) | [Adopted for people who ask for low cost](small-first.md). Not worse than Opus alone and 67% cheaper, on ten known tickets done twice. |
+| Does the skill still load among 293 others? | [Implicit routing](https://arxiv.org/abs/2610.18522), [Skill-Use](https://arxiv.org/abs/2608.04828) | [Yes, in 47 of 48 sessions, but only while the host shows its description](tests/activation-rate.md#result-only-with-its-description). |
+| Give clear tickets to a small model | [Delegent](https://arxiv.org/abs/2611.33098) | [Tested and not adopted](tests/small-agents.md). Same results as Opus alone for 20% less money. We had asked for 25%. |
+| Let a small model do every ticket first | [FrugalGPT](https://arxiv.org/abs/2305.05176) | [Adopted for people who ask for low cost](tests/small-first.md). Not worse than Opus alone and 67% cheaper, on ten known tickets done twice. |
 | Less effort for the agents | [Economics of effort](https://arxiv.org/abs/2610.34491) | [Not tested](#less-effort-for-the-agents-not-tested-and-why). Medium is already the default of Sonnet 5.6 in Claude Code. |
-| Check the reason that somebody gives before acting on it | [False claims about the code](https://arxiv.org/abs/2612.01056) | [Not needed with Sonnet 5.6](false-reasons.md): alone it answered 11 of 12 wrong reasons well. |
-| Say in the report what changed after the last look | Our own measurement | [Tried with other changes and dropped](every-button.md). In 263 saved sessions no message claimed passing tests without a real run. But 10 of 63 Forkwing messages that said "tried in a browser" left out later edits of the page. |
+| Check the reason that somebody gives before acting on it | [False claims about the code](https://arxiv.org/abs/2612.01056) | [Not needed with Sonnet 5.6](tests/false-reasons.md): alone it answered 11 of 12 wrong reasons well. |
+| Say in the report what changed after the last look | Our own measurement | [Tried with other changes and dropped](tests/every-button.md). In 263 saved sessions no message claimed passing tests without a real run. But 10 of 63 Forkwing messages that said "tried in a browser" left out later edits of the page. |
 | Stop a small model that goes round in circles | [Overflow in code generation](https://arxiv.org/abs/2611.06095), [Compression and loops](https://arxiv.org/abs/2612.11997) | In work for local models. A fixed limit on thinking only moved the circle into the answer. |
-| Ask about open decisions in a ticket | [HiL-Bench](https://arxiv.org/abs/2604.09408) | [Tested](open-decisions.md). Sonnet 5.6 alone names its choices, and one sentence makes it ask. The skill now asks too. |
+| Ask about open decisions in a ticket | [HiL-Bench](https://arxiv.org/abs/2604.09408) | [Tested](tests/open-decisions.md). Sonnet 5.6 alone names its choices, and one sentence makes it ask. The skill now asks too. |
 | Keep the rules of the user when a session is summarized | [Compaction-friendly benchmarks](https://arxiv.org/abs/2610.31778), [Lost in compaction](https://arxiv.org/abs/2608.11242) | No paid test. Of 16 summaries of our own sessions 12 had all nine rules that we looked for. In the others one or two were missing, maybe because they came later. |
-| Think about the user before a new program | [Requirements first](https://arxiv.org/abs/2610.13022), [Web testing agents](https://arxiv.org/abs/2603.25226) | [Adopted](new-programs.md) in the third try. 17 of 24 times the favourite on twelve new wishes. |
-| A second reader for ordinary tickets | [Overcorrection of reviewers](https://arxiv.org/abs/2603.00539) | [Measured and dropped](second-reader.md). |
+| Think about the user before a new program | [Requirements first](https://arxiv.org/abs/2610.13022), [Web testing agents](https://arxiv.org/abs/2603.25226) | [Adopted](tests/new-programs.md) in the third try. 17 of 24 times the favourite on twelve new wishes. |
+| A second reader for ordinary tickets | [Overcorrection of reviewers](https://arxiv.org/abs/2603.00539) | [Measured and dropped](tests/second-reader.md). |
 | Hide old tool output to save tokens | [Token reduction](https://arxiv.org/abs/2607.12161) | Not planned. In Claude Code it raised the bill. |
 
 **Two results speak against us.** [A study of 354 tasks](https://arxiv.org/abs/2610.10263) found that agents working side by side were usually slower than one agent and used more tokens. [Another](https://arxiv.org/abs/2603.15401) found no clear effect for 92 of 98 skills. So we compare with the agent alone every time.
@@ -49,11 +49,11 @@ The new version writes the copy while it searches, searches several projects at 
 
 ## Does a whole session get faster? Rules, fixed before the runs
 
-1. The 30 Ansible tickets of the [time test](edit-tool.md#second-test-for-time-rules-fixed-before-the-runs), in the same three groups of ten. We found the slow check on them, so this shows progress on known tickets and is no proof for other projects.
+1. The 30 Ansible tickets of the [time test](tests/edit-tool.md#second-test-for-time-rules-fixed-before-the-runs), in the same three groups of ten. We found the slow check on them, so this shows progress on known tickets and is no proof for other projects.
 2. Sonnet 5.6 at its default effort in Claude Code 2.1.358 gets each group twice with Forkwing and twice without any skill. Forkwing is the skill folder of the commit that merges these rules into develop. That is 12 sessions in six pairs, one after the other. Forkwing starts the first pair, and then the side that starts changes from pair to pair. Both sides get the same request, and nobody names Forkwing. A session where the skill does not load counts as it is.
 3. The [script](../bench/backlog_check.py) measures everything. We call it once per session to keep the order. It ends a session after 90 minutes or $12. Time runs from the start of Claude Code until it ends, idle time included. Solved means that the hidden tests of the ticket pass. Clean means that the test files that the agent or the original fix touched load and pass, apart from old failures. Totals add up the six sessions of a side, 60 tickets each.
 4. We say "faster than the agent alone" only if Forkwing takes at least 25% less time in total, is faster in at least five of the six pairs, and in total solves at most one ticket fewer and leaves at most one fewer clean.
-5. We say "faster than 1.8.4" only if it takes at least 10% less time in total than the six [saved sessions](edit-tool-time.jsonl) with the text "1.8.4", is faster in at least four of six, compared by group and round, and in total solves at most one ticket fewer and leaves at most one fewer clean. Those sessions ran on 24 December 2026, before this test, and we say so.
+5. We say "faster than 1.8.4" only if it takes at least 10% less time in total than the six [saved sessions](tests/edit-tool-time.jsonl) with the text "1.8.4", is faster in at least four of six, compared by group and round, and in total solves at most one ticket fewer and leaves at most one fewer clean. Those sessions ran on 24 December 2026, before this test, and we say so.
 6. Cost and tokens are reported in any case. A session that stops because of a limit of the account or the network is repeated, and named, until it ends by itself. Any other failure counts as it is.
 7. We expect about $30 and publish the result whatever it is.
 
@@ -87,7 +87,7 @@ Twelve sessions on 25 December 2026, none repeated. Forkwing was commit `d9517cd
 - **The cost did not move.** Forkwing cost 42% more than the agent alone and wrote almost twice as many tokens.
 - The twelve sessions cost $33.16.
 
-[Data of the twelve sessions](session-time.jsonl) · [Data of 1.8.4](edit-tool-time.jsonl)
+[Data of the twelve sessions](tests/session-time.jsonl) · [Data of 1.8.4](tests/edit-tool-time.jsonl)
 
 ## A shortcut that we dropped
 
@@ -107,7 +107,7 @@ We split the bill of the six Forkwing sessions and the six of the agent alone fr
 | Read from the cache | 2.5 | 4.4 |
 | **Total** | **19.4** | **13.7** |
 
-- Of the characters that Forkwing writes into calls, 38% are in calls that Claude Code refused, against 17% for the agent alone. Most are scripts that edit files. A sentence against this [failed its test for time](edit-tool.md#result-of-the-second-test), and by its rules we do not test it again.
+- Of the characters that Forkwing writes into calls, 38% are in calls that Claude Code refused, against 17% for the agent alone. Most are scripts that edit files. A sentence against this [failed its test for time](tests/edit-tool.md#result-of-the-second-test), and by its rules we do not test it again.
 - The agents of Forkwing read 1.8 times as much text from files as the agent alone. Each one starts without knowing the project, which is a likely reason.
 
 ## Less effort for the agents: not tested, and why
@@ -197,7 +197,7 @@ One more lesson for the next cost test: the two rounds of the same Forkwing vers
 | [Ambig-SWE: Interactive Agents to Overcome Underspecificity in Software Engineering](https://arxiv.org/abs/2502.13069), 2025 | Models struggle to tell underspecified from well-specified issues; when they do interact, performance improves by up to 74% over non-interactive settings. Only Claude Sonnet 4 and 3.5 reached notable detection accuracy (89% and 84%). | parts of the paper |
 | [LLM-Based Test-Driven Interactive Code Generation: User Study and Empirical Evaluation](https://arxiv.org/abs/2404.10100), 2024 | Clarifying intent through proposed tests gave an average 45.97% absolute gain in pass@1 within 5 interactions, using a simulated user. | abstract |
 | [ClarifyGPT: Empowering LLM-based Code Generation with Intention Clarification](https://arxiv.org/abs/2310.10996), 2023 | Detecting ambiguity by checking whether sampled solutions behave differently, then clarifying, lifts GPT-4 on MBPP-sanitized from 70.96% to 80.80% with human answers. | abstract |
-| [Eliciting and Mitigating Specification Satisficing in Coding Agents](https://arxiv.org/abs/2611.16289), 2026 | Before writing code, the agent acts as an adviser, reports where a requirement could be handled differently and checks each again: on average 5.1 points more on DeepSWE and 7.1 on a hard part of SWE-bench Pro, with five models. Source of a [test](whole-wish.md). | parts of the paper |
+| [Eliciting and Mitigating Specification Satisficing in Coding Agents](https://arxiv.org/abs/2611.16289), 2026 | Before writing code, the agent acts as an adviser, reports where a requirement could be handled differently and checks each again: on average 5.1 points more on DeepSWE and 7.1 on a hard part of SWE-bench Pro, with five models. Source of a [test](tests/whole-wish.md). | parts of the paper |
 | [Rethinking Verification in Agent Harnesses](https://arxiv.org/abs/2610.34577), 2026 | A separate critic added 5.9 to 9.5 points on Terminal-Bench and 3.9 to 6.6 on SWE-bench at 1.00 to 1.25 times the cost. So a second reader is worth a test before more checks by the agent itself. | parts of the paper |
 | [When and How Context Rot Appears in Coding Agents: A White-Box Study of Agent Skills in Code Auditing](https://arxiv.org/abs/2607.17937), 2026 | With a long context, "validate all constraints" passed 5 of 10 runs and a list of all 24 checks 10 of 10 (gpt-5.4-mini, one task). So a final check should name its points. | parts of the paper |
 | [Spec-Driven PBT: Deriving Semantic Invariants from Code Specifications for Agentic Property-based Testing](https://arxiv.org/abs/2611.15920), 2026 | On 25 apps, tests derived from the specification found 56 bugs that tests derived from the code missed, and missed 43 that those found, with 566 against 1,384 tests. So tests should start from the wish, and also look at the code. | parts of the paper |
@@ -232,11 +232,11 @@ One more lesson for the next cost test: the two rounds of the same Forkwing vers
 | [Agent Skills Can Be Harmful: An Empirical Study of Skill-Induced Failures in LLM Agents](https://arxiv.org/abs/2608.11888), 2026 | Too much checking is a major cause of failures that skills add. | abstract |
 | [An Empirical Study of Agent Skills' Downstream Utility](https://arxiv.org/abs/2610.08875), 2026 | The same skills help some agents and models and hurt others. So results need the host and model next to them. | abstract |
 | [Agent Skill Evolution: How Revisions Affect Coding Agents](https://arxiv.org/abs/2610.04832), 2026 | Rules that name an exact command work better. | abstract |
-| [Vision-Guided Iterative Refinement for Frontend Code Generation](https://arxiv.org/abs/2604.05839), 2026 | Looking at the rendered page and repairing it beats one attempt; with one model +6.2% after the first round and +8.7% after the third, for three times the tokens. Used in [`look.py`](look.md). | parts of the paper |
-| [Interaction-as-a-Judge](https://arxiv.org/abs/2610.17895), 2026 | Using the program led to 75.5% repaired requirements within five attempts, reading its code to 55.4%. Used in [`look.py`](look.md). | parts of the paper |
-| [ReLook: Vision-Grounded RL with a Multimodal LLM Critic for Agentic Web Coding](https://arxiv.org/abs/2510.11498), 2025 | A repair can make a page worse, so look again after it. Used in [`look.py`](look.md). | parts of the paper |
-| [Don't Guess, Just Ask: Evaluating Interactive Requirement Clarification for Repository-Level Software Development](https://arxiv.org/abs/2610.13022), 2026 | Writing down what a short wish needs before coding raised the scores on three tests for whole programs, for example from 0.271 to 0.384. Used in the [guide for new programs](new-programs.md). | parts of the paper |
-| [WebTestBench: Evaluating Computer-Use Agents towards End-to-End Automated Web Testing](https://arxiv.org/abs/2603.25226), 2026 | Agents that test web pages find few faults alone, and more with a list from somebody else. Used in the [guide for new programs](new-programs.md). | parts of the paper |
+| [Vision-Guided Iterative Refinement for Frontend Code Generation](https://arxiv.org/abs/2604.05839), 2026 | Looking at the rendered page and repairing it beats one attempt; with one model +6.2% after the first round and +8.7% after the third, for three times the tokens. Used in [`look.py`](tests/look.md). | parts of the paper |
+| [Interaction-as-a-Judge](https://arxiv.org/abs/2610.17895), 2026 | Using the program led to 75.5% repaired requirements within five attempts, reading its code to 55.4%. Used in [`look.py`](tests/look.md). | parts of the paper |
+| [ReLook: Vision-Grounded RL with a Multimodal LLM Critic for Agentic Web Coding](https://arxiv.org/abs/2510.11498), 2025 | A repair can make a page worse, so look again after it. Used in [`look.py`](tests/look.md). | parts of the paper |
+| [Don't Guess, Just Ask: Evaluating Interactive Requirement Clarification for Repository-Level Software Development](https://arxiv.org/abs/2610.13022), 2026 | Writing down what a short wish needs before coding raised the scores on three tests for whole programs, for example from 0.271 to 0.384. Used in the [guide for new programs](tests/new-programs.md). | parts of the paper |
+| [WebTestBench: Evaluating Computer-Use Agents towards End-to-End Automated Web Testing](https://arxiv.org/abs/2603.25226), 2026 | Agents that test web pages find few faults alone, and more with a list from somebody else. Used in the [guide for new programs](tests/new-programs.md). | parts of the paper |
 
 ### How small and local models behave
 

@@ -27,7 +27,7 @@ HEART = "M0 7C-10 0-7-7-3-6-1-6 0-4 0-3 0-4 1-6 3-6 7-7 10 0 0 7z"
 
 
 def records(name):
-    return [json.loads(line) for line in (ROOT / "docs" / name).read_text(encoding="utf-8").splitlines()]
+    return [json.loads(line) for line in (ROOT / "docs/tests" / name).read_text(encoding="utf-8").splitlines()]
 
 
 def together(runs, modes):
