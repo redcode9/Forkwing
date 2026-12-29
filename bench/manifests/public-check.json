@@ -172,5 +172,15 @@
    "group": 2,
    "mode": "mattpocock-skills"
   }
+ ],
+ "again": [
+  {
+   "group": 1,
+   "mode": "low-again"
+  },
+  {
+   "group": 2,
+   "mode": "low-again"
+  }
  ]
 }

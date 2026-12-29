@@ -18,6 +18,7 @@ from bench.workflows import ROOT
 
 PLAN = json.loads((ROOT / 'bench/manifests/public-check.json').read_text())
 MODES = {'alone': 'Claude Code alone', 'forkwing': 'Forkwing', 'low': 'Forkwing, asked for low cost',
+         'low-again': 'Forkwing, asked for low cost, corrected formula',
          'superpowers': 'Superpowers', 'mattpocock-skills': 'mattpocock/skills'}
 
 
@@ -61,17 +62,17 @@ def main():
     rows = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
     with tempfile.TemporaryDirectory(prefix='fw-installed-') as new:
         skill = installed(new)
-        for step in PLAN['order']:  # one session at a time, because the time counts
+        for step in PLAN['order'] + PLAN['again']:  # one session at a time, because the time counts
             name, mode = f"{step['group']}-{step['mode']}", step['mode']
             if name in {r['run'] for r in rows}:
                 continue
             if sum(r['usd'] or 5 for r in rows) > PLAN['stop_usd']:
                 raise SystemExit('stopped at the limit of the rules')
-            way, source = ('without', None) if mode == 'alone' else ('previous', skill) if mode in ('forkwing', 'low') else (
+            way, source = ('without', None) if mode == 'alone' else ('previous', skill) if mode in ('forkwing', 'low', 'low-again') else (
                 mode, args.arms.resolve() / arms.ARMS[mode]['folder'])
             load = quiet()
             row = trial(PLAN['groups'][step['group'] - 1], way, tasks, args.clones.resolve(), args.venvs.absolute(), args.folder, name,
-                        PLAN['model'], source, [p.resolve() for p in args.hide], REQUEST + PLAN['low'] * (mode == 'low'))
+                        PLAN['model'], source, [p.resolve() for p in args.hide], REQUEST + PLAN['low'] * mode.startswith('low'))
             text = (args.folder / f'{name}.out').read_text(errors='replace')
             if row['exit'] and 'hit your' in text[-5000:]:
                 raise SystemExit(f'{name}: the account reached its limit, so this session does not count and runs again')
@@ -81,6 +82,8 @@ def main():
             print(name, row['exit'], f"solved {row['solved']}, clean {row['clean']}, {row['seconds']} s, ${row['usd'] or 0:.2f}, stopped {rows[-1]['stopped']}", flush=True)
     for mode, name in MODES.items():
         print(name, total(rows, mode))
+    again, low, alone = (total(rows, m) for m in ('low-again', 'low', 'alone'))
+    print(dict(correction_stays=again['usd'] < low['usd'] and not any(again[k] <= r[k] - 2 for r in (low, alone) for k in ('solved', 'clean'))))
     print(verdicts(rows))
     if args.output:
         args.output.write_text(''.join(json.dumps(r) + '\n' for r in rows))

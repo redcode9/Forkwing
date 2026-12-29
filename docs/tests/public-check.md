@@ -21,6 +21,8 @@ We did not write these tickets and we do not judge them. They are real bugs and 
 
 **Added while the first session was running, before any result.** Our account has a weekly limit, and the first session showed that ten may not fit. So a program looks at the limit after each session and stops at 96%. It never looks at a result. The order does all five ways with the first list before the second list starts. What is missing then runs later, with the same version.
 
+**Added after the ten sessions.** In both low-cost sessions `check.py --pick` chose Sonnet for all tickets and Haiku did nothing. The formula counted reading and repairing at the price of Opus, although Sonnet did it here. We corrected this and run the two low-cost sessions once more, with nothing else changed. The correction stays if these two cost less than the first two, and if neither solved nor clean tickets are worse by rule 4 than there or with Claude Code alone. Both rounds are published. The answers to rules 5 to 7 come from the first ten sessions only.
+
 **Known before.** Twenty tickets of one project, done once in each way, prove no general advantage. Agents solve most of these tickets, so the lists can show time and price better than quality.
 
 ## Repeat it

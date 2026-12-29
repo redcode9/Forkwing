@@ -942,12 +942,13 @@ def pick(models, kept):
     if not models or len(set(models)) < len(models):
         raise SystemExit('--pick needs the names of the models you may use, the weakest first')
     lines, scores = [], []
-    for place, name in enumerate(models):
-        price, hours = next((v for k, v in KNOWN.items() if k in name), (.5 ** (len(models) - 1 - place),) * 2)
+    costs = [next((v for k, v in KNOWN.items() if k in name), (.5 ** (len(models) - 1 - place),) * 2) for place, name in enumerate(models)]
+    top_price, top_hours = costs[-1]  # the last model reads, checks and repairs, at its own price
+    for place, (name, (price, hours)) in enumerate(zip(models, costs)):
         done, tried = kept.get(name, (0, 0))
         fails = 1 - (done + 4) / (tried + 5)  # five tickets of trust before there are own results
         last = place == len(models) - 1
-        scores.append(price * hours if last else (price + REVIEW[0] + fails) * (hours + REVIEW[1] + fails))
+        scores.append(price * hours if last else (price + top_price * (REVIEW[0] + fails)) * (hours + top_hours * (REVIEW[1] + fails)))
         lines.append(f"{name}: {f'{done} of {tried} tasks passed the first complete check here' if tried else 'no result in this project yet'}")
     best = models[scores.index(min(scores))]
     print('\n'.join(lines))

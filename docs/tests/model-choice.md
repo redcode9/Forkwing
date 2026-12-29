@@ -10,7 +10,7 @@ For each model it takes the expected price times the expected time of a task, in
 - **Reading and checking** by the strong model: 0.13 of its price and 0.5 of its time for a task.
 - **How often a task fails** at the first complete check. `check.py --all --model haiku` counts this in your project. Before there are results it assumes that four of five pass.
 
-The lowest product wins. If something fails, the full price and time of the strong model are added.
+The lowest product wins. If something fails, the full price and time of the strong model are added. If your strong model is Sonnet, reading, checking and repairing count at the price and time of Sonnet.
 
 ## When the choice changes
 

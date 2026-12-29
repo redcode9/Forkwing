@@ -27,6 +27,9 @@ class Pick(unittest.TestCase):
         self.assertEqual(self.pick({'haiku': (1, 8)}, *three), 'sonnet')
         self.assertEqual(self.pick({'haiku': (1, 8), 'sonnet': (1, 8)}, *three), 'opus')
         self.assertEqual(self.pick({}, 'opus'), 'opus')
+        # Sonnet reads and repairs at its own price, not at the price of Opus.
+        self.assertEqual(self.pick({}, 'haiku', 'claude-sonnet-5-6'), 'haiku')
+        self.assertEqual(self.pick({'haiku': (0, 3)}, 'haiku', 'claude-sonnet-5-6'), 'claude-sonnet-5-6')
 
     def test_unknown_names_go_by_their_order(self):
         self.assertEqual(self.pick({}, 'tiny-local', 'big-local'), 'tiny-local')
