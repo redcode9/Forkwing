@@ -40,26 +40,32 @@ KEYS = dict(Space=(' ', 'Space', 32), Enter=('\r', 'Enter', 13), Escape=('', 'Es
             ArrowLeft=('', 'ArrowLeft', 37), ArrowUp=('', 'ArrowUp', 38), ArrowRight=('', 'ArrowRight', 39), ArrowDown=('', 'ArrowDown', 40),
             Delete=('', 'Delete', 46), Home=('', 'Home', 36), End=('', 'End', 35), PageUp=('', 'PageUp', 33), PageDown=('', 'PageDown', 34))
 
-# Remembers what a visit typed, to see if a press on something else empties it, and if the first press after typing is lost.
-TYPED = r'''(() => { const kind = 'button,[role=button],input[type=button],input[type=submit],input[type=reset]';
-  const name = e => (e.innerText || e.getAttribute('aria-label') || e.value || e.title || e.id || '').trim().replace(/\s+/g, ' ').slice(0, 40);
-  // What a visit typed and did not send yet: a press on a button that belongs to other things must not empty it.
-  // A field belongs to the buttons in the smallest part of the page around it that has any.
-  const typed = [], same = t => { const all = [...document.querySelectorAll(t.kind)].filter(e => key(e) == t.key); return all.length == t.many ? all[t.nth] : null };
-  const key = e => [e.id, e.name, e.placeholder, (e.labels?.[0]?.innerText || e.getAttribute('aria-label') || '').trim()].join('|');
-  window.lookTyped = e => { if (['checkbox', 'radio', 'file'].includes(e.type) || e.isContentEditable) return; const kind = e.tagName.toLowerCase(), all = [...document.querySelectorAll(kind)].filter(o => key(o) == key(e));
-    const old = typed.findIndex(t => same(t) == e); if (old >= 0) typed.splice(old, 1); typed.push({kind, key: key(e), many: all.length, nth: all.indexOf(e), value: e.value, says: (e.labels?.[0]?.innerText || e.getAttribute('aria-label') || e.placeholder || e.name || e.id || kind).trim().replace(/\s+/g, ' ').slice(0, 40)}) };
-  // A real entry tells the page about itself when the next press leaves the field. If the page then moves the button or draws it again, the press is lost.
-  let entry = null, left = false, down = null, gone = '';
-  window.lookEntered = e => { entry = e }; window.lookLeave = () => { const e = entry; entry = null; if (e) e.dispatchEvent(new Event('change', {bubbles: true})) };
-  addEventListener('blur', e => { if (entry && e.target == entry) { left = true; lookLeave() } }, true);
-  addEventListener('mousedown', e => { left = false; down = e.target.closest?.(kind) }, true);
-  addEventListener('mouseup', () => { gone = left && down ? name(down) : ''; down = null }, true);
-  let pressed = '';
-  window.lookLost = () => { const no = gone ? [`the press on "${gone}" right after typing did nothing, because the page moved this button or drew it again before the mouse was up`] : []; gone = ''; const lost = pressed ? typed.filter(t => { const e = same(t); return e && e.getBoundingClientRect().width > 0 && e.value != t.value && !(e.value && t.value.includes(e.value)) }) : [];
-    for (const t of lost) typed.splice(typed.indexOf(t), 1); return no.concat(lost.map(t => `pressing "${pressed}" emptied "${t.says}", where "${t.value.slice(0, 40)}" was typed and not saved yet`)) };
-  addEventListener('click', e => { const b = e.target.closest?.(kind); pressed = ''; if (!b) return; gone = ''; pressed = name(b);
-    for (const t of [...typed]) { const f = same(t); let part = f?.form || f?.parentElement; while (part && !f.form && !part.querySelector(kind)) part = part.parentElement; if (!f || part?.contains(b) || b.form && b.form == f.form) typed.splice(typed.indexOf(t), 1) } }, true); })()'''
+# Looks at the fields that a visit filled, just before and after a press on a button that belongs to something else. What was typed there must stay.
+TYPED = r'''(() => {
+  const kind = 'button,[role=button],input[type=button],input[type=submit],input[type=reset]', short = text => (text || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  const name = e => short(e.innerText || e.getAttribute('aria-label') || e.value || e.title || e.id), label = e => short(e.labels?.[0]?.innerText || e.getAttribute('aria-label') || e.placeholder || e.name || e.id);
+  const key = e => [e.tagName, e.id, e.name, label(e)].join('|'), alike = k => [...document.querySelectorAll('input,textarea,select')].filter(e => key(e) == k);
+  // The same field again, also if the page drew a new one in its place.
+  const now = t => { const all = alike(t.key), e = all.length == t.many ? all[t.nth] : null; return e?.getBoundingClientRect().width > 0 ? e : null };
+  let typed = [], watch = [], pressed = '', entry = null, left = false, down = null, gone = '';
+  window.lookTyped = (e, late) => { if (late) entry = e; if (e.type == 'search' || /search|find|filter/i.test(label(e) + e.id + e.name)) return;
+    const all = alike(key(e)), t = {key: key(e), many: all.length, nth: all.indexOf(e), says: label(e)}, other = o => o.key != t.key || o.nth != t.nth; typed = [...typed.filter(other), t] };
+  window.lookLeave = () => { watch = []; const e = entry; entry = null; e?.dispatchEvent(new Event('change', {bubbles: true})) };
+  window.lookLost = () => { const said = gone ? [`the press on "${gone}" right after typing did nothing, because the page moved this button or drew it again before the mouse was up`] : []; gone = '';
+    watch = watch.filter(w => { const e = now(w); if (!e || e.value.includes(w.value) || e.value && w.value.includes(e.value)) return true;
+      typed = typed.filter(t => t != w.t); said.push(`pressing "${pressed}" took away "${short(w.value)}", which was typed in "${w.says}" and not saved yet. Is this button there for that?`) }); return said };
+  // A press can already work when the mouse goes down. Then it does not matter what happens to the button.
+  const early = new WeakSet(), add = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type, ...rest) { if (/^(mouse|pointer)down$/.test(type) && this instanceof Element) early.add(this); return add.call(this, type, ...rest) };
+  // A field tells the page about its entry when the next press leaves it. If the page then draws everything again, the press is lost.
+  add.call(window, 'blur', e => { if (entry && e.target == entry) { left = true; lookLeave() } }, true);
+  add.call(window, 'mousedown', e => { left = false; down = e.composedPath().some(x => early.has(x) || x instanceof Element && (x.onmousedown || x.onpointerdown)) ? null : e.target.closest?.(kind) }, true);
+  add.call(window, 'mouseup', () => { gone = left && down ? name(down) : ''; down = null }, true);
+  add.call(window, 'click', e => { const b = e.target.closest?.(kind); watch = []; if (!b) return; gone = ''; pressed = name(b);
+    // A field belongs to the buttons of its form or dialog, or else of the smallest part of the page that has any. They may take the entry.
+    typed = typed.filter(t => { const f = now(t); if (!f?.value) return false; let part = f.form || f.parentElement; while (part && !f.form && !part.querySelector(kind)) part = part.parentElement;
+      if (part?.contains(b) || b.form && b.form == f.form || f.closest('dialog,[role=dialog]')?.contains(b) || /clear|reset|cancel|close|discard|default|empty|start over/i.test(pressed)) return false;
+      watch.push({...t, t, value: f.value}); return true }) }, true) })()'''
 # Finds what a person means by a text: a button, link, field or label. Exact words win, then the smallest element.
 FIND = r'''(want, field, stay) => {
   const seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility != 'hidden' && s.display != 'none' };
@@ -88,13 +94,13 @@ FILL = r'''(value) => {
   if (['checkbox', 'radio', 'file'].includes(e.type)) return 'a ' + e.type + ' cannot be filled' + (e.type == 'file' ? '' : ', use click');
   if (e.tagName == 'SELECT') { const o = [...e.options].find(o => o.text.trim().toLowerCase() == value.toLowerCase() || o.value == value) || [...e.options].find(o => o.text.toLowerCase().includes(value.toLowerCase()));
     if (!o) return 'no choice ' + value + ', there is ' + [...e.options].map(o => o.text.trim()).slice(0, 8).join(', '); value = o.value; }
-  let cut; if (e.maxLength > 0 && value.length > e.maxLength) cut = {note: `the field takes only ${value.slice(0, e.maxLength)} of ${value} and does not say so`}, value = value.slice(0, e.maxLength);
+  let cut; if (e.maxLength > 0 && value.length > e.maxLength && (e.tagName == 'TEXTAREA' || ['text', 'search', 'tel', 'url', 'email', 'password'].includes(e.type))) cut = {note: `the field takes only ${value.slice(0, e.maxLength)} of ${value} and does not say so`}, value = value.slice(0, e.maxLength);
   if (e.isContentEditable) e.textContent = value;
   else Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value')?.set.call(e, value);
   if (!e.isContentEditable && e.value.replace(/\r/g, '') != value && !(e.type == 'color' || e.type == 'range')) return `the field did not take "${value}"` + ({date: ', write 2026-12-24', time: ', write 18:30', number: ', write 12.5'}[e.type] || '');
   e.dispatchEvent(new Event('input', {bubbles: true}));
-  if (window.lookEntered && e == document.activeElement && e.tagName != 'SELECT') lookEntered(e); else e.dispatchEvent(new Event('change', {bubbles: true}));
-  if (e.isConnected) window.lookTyped?.(e); return cut;
+  const late = window.lookTyped && e == document.activeElement && e.tagName != 'SELECT'; if (!late) e.dispatchEvent(new Event('change', {bubbles: true}));
+  if (e.isConnected && !['color', 'range'].includes(e.type) && !e.isContentEditable) window.lookTyped?.(e, late); else if (late) e.dispatchEvent(new Event('change', {bubbles: true})); return cut;
 }'''
 FILES = r'''want => {
   const all = [...document.querySelectorAll('input[type=file]')], w = want.toLowerCase();
@@ -359,7 +365,7 @@ class Page:
         where = self.js('location.href')
         if where.startswith('http') and not local(where):
             raise Failed(f'the page went to {where[:80]}. look.py clicks only on this computer')
-        if what not in ('click', 'fill', 'drag'):
+        if what not in ('click', 'wait'):
             self.js('() => window.lookLeave?.()')
         if what in ('wait', 'scroll', 'hold') and rest:
             try:
@@ -367,6 +373,10 @@ class Page:
             except ValueError:
                 raise Failed('the last word must be a number') from None
         if what == 'click':
+            if self.typed:
+                self.browser.wait(.25)  # a page may still react to the entry, and nobody is faster with the mouse
+                if 'x' not in self.js(FIND, rest, False, False):
+                    self.js('() => window.lookLeave?.()')  # perhaps the button comes when the field is left
             self.click(rest)
         elif what == 'drag' and ' to ' in rest:
             words = rest.split(' to ')

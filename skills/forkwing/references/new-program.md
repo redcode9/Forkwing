@@ -45,8 +45,9 @@ another rule.
 
 Nothing may be lost, left out or changed without a word. What was saved is replaced only on
 purpose: if the program cannot tell a correction from something new, it keeps both or asks.
-What is typed but not saved yet stays when another button is pressed or the page is drawn
-again. A text that is too long gets a reason and is not cut.
+What is typed but not saved yet stays when the page is drawn again or another button is
+pressed, unless that button is there to discard it. A text that is too long gets a reason and
+is not cut.
 Try each extra together with everything the wish asked for.
 
 Repair the worst first, in one go, try it once more and stop.

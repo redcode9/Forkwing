@@ -65,8 +65,8 @@ class Look(unittest.TestCase):
             let names = [], price = ''; const draw = () => { app.innerHTML = `<section><label>Name <input id=n></label><button onclick="names.push(n.value); draw()">Add</button></section>
             <section><label>Price <input id=p value="${KEPT}"></label><button onclick="price = p.value; draw()">Save price</button></section><p>${names}</p>` }; draw()</script>"""
         run = self.run_look(page.replace('KEPT', 'price'), 'fill Price = 25', 'fill Name = Mo', 'click Add', 'fill Price = 30', 'click Save price')
-        self.assertEqual(run.stdout.count('pressing "Add" emptied "Price", where "25" was typed and not saved yet'), 2, run.stdout + run.stderr)
-        self.assertEqual(run.stdout.count('emptied'), 2, run.stdout)  # what a button sends may go away
+        self.assertEqual(run.stdout.count('pressing "Add" took away "25", which was typed in "Price" and not saved yet'), 2, run.stdout + run.stderr)
+        self.assertEqual(run.stdout.count('took away'), 2, run.stdout)  # what a button sends may go away
         run = self.run_look(page.replace('KEPT', "window.p ? p.value : ''"), 'fill Price = 25', 'fill Name = Mo', 'click Add')
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
@@ -83,6 +83,21 @@ class Look(unittest.TestCase):
         run = self.run_look(page.replace('KEEP', 'if (jobs.innerHTML) return;'), 'fill Title = Loft', 'click Edit', 'js done.textContent')
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(run.stdout.count('-> "open Loft"'), 2)
+
+    @unittest.skipUnless(look.browsers(), 'no browser here')
+    def test_a_field_that_changes_for_a_good_reason(self):
+        page = """<!DOCTYPE html><meta name=viewport content="width=device-width"><title>Tasks</title><style>button,input{min-height:44px;font-size:16px}</style>
+            <form onsubmit="event.preventDefault(); list.textContent += task.value; task.value = ''"><label>Task <input id=task></label></form><p id=list></p>
+            <form><label>Price <input id=p onchange="p.value = (+p.value).toFixed(2); more.hidden = false"></label></form><form><label>Find <input id=f></label></form><form><label>Note <input id=n></label></form>
+            <button onclick="f.value = ''">Theme</button><button onclick="n.value = ''">Clear</button><button id=more hidden onclick="list.textContent += ' more'">More</button><label>Pin <input id=pin maxlength=4></label>
+            <div><button id=menu onmousedown="list.textContent += ' menu'; menu.remove()">Menu</button></div>"""
+        run = self.run_look(page, 'fill Task = Milk', 'press Enter', 'fill Price = 25', 'click More', 'fill Find = x', 'click Theme', 'fill Note = y', 'click Clear', 'fill Note = z', 'click Menu',
+                            'js list.textContent + p.value', '--only', 'computer')
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn('-> "Milk more menu25.00"', run.stdout)
+        run = self.run_look(page, 'fill Pin = 12345', 'js pin.value', '--only', 'computer')
+        self.assertIn('the field takes only 1234 of 12345 and does not say so', run.stdout)
+        self.assertIn('-> "1234"', run.stdout)
 
     @unittest.skipUnless(look.browsers(), 'no browser here')
     def test_a_step_that_fails_says_what_is_there(self):
