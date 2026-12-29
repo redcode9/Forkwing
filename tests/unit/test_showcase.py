@@ -68,6 +68,18 @@ FIXED = {
     'lesson-cards': 'd1a236afe49340ff',
     'project-timeline': '9336678a50841f8a',
     'club-vote': 'e253296693ec5f3a',
+    'meter-readings': 'e5c2425a16008a97',
+    'vegetable-garden': '44cc57555b6f6c6d',
+    'knitting-pattern': '066b0b8c94200604',
+    'football-lifts': 'ace532c8796ea8d9',
+    'camping-packing': 'daecdf0a03d3bded',
+    'theatre-rehearsals': 'd7a96ec74a960566',
+    'cut-list': '2ff7c49edbeeb42d',
+    'drink-chart': '5d2d23bfd7c71daa',
+    'parents-evening': 'd9f2169858ce23c5',
+    'stall-till': 'b8f80f1ef1931f7c',
+    'leave-calendar': '4b0ee289be950298',
+    'sell-for-others': '6a8c771f6f854c1e',
     'tester': '8375ec8ad4eeaef9',
 }
 
@@ -84,7 +96,7 @@ class Showcase(unittest.TestCase):
             self.assertEqual(len(cases), 6)
             for case in cases.values():
                 self.assertEqual((case['order'], len(case['checks'])), (['before', 'named'], 12))
-        for plan in ('practical', 'daily', 'home', 'work', 'leisure', 'office'):
+        for plan in ('practical', 'daily', 'home', 'work', 'leisure', 'office', 'family', 'trade'):
             cases = showcase.PLANS[plan]['cases']
             self.assertEqual(len(cases), 6)
             for case in cases.values():

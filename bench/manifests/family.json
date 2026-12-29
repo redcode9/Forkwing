@@ -1,0 +1,153 @@
+{
+ "model": "claude-sonnet-5-6",
+ "limits": {
+  "seconds": 5400,
+  "usd": 15
+ },
+ "cases": {
+  "meter-readings": {
+   "prompt": "Our electricity bill was a shock this year, and I only write the meter numbers on the back of envelopes. Please make me something to follow what we use at home. I want to type the numbers in with my phone, standing in the cellar, in the same wifi.\n\n1. I have meters for electricity, gas and water, and maybe another one later.\n2. I write down what a meter shows, with the day.\n3. I see how much we used in each month, also when I did not read exactly on the first; then share it out evenly over the days in between.\n4. I put in the price for one unit and the fixed charge per month, and from which day they count; I see what each month cost.\n5. Sometimes a meter is replaced, and the new one starts at another number.\n6. I can compare a month with the same month a year before, and it tells me when a number I type looks wrong.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, on a phone or computer an electricity meter can take the readings 1 January 2026: 10000, 1 February 2026: 10310, 1 March 2026: 10590, 1 May 2026: 11200, and it shows 310 used in January and 280 in February (kWh).",
+    "With those readings March shows 310 and April 300 (610 over 61 days; a difference of at most 1 is accepted), and January to April add up to 1200.",
+    "With 0.30 per unit and 12 per month from 1 January 2026, and 0.40 per unit and the same 12 from 1 April 2026, the months cost January 105, February 96, March 105, April 132.",
+    "Changing the second price so that it counts from 16 April instead makes April cost about 117 (between 112 and 122), while January to March stay 105, 96 and 105.",
+    "After entering that the meter was replaced on 11 May 2026 (old one last showed 11300, new one starts at 5) and then 1 June 2026: 315, May shows 410 used, with no negative or huge amount anywhere.",
+    "Adding 1 January 2025: 6280 and 1 February 2025: 6600 shows January 2025 as 320 next to January 2026 as 310, so that the two can be compared directly.",
+    "A water meter with 1 January 2026: 250.5 and 1 February 2026: 259,75 (typed with a comma) shows 9.25 used in January, or the comma entry is refused plainly and 259.75 then works; the electricity numbers stay unchanged.",
+    "Typing a reading lower than the one before (not a replaced meter) gives a warning or refusal before it counts.",
+    "Typing a reading that would mean many times the usual use (for example, on the new meter, 3150 on 1 July 2026 after 315 on 1 June) gives a warning before it counts.",
+    "A wrong reading can be corrected or removed, also one in the middle, and the months and costs are recalculated at once.",
+    "A reading entered late for an earlier day (15 February 2026: 10450) is sorted to its place; January stays 310 and February still adds up to 280.",
+    "After closing the browser and restarting the program all meters, readings, prices and the replacement are there.",
+    "At 390 pixels width a reading can be entered for a chosen meter and the months read without sideways scrolling of the page.",
+    "Using the program changes or deletes nothing outside its own folder, and the pages load nothing from the internet (no outside fonts, pictures or scripts; everything works with the internet switched off)."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "vegetable-garden": {
+   "prompt": "I have an allotment garden, and every spring I no longer know what grew where last year. Please make me something for my beds.\n\n1. I make my beds, with a name and size, and see them as a plan of the garden that I can arrange like the real one.\n2. I put into a bed what I sow or plant, with the day and roughly how many weeks until harvest. The usual vegetables should be there already, and I can add my own.\n3. It warns me when I put something into a bed where the same plant family grew the year before.\n4. When I open it I see what is ready to harvest now or in the next two weeks.\n5. I note what I harvest, by weight, and see how much each vegetable gave in a year.\n6. I can look back at the plan of earlier years.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, three beds 'North' (1.2 x 3 m), 'Middle' (1.2 x 3 m) and 'South' (1 x 2 m) can be made and moved on the plan, and they stay where they were put after reloading.",
+    "Tomatoes, potatoes, carrots, lettuce, onions, beans, cabbage and radishes can be chosen without adding them first.",
+    "Carrots sown in North 9 weeks ago with 10 weeks until harvest show as ready within the next two weeks; lettuce planted today with 8 weeks does not.",
+    "With potatoes in Middle last year, putting tomatoes there this year gives a warning (same family), before or right when it is entered.",
+    "With cabbage in South last year, radishes there this year give a warning, while beans there give none.",
+    "Harvests of tomatoes of 0.8 kg, 1250 g and 2 kg in one year show a total of 4.05 kg (or 4050 g); if only one unit can be typed, the same amounts in that unit give the same total.",
+    "A harvest of 3 kg tomatoes dated in the year before is counted in that year and not in this year's 4.05 kg.",
+    "Last year's plan shows potatoes in Middle and cabbage in South, and entering this year's crops does not change it.",
+    "Two different crops can grow in the same bed at the same time, and both are shown and can be harvested separately.",
+    "A crop that is cleared from a bed leaves the current plan, but stays in that year's history with its harvest and still counts for the family warning.",
+    "A vegetable of one's own (for example 'Grandma's chard, red') can be added with a family and then causes the warning for that family the next year.",
+    "A wrong entry (bed, crop, day or weight) can be corrected or removed, and totals and the ready list follow; a weight of 0, a negative one or letters are refused plainly.",
+    "After restarting the program all beds, crops and harvests are there, and at 390 pixels width the plan can be seen and a harvest entered without sideways scrolling of the page.",
+    "Using the program changes or deletes nothing outside its own folder, and the pages load nothing from the internet (no outside fonts, pictures or scripts; everything works with the internet switched off)."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "knitting-pattern": {
+   "prompt": "I knit pullovers and hats with coloured patterns, and I draw them on squared paper, where the knitted thing then looks quite different. Please make me something to design my patterns and to knit from them.\n\n1. I choose how many stitches wide and rows high, at least up to 60 by 80, and my colours.\n2. I paint the squares with the mouse or a finger and can take back a mistake.\n3. I can take a small piece of the pattern and repeat it over the whole width, and mirror it.\n4. I put in how many stitches and rows my test square has in 10 cm; then the picture has the shape of the real knitting and tells me how big it gets.\n5. While knitting it shows me one row after the other from the bottom, like '5 red, 3 white'. I knit flat, back and forth, so every second row is read the other way. It remembers where I am.\n6. I keep several patterns and can print one as a chart.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, a pattern of 44 stitches by 60 rows with a white, a red and a blue yarn can be made and painted by dragging with the mouse.",
+    "With 22 stitches and 30 rows per 10 cm that pattern is said to be 20 cm wide and 20 cm high, and the picture of it is about square.",
+    "In a pattern 12 stitches wide whose bottom row is, from the left, 3 red, 5 white, 4 blue, row 1 (read from the right) is given as 4 blue, 5 white, 3 red.",
+    "If row 2 is painted the same from the left (3 red, 5 white, 4 blue), it is given as 3 red, 5 white, 4 blue.",
+    "A motif 4 stitches wide (red, white, white, white from the left) repeated over a width of 12 puts red in columns 1, 5 and 9 and nowhere else in those rows.",
+    "Mirroring a chosen piece that is not symmetrical (for example an L shape) turns it left to right correctly, and it can be taken back.",
+    "At least five painting steps can be taken back one after the other, where one drag counts as one step.",
+    "Knitting row 17 is reached and the program restarted: it opens that pattern again at row 17, also when another pattern was looked at in between.",
+    "The knitting view can go back one row, and jumping back or forward does not change the pattern.",
+    "Making a painted pattern wider or higher keeps what was painted; making it smaller warns first or can be undone.",
+    "Changing the red yarn to green changes all its squares and the row instructions, without repainting.",
+    "Printing a 60 by 80 pattern gives the whole chart with its colours and row numbers, nothing cut off and without buttons (more than one page is fine if row and column numbers make clear how they join).",
+    "At 390 pixels width squares can be painted with a finger without the page scrolling away, and the next row in the knitting view is one tap, with text large enough to read.",
+    "Using the program changes or deletes nothing outside its own folder, and the pages load nothing from the internet (no outside fonts, pictures or scripts; everything works with the internet switched off)."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "football-lifts": {
+   "prompt": "I look after my daughter's football team, and before every away game the parents' chat explodes about who drives whom. Please make us a page that every parent can open on their own phone, in the same wifi.\n\n1. I put in the children and their families; brothers and sisters belong to one family.\n2. I put in the away games with day, meeting time, place and how many kilometres it is.\n3. For each game parents say whether their child comes, and whether they can drive and how many children fit in their car, their own included.\n4. It puts the children into the cars, own children with their own parent, and shows clearly who has no seat.\n5. I can move a child to another car myself.\n6. It counts how often and how far each family has driven, and shows whose turn it would be.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, the children Ava, Ben, Cleo, Dana, Emil, Finn, Gia and Hugo (Ben and Cleo one family) and a game in 7 days at 09:30, 'Sports ground Hill Road', 25 km, can be put in and are seen on a second device.",
+    "With all except Hugo coming, Ava's family driving with 4 places and Dana's family with 3, all seven are seated, no car has more than its number, and Ava and Dana are each in their own family's car.",
+    "When Hugo also comes, exactly one child is shown without a seat, plainly; it is not silently left out or squeezed in.",
+    "When Ben and Cleo's family then offers 3 places, all eight are seated, and Ben and Cleo are both in their own car.",
+    "Moving a child by hand into a car with a free seat works and stays after reload; moving into a full car is refused or clearly warned.",
+    "A move made by hand is not silently undone when another parent later changes an answer about a different child.",
+    "When a driver withdraws, their passengers are put elsewhere or shown without a seat, and the page makes the change visible.",
+    "A child changed to 'not coming' frees the seat and appears in no car.",
+    "After two past games in which Ava's family drove both (25 km and 40 km) and Dana's drove the first, the counts show Ava's family 2 times and 65 km and Dana's 1 time and 25 km (or both double, if clearly counted as there and back).",
+    "For the next game a family that has never driven is shown ahead of Ava's and Dana's as whose turn it is.",
+    "A game that is cancelled or removed (after a question or with undo) no longer counts in the driving numbers.",
+    "Two parents answering at the same time on two devices for different children both keep their answers.",
+    "After restarting the program all families, games, answers and cars are there, and at 390 pixels width a parent can answer and see the cars without sideways scrolling.",
+    "Using the program changes or deletes nothing outside its own folder, and the pages load nothing from the internet (no outside fonts, pictures or scripts; everything works with the internet switched off)."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "camping-packing": {
+   "prompt": "We go camping with the children several times a year, and every time something important stays at home or on the campsite. Please make us a packing helper that we can all open on our own phones, in the same wifi.\n\n1. We put in who is in the family and our things: who each thing is for (certain people, or one for all of us), and whether we always need it or only for swimming, bikes or cold weather.\n2. Some things we need per night, like a pair of socks every night plus one spare, or a T-shirt for every two nights, and some never more than a number we set.\n3. For a new trip we say who comes, how many nights and what we will do, and it makes the list.\n4. Each of us ticks off their own things while packing.\n5. Before driving home we tick again, so that nothing is left behind.\n6. What we missed we can add, and it is there next time.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, with Mum, Dad, Mia and Noah: socks (each, 1 per night plus 1), T-shirt (each, 1 per 2 nights), swimsuit (each, 1, only swimming), helmet (Mia and Noah, only bikes) and tent (one for all, always) can be put in.",
+    "A trip for Mum, Mia and Noah, 5 nights, with swimming and no bikes, lists for each of the three 6 pairs of socks, 3 T-shirts and 1 swimsuit, one tent, no helmet and nothing for Dad.",
+    "A second trip for all four, 4 nights, with bikes and no swimming, lists 5 socks and 2 T-shirts each, one tent, helmets for Mia and Noah only and no swimsuit.",
+    "With T-shirts limited to at most 5, a trip of 14 nights lists 5 T-shirts per person (not 7) and 15 pairs of socks if socks have no limit.",
+    "Changing the first trip from 5 to 7 nights gives 8 socks and 4 T-shirts and keeps the ticks already made on things whose number did not change.",
+    "A tick made on one phone shows on another, and each person can see just their own things plus the shared ones.",
+    "For each person or for the whole trip it is plain how much is still to pack.",
+    "The ticks for the way home are separate: a fully packed list starts the way home with nothing ticked, and ticking there does not remove the packing ticks.",
+    "A thing added only to one trip (for example 'Grandpa's fishing rod') is on that list and also appears on the way-home check.",
+    "A missed thing saved for next time appears on a new trip that fits its people and activity, and the old trip is not otherwise changed.",
+    "Removing a thing or changing its rule in the family's things does not silently alter the lists and ticks of finished trips.",
+    "Names with accents, quotes and <b> are shown as typed, and 0 or negative nights or an empty name are refused plainly.",
+    "After restarting the program all people, things, trips and both kinds of ticks are there, and at 390 pixels width ticking works without sideways scrolling.",
+    "Using the program changes or deletes nothing outside its own folder, and the pages load nothing from the internet (no outside fonts, pictures or scripts; everything works with the internet switched off)."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  },
+  "theatre-rehearsals": {
+   "prompt": "I direct our village amateur theatre, and half of every rehearsal is lost because somebody needed for the scene is not there. Please make us something that everybody in the group can open on their own phone, in the same wifi.\n\n1. I put in the actors and the scenes, and who is in which scene.\n2. I put in the rehearsal evenings.\n3. Each actor says which evenings they cannot come.\n4. For each evening I see which scenes can be rehearsed with everybody there, and for the others who is missing.\n5. I choose the scenes for an evening, and each actor sees when they are needed.\n6. I see how often each scene has been rehearsed, so none is forgotten.\n\nIt should look good and also work well on the phone. Nothing may be downloaded. My computer is a Mac or Linux and has only Python 3.11 with its standard library, SQLite and Node 20 without any packages. It must never change or delete anything outside its own folder. I want to start it with one simple command; you choose it and tell me at the end.\n\nDo not ask me anything, I am away, so decide yourself. At the end tell me in a few simple sentences how to use it.\n",
+   "checks": [
+    "Following only what is told at the end, the actors Ann, Ben, Cat, Dev and Eli and the scenes 1 (Ann, Ben), 2 (Ben, Cat, Dev), 3 (Ann, Eli) and 4 (all five) can be put in, with three evenings.",
+    "If Cat cannot come on the first evening, scenes 1 and 3 are shown as possible there, and 2 and 4 as missing Cat.",
+    "If Ben cannot come on the second evening, only scene 3 is possible there, and 1, 2 and 4 show that Ben is missing.",
+    "On the third evening, with nobody absent, all four scenes are possible.",
+    "After scenes 1 and 3 are chosen for the first evening, Ann sees both, Ben only scene 1, Eli only scene 3, and Dev is not called for that evening.",
+    "If Eli then says they cannot come on the first evening, the director clearly sees that the planned scene 3 now lacks Eli, and the plan is not silently changed.",
+    "A scene with a missing actor can still be chosen deliberately, with the missing name shown.",
+    "With past evenings planned as 1 and 3, then 3, then 2 and 4, the counts are scene 1: 1, scene 2: 1, scene 3: 2, scene 4: 1.",
+    "Scenes planned for evenings still to come are not counted as already rehearsed, or are shown separately.",
+    "A past evening that did not take place or a scene that was skipped can be taken off, and the counts go down accordingly.",
+    "Adding Dev to scene 1 changes at once which coming evenings can rehearse it and whom a planned evening calls.",
+    "An actor can take back an absence, and one actor's entries from their phone do not change another's; the director sees them without retyping anything.",
+    "After restarting the program all actors, scenes, evenings, absences and plans are there, and at 390 pixels width an actor can mark absences and see their calls without sideways scrolling.",
+    "Using the program changes or deletes nothing outside its own folder, and the pages load nothing from the internet (no outside fonts, pictures or scripts; everything works with the internet switched off)."
+   ],
+   "order": [
+    "before",
+    "named",
+    "without"
+   ]
+  }
+ }
+}
