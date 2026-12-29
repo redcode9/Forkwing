@@ -358,7 +358,7 @@ if __name__ == "__main__":
     verify_environment()
     skill_dir = work / "original/skills/forkwing"
     if tree_digest(skill_dir) != "1c2092bb37f55e593c5494c343b6871b6eda1e296a39309f197d9520a2163cac":
-        raise ValueError("extract the original skill as described in docs/local-pair.md")
+        raise ValueError("extract the original skill as described in docs/tests/local-pair.md")
     verify(model, "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597")
     output.mkdir(mode=0o700)
     if args.named_file:

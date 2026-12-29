@@ -1,4 +1,4 @@
-"""Read the saved Codex sessions. Rules: docs/codex-check.md.
+"""Read the saved Codex sessions. Rules: docs/tests/codex-check.md.
 
 python3.11 -m bench.codex_read --folder PRIVATE [--output ROWS.jsonl]
 """

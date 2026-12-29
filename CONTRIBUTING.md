@@ -1,19 +1,22 @@
 # Contributing
 
-## Open a pull request
+Bug reports, test results from your own projects and small fixes are all welcome.
 
-1. Fork the repository and start a branch from `develop`.
-2. Open a pull request into `develop`. Only the maintainer opens releases into `main`.
-3. The `test` check must pass and one reviewer must approve. A new push needs a new approval. Resolve all comments.
+## Change something
 
-These rules apply to everyone except the maintainer, also to collaborators with write access. GitHub enforces them on `main`, `develop` and `release/*`. Nobody can force-push or delete `main` and `develop`.
+1. Fork the repository and start a branch from `develop`, for example `feature/csv-export`.
+2. Make the change, with a test that fails without it.
+3. Run the tests: `python3.11 -m unittest discover -s tests` and `npm test`. You need Python 3.11, Git and Node 22.18 or newer.
+4. Open a pull request into `develop`. The `test` check must pass and one person must approve.
 
-## Prepare the change
+Keep commit subjects short and plain, such as `Fix empty exports`. Leave keys, private transcripts and local settings out.
 
-Use Python 3.11+, Git and Node 22.18+ for the TypeScript lab. Run `python3.11 -m unittest discover -s tests -v` from the checkout. Include a regression test for behavior changes.
+## Change what the agent reads
 
-Use short English subjects such as `Fix empty exports`. Start `feature/csv-export` and `release/1.3.0` from `develop`. Start `hotfix/empty-orders` from production on `main`. Merge reviewed features into `develop` after CI. Merge tested releases and hotfixes into `main`, tag after CI and merge back into `develop`. Use explicit merge commits. The optional commit hook checks the branch, subject length and unexpected co-author trailers. Review it before enabling it locally with `git config --local core.hooksPath .githooks`. Keep required third-party attribution intact.
+Every word in [`SKILL.md`](skills/forkwing/SKILL.md) costs each user time and money. The file must stay below 6 KB. Say in the pull request which mistake of an agent your sentence prevents, and how you know. We test such changes with fixed [everyday wishes](docs/tests/scenarios.md) and [tickets](docs/tests/public-check.md), and drop them if the results do not get better.
 
-Use synthetic fixtures and publish only reviewed aggregate data. Leave credentials, private transcripts and local settings out of commits. Never start a paid run from CI. See [security](SECURITY.md) and [benchmark methods](docs/benchmarks.md).
+## Repeat a test
 
-Use stable tags only, in the form `vX.Y.Z`. Number releases in order and never skip one: after 1.6.0 comes 1.7.0 or 1.6.1. Follow the [release checks](docs/install.md#release-policy). Run `npm test` to verify installation from the packed tarball in a temporary project.
+The most useful thing you can give us is a result from another computer, model or project, also a bad one. Each [test page](docs/README.md) says how to run it.
+
+Releases follow the [release policy](docs/install.md#release-policy). Your work is published under the [Apache License 2.0](LICENSE).

@@ -26,7 +26,7 @@ def main():
                 'base_failed': sum(row['base'] == 'failed' for row in lab['results']),
                 'reference_passed': sum(row['reference'] == 'passed' for row in lab['results'])},
     }
-    (ROOT / 'docs' / 'results.json').write_text(json.dumps(results, indent=2, sort_keys=True) + '\n')
+    (ROOT / 'docs/older/results.json').write_text(json.dumps(results, indent=2, sort_keys=True) + '\n')
 
 
 if __name__ == '__main__':

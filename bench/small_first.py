@@ -1,4 +1,4 @@
-"""Can a small model do every ticket first, if a strong lead checks it? Rules: docs/small-first.md.
+"""Can a small model do every ticket first, if a strong lead checks it? Rules: docs/tests/small-first.md.
 
 python3.11 -m bench.small_first --clones CLONES --venvs VENVS --tasks TASKS --folder PRIVATE --previous SKILL --hide FOLDER... [--output ROWS.jsonl]
 """

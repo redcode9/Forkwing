@@ -1,4 +1,4 @@
-"""Does Forkwing work in Codex with a real model? Rules: docs/codex-check.md.
+"""Does Forkwing work in Codex with a real model? Rules: docs/tests/codex-check.md.
 
 python3.11 -m bench.codex_check --clones CLONES --venvs VENVS --tasks TASKS... --folder PRIVATE --most 1
 """

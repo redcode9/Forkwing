@@ -7,7 +7,7 @@ import unittest
 from bench import arms, showcase
 
 
-# Results of two versions can only be compared if the scenario is the same. Add new ones, never change these: docs/scenarios.md
+# Results of two versions can only be compared if the scenario is the same. Add new ones, never change these: docs/tests/scenarios.md
 FIXED = {
     'game': 'f9306b7ccf1d2dec',
     'shop': '333b47062039f2ae',
@@ -80,6 +80,18 @@ FIXED = {
     'stall-till': 'b8f80f1ef1931f7c',
     'leave-calendar': '4b0ee289be950298',
     'sell-for-others': '6a8c771f6f854c1e',
+    'nest-boxes': '1f8e0a57869dc6ed',
+    'meal-help': '834daa3f5898c021',
+    'dance-formations': '1f19639d1a68ec6c',
+    'grandmas-things': '92aed6bd6bcbc444',
+    'bee-hives': '301c00933e03f9e0',
+    'same-day-diary': '583957a56fa8f3a8',
+    'guest-rooms': '326a70ce489313ab',
+    'allergen-cards': 'c219c5d5996ccce4',
+    'damage-reports': '2e25ea74c82cff0e',
+    'wound-diary': '1cec9da60c724575',
+    'exercise-sheets': '971af8d6a674fc29',
+    'cover-lessons': 'd0acb408e28b05dc',
     'tester': '8375ec8ad4eeaef9',
 }
 
@@ -96,7 +108,7 @@ class Showcase(unittest.TestCase):
             self.assertEqual(len(cases), 6)
             for case in cases.values():
                 self.assertEqual((case['order'], len(case['checks'])), (['before', 'named'], 12))
-        for plan in ('practical', 'daily', 'home', 'work', 'leisure', 'office', 'family', 'trade'):
+        for plan in ('practical', 'daily', 'home', 'work', 'leisure', 'office', 'family', 'trade', 'clubs', 'services'):
             cases = showcase.PLANS[plan]['cases']
             self.assertEqual(len(cases), 6)
             for case in cases.values():

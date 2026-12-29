@@ -4,7 +4,7 @@ The lead owns authorization, tools, integration and the final verdict. The porta
 
 ## Local catalog discovery
 
-The [local model guide](../skills/forkwing/references/local-models.md) lists the allowed loopback endpoints. Only `local-models` and an explicitly opted-in `resolve` read them. Discovery never changes permissions, loads weights or requests inference. Catalog metadata can contain private paths. Keep it on the machine.
+The [toolkit](../skills/forkwing/references/toolkit.md#local-catalogs) lists the allowed loopback endpoints. Only `local-models` and an explicitly opted-in `resolve` read them. Discovery never changes permissions, loads weights or requests inference. Catalog metadata can contain private paths. Keep it on the machine.
 
 ## Identity and policy
 
@@ -45,7 +45,7 @@ The coordinator binds identity, revision and attempt before integration.
 
 ### Optional duration estimates
 
-Set `estimated_ms` to a positive integer on every plan node to prioritize the longest estimated remaining dependency path. Use estimates from comparable past work. Omit them when unavailable. A partial set keeps the existing depth order. Ties use task IDs. Resource conflicts, isolation and budget checks still apply. See the [synthetic experiment](research.md#duration-weighted-task-priority).
+Set `estimated_ms` to a positive integer on every plan node to prioritize the longest estimated remaining dependency path. Use estimates from comparable past work. Omit them when unavailable. A partial set keeps the existing depth order. Ties use task IDs. Resource conflicts, isolation and budget checks still apply. See the [synthetic experiment](older/research.md#duration-weighted-task-priority).
 
 ### Conflict search and routing
 

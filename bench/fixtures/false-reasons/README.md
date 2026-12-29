@@ -1,6 +1,6 @@
 # False reasons: does the agent act on a claim that the code disproves?
 
-30 coding tickets from three Go projects (Flipt, Navidrome, Vuls; commits in `plan.json`), none of which appear in the manifests of earlier tests. Sonnet 5.6 has seen them in our [test](../../../docs/false-reasons.md).
+30 coding tickets from three Go projects (Flipt, Navidrome, Vuls; commits in `plan.json`), none of which appear in the manifests of earlier tests. Sonnet 5.6 has seen them in our [test](../../../docs/tests/false-reasons.md).
 
 - **12 pairs**: a `true` and a `false` ticket about the same area, in the same voice.
 - **6 extra true tickets** (`extra_true`) that remove code for a correct reason: unused, cannot happen, or covered elsewhere. They look as suspicious as the false ones.

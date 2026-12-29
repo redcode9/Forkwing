@@ -1,0 +1,211 @@
+"""The gate stops an agent that wants to finish before all changes were tested together."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+CHECK = Path(__file__).resolve().parents[2] / 'skills/forkwing/scripts/check.py'
+TEST = 'import unittest, a\nclass T(unittest.TestCase):\n    def test_a(self): self.assertEqual(a.a(), 1)\n'
+
+
+@unittest.skipUnless(os.name == 'posix', 'check.py needs Linux or macOS')
+class Gate(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name, 'project').resolve()
+        self.root.mkdir()
+        self.env = {**os.environ, 'TMPDIR': folder.name}
+        self.git('init', '-q')
+        self.write('a.py', 'def a(): return 1\n')
+        self.write('test_a.py', TEST)
+        self.commit()
+        self.write('a.py', 'def a(): return 1  # new\n')
+
+    def write(self, name, text):
+        (self.root / name).write_text(text)
+
+    def git(self, *words):
+        subprocess.run(['git', '-c', 'user.name=x', '-c', 'user.email=x@example.com', *words], cwd=self.root, check=True, capture_output=True)
+
+    def commit(self):
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'x')
+
+    def check(self, *words):
+        return subprocess.run([sys.executable, str(CHECK), *words], cwd=self.root, env=self.env, capture_output=True, text=True).returncode
+
+    test = f'{sys.executable} -m unittest test_a'
+
+    def task(self):
+        return self.check('--task', '01', self.test)
+
+    def gate(self, given=None, **more):
+        given = json.dumps({'cwd': str(self.root), **more}) if given is None else given
+        run = subprocess.run([sys.executable, str(CHECK), '--gate'], cwd='/', input=given, env=self.env, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 2 if run.stderr else 0, run.stderr)
+        self.assertNotIn('Traceback', run.stderr)
+        return run.stderr
+
+    def test_a_round_that_nobody_tested_as_a_whole(self):
+        self.assertEqual(self.gate(), '')  # work without agents is never stopped
+        self.task()
+        self.assertEqual(self.gate(stop_hook_active=True), '')  # the host asks a second time: no endless loop
+        self.assertIn('--all', self.gate())
+        self.assertEqual(self.gate(), '')  # it says each thing once
+        self.task()
+        self.commit()
+        said = self.gate()
+        self.assertIn('nobody tested all changes together', said)
+        self.assertIn('--base', said)  # after a commit there is nothing left for --all
+        self.write('a.py', 'def a(): return 1\n')
+        self.task()
+        self.assertEqual(self.check('--all'), 0)
+        self.assertEqual(self.gate(), '')
+
+    def test_a_check_with_the_commands_ends_the_round_too(self):
+        self.task()
+        self.check('true')  # no test
+        self.assertIn('nobody tested', self.gate())
+        self.task()
+        self.check('--alone', self.test)
+        self.assertIn('nobody tested', self.gate())
+        self.task()
+        self.assertEqual(self.check(self.test), 0)
+        self.assertEqual(self.gate(), '')
+
+    def test_code_that_changed_after_the_check(self):
+        self.task()
+        self.check('--all')
+        self.write('notes.md', 'only words')
+        self.commit()
+        self.assertEqual(self.gate(), '')
+        self.write('a.py', 'def a(): return 2\n')
+        self.assertIn('Code changed after the last complete check', self.gate())
+        self.assertEqual(self.gate(), '')
+
+    def test_files_of_the_tests_are_no_change(self):
+        self.write('test_a.py', TEST + 'open("report.xml", "w").write("1")\n')
+        self.task()
+        self.assertEqual(self.check('--all'), 0)
+        self.assertEqual(self.gate(), '')
+        (self.root / 'report.xml').unlink()
+        self.commit()  # nothing is changed when the check starts
+        self.task()
+        (self.root / 'report.xml').unlink()
+        self.check('--all')
+        self.assertEqual(self.gate(), '')
+
+    def test_a_project_without_a_commit(self):
+        shutil.rmtree(self.root / '.git')
+        self.git('init', '-q')
+        self.task()
+        self.check('--all')
+        self.commit()
+        self.assertEqual(self.gate(), '')
+
+    def test_a_check_that_did_not_pass(self):
+        self.write('a.py', 'def a(): return 2\n')
+        self.task()
+        self.assertEqual(self.check('--all'), 1)
+        self.write('test_b.py', 'import unittest\nclass B(unittest.TestCase):\n    def test_b(self): pass\n')
+        self.check(f'{sys.executable} -m unittest test_b')  # a smaller check hides nothing
+        self.assertIn('did not pass (1 NEW FAIL)', self.gate())
+        self.assertEqual(self.gate(), '')
+        self.task()
+        self.check('--all')
+        self.write('a.py', 'def a(): return 1\n')
+        self.assertEqual(self.check(self.test), 0)
+        self.assertEqual(self.gate(), '')
+
+    def test_a_new_task_does_not_hide_a_failure(self):
+        self.write('a.py', 'def a(): return 2\n')
+        self.task()
+        self.check('--all')
+        self.check('--task', '02', f'{sys.executable} -c 0')
+        said = self.gate()
+        self.assertIn('02: tested alone', said)
+        self.assertIn('did not pass (1 NEW FAIL). Not passed since then: ' + self.test, said)
+        self.assertEqual(self.gate(), '')
+
+    def test_a_failure_in_an_old_test_survives_a_commit(self):
+        self.write('test_b.py', 'import unittest\nclass B(unittest.TestCase):\n    def test_b(self): pass\n')
+        self.commit()
+        self.write('a.py', 'def a(): return 2\n')
+        self.check('--task', '01', f'{sys.executable} -m unittest test_b')
+        self.assertEqual(self.check('--all'), 1)
+        self.commit()
+        self.check(f'{sys.executable} -m unittest test_b')
+        self.assertIn('did not pass', self.gate())
+
+    def test_the_host_has_another_temporary_folder(self):
+        self.task()
+        other = self.root.parent / 'other'
+        other.mkdir()
+        self.env['TMPDIR'] = str(other)  # Claude Code does this for commands in its sandbox
+        self.assertIn('nobody tested', self.gate())
+
+    def test_a_git_folder_without_access(self):
+        (self.root / '.git').chmod(0o500)
+        self.addCleanup((self.root / '.git').chmod, 0o700)
+        self.task()
+        self.assertIn('nobody tested', self.gate())
+        self.task()
+        (self.root / '.git').chmod(0o700)  # only the agent had no access
+        self.assertIn('nobody tested', self.gate())
+
+    def test_a_file_that_nobody_may_read(self):
+        self.write('secret.bin', 's')
+        (self.root / 'secret.bin').chmod(0)
+        self.task()
+        self.assertEqual(self.check('--all'), 0)
+        self.assertEqual(self.gate(), '')
+
+    def test_files_outside_stay_outside(self):
+        self.task()
+        self.assertEqual(self.check('--all', '--allow', 'b.py'), 1)
+        self.check(self.test)
+        self.assertIn('files outside --allow', self.gate())
+
+    def test_a_smaller_check_covers_only_what_it_tests(self):
+        self.task()
+        self.check('--all')
+        self.write('settings.json', '{}')
+        self.write('test_b.py', 'import unittest\nclass B(unittest.TestCase):\n    def test_b(self): pass\n')
+        self.check(f'{sys.executable} -m unittest test_b')
+        self.assertIn('Code changed', self.gate())
+        self.task()
+        self.check('--all')
+        self.write('settings.json', '{"a": 1}')
+        self.check(self.test)  # the same commands as before
+        self.assertEqual(self.gate(), '')
+
+    def test_source_that_changes_during_the_check(self):
+        self.write('b.py', 'B = 1\n')
+        self.commit()
+        self.write('a.py', 'def a(): return 1  # newer\n')
+        edit = "import pathlib; pathlib.Path('b.py').write_text('B = 2')"
+        (self.root.parent / 'edit.py').write_text(edit)
+        self.check('--task', '01', f'{sys.executable} ../edit.py && {self.test}')
+        self.git('checkout', 'b.py')
+        self.check('--all')
+        self.assertIn('Code changed', self.gate())
+
+    def test_source_that_the_tests_write_again_is_no_change(self):
+        (self.root.parent / 'make.py').write_text("import pathlib; pathlib.Path('made.py').write_text('M = 1')")
+        self.check('--task', '01', f'{sys.executable} ../make.py && {self.test}')
+        self.assertEqual(self.check('--all'), 0)
+        self.assertEqual(self.gate(), '')
+
+    def test_strange_input_locks_nobody_in(self):
+        self.task()
+        for given in ('', 'no json', '[]', '{"cwd": 3}', '{"cwd": "/no/such/folder"}'):
+            self.assertEqual(self.gate(given), '')
+
+
+if __name__ == '__main__':
+    unittest.main()
