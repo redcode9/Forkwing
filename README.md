@@ -97,4 +97,4 @@ It adds one folder to your project and changes nothing else. It is free under th
 | OpenCode | `npx forkwing@latest --agent opencode` | `.opencode/skills/forkwing/SKILL.md` |
 | Pi | `npx forkwing@latest`, then trust the project | `.agents/skills/forkwing/SKILL.md` |
 
-[Help, update or remove](docs/install.md) · [Come from Superpowers](skills/forkwing/references/migration.md) · [The instructions your agent reads](skills/forkwing/SKILL.md) · [All tests, also the ones we lost](docs/README.md) · [Replay the pictures](docs/assets/replay.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Credits](NOTICE) · [Buy me a coffee](https://buymeacoffee.com/redcode9)
+[Help, update or remove](docs/install.md) · [Come from Superpowers](skills/forkwing/references/migration.md) · [The instructions your agent reads](skills/forkwing/SKILL.md) · [All tests, also the ones we lost](docs/README.md) · [Replay the pictures](docs/assets/replay.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Buy me a coffee](https://buymeacoffee.com/redcode9)
