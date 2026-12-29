@@ -1,6 +1,6 @@
 # Does every button work?
 
-In saved results of our [earlier tests](new-programs.md) we found buttons that did nothing. The agent had opened the page and looked at it, but had never pressed them. So we tried a version in which `look.py` names the buttons that no visit has pressed, says when a field cuts off what was typed, and can tap twice quickly. The guide for new programs asked the agent to press each kind of button once.
+In saved results of our [earlier tests](new-programs.md) we found buttons that did nothing. The agent had opened the page and looked at it, but had never pressed them. So we tried a version in which `look.py` names the buttons that no visit has pressed, says when a field cuts off what was typed, and can tap twice quickly. The guide for new programs asked the agent to press each kind of button once, and to stop combinations that make no sense instead of cutting or changing an entry without a word. The text of the skill was a little shorter, and the agent had to say in its report what it changed after the last look. We tested all of this together, so the result says nothing about one part alone.
 
 **The result:** it did not help, so Forkwing does not have it. Twelve new programs built with it had 31 faults, the same twelve built with Forkwing 1.10.1 had 27, and they took 17% more time.
 
@@ -26,9 +26,11 @@ The agent did press more buttons: it opened its programs 65 times instead of 54,
 Two smaller groups:
 
 - **Cut without a word:** 6 times a long text was shortened, to between 100 and 3,000 characters, and nobody said so.
-- **The first press does nothing:** in both plans for a renovation. The entry is saved when the mouse goes down on a button, the page moves, and the button is no longer under the mouse when it goes up.
+- **The first press does nothing:** in both plans for a renovation. The entry is saved when the mouse goes down on a button. The page then draws the button again before the mouse goes up, so the press reaches nothing.
 
 A program can see these faults, a picture cannot. That is the next thing we try.
+
+The account reached its limit while the two word searches were built. By rule 3 we built this pair once more.
 
 **Limits:** one model, one way of working, one build of each wish with each version, all judges are AI. 31 and 27 are too close to say that the change made programs worse.
 

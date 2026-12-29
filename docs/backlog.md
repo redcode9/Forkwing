@@ -147,7 +147,7 @@ Nearly all paid results come from Claude Code with Sonnet 5.6. These checks look
 | [ ] | FW-78 | P0 | Local models | FW-57 | Notice a local model and guide it with short instructions and checks. Keep it only if it solves more tasks than the model alone and with Superpowers, in less time and with fewer tokens. |
 | [x] | FW-79 | P1 | Skill | none | Check the reason that somebody gives before acting on it. [Not needed](false-reasons.md): Claude Code alone answered 11 of 12 wrong reasons well, and our rule was to stop at 10. Try again with other models. |
 | [x] | FW-80 | P1 | Tools | FW-79 | Let `check.py` name old tests whose expected result was changed. Dropped after counting 408 tickets of saved sessions: such a change happened in 96 of them, and only 2 of these failed our hidden tests, against 13 of the other 312. The note would appear in every fourth ticket and point to 2 of 15 failures. |
-| [ ] | FW-81 | P0 | Tools | FW-77 | Let `look.py` notice typed text that goes away when another button is pressed, and a first press that is lost, and wait only as long as the page moves. One sentence about it in the guide for new programs. New wishes, same rules, and it may not take more time than before. |
+| [ ] | FW-81 | P0 | Tools | FW-77 | Let `look.py` notice typed text that goes away when another button is pressed, and a first press that is lost. Say in the guide for new programs that open entries stay. New wishes, same rules, and it may not take more time than before. |
 
 ## After v1.8.0 · Independent confirmation
 
