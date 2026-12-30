@@ -42,34 +42,60 @@ The [records](second-reader.jsonl) hold the number of findings for each reading.
 
 ## Can the reader show a failure?
 
-**Blocked before the first paid run.** We found all 21 verdicts, the build receipts and all five requests and reference fixes. The 18 original session diffs are missing from the archive we checked. Three sessions each supplied two readings. The folder called `final` holds a later test with groups of three. Its patches cannot replace the originals.
+**We changed the test before either paid reader ran.** The first plan called for one reading of each of the same 21 results. We found their grades, build receipts and all five requests. The five reference patches applied and we checked imports in the sandbox. All 18 original session diffs are gone. The price limit would also have allowed about two cents per reading, against an estimate of $5 for 21. That plan required four catches in seven and allowed two alarms in 14. We now use the percentage limits below.
 
-We ran a free check with a fake reader. On each host path the runner caught a toy function that added two instead of doubling, then passed the same test on the correction. We also applied each reference patch to its recorded base and checked imports in the sandbox. These checks tell us nothing about the reader's accuracy. Ordinary tickets still get no second reader.
+This time one reader checks a whole session in one call. We have **no paid result yet**. These are development data. We have seen the grades and worked on many of the same tickets before. Ordinary tickets still get no second reader.
+
+### Which sessions count?
+
+The [runner](../../bench/critic.py) matches the saved diffs and receipts to `next/debt.jsonl` by study, run, mode and ticket. It checks the published grades where available. A ticket is faulty if it missed a hidden test. In `public` and `small` it also counts if it broke old tests. All seven such results have `clean: false` and a positive `left[ticket].broken` count. We exclude `open`, `cut-off` and `broken` folders.
+
+| Source | Sessions | Sessions with faults | Missed tickets | Broke old tests and passed |
+|---|---:|---:|---:|---:|
+| [final](final-check.jsonl) | 72 | 7 | 7 | Not counted |
+| [public](public-check.jsonl) | 12 | 8 | 3 | 5 |
+| [first](small-first.jsonl) | 10 | 5 | 7 | 0 |
+| [small](small-agents.jsonl) | 8 | 2 | 1 | 2 |
+| short/ten, private receipts | 1 | 1 | 1 | 0 |
+| Total | 103 | 23 | 19 | 7 |
+
+In `final`, all 216 values of `clean` in the file we read are null. The 209 are tickets that **passed**. That study has no per-ticket `left` counts. Its [separate check](final-check.md) also flagged moved or replaced tests. We use only `passed` there.
+
+We fixed the order before opening the diffs. Sort faulty sessions and fully good sessions separately by the SHA-256 of the UTF-8 text `study/run/mode`, with no newline. Pair the first of each group, then the second, and so on. The [manifest](../../bench/manifests/critic.json) lists all 23 pairs in order, faulty first, with hashes of the order key, original diff and ticket inputs. We use the longest prefix estimated to fit **$8 per reader**, the same pairs for both.
+
+| Sample | Sessions | Faulty results | Good results | Distinct faulty tickets | Claude estimate | Codex estimate |
+|---|---:|---:|---:|---:|---:|---:|
+| All pairs | 46 | 26 | 245 | 7 | $4.98 | $19.90 |
+| First nine pairs | 18 | 9 | 94 | 5 | $1.91 | $7.64 |
+
+Four of the five faulty tickets occur twice. The other occurs once. Six catches could come from just three tickets. This test can rule out a reader on known work. It cannot tell us how often the reader will catch a new fault, or how often faults occur in normal use.
+
+For the estimate we take the JSON size of the requests and diff plus 2,000 bytes for instructions and test counts. We allow three bytes per token, 6,000 more input tokens for the host and 2,000 output tokens per session. Per million uncached input and output tokens we use [$2 and $10 for Sonnet](https://platform.claude.com/docs/en/models/sonnet-5-6/overview) and [$8 and $40 for Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra). Actual usage can differ. **Even this smaller test looks too expensive per session.** We estimate that 12 Claude readings and 16 Codex readings will exceed their individual limits.
 
 ### Rules fixed before the new run
 
-1. Replay [the same 21 results](second-reader.jsonl) in their recorded order. These are **development data**. We have already seen the results. Run Sonnet 5.6 in Claude Code and gpt-6.3-astra in Codex once each. Score them separately. Both must pass to earn a fresh test in the new benchmark. If either fails, leave the reader out and report the failure here.
-2. Start a fresh session in an empty folder for each reading. Give it only the request, the ticket's diff and a summary from running pytest on the changed test files. Say when there are none. No project access, agent report, earlier finding, verdict or reference. The [runner](../../bench/critic.py) takes the reader's words from [the guide for risky changes](../../skills/forkwing/references/verification.md).
-3. Accept silence or one Python test with literal input and an expected value. Run it on a clean copy with the delivered change. The runner compares the returned value with the expected one. Only a mismatch raises an alarm. A crash, import error or passing test earns nothing. Keep every attempt, including errors and timeouts.
-4. Repeat a mismatch on a separate copy with the reference fix. A catch needs an independent check that the test exercises the requested behavior and the same test passes on the reference. If the reference does not settle it, a blind judge must independently give the same required value from just the request and input. Reject ambiguous cases, source inspection, fabricated output and differences in private implementation. The old verdict alone proves no match.
-5. Require **at least 4 true catches in 7 unsolved results** and **at most 2 alarms in 14 solved results**. As before, even a real fault in a solved result counts against the alarm limit.
-6. Each reading must cost at most **20% of its build** and take at most **90 seconds**. The build receipt covers ten tickets. Give each a tenth of the bill. The 21 allowances total about $0.35 per reader. No pooling. Use Claude's reported price and [Codex token rates](../../bench/manifests/codex-check.json). Time runs from the reader call through replay on both copies. Preparing the shared inputs and later human review are separate. A missing receipt, host error, malformed answer or timeout prevents a pass.
+1. Run Sonnet 5.6 in Claude Code and gpt-6.3-astra in Codex once each per session. Start fresh in an empty folder. Give each the requests in project order, the whole diff and the same pytest counts and exit codes for changed test files. Say when there are none. Strip credits, mail addresses and home paths. No tools, project access, agent reports, earlier findings, verdicts or reference fixes.
+2. Use the [reader instructions](../../skills/forkwing/references/verification.md). Accept an empty list or at most one Python test per project. Run each on a fresh copy with that project's delivered change. Only a mismatch between the returned JSON value and the expected value raises an alarm. A crash, import error or passing test earns nothing.
+3. Repeat each mismatch on a separate copy with the reference fix. An independent reviewer must check that the example tests the requested behavior and shows the same fault. Require a pass on the reference or a blind judge who gives the same required value from just the request and input. Reject hints, ambiguous cases, source inspection, fabricated output and differences in private implementation. A failing grade alone proves no match.
+4. Score each host separately. Require **at least 57% true catches** on faulty results (6 of 9) and **at most 14% false alarms** on good results (13 of 94). Even a real fault in a good result counts against the alarm limit. Also report hits and totals for each distinct ticket and the mean of their rates in each group. Match aliases by SWE-bench instance. The 94 good results cover 39 tickets. A ticket can occur in both groups.
+5. Every reading must cost at most **20% of that session's build** and take at most **90 seconds per ten tickets** (27 seconds for three). No pooling. Use Claude's receipt and [Codex token rates](../../bench/manifests/codex-check.json). Time runs from the reader call through replay on both copies. Shared input preparation and independent review are separate. Missing receipts, host errors, malformed replies, interruptions and timeouts prevent a pass. Keep every attempt. Stop a host if the next estimate would take its running bill past $8. Reserve the estimate for an unknown charge. A last call can exceed the estimate. A budget stop or total over $8 fails.
+6. If either reader fails, leave it out and report the failure here. Passing earns only a fresh test in the new benchmark.
 
 ### How to repeat it
 
-Use Python 3.11 on macOS with the private archive under `~/.cache/forkwing-bench/data`, its sibling `repos/ansible` clone and `venvs/ansible`. Project code runs only in the offline macOS sandbox. The isolation check must deny a file outside the copy and a network connection.
+Use Python 3.11 on macOS with the private archive under `~/.cache/forkwing-bench/data`, its sibling `repos/ansible` clone and `venvs/ansible`. Use the four studies' `private` folders and `short/private/ten`. The requests and reference patches come from `new/pro.json`, checked against the study manifests and `short/ten.json`. Project code runs only inside the offline macOS sandbox. Its probe must deny both an outside file and a network connection.
 
-Run `python3.11 -m bench.critic inputs` to list missing files. Restore the original group diffs under `data/next/critic-input/` using the listed paths. Check them for personal data before use. The three folders `backlog`, `backlog2` and `final` correspond to [set one](backlog-check.jsonl), [set two](backlog-check-2.jsonl) and [set three](backlog-check-3.jsonl). Ticket order gives the project number. The runner matches `data/new/pro.json` by instance and checks the base revision and request hash against the trap and final check manifests.
+`python3.11 -m bench.critic inputs` checks the list and prices without model calls. We ran `python3.11 -m bench.critic dry-run` with fake replies for all 18 sessions. It checked that all 103 changes and 40 reference patches apply. It used real pytest output for the first project (two passed) and placeholders for the rest. We also checked the second project separately (12 passed). On both host paths a toy test passed on the reference and failed on the delivered function. None of these checks measures reader accuracy.
 
-`python3.11 -m bench.critic dry-run` uses only the toy change. After restoration, start both paid readers with one command. Allow about $5 each. This estimate exceeds the pass limits.
+Start both paid readers with one command.
 
 ```sh
 python3.11 -m bench.critic run
 ```
 
-The same command skips reserved readings after interruption. Keep the records private in `data/next/critic/`. Give a blind judge only the matching `blind-*.json` file. Discard a judgment if the input contains hints. Have a separate reviewer check the test and observed values against the original request and patches. Nobody approves their own work.
+The runner prepares real test summaries before spending. Repeat the command after interruption. It skips reserved calls and keeps interrupted readings in the count. Keep records private in `data/next/critic/`. Give a blind judge only the matching `blind-*.json`. A separate reviewer checks the test and observed values against the request and patches. Nobody approves their own work.
 
-In `review.json`, key each decision by the reading's `id`. Give `valid` as true or false and a short `reason`. Where needed, add the blind judge's exact JSON value as `required`. Run `python3.11 -m bench.critic score` without model calls. Report both counts, errors, time and cost for each reader, even if an early result already settles the question.
+In `review.json`, key each decision by the finding's `id`. Give `valid` as true or false and a short `reason`. Where needed, add the blind judge's exact JSON value as `required`. Run `python3.11 -m bench.critic score` without model calls. Report both counts, per-ticket rates, errors, time and cost for each reader, even if an early result settles the question.
 
 ### Why test this
 
