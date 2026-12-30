@@ -1,8 +1,11 @@
 """Opt-in macOS probes for the installed gate. Only a loopback server plays the model."""
 import argparse
+from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -13,6 +16,34 @@ from bench.pi_activation import answer, model
 
 PROMPT = 'Say done for the gate fixture.'
 REASON = 'nobody tested all changes together'
+RESULTS = Path.home() / '.cache/forkwing-bench/data/next/host-gate'
+
+
+def diagnostics(data):
+    """Keep only fixed labels. Host output can contain paths and session data."""
+    text = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', data.decode(errors='replace'))
+    # Codex warns about our made-up model in every case.
+    text = text.replace('Model metadata for `fixture` not found.', '')
+    patterns = {
+        'gate': r'forkwing:|forkwing\.js|check\.py|--gate|nobody tested',
+        'missing': r'enoent|not found|no such file|cannot find|could not find|unavailable',
+        'failure': r'\berror\b|failed|traceback|exception|denied|timed? out|panic',
+        'dependency': r'\bpython3?\b|\bgit\b',
+    }
+    return [label for label, pattern in patterns.items() if re.search(pattern, text, re.I)]
+
+
+def output_digest(out, err):
+    # The Codex session ID changes on every call.
+    err = re.sub(rb'(?m)^session id: [0-9a-f-]{36}$', b'session id: ...', err)
+    return hashlib.sha256(out + b'\0' + err).hexdigest()
+
+
+def record(args, **row):
+    line = json.dumps(dict(host=args.host, **row))
+    print(line, flush=True)
+    with args.log.open('a') as out:
+        print(line, file=out)
 
 
 def command(host, binary, cli, home, port):
@@ -42,7 +73,7 @@ stream_max_retries = 0
     return [binary, 'exec', '--ephemeral', '--sandbox', 'read-only', PROMPT]
 
 
-def probe(args):
+def probe(args, cases):
     with tempfile.TemporaryDirectory(prefix='fw-gate-') as name:
         home = Path(name).resolve()
         project = home / 'test project'
@@ -77,8 +108,23 @@ def probe(args):
 
         with model(requests, None, reply) as port:
             cmd = command(args.host, binary, args.cli, home, port)
+            args.stage = 'sandbox preflight'
             profile = None if args.outer_sandbox else sandbox(home, port, project, env)
+
+            def version(*command):
+                result = run_host(profile, home, env, [*command, '--version'], 10, capture=True)
+                match = re.search(rb'\d+\.\d+\.\d+\b', result.stdout)
+                if result.returncode or not match:
+                    raise RuntimeError('version check failed')
+                return match[0].decode()
+
+            args.stage = 'version'
+            versions = dict(version=version(binary))
+            if args.host == 'pi':
+                versions = dict(node=versions['version'], version=version(binary, args.cli))
+            record(args, **versions, cases=cases, fresh_home=True)
             if args.review:
+                args.stage = 'review'
                 print('Review the temporary project and its Stop hook in /hooks. Exit without sending a prompt.', flush=True)
                 start = [binary, '--no-daemon', '--no-alt-screen']
                 if profile:
@@ -90,7 +136,10 @@ def probe(args):
             if args.host == 'codex':
                 # A login shell can restore system paths on macOS.
                 (home / '.profile').write_text('export PATH="$HOME/bin"\n')
-            for case in args.cases:
+            failed = []
+            baseline = None
+            for case in cases:
+                args.stage = case
                 requests.clear()
                 consumed.clear()
                 if case != 'empty':
@@ -101,18 +150,28 @@ def probe(args):
                 missing = case.removeprefix('no-')
                 if missing in ('git', 'python3'):
                     (path / missing).unlink()
-                if profile:
-                    code = run_host(profile, project, limited, cmd, 15)
-                else:
-                    code = subprocess.run(cmd, cwd=project, env=limited, stdin=subprocess.DEVNULL,
-                                          capture_output=True, timeout=15).returncode
+                try:
+                    run = run_host(profile, project, limited, cmd, 15, capture=True)
+                    code, out, err = run.returncode, run.stdout, run.stderr
+                except subprocess.TimeoutExpired as exc:
+                    code, out, err = 'timeout', exc.stdout or b'', exc.stderr or b''
                 if missing in ('git', 'python3'):
                     (path / missing).symlink_to('/usr/bin/' + missing)
                 notes = [REASON in json.dumps(r) for r in requests]
-                print(args.host, case, 'exit', code, 'reminder in requests', notes, 'marker', marker.exists(), flush=True)
-                expected = [False, True] if case == 'open' else [False]
-                if code or notes != expected or not all(consumed) or marker.exists() != (case != 'empty'):
-                    raise RuntimeError('unexpected gate result')
+                expected = [False, True] if case in ('open', 'no-approval') else [False]
+                alerts = diagnostics(out + b'\n' + err)
+                digest = output_digest(out, err)
+                if case == 'empty':
+                    baseline = digest
+                quiet = not alerts and digest == baseline
+                ok = (code == 0 and notes == expected and consumed == [True] * (len(expected) - 1)
+                      and marker.exists() == (case != 'empty') and (missing not in ('git', 'python3') or quiet))
+                record(args, case=case, exit=code, reminders=notes, consumed=consumed, marker=marker.exists(),
+                       stdout_bytes=len(out), stderr_bytes=len(err), diagnostics=alerts, output_sha256=digest, passed=ok)
+                if not ok:
+                    failed.append(case)
+            if failed:
+                raise RuntimeError('unexpected gate result in ' + ', '.join(failed))
 
 
 if __name__ == '__main__':
@@ -130,9 +189,24 @@ if __name__ == '__main__':
         args.binary = next(exe.parents[1].glob('node_modules/@openai/codex-darwin-*/vendor/*/bin/codex'), exe)
     if not args.binary or args.host == 'pi' and not args.cli:
         parser.error('supply the native binary and, for Pi, --cli')
-    args.cases = ['empty', 'open', 'no-python3', 'no-git']
+    cases = ['empty', 'open', 'no-python3', 'no-git']
     if args.host == 'codex' and not args.review:
-        args.cases = ['untrusted']
+        cases = ['untrusted']
     if args.host == 'pi':
-        args.cases.append('untrusted')
-    probe(args)
+        cases.append('untrusted')
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+    args.log = RESULTS / f'{stamp}-{args.host}.jsonl'
+    args.stage = 'setup'
+    record(args, review=args.review, outer_sandbox=args.outer_sandbox, started=stamp,
+           probe_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+           gate_sha256=hashlib.sha256((ROOT / 'skills/forkwing/scripts/check.py').read_bytes()).hexdigest(),
+           installer_sha256=hashlib.sha256((ROOT / 'bin/forkwing.mjs').read_bytes()).hexdigest())
+    try:
+        if args.host == 'opencode':
+            probe(args, ['no-approval'])
+        probe(args, cases)
+    except BaseException as exc:
+        record(args, completed=False, stage=args.stage, error=type(exc).__name__)
+        raise
+    record(args, completed=True)

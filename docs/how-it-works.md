@@ -26,7 +26,9 @@ flowchart TD
 
 They are plain Python files without other packages. You can read them in `skills/forkwing/scripts`.
 
-Claude Code calls the gate from the skill. Codex, OpenCode 2.7 and Pi 1.11 can call it from an [optional project file](install.md#ask-once-for-the-last-check). They can call it even when you did not name Forkwing.
+Claude Code calls the gate from the skill. OpenCode 2.7 and Pi 1.11 use an [optional project file](install.md#ask-once-for-the-last-check). It can run even when you did not name Forkwing. OpenCode ran it without asking in our command line test.
+
+The Codex hook is experimental. It checks that both the current directory and the Stop event belong to the Git checkout where you installed it. We tested the command separately. We have yet to test a trusted hook in Codex.
 
 The gate looks for task reports and the last joint check in this checkout from the past twelve hours. With no shared work it says nothing. It also stays quiet without Python or Git. It runs no tests. It gives the lead the reason to keep working or explain what failed. If the lead tries to finish again in the same turn, the host lets it finish.
 

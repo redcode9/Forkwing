@@ -871,6 +871,8 @@ def gate():
         if said.get('stop_hook_active') or not shutil.which('git') or not (found := git(folder, 'rev-parse', '--show-toplevel')):
             return 0
         root = Path(found.strip()).resolve()
+        if os.environ.get('FORKWING_GATE_ROOT', str(root)) != str(root):
+            return 0
         kept = round_to_judge(root)
         ready = [p for p in sorted(kept.glob('*.open')) if time.time() - p.stat().st_mtime < 12 * 3600]
         last = stored(kept / 'last.json', {})

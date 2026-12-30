@@ -36,12 +36,14 @@ The installer names the extra file. It leaves out guides for other hosts. Read t
 
 | Host | What runs and how to enable it |
 |---|---|
-| Codex 0.179 | Trust the project, then open `/hooks`. Review the Stop command in `.codex/hooks.json`. Codex skips it until you trust that hook. Review changes there too. |
-| OpenCode 2.7 | OpenCode loads `.opencode/plugins/forkwing.js` as a project plugin. Use it only in a trusted project that allows local plugins. Leave out `--gate` on 1.x. |
+| Codex 0.179 | Experimental. We have not verified a trusted run. Review the project first, then the Stop command in `.codex/hooks.json` through `/hooks`. Codex skips the hook until you trust it. Review changes there too. |
+| OpenCode 2.7 | Read `.opencode/plugins/forkwing.js` before starting OpenCode. In our test `opencode run --standalone` ran it without asking. Leave out `--gate` on 1.x. |
 | Pi 1.11 | Trust the project to load `.pi/extensions/forkwing.js`. Pi and Codex share the skill directory. Choose the host that should run the gate. |
 | Claude Code | Review the Stop hook at the top of `.claude/skills/forkwing/SKILL.md` when asked. |
 
 If a file such as `.codex/hooks.json` already exists, install without `--gate`. Forkwing does not merge hook files. Copying a skill or using the Skills CLI alone adds no gate.
+
+For Codex, install at the Git root. The command stores a hash of that directory's path. It skips nested repositories and other checkouts. If you move the project, remove the old hook and [reinstall](#upgrade-or-remove) with `--gate`. Review the new command before trusting it.
 
 To disable the gate, move only the file the installer added outside the project. If you have since added other hooks to that file, remove only the Forkwing entry. In Claude Code remove the lines from `hooks:` through `timeout: 30`. Restart the host.
 

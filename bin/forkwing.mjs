@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { chmodSync, cpSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -33,10 +34,21 @@ const gate = `hooks:
           timeout: 30
 `;
 
+// Codex can call a project hook from a different checkout. Pin the path
+// without writing a user's home directory into a project file.
+const projectHash = createHash('sha256').update(process.cwd()).digest('hex');
 const codex = {
   type: 'command', timeout: 30,
-  command: 'command -v python3 >/dev/null || exit 0; root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; ' +
-    'f="$root/.agents/skills/forkwing/scripts/check.py"; [ ! -f "$f" ] || python3 -I "$f" --gate',
+  command: `command -v python3 >/dev/null || exit 0
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+FORKWING_GATE_ROOT="$root" python3 -I -c '
+import hashlib, os, sys
+from pathlib import Path
+root = Path(os.environ["FORKWING_GATE_ROOT"])
+script = root / ".agents/skills/forkwing/scripts/check.py"
+if hashlib.sha256(bytes(root)).hexdigest() == "${projectHash}" and script.is_file() and script.resolve() == script:
+    os.execv(sys.executable, [sys.executable, "-I", str(script), "--gate"])
+'`,
 };
 
 // Keep the path relative to the installed adapter, even in a subdirectory.
@@ -164,6 +176,7 @@ function install(agent, withGate) {
   const [file, content] = (withGate && gates[agent]) || [];
   if (file) {
     console.log(`Adding ${file} to run check.py --gate. This can add a model turn. Remove this file to disable it.`);
+    if (agent === 'opencode') console.log('Review the plugin before starting OpenCode. It may run without asking.');
     folder(agent, true, file.split('/').slice(0, -1));
     if (lstatSync(file, { throwIfNoEntry: false })) throw new Error(`Already exists: ${file}. Install without --gate to keep it.`);
   }
@@ -196,7 +209,7 @@ function install(agent, withGate) {
     throw error;
   }
   console.log(`Installed Forkwing v${version} for ${agent} in ${dest}`);
-  if (file && agent === 'codex') console.log('Trust the project and review the Stop hook in /hooks. It runs only after you trust it.');
+  if (file && agent === 'codex') console.log('Experimental. Review this project and the Stop hook in /hooks. It is bound to this directory.');
   if (file && agent !== 'codex') console.log('Review the project code before trusting it.');
   if (agent === 'codex') console.log('In Codex, start your request with $forkwing. It shows the model only the names of skills.');
   if (agent === 'claude-code') {

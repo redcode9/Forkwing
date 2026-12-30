@@ -54,15 +54,19 @@ On 30 December 2026 we ran [the installer with the gate](install.md#ask-once-for
 | Codex 0.179.0, untrusted project | 1 request, report left in place | Untested | Untested | Untested |
 | Codex Stop command alone | Exit 2 once, then 0 | Silent | Silent | Silent |
 
-The probe ran the installed `check.py --task 01 true` to leave work open. Before replying a second time it checked that the gate had consumed the report and wrote another. OpenCode and Pi left that report alone. With either tool missing from PATH the first report stayed in place. Pi also made just one request with an untrusted project.
+The probe ran the installed `check.py --task 01 true` to leave work open. Before replying a second time it checked that the gate had consumed the report and wrote another. OpenCode and Pi left that report alone. With either tool missing from PATH the first report stayed in place. Both output streams matched the empty case exactly, with no gate errors.
 
-For Codex, we stopped at the folder trust prompt. The trusted run remains open. The [installer tests](../tests/npm/installer.test.mjs) sent Stop input directly to the installed commands for Codex and Claude Code, including a second stop with `stop_hook_active` set and fresh work waiting. [Gate tests](../tests/unit/test_gate.py) cover failed and stale checks.
+**Without approval.** We started OpenCode with a fresh home, an unfinished list, closed standard input and no trust settings. `run --standalone` loaded the project plugin without asking. The second of two requests carried the reminder. Pi with `--no-approve` and Codex in an untrusted project each made one request and left the report alone. We did not test the OpenCode interactive interface.
 
-The first attempts failed the network preflight because macOS refused a nested sandbox. We used `--outer-sandbox` inside the existing sandbox with temporary homes, dummy credentials and a loopback provider. We did not verify network isolation. The first interactive Codex launch also failed to start its daemon. The review command now uses `--no-daemon`. These checks say nothing about Linux, live model behavior or the quality of a repair.
+**Codex remains experimental.** The trusted run needs an independent reviewer. The [installer tests](../tests/npm/installer.test.mjs) sent Stop input directly to the Codex and Claude Code commands, including a second stop with `stop_hook_active` set and fresh work waiting. The old Codex command could start a different script in a nested Git repository. The tests now cover that case, a redirected script and a Stop event from another root. [Gate tests](../tests/unit/test_gate.py) cover failed and stale checks.
+
+**Failures and limits.** The first probes saved no records. The first interactive Codex launch failed to start its daemon. The next stopped at the folder trust prompt. The review command now uses `--no-daemon`. The network preflight failed again on the repeat because macOS refused a nested sandbox. We used `--outer-sandbox` inside the existing sandbox with temporary homes, dummy credentials and a loopback provider. Network isolation remains unverified.
+
+On the repeat, the version check first missed the `v` in OpenCode's `v2.7.0`. We fixed the parser. Two Pi runs failed all four approved cases because the temporary package lacked its loader, `jiti`. Both untrusted cases passed. We added the declared `jiti@2.7.0` and repeated all cases. These checks say nothing about Linux, live model behavior or repair quality.
 
 ### Repeat the host checks
 
-Use trusted native binaries. For Pi, put Node and the Pi package outside `/Users` so the default macOS sandbox can read them. Run one command at a time.
+Use trusted native binaries. We used the [OpenCode 2.7.0 release](https://github.com/anomalyco/opencode/releases/tag/v2.7.0). For Pi, put Node and the Pi package with its dependencies outside `/Users` so the default macOS sandbox can read them. Run one command at a time.
 
 ```sh
 python3.11 -m bench.host_gate opencode /path/to/native/opencode
@@ -72,6 +76,8 @@ python3.11 -m bench.host_gate codex --review
 ```
 
 The last command opens Codex in a temporary home. Review the project and the Stop command in `/hooks`. If you trust both, accept them there and exit without sending a prompt. The probe then runs the four cases and deletes the temporary home. Without that approval the unfinished case fails. No trust setting is copied from your own home.
+
+Each attempt writes a dated JSONL file in `~/.cache/forkwing-bench/data/next/host-gate/`, including failed attempts. Each entry in `reminders` stands for one request. Only the second request for unfinished work should say `true`. For missing tools we check both output streams against the empty case and scan for errors. The comparison masks the Codex session ID. The records keep counts, diagnostic labels and hashes, with no transcripts. The final repeats started at 08:58:21 UTC for OpenCode, 08:58:31 for Pi and 08:58:38 for Codex on 30 December.
 
 ### Why these events
 

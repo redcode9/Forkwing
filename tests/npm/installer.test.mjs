@@ -236,6 +236,35 @@ test('installed Stop commands pass the event to the gate and stay silent without
   }
 });
 
+test('Codex refuses a nested checkout, a mismatched event and redirected scripts', t => {
+  const root = project(t);
+  const nested = join(root, 'nested');
+  mkdirSync(nested);
+  for (const cwd of [root, nested]) execFileSync('git', ['init', '-q'], {cwd});
+  execFileSync(process.execPath, [cli, '--gate'], {cwd:root});
+  const hook = JSON.parse(readFileSync(join(root, gates.codex))).hooks.Stop[0].hooks[0].command;
+  assert.ok(!hook.includes(root));
+  const script = '.agents/skills/forkwing/scripts/check.py';
+  const other = join(nested, script);
+  mkdirSync(join(other, '..'), {recursive:true});
+  writeFileSync(other, 'raise SystemExit("wrong script")');
+  const marker = join(nested, '.git/forkwing/01.open');
+  mkdirSync(join(marker, '..'));
+  writeFileSync(marker, '""');
+  function silent(cwd, eventDir, active = false) {
+    const input = JSON.stringify({cwd:eventDir, stop_hook_active:active});
+    const result = spawnSync('/bin/sh', ['-c', hook], {cwd, input, encoding:'utf8'});
+    assert.deepEqual([result.status, result.stdout, result.stderr], [0, '', '']);
+    assert.ok(existsSync(marker));
+  }
+  silent(nested, nested);
+  silent(nested, nested, true);
+  silent(root, nested);
+  rmSync(join(root, script));
+  symlinkSync(other, join(root, script));
+  silent(root, root);
+});
+
 test('only a finished lead gets the reminder, once per run', async t => {
   for (const agent of ['pi', 'opencode']) {
     const cwd = project(t);
