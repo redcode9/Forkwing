@@ -11,8 +11,8 @@ import subprocess
 
 from bench.quality import of_project, sections
 
-SOURCE = {'.py', '.js', '.jsx', '.ts', '.tsx', '.go', '.html', '.css', '.mjs', '.cjs'}
-TEST = re.compile(r'(^|/)(__tests__|tests?|spec)/|(^|[./_-])test(s)?[._-]|\.spec\.', re.I)
+SOURCE = {'.py', '.js', '.jsx', '.ts', '.tsx', '.go', '.html', '.css', '.mjs', '.cjs', '.pl', '.pm', '.t'}
+TEST = re.compile(r'(^|/)(__tests__|tests?|spec)/|(^|[./_-])test(s)?[._-]|\.spec\.|\.t$', re.I)
 CHECKS = {
     'dead': r'^(?:if|while)\s*\(?\s*(?:False|false|0)\s*\)?\s*[:{]',
     'risk': r'\b(?:execute(?:many)?|query)\(\s*(?:f["\x27]|`.*\$\{|["\x27].*["\x27]\s*[+%])|\b(?:eval|os\.system)\(\s*[a-zA-Z_]',
@@ -27,6 +27,34 @@ def files(root):
             if p.suffix in SOURCE and not p.is_symlink() and p.is_file()}
 
 
+def unified(name, left, right):
+    # Anchor equal ends so repeated lines cannot shift a small edit.
+    a, b = left.copy(), right.copy()
+    for i in range(min(len(a), len(b))):
+        if a[i] != b[i]:
+            break
+        a[i] = b[i] = i
+    for i in range(1, min(len(a), len(b)) + 1):
+        if a[-i] != b[-i] or isinstance(a[-i], int):
+            break
+        a[-i] = b[-i] = -i
+
+    def span(start, end):
+        return f'{start + int(end > start)},{end - start}'
+
+    for n, group in enumerate(difflib.SequenceMatcher(None, a, b, autojunk=False).get_grouped_opcodes()):
+        if not n:
+            yield '--- a/' + name
+            yield '+++ b/' + name
+        yield f'@@ -{span(group[0][1], group[-1][2])} +{span(group[0][3], group[-1][4])} @@'
+        for tag, i, j, k, end in group:
+            if tag != 'insert':
+                prefix = ' ' if tag == 'equal' else '-'
+                yield from (prefix + line for line in left[i:j])
+            if tag in ('insert', 'replace'):
+                yield from ('+' + line for line in right[k:end])
+
+
 def diff(before, after):
     """Use relative paths so that review packets do not name a run."""
     old, new = files(before) if before else {}, files(after)
@@ -38,7 +66,7 @@ def diff(before, after):
             yield dict(path=name, binary=True)
             continue
         left, right = [data.decode(errors='replace').splitlines() for data in (a, b)]
-        lines = difflib.unified_diff(left, right, 'a/' + name, 'b/' + name, lineterm='')
+        lines = unified(name, left, right)
         yield dict(path=name, binary=False, text='\n'.join(lines) + '\n')
 
 
@@ -105,6 +133,12 @@ def reference(repo, base, fixed):
     return sections(patch)
 
 
+def match_tasks(tasks, manifest):
+    index = {(t['instance'], t['base']): t for t in tasks}
+    return {t['id']: index[key] for t in manifest
+            if (key := (t['instance'], t['base'])) in index}
+
+
 def archive(data):
     tasks = {}
     for number in (4, 5, 6, 9):
@@ -112,6 +146,10 @@ def archive(data):
             tasks[task['id']] = task
     for study in ('public final first small codex open reasons-runs buttons five2 look look2 '
                   'newprog newprog2 newprog3 short short2 showcase typing wish').split():
+        lookup = tasks
+        if study in ('final', 'codex'):
+            manifest = Path(__file__).with_name('manifests') / f'{study}-check.json'
+            lookup = match_tasks(tasks.values(), json.loads(manifest.read_text())['tasks'])
         root = data / study / 'private'
         folders = [root, root / 'cut-off', root / 'broken', root / 'ten', root.parent / 'cut-by-limit']
         for folder in folders:
@@ -121,7 +159,7 @@ def archive(data):
                                mode='unlogged', **score(diff(None, tree)))
             elif folder == root or folder.is_dir():
                 label = study if folder == root else study + '/' + folder.name
-                yield from replay(folder, label, tasks, data)
+                yield from replay(folder, label, lookup, data)
 
 
 def replay(folder, study, tasks, data):

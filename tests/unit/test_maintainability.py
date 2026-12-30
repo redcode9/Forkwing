@@ -32,6 +32,42 @@ class Changes(unittest.TestCase):
             self.assertEqual(row['reference'], 6)
             self.assertIsNone(row['mutation'])
 
+    def test_repeated_lines(self):
+        lines = ['call()\n'] * 300
+        (self.base / 'old.py').write_text(''.join(lines))
+        lines[1] = 'other()\n'
+        (self.good / 'old.py').write_text(''.join(lines))
+        parts = [p for p in debt.diff(self.base, self.good) if p['path'] == 'old.py']
+        row = debt.score(parts)
+        self.assertEqual((row['lines'], row['duplicate']), (2, 0))
+
+    def test_archived_program(self):
+        tree = self.root / 'cleaner-alone' / 'final'
+        tree.mkdir(parents=True)
+        for name in ('clean.pl', 'Clean.pm', 'clean.t'):
+            (tree / name).write_text('use strict;\n')
+        (self.root / 'runs.jsonl').write_text('{"case":"cleaner","mode":"alone"}')
+        row, = debt.replay(self.root, 'showcase', {}, self.root)
+        self.assertEqual((row['lines'], row['tests']), (2, 1))
+        parts = list(debt.diff(None, tree))
+        self.assertEqual({p['path'] for p in parts}, {'clean.pl', 'Clean.pm', 'clean.t'})
+
+    def test_manifest_and_quoted_ticket(self):
+        task = dict(id='long', instance='x', base='b', project='org/lib', reference='r')
+        manifest = [dict(id='short', instance='x', base='b'),
+                    dict(id='wrong', instance='x', base='other')]
+        tasks = debt.match_tasks([task], manifest)
+        self.assertNotIn('wrong', tasks)
+        (self.root / 'runs.jsonl').write_text('{"run":"one","tickets":{"short":true}}')
+        header = r'diff --git "a/project-01/\303\251.py" "b/project-01/\303\251.py"'
+        patch_text = header + '\n@@ -0,0 +1 @@\n+call()\n'
+        (self.root / 'one.diff').write_text(patch_text)
+        self.assertEqual(debt.sections(patch_text)[0]['path'], 'project-01/é.py')
+        with patch.object(debt, 'reference', return_value=debt.sections(patch_text)) as ref:
+            row, = debt.replay(self.root, 'final', tasks, self.root)
+            ref.assert_called_once_with(self.root.parent / 'repos/lib', 'b', 'r')
+        self.assertEqual((row['lines'], row['reference']), (1, 1))
+
     def test_fault_detection(self):
         for tree, outcome in [(self.good, 'killed'), (self.bad, 'survived')]:
             results = []
@@ -45,6 +81,7 @@ class Changes(unittest.TestCase):
             self.assertEqual(row['mutation'], {outcome: 1, 'invalid': 2})
 
     def test_packets(self):
+        (self.good / 'clean.t').write_text('ok(clean());\n')
         out = io.StringIO()
         folder = self.root / 'packets'
         args = ['tool', '--blind', str(folder), str(self.base), str(self.bad), str(self.good)]
@@ -57,4 +94,5 @@ class Changes(unittest.TestCase):
             text = (folder / row['packet']).read_text()
             self.assertNotIn(str(self.root), text)
             self.assertIn('app.py', text)
+            self.assertEqual('ok(clean());' in text, row['way'] == 'good')
             self.assertEqual('assert True' in text, row['way'] == 'bad')

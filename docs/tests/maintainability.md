@@ -21,23 +21,27 @@ For the other archives, counts below are changes with a hit. A change is one tic
 
 | Archive | Changes | Added test lines | Copies | Security warnings |
 |---|---:|---:|---:|---:|
-| [Showcase](showcase.md) | 20 | 14 | 5 | 0 |
-| [Five again](five-again.md) | 20 | 14 | 3 | 0 |
+| [Showcase](showcase.md) | 20 | 16 | 6 | 0 |
+| [Five again](five-again.md) | 20 | 16 | 3 | 0 |
 | Other main logs | 646 | 632 | 50 | 45 |
 | Separate trials, broken and cut short | 50 | 30 | 1 | 2 |
 
 No dead or weak assertion hits in those groups either. Some SQL strings insert a column name while binding the value separately. A reviewer must check who controls the column. We confirmed no vulnerability by this count.
 
-The 856 rows include 345 with a matching task and reference tree. We used the main logs in public, final, first, small, codex, open, reasons-runs, buttons, five2, look, look2, newprog through newprog3, short, short2, showcase, typing and wish. We also took cut-off, broken, ten and cut-by-limit folders, including loose patches or final trees without a matching log. One broken newprog2 recording has intermediate snapshots only. We did not count snapshots, backup logs, films or benchmark inputs as finished attempts. We did not run archived code, mutate old projects or ask a judge. Those results are unknown.
+The first count missed Perl in eight cleaner programs. Four appeared to have no tests. Three had 11 `.t` files between them and one had two `.pl` files under `tests/`. Counting Perl also added one program with copies in Showcase. The public table stayed the same.
+
+The 856 rows include 459 with a matching task and reference tree. The first count matched 345 by ticket ID. For final-check and codex-check we matched each manifest entry by instance and base commit. This recovered 108 and 6 changes respectively.
+
+We used the main logs in public, final, first, small, codex, open, reasons-runs, buttons, five2, look, look2, newprog through newprog3, short, short2, showcase, typing and wish. We also took cut-off, broken, ten and cut-by-limit folders, including loose patches or final trees without a matching log. One broken newprog2 recording has intermediate snapshots only. We did not count snapshots, backup logs, films or benchmark inputs as finished attempts. We did not run archived code, mutate old projects or ask a judge. Those results are unknown.
 
 Repeat from the repository with the private archive and its sibling repos folder. The output stays private.
 
 ```sh
-python3.11 -m unittest tests.unit.test_maintainability
-python3.11 -m bench.maintainability --archive ~/.cache/forkwing-bench/data > ~/.cache/forkwing-bench/data/next/debt.jsonl
+python3.11 -m unittest tests.unit.test_maintainability tests.unit.test_quality
+python3.11 -m bench.maintainability --archive ~/.cache/forkwing-bench/data > ~/.cache/forkwing-bench/data/next/debt-revised.jsonl
 ```
 
-Group JSON lines by study and mode. Sum lines, tests and branches. Count positive duplicate, risk, dead and weak values once per row. Study names containing a slash form the separate trials. The archive uses saved Git hunks and ticket order in runs.jsonl. New tree comparisons use Python difflib. These can align repeated lines differently.
+Group JSON lines by study and mode. Sum lines, tests and branches. Count positive duplicate, risk, dead and weak values once per row. Study names containing a slash form the separate trials. The archive uses saved Git hunks and ticket order in runs.jsonl. New tree comparisons keep the common prefix and suffix and use Python difflib with autojunk off. These can align repeated lines differently.
 
 ## What the evidence supports through December 2026
 
@@ -62,7 +66,7 @@ python3.11 -m bench.maintainability --reference "$run/reference" --trials "$run/
 
 Append other ways as needed. Use distinct folder names. Start new programs with an empty folder. Omit absent options. The runner supplies trials such as `{"alone":[["pass","assertion"]],"forkwing":[["pass","pass"]]}` after checking repeats. Use `invalid` for inconclusive outcomes and retain reasons in the run log. Null means unmeasured. The tool never executes submitted code. Missing trees are runner failures. Record a missing row in the ledger and keep it in the denominator.
 
-**Static checks.** Count added plus removed lines including whitespace in Python, JS, JSX, TS, TSX, MJS, CJS, Go, HTML and CSS. Count only additions for test paths (test, tests, __tests__, spec folders or common test file names). This includes fixtures. Other extensions fall outside the screen. Tree mode skips links. Net branches count lines starting with if, elif, for, while, except, case or catch, less removals. This misses inline logic. Copies count repeated sliding windows of five trimmed added source lines within a change, skipping blank and comment lines. They miss copies from untouched code. Dead checks literal false or zero conditions. Risk checks some dynamic SQL, eval and shell calls. Weak checks literal true assertions. Text can fool all three. Inspect hits against the base. The unit test plants each pattern and runs strong and weak tests against a one-line arithmetic fault.
+**Static checks.** Count added plus removed lines including whitespace in Python, JS, JSX, TS, TSX, MJS, CJS, Go, HTML, CSS and Perl (.pl, .pm and .t). Count only additions for test paths (test, tests, __tests__, spec folders or common test file names, including all .t files). This includes fixtures. Other extensions fall outside the screen. Tree mode skips links. Net branches count lines starting with if, elif, for, while, except, case or catch, less removals. This misses inline logic. Copies count repeated sliding windows of five trimmed added source lines within a change, skipping blank and comment lines. They miss copies from untouched code. Dead checks literal false or zero conditions. Risk checks some dynamic SQL, eval and shell calls. Weak checks literal true assertions. Text can fool all three. Inspect hits against the base. The unit test plants each pattern and runs strong and weak tests against a one-line arithmetic fault.
 
 **Blind review, secondary.** Keep the key and logs from reviewers. Check packets locally for personal data, secrets and clues to authorship. Mask identifiers consistently before sharing. Withhold unsafe packets and record why. Give each independent reader the same task, relevant project rules and one anonymous diff at a time in fresh random order. No tools, history, scores or reference answer. Save order, prompt, version and replies. A writer cannot approve its own work. If the judge wrote the change, mark its review unavailable.
 
