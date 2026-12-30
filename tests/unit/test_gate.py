@@ -145,9 +145,10 @@ class Gate(unittest.TestCase):
         self.task()
         self.check('--all')
         self.check('--task', '02', f'{sys.executable} -c 0')
+        self.env = dict(self.env, HOME=str(Path(sys.executable).parent))
         said = self.gate()
         self.assertIn('02: tested alone', said)
-        self.assertIn('did not pass (1 NEW FAIL). Not passed since then: [command with a path]', said)
+        self.assertIn('did not pass (1 NEW FAIL). Not passed since then: ~/', said)
         self.assertNotIn(sys.executable, said)
         self.assertEqual(self.gate(), '')
 

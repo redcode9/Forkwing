@@ -888,7 +888,7 @@ def gate():
             command = f'{script} --base {base[:12]} with their test commands' if moved_on else f'{script} --all'
             why.append(f'{some([p.stem for p in ready])}: tested alone, but nobody tested all changes together. When all agents are done run: {command}.')
         if fresh and last['bad']:
-            failed = [c if '/' not in c else '[command with a path]' for c in last['failed']]
+            failed = [c.replace(f'{root}/', '').replace(str(Path.home()), '~') for c in last['failed']]
             again = f". Not passed since then: {some(failed)}" if failed else ''
             why.append(f"The last complete check did not pass ({last['bad']}){again}. Repair it and check again, or tell the user plainly what fails.")
         elif fresh and not ready and code_now(root, last['base']) != last['code']:
