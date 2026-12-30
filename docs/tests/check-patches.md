@@ -8,6 +8,8 @@ are gone. We tried [seven other broken changes](#replay-of-saved-work).
 Both checkers caught one on the first replay. On the second, the revised
 checker caught six and raised alarms on **all seven clean changes**.
 On the third it caught none. Both checkers timed out 13 times each.
+With time to finish on Linux, [both caught six](#six-minutes-on-linux).
+The revised checker left all seven clean changes open.
 
 ## Rules written before the first run
 
@@ -115,7 +117,7 @@ about other projects.
 
 The [replay](../../bench/check_replay.py) gives both checkers the unit test
 files the agent changed. Each checker finds related tests and compares
-failures with the base. Each gets a fresh copy and no network. The first
+failures with the base. Each gets a fresh copy. The Mac blocks network access. The first
 three replays allowed 25 seconds including the copy and patch, plus cleanup.
 
 Rules fixed before running the tests
@@ -236,7 +238,7 @@ The six are the same tests. The reference fix kept these methods.
 - `test_import_six_from_many_submodules`
 
 The reference dropped two other methods. The checker has no reference
-fix. It now reports all eight missing names and leaves the check open.
+fix. At `608602b` it reported all eight missing names and left the check open.
 No choice of imports or data files could make pytest run a method that
 was gone.
 
@@ -311,7 +313,53 @@ All three comparisons are incomplete.
 
 The [second replay](#second-replay) followed these three probes.
 
-### Next replay on a quiet computer
+### Six minutes on Linux
+
+We ran the same 14 pairs twice on five free Linux machines. The second run
+kept more error text. Both used Python 3.11, pytest 7.4.4 and the limits
+and order below. The machines did not allow us to block network access.
+
+| Run | Checker | Catches | New failures on clean changes | Clean exits | Incomplete runs |
+|---|---|---:|---:|---:|---:|
+| A | `1cc2153` | 6/7 | 0/7 | 7/7 | 12/14 |
+| A | `608602b` | 6/7 | 0/7 | 0/7 | 14/14 |
+| B | `1cc2153` | 6/7 | 0/7 | 7/7 | 12/14 |
+| B | `608602b` | 6/7 | 0/7 | 0/7 | 14/14 |
+
+Neither run lost a catch or a failing name. Neither timed out. Both missed
+`public 2-superpowers`. On all seven clean changes the new checker returned
+`INCOMPLETE` early. The old one exited zero even when it listed files it
+had left out. The replay counts those gaps in the last column.
+
+The Mac run stopped early. Its stop note says four pairs. The record
+`check-replay-dfyr42_r.jsonl` contains five. Both caught `small 2-weak`,
+`small 1-weak` and `public 1-forkwing`. Only the old checker exited zero
+on the two clean changes, `small 1-same` and `small 2-same`. Neither called
+a clean change a new failure.
+
+#### Why the checks stayed open
+
+- The vault tests raised the same NameError at different line numbers.
+  The network facts assertion had the same values. Mock IDs changed
+  between runs. Comparing whole tracebacks made these results UNKNOWN.
+- The split in `small 2-same` lost the old name. The lead now reports
+  missing names even when the new tests pass. This also applies to the
+  missed fault in `public 2-superpowers`.
+- The Linux log stops after 150 selected lines per check. We reconstructed
+  the search on `public 1-low`. All 14 paths were under `test/integration/targets`.
+  The unit search also found an example script, the test runner's own
+  `test.py` and a file of fixtures, `test_constants.py`. The Makefile for
+  `validate-modules-unit` supplies its own import path.
+- The five skips on the hardware change match `test_facts.py`. Two DragonFly
+  tests lack a fact class. The base class and two generic network classes
+  lack a collector. The log gives the count. We inferred the names from
+  the source. The checker now asks pytest for names and reasons on both versions.
+
+The next development run needs at least five clean exits, no new failure
+on a clean change and all six catches. The shop checks must keep 27 catches
+and zero alarms. The repairs have yet to run on the 14 pairs.
+
+### Replay command and limits
 
 We keep all 14 sessions and the rules for catches, lost failures and new
 failure names. These are still development data. The short runs above

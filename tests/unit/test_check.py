@@ -108,6 +108,65 @@ class Check(unittest.TestCase):
         self.assertIn('first value', out)
         self.assertIn('second value', out)
 
+    def test_pytest_failure_identity(self):
+        def result(line, message, captured='log'):
+            report = (f'____ T.test_a ____\nself = <T at 0x{line}>\n>   call()\nE   {message}\n'
+                      f'test_a.py:{line}: AssertionError\n--- Captured stdout call ---\nE   {captured}\n'
+                      f'=== warnings summary ===\n{line} warnings\n=== short test summary info ===\n'
+                      f'FAILED test_a.py::T::test_a - {message.splitlines()[0]}\n1 failed in 0.{line}s')
+            return dict(CHECK.read(report, 'pytest', 1), status=1, links=[], missing=set())
+        text = "AssertionError: expected 1\nE    + where 2 = <MagicMock id='137912345678910'>.call_count"
+        base = result(12, text)
+        for message, expected in (
+                (text.replace('1379', '1390'), 'OLD FAIL'),
+                (text.replace('AssertionError', 'TypeError'), 'UNKNOWN'),
+                (text.replace('expected 1', 'expected 2'), 'UNKNOWN'),
+                (text.replace('where 2', 'where 1'), 'UNKNOWN')):
+            with self.subTest(message=message):
+                self.assertEqual(CHECK.judge(result(43, message, 'other'), base, bool)[0], expected)
+        for a, b in (("id='11'", "id='12'"), ('wrong 0xabc', 'wrong 0xdef')):
+            self.assertEqual(CHECK.judge(result(1, a), result(1, b), bool)[0], 'UNKNOWN')
+        chain = 'ValueError: caught\n\ntest_a.py:6: ValueError\n\n>   cleanup()\nE   '
+        self.assertEqual(CHECK.judge(result(1, chain + 'TypeError: new'),
+                                     result(1, chain + 'AssertionError: old'), bool)[0], 'UNKNOWN')
+        self.assertEqual(CHECK.judge(result(1, "user id='1234567890123'>"),
+                                     result(1, "user id='1234567890124'>"), bool)[0], 'UNKNOWN')
+        timed = 'ValueError: /tmp/tmpabcdefgh/job.py:32: load took 0.21s'
+        moved = 'ValueError: /tmp/tmp01234567/job.py:43: load took 0.09s'
+        self.assertEqual(CHECK.judge(result(1, timed), result(1, moved), bool)[0], 'OLD FAIL')
+        self.assertEqual(CHECK.judge(result(1, timed), result(1, moved.replace('job', 'cart')), bool)[0], 'UNKNOWN')
+
+    def test_pytest_titles_must_identify_the_failure(self):
+        body = ('___ test_add ___\nE   assert old\n=== short test summary info ===\n'
+                'FAILED a.py::test_add\nFAILED b.py::test_add\n2 failed in 0.1s')
+        result = dict(CHECK.read(body, 'pytest', 1), status=1, links=[], missing=set())
+        self.assertEqual(CHECK.judge(result, result, bool)[0], 'UNKNOWN')
+
+    def pytest_script(self, script):
+        self.write('bin/pytest', '#!/bin/sh\n' + script)
+        (self.repo / 'bin/pytest').chmod(0o755)
+        return 'bin/pytest'
+
+    def test_split_test_needs_passing_replacements(self):
+        cmd = self.pytest_script("""echo 'test_bill.py::test_keep PASSED'
+echo 'test_bill.py::test_tax[1] PASSED'
+if grep -q filtered test_bill.py; then echo '2 passed, 1 deselected in 0.1s'; exit; fi
+echo 'test_bill.py::test_discount PASSED'
+echo '3 passed in 0.1s'
+""")
+        keep = 'def test_keep(): pass\n'
+        self.commit(test_bill=keep + 'def test_old(): pass\n')
+        body = keep + 'def test_tax(): pass\ndef test_discount(): pass\n'
+        self.write('test_bill.py', body)
+        code, out = self.check(cmd + ' test_bill.py')
+        self.assertEqual(code, 0, out)
+        self.assertTrue(out.startswith('CLEAN'), out)
+        self.assertIn('removed or renamed tests, look at them: test_bill.py::test_old', out)
+        self.write('test_bill.py', body + '# filtered\n')
+        code, out = self.check(cmd + ' test_bill.py')
+        self.assertEqual(code, 1, out)
+        self.assertIn('old test names not checked: test_bill.py::test_old', out)
+
     def test_disappearing_tests(self):
         self.commit(test_total=CASE + '    def test_refund(self): pass\n')
         self.write('test_total.py', CASE + '    def test_charge(self): pass\n')
@@ -924,6 +983,90 @@ FAILED (errors=1)
                         ' Test Files 1 passed\n Tests 1 passed | 1 skipped'):
             with self.subTest(summary=summary):
                 self.assertEqual(CHECK.read(summary, '').get('skipped'), 1)
+
+    def test_skip_needs_another_result_in_its_own_file(self):
+        output = ('test_bill.py::test_total SKIPPED\ntest_cart.py::test_tax PASSED\n'
+                  'SKIPPED [1] test_bill.py:4: no rates\n1 passed, 1 skipped in 0.1s')
+        result = dict(CHECK.read(output, 'pytest'), status=0)
+        self.assertFalse(CHECK.same_skips(result, result))
+
+    def test_only_matching_pytest_skips_are_old(self):
+        cmd = self.pytest_script("""echo 'test_a.py::test_ok PASSED'
+echo "test_a.py::$(cat name) SKIPPED"
+echo '=== short test summary info ==='
+echo "SKIPPED [1] test_a.py:3: $(cat reason)"
+echo '1 passed, 1 skipped in 0.1s'
+""")
+        self.write('name', 'test_bsd')
+        self.write('reason', 'no collector')
+        self.commit(test_a='def test_ok(): pass\ndef test_bsd(): pass\n')
+        code, out = self.check(cmd + ' test_a.py')
+        self.assertEqual(code, 0, out)
+        self.assertIn('skipped on both versions', out)
+        self.assertIn('test_a.py::test_bsd', out)
+        for name, why in [('test_new', 'no collector'), ('test_bsd', 'new reason')]:
+            self.write('name', name)
+            self.write('reason', why)
+            code, out = self.check(cmd + ' test_a.py')
+            self.assertEqual(code, 3, out)
+            self.assertIn('1 skipped', out)
+
+    def test_related_pytest_skips_do_not_hide_the_file(self):
+        cmd = self.pytest_script("""case "$*" in
+*test_platform.py*)
+echo 'test_platform.py::test_linux PASSED'
+echo 'test_platform.py::test_bsd SKIPPED (no collector)'
+echo '=== short test summary info ==='
+echo 'SKIPPED [1] test_platform.py:5: no collector'
+echo '1 passed, 1 skipped in 0.01s';;
+*) echo 'test_a.py::test_a PASSED'; echo '1 passed in 0.01s';;
+esac
+""")
+        code, out = self.related(cmd + ' test_a.py', test_platform='import m\ndef test_linux(): pass\ndef test_bsd(): pass')
+        self.assertEqual(code, 0, out)
+        self.assertIn('Related: ran 1 more', out)
+        self.assertIn('skipped on both versions: test_platform.py::test_bsd', out)
+
+    def test_missing_test_in_untouched_file_is_not_a_rename(self):
+        cmd = self.pytest_script("""echo 'test_a.py::test_ok PASSED'
+echo 'test_a.py::test_bsd SKIPPED'
+if grep -q old m.py; then echo 'test_a.py::test_invoice PASSED'; n=2; else n=1; fi
+echo '=== short test summary info ==='
+echo 'SKIPPED [1] test_a.py:3: no collector'
+echo "$n passed, 1 skipped in 0.1s"
+""")
+        self.commit(m='old = True', test_a='import m\ndef test_ok(): pass\ndef test_invoice(): pass')
+        self.write('m.py', 'new = True')
+        code, out = self.check(cmd + ' test_a.py')
+        self.assertEqual(code, 1, out)
+        self.assertIn('old test names not checked: test_a.py::test_invoice', out)
+
+    def test_related_non_tests_and_separate_targets(self):
+        cmd = self.pytest_script("""case "$*" in
+*test_other.py*)
+echo '___ ERROR collecting test_other.py ___'
+echo "E   ModuleNotFoundError: No module named 'plugin'"
+echo '=== short test summary info ==='
+echo 'ERROR test_other.py'
+echo '1 error in 0.01s'
+exit 1;;
+*test_helpers.py*) echo 'no tests ran in 0.01s'; exit 5;;
+esac
+echo 'test_a.py::test_ok PASSED'
+echo '1 passed in 0.01s'
+""")
+        helper = 'import m\ndef fixture(): return m.one()\n'
+        code, out = self.related(cmd + ' test_a.py', test_helpers=helper,
+                                 test_other='import m, plugin\ndef test_plugin(): pass',
+                                 integration__targets__test_remote='import m\ndef test_live(): pass')
+        self.assertEqual(code, 0, out)
+        self.assertTrue(out.startswith('CLEAN'), out)
+        self.assertRegex(out, r'outside .*test_helpers.py.*test_other.py')
+        self.assertIn('integration/targets/test_remote.py', out)
+        self.write('test_helpers.py', helper + 'def test_hidden(): pass\n')
+        code, out = self.check(cmd + ' test_a.py')
+        self.assertEqual(code, 3, out)
+        self.assertIn('Related, not run (1): test_helpers.py', out)
 
     def test_related_counts(self):
         self.related('--task', 'shop', UNITTEST + ' test_a', test_b=self.USER.format(1))

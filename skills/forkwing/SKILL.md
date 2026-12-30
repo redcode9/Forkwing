@@ -73,7 +73,8 @@ model, or without agents, do them yourself in turn.
    It repeats every task's last command and last good test, runs other tests that use the
    changed files and names what fails only now. In the same turn read the diffs and look
    for missing tasks. Without agents, give the test commands instead of `--all`.
-4. Report old failures. If clean and complete, stop. For INCOMPLETE, UNKNOWN or
+4. Report old failures. Repeat any "removed or renamed tests" line, even on CLEAN.
+   If clean and complete, stop. For INCOMPLETE, UNKNOWN or
    NOT RUN, read the reason. Run missing tests if safe or report the gap. At low cost
    the lead repairs all new failures. Otherwise send them with output to their agents
    once. Check repairs together, fix small leftovers and report the rest.

@@ -48,7 +48,7 @@ for both commands and hooks. This overrides host IDs. Never reuse it across sess
 |---|---|---|
 | `CLEAN` | 0 | No new failures in the requested checks or the related tests found. Read any old failures. |
 | `OK` | 0 | Only the requested scope passed, for example `--task`, `--alone` or a check without a base commit. |
-| `INCOMPLETE` | 3 | A runner reported skips or some related files did not finish. Check the list before running them. Some use real services. |
+| `INCOMPLETE` | 3 | A skip is new or unexplained, or some related files did not finish. Check the list before running them. Some use real services. |
 | `INCOMPLETE` | 1 | A task command is missing, a command did not run, a result is unknown or the search failed. |
 | `PROBLEMS` | 1 | A task failed, a failure is new or a file is outside `--allow`. The report also lists gaps. |
 
@@ -71,10 +71,17 @@ count against `--allow`, even when Git ignores the file.
 
 ## When a check is incomplete
 
-If the same test fails twice, Forkwing compares the full error messages
-and exit codes. A difference leaves the result UNKNOWN. A passing Python test file
-can still lose tests. Forkwing lists missing test names for review. It cannot
-tell whether a replacement checks the same thing.
+If the same test fails twice, Forkwing compares error messages and exit codes.
+For pytest it reads the exception and its details on the `E` lines. It ignores
+traceback locations, captured output, warning summaries and temporary IDs.
+A different exception or message leaves the result UNKNOWN.
+
+If a change splits or renames a Python test, the lead must repeat the line
+`removed or renamed tests, look at them` even on CLEAN. Review the diff.
+The checker needs a passing result for each new test name in the edited file.
+Use `python3 -m unittest -v` to show the names. The checker cannot tell whether
+the replacements cover the old behavior. Deleting the file or losing a test
+without a passing replacement leaves the check open.
 
 For Python and JavaScript it looks for imports, callers, changed names and
 data file names, including untracked files. It tries the closest matches first.
@@ -99,8 +106,14 @@ python3 check.py --full-related --all
 ```
 
 This repeats the check without either limit. Each command still has its own
-`--timeout`. Tests that may use real services still need review. A runner can skip
-individual tests in a passing file. The result adds those skips across batches.
+`--timeout`. Tests that may use real services still need review.
+
+Forkwing lists integration targets, support files where pytest collected no
+tests and suites that failed to import on both versions outside the unit run.
+This only applies to files found by the search. Edited or requested tests
+still need results. A skip stays open unless pytest reports the same test
+names and reasons on the base and other tests ran in the file. The checker
+prints those skips separately. Run other suites with their own commands.
 
 ## Tests behind a wrapper
 
