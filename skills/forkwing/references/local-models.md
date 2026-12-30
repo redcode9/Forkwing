@@ -53,8 +53,12 @@ Use `--without` to skip one or more steps, for example `--without loop,finish`.
 | `start` | Adds a short file list, excerpts from named files and a test command when it finds one. |
 | `finish` | Sends at most one automatic note per turn. The model decides whether the user allowed more work. |
 
-After a file changes, the relay sends a note if it knows a test command
-and the last test failed or no test ran after the change.
+After a file changes, the relay looks for an edit or shell result in this
+turn. It skips reminders in plan mode and waits for running tests to exit.
+If the last test failed or no test ran after the change, the note quotes
+the last test command in the conversation, including its arguments.
+If there is none, the relay uses a command it finds in the project.
+Without a known command it stays quiet.
 
 If no file changed, the relay can send a note when the agent offers an edit
 tool outside plan mode. The answer must be under 400 characters and must
@@ -63,7 +67,8 @@ The relay cannot tell whether you asked the model to wait. The note tells
 the model to leave files alone in that case. Use `--without finish` to skip it.
 
 The first answer streams as usual. The relay holds the retry until it
-finishes. If the retry breaks off, the agent gets the first answer.
+finishes. If the retry breaks off or has no text or tool calls, the
+agent gets the first answer.
 
 For a comparison, start the relay from a checkout. Point your client at the
 URL on the first line. Set `--timeout` to the turn limit in seconds so reminders

@@ -113,6 +113,18 @@ def result(path, key='a'):
     return dict(role='tool', tool_call_id=key, content='ok')
 
 
+def history(path, key, name, args, output):
+    if path == MESSAGES:
+        block = dict(type='tool_use', id=key, name=name, input=args)
+        return [dict(role='assistant', content=[block]),
+                dict(role='user', content=[dict(type='tool_result', tool_use_id=key, content=output)])]
+    if path == RESPONSES:
+        return [dict(type='function_call', call_id=key, name=name, arguments=json.dumps(args)),
+                dict(type='function_call_output', call_id=key, output=output)]
+    call = dict(type='function', id=key, function=dict(name=name, arguments=json.dumps(args)))
+    return [dict(role='assistant', tool_calls=[call]), dict(role='tool', tool_call_id=key, content=output)]
+
+
 def frames(data):
     return [json.loads(line[5:]) for line in data.splitlines() if line.startswith(b'data: {')]
 
@@ -175,6 +187,14 @@ class Local(unittest.TestCase):
         self.fake.answer = lambda *_: (200, data)
         self.assertEqual(self.send(path, body), (200, data))
         self.assertEqual(len(self.fake.calls), 1)
+
+    def begin_change(self, path, headers=None, before=()):
+        self.fake.calls.clear()
+        self.fake.answer = lambda *_: (200, json.dumps(PLAIN[path]).encode())
+        self.send(path, request(path, extra=before), headers)
+        with (self.root / 'a.py').open('a') as source:
+            source.write('pass\n')
+        self.fake.answer = lambda *_: (200, plain_text(path, 'Done'))
 
     def test_loop_uses_only_the_answer(self):
         for path in WIRES:
@@ -389,6 +409,25 @@ class Local(unittest.TestCase):
             self.assertEqual(self.send(path, request(path, extra=[result(path)])), (200, done))
             self.assertEqual(len(self.fake.calls), 3)
 
+    def test_tool_result_with_host_context_keeps_the_turn(self):
+        context = '<system-reminder>Project information for this session.</system-reminder>'
+        for path in WIRES:
+            with self.subTest(path=path):
+                self.fake.calls.clear()
+                done = plain_text(path, 'Done')
+                replies = iter([done, json.dumps(PLAIN[path]).encode(), done, done])
+                self.fake.answer = lambda *_: (200, next(replies))
+                self.send(path, request(path))
+                extra = history(path, 'a', 'read', {}, 'ok')
+                if path == MESSAGES:
+                    extra[-1]['content'].append(dict(type='text', text=context))
+                else:
+                    extra[-1]['output' if path == RESPONSES else 'content'] += context
+                self.assertEqual(self.send(path, request(path, extra=extra)), (200, done))
+                self.assertEqual(len(self.fake.calls), 3)
+                self.assertEqual(local.messages(self.last())[-1], extra[-1])
+                self.assertEqual(self.last().get('extra_params', self.last())['thinking_budget_tokens'], 256)
+
     def test_anonymous_turn_matches_any_call_and_any_result(self):
         for path in WIRES:
             for streaming in (False, True):
@@ -462,6 +501,32 @@ class Local(unittest.TestCase):
                             self.fake.answer = broken
                             self.assertEqual(self.send(path, request(path)), (200, first))
                             self.assertEqual(len(self.fake.calls), 2)
+        self.assertEqual(self.relay.counts['tool_answers_kept'], 0)
+
+    def test_retry_needs_text_or_tools(self):
+        for path in WIRES:
+            for value in ('Done', 'I will try again. ' * 6):
+                for empty in ('', '  ', '<think>still thinking</think>'):
+                    with self.subTest(path=path, value=value, empty=empty):
+                        self.fake.calls.clear()
+                        first = plain_text(path, value)
+                        answers = iter([first, plain_text(path, empty)])
+                        self.fake.answer = lambda *_: (200, next(answers))
+                        self.assertEqual(self.send(path, request(path)), (200, first))
+                        self.assertEqual(len(self.fake.calls), 2)
+
+    def test_retry_needs_a_complete_last_event(self):
+        for path in WIRES:
+            for start in (visible(path, 'Done'), THOUGHT[path]):
+                first = ended(path, start)
+                for retry in (ended(path), ended(path, THOUGHT[path]), stream(path, TOOLS[path]).rstrip(),
+                              ended(path, visible(path, 'partial')).removesuffix(b'\n' if path == CHAT else b'\r\n')):
+                    with self.subTest(path=path, start=start, retry=retry[-50:]):
+                        self.fake.calls.clear()
+                        answers = iter([first, retry])
+                        self.fake.answer = lambda *_: (200, next(answers))
+                        self.assertEqual(self.send(path, request(path)), (200, first))
+                        self.assertEqual(len(self.fake.calls), 2)
         self.assertEqual(self.relay.counts['tool_answers_kept'], 0)
 
     def test_retry_needs_both_a_stop_reason_and_a_stream_ending(self):
@@ -773,31 +838,18 @@ class Local(unittest.TestCase):
     def test_notes_follow_real_changes_and_last_test_in_this_turn(self):
         (self.root / 'pytest.ini').write_text('[pytest]')
         for path in WIRES:
-            def history(key, output):
-                name = 'edit' if key == 'edit' else 'bash'
-                args = dict(command='python3 -m pytest -q')
-                if path == MESSAGES:
-                    return [dict(role='assistant', content=[dict(type='tool_use', id=key, name=name, input=args)]),
-                            dict(role='user', content=[dict(type='tool_result', tool_use_id=key, content=output)])]
-                if path == RESPONSES:
-                    return [dict(type='function_call', call_id=key, name=name, arguments=json.dumps(args)),
-                            dict(type='function_call_output', call_id=key, output=output)]
-                call = dict(type='function', id=key, function=dict(name=name, arguments=json.dumps(args)))
-                return [dict(role='assistant', tool_calls=[call]), dict(role='tool', tool_call_id=key, content=output)]
-            ok = history('pass', 'OK')
-            fail = history('fail', '1 failed, 2 passed')
-            edit = history('edit', 'updated')
+            args = dict(command='python3 -m pytest -q')
+            ok = history(path, 'pass', 'bash', args, 'OK')
+            fail = history(path, 'fail', 'bash', args, '1 failed, 2 passed')
+            edit = history(path, 'edit', 'edit', {}, 'updated')
             for i, (before, after, reason) in enumerate([
-                    ([], [], 'no test ran'), (ok, [], 'no test ran'), ([], ok, None),
+                    ([], [], None), (ok, [], None), ([], ok, None),
+                    ([], edit, 'no test ran'), (ok, edit, 'no test ran'),
                     ([], ok + edit, 'no test ran'), ([], edit + ok, None),
                     ([], fail, 'last test failed'), ([], fail + ok, None), ([], ok + fail, 'last test failed')]):
                 with self.subTest(path=path, reason=reason, case=i):
-                    self.fake.calls.clear()
                     headers = {'x-session-id': str(i)}
-                    self.fake.answer = lambda *_: (200, json.dumps(PLAIN[path]).encode())
-                    self.send(path, request(path, extra=before), headers)
-                    (self.root / 'a.py').write_text('pass\n' * (i + 1))
-                    self.fake.answer = lambda *_: (200, plain_text(path, 'Done'))
+                    self.begin_change(path, headers, before)
                     body = request(path, extra=before + after)
                     body['tools'] = body['tools'][:1]
                     self.send(path, body, headers)
@@ -811,17 +863,107 @@ class Local(unittest.TestCase):
                         self.send(path, body, headers)
                         self.assertEqual(len(self.fake.calls), 4)
 
+    def test_change_needs_a_result_in_this_turn_and_no_plan_mode(self):
+        (self.root / 'go.mod').write_text('module example')
+        for path in WIRES:
+            edit = history(path, 'a', 'edit', {}, 'updated')
+            shell = history(path, 'a', 'bash', dict(command='go fmt ./...'), 'ok')
+            read = history(path, 'a', 'read', {}, 'ok')
+            for i, (extra, options, expected) in enumerate([
+                    (read, {}, False), (edit[:1], {}, False), (shell[:1], {}, False),
+                    (edit, dict(metadata=dict(mode='plan')), False), (shell, dict(readOnly=True), False),
+                    (edit, dict(tools=[dict(name='ExitPlanMode')]), False),
+                    (shell, {}, True), (edit, {}, True)]):
+                with self.subTest(path=path, case=i):
+                    headers = {'x-session-id': str(i)}
+                    self.begin_change(path, headers)
+                    self.send(path, dict(request(path, extra=extra), **options), headers)
+                    self.assertEqual(len(self.fake.calls), 3 if expected else 2)
+                    if expected:
+                        self.assertIn('go test ./...', local.messages(self.last())[-1]['content'])
+
+    def test_running_test_waits_for_its_own_exit(self):
+        for path in WIRES:
+            for code in (0, 1):
+                with self.subTest(path=path, code=code):
+                    headers = {'x-session-id': str(code)}
+                    self.begin_change(path, headers)
+                    running = 'Process running with session ID 23\nOutput:\n'
+                    if not code:
+                        running += '1 failed\nProcess exited with code 1'
+                    extra = history(path, 'a', 'edit', {}, 'updated')
+                    extra += history(path, 'test', 'exec_command', dict(cmd='pytest'), running)
+                    self.send(path, request(path, extra=extra), headers)
+                    self.assertEqual(len(self.fake.calls), 2)
+                    turn = self.relay.turns[-1]
+                    self.assertIsNone(turn.failed)
+                    for key, session, output in [('other', 24, 'Process exited with code 1'),
+                                                 ('poll', 23, running), ('more', 23, 'OK'),
+                                                 ('exit', 23, f'Process exited with code {code}')]:
+                        extra += history(path, key, 'write_stdin', dict(session_id=session, chars=''), output)
+                        self.fake.calls.clear()
+                        self.send(path, request(path, extra=extra), headers)
+                        self.assertEqual(len(self.fake.calls), 2 if key == 'exit' and code else 1)
+                        self.assertIs(turn.failed, bool(code) if key == 'exit' else None)
+                    if code:
+                        self.assertIn('last test failed', local.messages(self.last())[-1]['content'])
+
+    def test_last_test_keeps_its_arguments_over_the_discovered_command(self):
+        (self.root / 'test_a.py').write_text('import unittest\n')
+        cmd = "python3.11 -m unittest -v 'test_a.Case.test_one'"
+        for path in WIRES:
+            for after in (True, False):
+                with self.subTest(path=path, after=after):
+                    headers = {'x-session-id': str(after)}
+                    extra = history(path, 'first', 'bash', dict(command='pytest -q'), 'OK')
+                    test = history(path, 'last', 'exec_command', dict(cmd=cmd), 'Process exited with code 1')
+                    if not after:
+                        extra += test
+                    self.begin_change(path, headers, extra)
+                    extra += history(path, 'a', 'edit', {}, 'updated')
+                    if after:
+                        extra += test
+                    self.send(path, request(path, extra=extra), headers)
+                    self.assertEqual(len(self.fake.calls), 3)
+                    note = local.messages(self.last())[-1]['content']
+                    self.assertIn(f'Test command: `{cmd}`', note)
+                    self.assertIn('last test failed' if after else 'no test ran', note)
+
+    def test_new_turn_keeps_the_test_command_but_not_its_result(self):
+        (self.root / 'pytest.ini').write_text('[pytest]')
+        for path in WIRES:
+            with self.subTest(path=path):
+                args = dict(command=['python3', '-m', 'unittest', 'test_a.Case.test_one'])
+                extra = history(path, 'old', 'shell', args, 'FAILED')
+                extra += [dict(role='assistant', content='Failed.'), dict(role='user', content='Fix it.')]
+                self.begin_change(path, before=extra)
+                extra += history(path, 'a', 'edit', {}, 'updated')
+                self.send(path, request(path, extra=extra))
+                self.assertEqual(len(self.fake.calls), 3)
+                note = local.messages(self.last())[-1]['content']
+                self.assertIn('no test ran', note)
+                self.assertIn('`python3 -m unittest test_a.Case.test_one`', note)
+
+    def test_note_does_not_repeat_an_edit_in_the_same_shell_call(self):
+        test = "python3 -m pytest -k 'test_a or test_b' -q"
+        for path in WIRES:
+            with self.subTest(path=path):
+                self.begin_change(path)
+                args = dict(cmd='echo pass >> a.py && ' + test)
+                extra = history(path, 'a', 'exec_command', args, 'Process exited with code 1')
+                self.send(path, request(path, extra=extra))
+                self.assertEqual(len(self.fake.calls), 3)
+                note = local.messages(self.last())[-1]['content']
+                self.assertIn(f'`{test}`', note)
+                self.assertNotIn('echo', note)
+
     def test_changed_files_need_a_known_command(self):
         for path in WIRES:
-            self.fake.calls.clear()
-            self.fake.answer = lambda *_: (200, json.dumps(PLAIN[path]).encode())
-            self.send(path, request(path))
-            (self.root / 'a.py').write_text('pass')
-            self.fake.answer = lambda *_: (200, plain_text(path, 'Done'))
-            self.send(path, request(path, extra=[result(path)]))
+            self.begin_change(path)
+            self.send(path, request(path, extra=history(path, 'a', 'edit', {}, 'updated')))
             self.assertEqual(len(self.fake.calls), 2)
 
-    def test_change_during_answer_with_start_off(self):
+    def test_external_change_during_answer_with_start_off(self):
         self.relay.parts.remove('start')
         (self.root / 'go.mod').write_text('module example')
         for path in WIRES:
@@ -831,7 +973,7 @@ class Local(unittest.TestCase):
                 return 200, plain_text(path, 'Done')
             self.fake.answer = edit
             self.send(path, request(path))
-            self.assertIn('go test ./...', local.messages(self.last())[-1]['content'])
+            self.assertEqual(len(self.fake.calls), 1)
 
     def test_repeat_only_once_even_when_second_answer_repeats(self):
         repeated = 'I should check the file before I change it. ' * 6
