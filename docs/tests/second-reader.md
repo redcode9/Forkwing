@@ -85,6 +85,8 @@ For the estimate we take the JSON size of the requests and diff plus 2,000 bytes
 
 **First start, not counted.** All 18 calls ended after 0.2 seconds at no cost, because our runner started Claude Code without the user name and it was not logged in. No model saw a request. We repaired that, kept the empty records in private and started again with the same sessions. The runner now stops if its first call fails.
 
+**The reader fails the rules.** On the second start the first reading did not end within the 90 seconds allowed for ten tickets. A timeout prevents a pass, so we do not add this reader. To learn whether it finds real faults at all, we ran the same sessions once more with five times the time (`CRITIC_SLOW=5`). That run only explores and cannot turn the failure into a pass.
+
 ### How to repeat it
 
 Use Python 3.11 on macOS with the private archive under `~/.cache/forkwing-bench/data`, its sibling `repos/ansible` clone and `venvs/ansible`. Use the four studies' `private` folders and `short/private/ten`. The requests and reference patches come from `new/pro.json`, checked against the study manifests and `short/ten.json`. Project code runs only inside the offline macOS sandbox. Its probe must deny both an outside file and a network connection.

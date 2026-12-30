@@ -31,6 +31,7 @@ STUDIES = {'final': 'final-check', 'public': 'public-check', 'first': 'small-fir
            'small': 'small-agents', 'short/ten': None}
 MANIFEST = ROOT / 'bench/manifests/critic.json'
 RATES = {'claude': dict(input=2, output=10), 'codex': PLAN['usd_per_million']}
+SLOW = int(os.environ.get('CRITIC_SLOW', 1))  # above 1 only explores, the score still uses the fixed limit
 LIMIT = 8_000_000  # millionths of a dollar
 
 
@@ -381,7 +382,7 @@ def parse(reply, count):
 def trial(row, folder, host, ask):
     result = dict(session=row['key'], host=host, build=row['build'], usd=None, tickets=attempts(row))
     start = time.monotonic()
-    deadline = start + 9 * len(row['tickets'])
+    deadline = start + SLOW * 9 * len(row['tickets'])
     try:
         usd, reply = ask(host, prompt(row), deadline)
         if not 0 < usd < math.inf:
@@ -521,7 +522,7 @@ def run(rows, folder, manifest, hosts):
                                       usd=None, seconds=0, error='budget stop')
                     else:
                         result = trial(row, folder, host, reader)
-                        if n == 1 and result['usd'] is None:
+                        if n == 1 and result['usd'] is None and result.get('error') != 'timeout':
                             path.unlink()
                             raise SystemExit(f'{host} did not start: ' + result.get('error', ''))
                     identify(result)
