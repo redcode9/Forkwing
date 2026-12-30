@@ -254,8 +254,14 @@ def legacy(top, env, url, prompt):
 
 
 def tested(text):
-    """A shell test in the event stream is a diagnostic only."""
-    for event in hosted_check.events(text):
+    """Validate every event, even after spotting a test command."""
+    found = False
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        event = json.loads(line)
+        if not isinstance(event, dict) or not isinstance(event.get('type'), str) or not event['type']:
+            raise ValueError('invalid event')
         part = event.get('part') or {}
         args = [event.get('item'), event.get('args'), (part.get('state') or {}).get('input')]
         for block in (event.get('message') or {}).get('content') or []:
@@ -265,8 +271,8 @@ def tested(text):
             if isinstance(data, dict) and re.search(
                     r'\b(?:pytest|unittest|npm test|node --test|(?:python[\d.]*|node)\s+\S*test\S*|assert)\b',
                     str(data.get('command', ''))):
-                return True
-    return False
+                found = True
+    return found
 
 
 def relay_trial(job, port, case):

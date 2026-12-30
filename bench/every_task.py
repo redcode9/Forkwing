@@ -130,7 +130,12 @@ def grade(task, files, case=None):
         work = top / 'project'
         work.mkdir()
         env = environment(top)
-        write(work, {**files, **case['old']})
+        # A file can replace a test folder, or a folder can replace a test.
+        old = case['old']
+        parents = {p.as_posix() for test in old for p in Path(test).parents}
+        clean = {k: v for k, v in files.items() if k not in parents
+                 and not any(p.as_posix() in old for p in Path(k).parents)}
+        write(work, {**clean, **old})
         prefix = guard(top, offline=True)
         for key, code in {**case['checks'], **case['old']}.items():
             old_js = node and key in case['old']

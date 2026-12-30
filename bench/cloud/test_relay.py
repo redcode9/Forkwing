@@ -393,6 +393,12 @@ class Relay(unittest.TestCase):
             grade.return_value = dict(failed=[], broken=[])
             run.return_value = Mock(returncode=0, stdout=b'{"type":"agent_end"}')
             self.assertTrue(hosts.relay_trial(job, 99, case)['solved'])
+            for bad in (b'{"type":"error"', b'[]', b'{}'):
+                run.return_value.stdout = b'{"type":"tool","args":{"command":"pytest"}}\n' + bad + b'\n{"type":"agent_end"}'
+                row = hosts.relay_trial(job, 99, case)
+                self.assertFalse(row['solved'])
+                self.assertIn('invalid receipt', row['errors'])
+                self.assertEqual(row['broken'], [])
             run.return_value.stdout = b''
             self.assertFalse(hosts.relay_trial(job, 99, case)['solved'])
             run.return_value.stdout = b'{"type":"agent_end"}'
@@ -418,6 +424,26 @@ class Relay(unittest.TestCase):
             run.return_value.stdout = b'{"type":"agent_end","part":"bad"}'
             self.assertIn('invalid receipt', hosts.relay_trial(job, 99, case)['errors'])
 
+    def test_old_test_path_conflicts(self):
+        old = {'folder.py': 'pass', 'link.py': 'assert False', 'tests.py/test_old.py': 'pass'}
+        case = dict(reference={'app.py': ''}, checks={}, old=old, passing=set(old))
+
+        def judge(profile, work, *args, **kwargs):
+            self.assertEqual({k: (work / k).read_text() for k in old}, old)
+            self.assertEqual((work / 'app.py').read_text(), 'changed')
+            return Mock(returncode=int(b'assert False' in kwargs['stdin']), stdout=b'passed')
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(hosts.agent_host, 'guard', return_value=[]), \
+                patch.object(hosts.every_task, 'run_host', judge):
+            root = Path(tmp)
+            (root / 'app.py').write_text('changed')
+            (root / 'folder.py').mkdir()
+            (root / 'folder.py/extra.py').touch()
+            (root / 'tests.py').touch()
+            (root / 'link.py').symlink_to(root / 'app.py')
+            files = hosts.hosted_check.sources(root)
+            self.assertEqual(relay.grade('case', files, case), dict(failed=[], broken=['link.py']))
+
     def test_relay_process(self):
         proc = Mock(pid=123, stdout=io.BytesIO(b'{"url":"http://127.0.0.1:12","pid":123}\n{"requests":2}\n'))
         proc.poll.return_value = None
@@ -441,11 +467,14 @@ class Relay(unittest.TestCase):
 
     def test_each_call_counts(self):
         def proxy(port, slot, host, seed, usage):
-            usage.extend([dict(read=5, written=6), dict(read=8, written=9)])
+            count = {}
+            machine.meter(b'{"usage":{"input_tokens":23,"input_tokens_details":{"cached_tokens":18},"output_tokens":6}}', count)
+            usage.extend([count, dict(read=8, written=9)])
             return nullcontext((10, [200, 200]))
         job = kernel.schedule(DEV, [], RATE, 'kaggle/a')[0][1]
         with patch.object(machine, 'proxy', proxy), patch.object(machine, 'request') as reset, \
                 patch.object(hosts, 'relay_trial', return_value=dict(exit=0, errors=[], solved=True)):
             row = kernel.execute(job, [(20, Mock(poll=lambda: None))], Mock(), {'spelling': {}})
         reset.assert_called_once_with(20, '/slots/0?action=erase', {})
+        self.assertFalse(row['interruption'])
         self.assertEqual((row['turns'], row['read'], row['written']), (2, 13, 15))

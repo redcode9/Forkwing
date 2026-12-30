@@ -199,11 +199,22 @@ def meter(line, count):
         event = json.loads(line.removeprefix(b'data:'))
     except ValueError:
         return
-    timing = event.get('timings') if isinstance(event, dict) else None
+    if not isinstance(event, dict):
+        return
+    timing = event.get('timings')
     if isinstance(timing, dict):
         read, written = timing.get('prompt_n'), timing.get('predicted_n')
         if all(type(n) is int and n >= 0 for n in (read, written)):
             count.update(read=read, written=written)
+            return
+    # Non-streaming Responses replies omit timings in b13747.
+    usage = event.get('usage')
+    if not count and isinstance(usage, dict):
+        details = usage.get('input_tokens_details')
+        cached = details.get('cached_tokens') if isinstance(details, dict) else None
+        total, written = usage.get('input_tokens'), usage.get('output_tokens')
+        if all(type(n) is int and n >= 0 for n in (total, cached, written)) and cached <= total:
+            count.update(read=total - cached, written=written)
 
 
 def stop_stream(port, slot, result, link, count):

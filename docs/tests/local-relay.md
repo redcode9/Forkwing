@@ -6,7 +6,8 @@ Only the twelve new tasks decide the result. Judge each model separately.
 ## What counts
 
 1. A solve needs a normal host finish, exit 0 and a pass on every hidden
-   check and original test. A timeout is a miss even with a good patch.
+   check and original test. A timeout or malformed event line counts
+   as a miss even with a good patch.
    Running a test in the session earns no points.
 2. Count new faults on **all** attempts chosen for scoring. A fault is an
    original test file or hidden check that passed at the start and now
@@ -124,7 +125,9 @@ The seed is the first seven hex digits of SHA-256 of
 `2212/HOST/TASK`, read as an integer. The meter sets it on each call.
 Check the slot and seed on each API before dispatch. Take new input
 and written tokens from the last [server timings](https://github.com/ggml-org/llama.cpp/blob/b13747/tools/server/server-task.cpp)
-for each call. If the relay stops a stream early, read the
+for each call. When a Responses reply has no timings, subtract cached
+tokens from input tokens and count output tokens as written.
+If the relay stops a stream early, read the
 [slot counters](https://github.com/ggml-org/llama.cpp/blob/b13747/tools/server/server-context.cpp#L869-L900)
 before closing the connection. Count any further tokens added to the slot
 until it goes idle. Only then can a retry use the slot. A missing count
