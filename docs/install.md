@@ -49,6 +49,36 @@ the host lists Forkwing. Pi needs project trust. Existing skills and hooks stay 
 | `look.py` | Python 3.9+ on macOS or Linux and Chrome, Chromium, Brave or Edge. On Linux print pictures need `pdftoppm`. |
 | Run optional helpers | Python 3.11+. |
 
+### Run with a local model
+
+Start a model that can call tools. Give it at least 16,384 tokens of context.
+Run one command in your project with Python 3.9+ and your agent on `PATH`.
+You need no provider account. This starts a chat without installing the skill
+or saving provider settings.
+
+| Agent | Command |
+|---|---|
+| Pi 1.11 | `npx forkwing --local pi` |
+| OpenCode 1.19 (`opencode-ai`) | `npx forkwing --local opencode` |
+| OpenCode 2.7 (`@opencode/cli`) | `npx forkwing --local opencode` |
+| Claude Code 2.1.355 | `npx forkwing --local claude` |
+| Codex 0.180.0 | `npx forkwing --local codex` |
+
+Both OpenCode packages provide `opencode`. Check `opencode --version` if you have both.
+Forkwing looks for `/v1/models` on 127.0.0.1 at ports 8080 (llama.cpp),
+11434 (Ollama) and 1234 (LM Studio). For another port, including MLX,
+add `--upstream http://127.0.0.1:8000`. If several models match, add
+`--model NAME` with the exact ID from the server. Put agent arguments after
+`--`, as in `npx forkwing --local pi -- --print "What does this project do?"`.
+
+The server must accept requests without a key. Pi and OpenCode use Chat Completions,
+Claude Code uses Messages and Codex uses Responses. Check that your server supports
+the route your agent needs. A local address alone cannot keep a server, plugin or
+shell command from sending data elsewhere. Review project plugins first, especially
+on [OpenCode 2](compatibility.md#one-more-turn).
+
+[What fits in memory and which settings change](../skills/forkwing/references/local-models.md)
+
 ### Ask once for the last check
 
 Claude Code includes a Stop hook. To leave it out, install with
