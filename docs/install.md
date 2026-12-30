@@ -36,7 +36,7 @@ The installer names the extra file. It leaves out guides for other hosts. Read t
 
 | Host | What runs and how to enable it |
 |---|---|
-| Codex 0.180 | Experimental. [Our trusted run missed the unfinished list](compatibility.md#one-more-turn). Review the project first, then the Stop command in `.codex/hooks.json` through `/hooks`. Codex skips the hook until you trust it. Review changes there too. |
+| Codex 0.180.0 | The gate is opt-in. Review the project first. Each user must review and trust the Stop command from `.codex/hooks.json` in `/hooks`. Review changes there too. [Test on one Mac with a local fake model](compatibility.md#one-more-turn) |
 | OpenCode 2.7 | Read `.opencode/plugins/forkwing.js` before starting OpenCode. In our test `opencode run --standalone` ran it without asking. Leave out `--gate` on 1.x. |
 | Pi 1.11 | Trust the project to load `.pi/extensions/forkwing.js`. Pi and Codex share the skill directory. Choose the host that should run the gate. |
 | Claude Code | Review the Stop hook at the top of `.claude/skills/forkwing/SKILL.md` when asked. |

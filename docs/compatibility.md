@@ -52,16 +52,18 @@ On 30 December 2026 we ran [the installer with the gate](install.md#ask-once-for
 | OpenCode 2.7.0, standalone | 2 requests, reason in the second | 1 | 1 | 1 |
 | Pi 1.11.0, Node 24.14.0 | 2 requests, reason in the second | 1 | 1 | 1 |
 | Codex 0.179.0 and 0.180.0, untrusted project | 1 request, report left in place | Untested | Untested | Untested |
-| Codex 0.180.0, trusted, original sandbox | **Failed.** 1 request, report left in place | 1 | 1 | 1 |
+| Codex 0.180.0, trusted repeat | 2 requests, reminder in the second | 1 | 1 | 1 |
 | Codex Stop command alone | Exit 2 once, then 0 | Silent | Silent | Silent |
 
 The probe ran the installed `check.py --task 01 true` to leave work open. Before replying a second time it checked that the gate had consumed the report and wrote another. OpenCode and Pi left that report alone. With either tool missing from PATH the first report stayed in place. Both output streams matched the empty case exactly, with no gate errors.
 
 **Without approval.** We started OpenCode with a fresh home, an unfinished list, closed standard input and no trust settings. `run --standalone` loaded the project plugin without asking. The second of two requests carried the reminder. Pi with `--no-approve` and Codex in an untrusted project each made one request and left the report alone. We did not test the OpenCode interactive interface.
 
-**Codex remains experimental.** Two review launches on 0.180.0 failed before the cases ran. At 10:43 UTC the reviewer approved the hook in `/hooks`. All four runs of `codex exec --ephemeral --sandbox read-only` exited 0 with identical output after masking the session ID. Three cases passed. The unfinished list got no reminder. The record did not show whether Codex started the hook.
+**Codex 0.180.0.** The gate is opt-in. Each user must trust the hook in `/hooks`. For the repeat, the owner approved the hook in the temporary project. The orchestrator matched the full command against the reviewed installer output and trusted it in `/hooks`.
 
-The [sandbox test](../tests/unit/test_host_gate.py) reproduced a fault in the probe. The shell could not open `/dev/null` for `command -v python3 >/dev/null`. The command exited 0 before Python ran. Allowing writes to that device alone let the same command consume the report and exit 2 with the reason. The probe now allows this write. A trusted repeat is still due.
+On one Mac with a local fake model, all four cases passed at 10:51 UTC. With an unfinished list, Codex logged `Started, Blocked, Started, Completed`. The gate consumed the marker and the second request carried the reminder. With no shared list, no Python or no Git, Codex logged `Started, Completed` and sent no reminder.
+
+The earlier trusted run passed those three cases but missed the unfinished list because [our probe sandbox](../tests/unit/test_host_gate.py) blocked writes to `/dev/null`.
 
 The [installer tests](../tests/npm/installer.test.mjs) sent Stop input directly to the Codex and Claude Code commands, including a second stop with `stop_hook_active` set and fresh work waiting. The old Codex command could start a different script in a nested Git repository. The tests now cover that case, a redirected script and a Stop event from another root. [Gate tests](../tests/unit/test_gate.py) cover failed and stale checks.
 

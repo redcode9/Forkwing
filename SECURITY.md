@@ -12,8 +12,8 @@
 Claude Code reads a Stop hook from the installed skill. With [`--gate`](docs/install.md#ask-once-for-the-last-check), other hosts get one project file. These files can run code with your rights. Review the project, the file and the Python script it calls. A change to the script can change what runs even when the hook text stays the same.
 
 - **OpenCode 2.7.0 ran project code without asking.** In a fresh home, `opencode run --standalone` loaded the plugin on its first run. Review project plugins before starting OpenCode.
-- Pi requires project trust. Codex requires project trust and separate hook review in `/hooks`. The installer grants neither. The Codex probe uses a temporary home. Only the reviewer can approve the hook there. That approval does not carry over to your project.
-- The experimental Codex command checks the Git root against a hash of the installation path before starting the script. It skips a redirected script and the gate ignores events from another Git root. The hash does not protect the contents of the checkout. [What we tested](docs/compatibility.md#one-more-turn)
+- Pi requires project trust. For the optional Codex gate, each user must trust the project and separately review and trust the hook in `/hooks`. The installer grants neither. The Codex probe uses a temporary home. Only the reviewer can approve the hook there. That approval does not carry over to your project.
+- The Codex command checks the Git root against a hash of the installation path before starting the script. It skips a redirected script and the gate ignores events from another Git root. The hash does not protect the contents of the checkout. [What we tested](docs/compatibility.md#one-more-turn)
 
 The gate runs `python3 -I .../check.py --gate` and Git. It reads local reports, Git state and changed files. It can remove reports it has used. It does not run the saved test commands. It may send the reason, including paths, task labels and failed checks, back to the agent. Your provider can receive that text and charge for the extra turn. Treat it as project data. Review commands before running them.
 
