@@ -17,7 +17,8 @@ def budget(plan):
     split = plan['model'] == 'qwen'
     if plan['suite'] == 'relay-dev':
         return 2, 340 if split else 300, 7200
-    return (2, 320, 21600) if split else (1, 330, 21600)
+    # Leave room for both sides of one retry.
+    return (2, 310, 21600) if split else (1, 320, 21600)
 
 
 def tasks(plan):

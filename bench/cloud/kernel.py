@@ -212,7 +212,11 @@ def run(plan, prior, target, slug, cases=None):
         samples = {}
         for n in loads:
             if paired:
-                samples[n] = warm_slots(engines, n, save)
+                try:
+                    samples[n] = warm_slots(engines, n, save)
+                except Exception:
+                    save(reserved=len(rows))
+                    raise
             elif n <= capacity:
                 samples[n] = machine.measure(engines, n, fixture)
                 save(load=n, samples=samples[n])

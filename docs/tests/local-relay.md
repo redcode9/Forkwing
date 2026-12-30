@@ -72,13 +72,15 @@ The [new limits](#machine-time) apply equally to both ways. A final run
 has 60 pairs per model.
 
 Before the first pair, warm all slots together on the same servers that will
-run the hosts. Each slot reads about 12,288 fresh tokens and writes 128,
-with prompt caching off. Require two consecutive rounds in which every
+run the hosts. Each slot reads the first 12,288 tokens of Forkwing's
+public `check.py` and writes 128 tokens with prompt caching off. No task
+text enters the probe. Require two consecutive rounds in which every
 slot reads at least 150 tokens/s, writes at least eight tokens/s and
 finishes within 100 seconds. Stop after five rounds if this fails.
 Record each round, slot, prompt length, rates and elapsed time. The last
 round supplies the clock rates. No probe counts towards a session.
-Clear slots before each side as before.
+Clear slots before each side. If warm-up fails, save the number of
+sessions already reserved so `--resume` can pick up where it stopped.
 
 ## Reproduce it
 
@@ -190,9 +192,9 @@ even at the old 210 seconds before setup.
 | Model | Run | Slots total | Half waves | Seconds per side | Machine estimate | Hard cap |
 |---|---|---:|---:|---:|---:|---:|
 | Ornith 9B | Development | 4 | 20 | 300 | 118 min | 2 h |
-| Ornith 9B | Final | 2 | 60 | 330 | 355 min | 6 h |
+| Ornith 9B | Final | 2 | 60 | 320 | 345 min | 6 h |
 | Qwen4 35B A3B | Development | 2 | 16 | 340 | 119 min | 2 h |
-| Qwen4 35B A3B | Final | 2 | 60 | 320 | 355 min | 6 h |
+| Qwen4 35B A3B | Final | 2 | 60 | 310 | 345 min | 6 h |
 
 Multiply half waves by the session limit plus ten seconds for setup and
 grading. Add 850 seconds for Ornith or 1,500 for Qwen4 and round up to
@@ -201,6 +203,12 @@ minutes. In the logs, setup through the old calibration took 338 and
 The estimate assumes every half wave takes the full limit. It excludes
 queue time and retries. The runner reserves time for both sides before
 starting a wave. If the machine runs out of time, report incomplete.
+
+Before the final runs we cut both sides by ten seconds to allow one
+full retry. Repeating both halves adds 660 seconds for Ornith or 640
+for Qwen4. That leaves 290 or 260 seconds inside six hours. If another
+machine must finish one wave, allow for setup again. With setup, that
+wave takes up to an estimated 26 minutes for Ornith or 36 for Qwen4.
 
 Ornith's 29 plain timeouts had a median of 2,119 written tokens and
 10.08 written tokens/s including reads and tools. Short probes averaged

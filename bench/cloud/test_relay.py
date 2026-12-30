@@ -30,9 +30,10 @@ class Relay(unittest.TestCase):
                                      (dict(FINAL, model='qwen'), 1, 1500)]:
             width, seconds, limit = relay.budget(plan)
             self.assertLessEqual(width, 2)
-            self.assertGreater(seconds, 210)
+            self.assertGreaterEqual(seconds, 300)
             waves = kernel.schedule(plan, [], dict(width=width, servers=servers), 'gpu')
-            self.assertLess(setup + len(waves) * 2 * (seconds + 10), limit)
+            retry = int(plan['suite'] == 'relay-final')
+            self.assertLess(setup + (len(waves) + retry) * 2 * (seconds + 10), limit)
             self.assertEqual(limit, 7200 if plan['suite'] == 'relay-dev' else 21600)
 
     def test_cold_slots(self):
@@ -50,16 +51,51 @@ class Relay(unittest.TestCase):
             kernel.warm_slots(engines, 2, save)
 
     def test_long_prompt(self):
-        def request(port, path, body, timeout):
+        source = cli.ROOT / 'skills/forkwing/scripts/check.py'
+        def request(port, path, body, timeout=180):
+            if path == '/tokenize':
+                self.assertEqual(body['content'], source.read_text())
+                return dict(tokens=list(range(15000)))
             self.assertEqual(path, '/completion')
             self.assertFalse(body['cache_prompt'])
             self.assertGreater(timeout, 260)
-            self.assertEqual(body['prompt'].count(' test'), 12288)
+            self.assertEqual(body['prompt'], list(range(12288)))
             return dict(id_slot=body['id_slot'], timings=dict(predicted_n=128, prompt_n=12290,
                         prompt_per_second=410, predicted_per_second=23))
         with patch.object(machine, 'request', request):
             samples = machine.measure([(14, None)], 2, lambda ready: ready.wait(2), 12288)
         self.assertEqual([(r['slot'], r['prompt_n']) for r in samples], [(0, 12290), (1, 12290)])
+
+    def check_recovery(self, count, error):
+        done = records()[:count]
+        events = []
+        if done:
+            events = [dict(clock=RATE), dict(start=done, reserved=count)]
+            events.extend(dict(finish=row) for row in done)
+            events = [dict(e, plan=FINAL, seq=i, machine='kaggle/a') for i, e in enumerate(events)]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(tempfile, 'tempdir', tmp), \
+                patch.object(kernel, 'Path', return_value=Path(tmp)), patch.object(kernel, 'signal'), \
+                patch.object(kernel, 'subprocess') as system, patch.object(kernel, 'hosts'), \
+                patch.object(kernel, 'machine') as cloud, patch.object(kernel, 'fixture', return_value=1), \
+                patch.object(relay, 'prepare'), patch('sys.stdout', io.StringIO()):
+            system.check_output.return_value = 'T4\nT4'
+            kernel.hosts.egress.return_value = 'offline'
+            cloud.servers.return_value = nullcontext([(11, None), (12, None)])
+            cloud.measure.side_effect = error
+            with self.assertRaises(type(error)):
+                kernel.run(FINAL, events, 'kaggle', 'b')
+            log = cli.events(Path(tmp))
+        rows = restore(FINAL, log)
+        self.assertEqual(rows, done)
+        self.assertEqual(log[-1]['reserved'], count)
+        cli.resume(FINAL, log, rows, 'kaggle/b')
+        self.assertEqual(kernel.schedule(FINAL, rows, RATE, 'kaggle/c')[0][0]['order'], count)
+
+    def test_warm_failure_before_first_wave(self):
+        self.check_recovery(0, RuntimeError('cold'))
+
+    def test_warm_failure_after_four_sessions(self):
+        self.check_recovery(4, TimeoutError('probe'))
 
     def test_selected_sources(self):
         # Exercise the archive check before these files have a commit.
@@ -140,11 +176,13 @@ class Relay(unittest.TestCase):
         self.assertEqual(len(comparisons(DEV, partial)[1]), 2)
 
     def test_pull_old_runs(self):
-        for commit, options in [('2a70aad', ['--without', 'loop']), ('30d6aa6', [])]:
-            plan = dict(DEV, commit=commit, standin=False)
+        for commit, model in [('2a70aad', 'ornith'), ('30d6aa6', 'ornith'),
+                              ('d720eea', 'ornith'), ('d720eea', 'qwen')]:
+            plan = dict(DEV, commit=commit, model=model, standin=False)
+            options = ['--without', 'loop'] if commit == '2a70aad' else []
             if not options:
                 plan.update(think='', without='')
-            name = 'forkwing-relay-dev-ornith' + ('-254637' if options else '')
+            name = 'forkwing-relay-dev-' + model + ('-254637' if options else '')
             slug = name + '-' + '0'*16
             if commit == '30d6aa6':
                 options = ['--run', slug]
@@ -153,13 +191,16 @@ class Relay(unittest.TestCase):
                 for job in wave:
                     job.pop('think')
             log = [dict(clock=RATE), dict(start=wave)]
+            if commit == 'd720eea':
+                log[-1]['reserved'] = 2
+                log.insert(0, dict(warmup=1, ready=True, samples=[]))
             log.extend(dict(finish=dict(job, exit='timeout', solved=False)) for job in wave)
             log.append(dict(reserved=2))
             lines = [cli.pack(dict(event, seq=i, plan=plan, machine='kaggle/' + slug)) for i, event in enumerate(log)]
             with tempfile.TemporaryDirectory() as tmp, patch.object(cli, 'STORE', Path(tmp)), \
                     patch.object(cli, 'remote', return_value=slug), patch('sys.stdout', io.StringIO()), \
                     patch.object(cli, 'kaggle', side_effect=['complete', '', '\n'.join('FW1 ' + l for l in lines)]), \
-                    patch('sys.argv', ['cloud', 'pull', '--suite', 'relay-dev', *options]):
+                    patch('sys.argv', ['cloud', 'pull', '--suite', 'relay-dev', '--model', model, *options]):
                 folder = Path(tmp) / slug
                 folder.mkdir()
                 if '--run' not in options:

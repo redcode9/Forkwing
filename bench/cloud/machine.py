@@ -160,10 +160,16 @@ def servers(model, width, cards):
 def measure(engines, width, fixture, tokens=312):
     slots = [(p, i) for p, _ in engines for i in range(width)]
     ready = threading.Barrier(2 * len(slots))
+    prompt = None
+    if tokens > 312:
+        source = Path(__file__).resolve().parents[2] / 'skills/forkwing/scripts/check.py'
+        prompt = request(engines[0][0], '/tokenize', dict(content=source.read_text()))['tokens'][:tokens]
+        if len(prompt) != tokens or len(set(prompt)) < 100:
+            raise RuntimeError('insufficient warm-up text')
 
     def probe(pair):
         port, i = pair
-        body = dict(prompt=f'{width} {i}' + ' test' * tokens, id_slot=i, n_predict=128, temperature=0,
+        body = dict(prompt=prompt or f'{width} {i}' + ' test' * tokens, id_slot=i, n_predict=128, temperature=0,
                     ignore_eos=True, cache_prompt=False)
         ready.wait(timeout=10)
         then = time.monotonic()
