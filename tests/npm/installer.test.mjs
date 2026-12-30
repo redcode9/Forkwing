@@ -1,5 +1,4 @@
 import test from 'node:test';
-import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -10,7 +9,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const cli = join(root, pkg.bin.forkwing);
-const scope = id => createHash('sha256').update(id).digest('hex').slice(0, 16);
 
 function project(t) {
   const cwd = mkdtempSync(join(tmpdir(), 'forkwing-test-'));
@@ -215,8 +213,8 @@ test('installed Stop commands pass the event to the gate and stay silent without
     const hook = agent === 'codex'
       ? JSON.parse(readFileSync(join(root, gates.codex))).hooks.Stop[0].hooks[0].command
       : readFileSync(join(root, '.claude/skills/forkwing/SKILL.md'), 'utf8').match(/command: (.*)/)[1];
-    const stop = (blocked, active = false, PATH = process.env.PATH, session_id = 'lead') => {
-      const input = JSON.stringify({cwd, session_id, hook_event_name:'Stop', stop_hook_active:active});
+    const stop = (blocked, active = false, PATH = process.env.PATH) => {
+      const input = JSON.stringify({cwd, hook_event_name:'Stop', stop_hook_active:active});
       const run = spawnSync('/bin/sh', ['-c', hook], {cwd, input, encoding:'utf8',
         env:{...process.env, CLAUDE_PROJECT_DIR:root, PATH}});
       assert.equal(run.status, blocked ? 2 : 0, run.stderr);
@@ -231,23 +229,24 @@ test('installed Stop commands pass the event to the gate and stay silent without
       } else assert.equal(run.stderr, '');
     };
     stop(false);
-    const dir = join(root, '.git/forkwing', scope('lead'));
-    mkdirSync(dir, {recursive:true});
-    const marker = join(dir, '01.open');
-    writeFileSync(marker, '""');
+    const host = agent === 'codex' ? '.agents' : '.claude';
+    const marker = join(root, '.git/forkwing/01.open');
+    const task = () => assert.equal(checkInstall(root, host, '--task', '01', 'true').status, 0);
+    task();
     for (const tool of ['python3', 'git']) {
       const bin = project(t);
       const exe = execFileSync('/bin/sh', ['-c', 'command -v ' + tool], {encoding:'utf8'}).trim();
       symlinkSync(exe, join(bin, tool));
       stop(false, false, bin);
     }
-    stop(false, false, process.env.PATH, 'other');
     assert.ok(existsSync(marker));
     stop(true);
     stop(false);
-    writeFileSync(marker, '""');
+    task();
     stop(false, true);
     assert.ok(existsSync(marker));
+    assert.equal(checkInstall(root, host, '--all').status, 0);
+    stop(false);
   }
 });
 
@@ -276,11 +275,11 @@ test('Codex refuses a nested checkout, a mismatched event and redirected scripts
   const other = join(nested, script);
   mkdirSync(join(other, '..'), {recursive:true});
   writeFileSync(other, 'raise SystemExit("wrong script")');
-  const marker = join(nested, '.git/forkwing', scope('lead'), '01.open');
-  mkdirSync(join(marker, '..'), {recursive:true});
+  const marker = join(nested, '.git/forkwing/01.open');
+  mkdirSync(join(marker, '..'));
   writeFileSync(marker, '""');
   function silent(cwd, eventDir, active = false) {
-    const input = JSON.stringify({cwd:eventDir, session_id:'lead', stop_hook_active:active});
+    const input = JSON.stringify({cwd:eventDir, stop_hook_active:active});
     const result = spawnSync('/bin/sh', ['-c', hook], {cwd, input, encoding:'utf8'});
     assert.deepEqual([result.status, result.stdout, result.stderr], [0, '', '']);
     assert.ok(existsSync(marker));
@@ -302,17 +301,14 @@ test('only a finished lead gets the reminder, once per run', async t => {
     const {default: plugin} = await import(pathToFileURL(join(cwd, gates[agent])));
     const events = {};
     const on = (name, handler) => { events[name] = handler; };
-    const dir = join(cwd, '.git/forkwing', scope('lead'));
-    mkdirSync(dir, {recursive:true});
-    const marker = join(dir, '01.open');
-    const task = () => writeFileSync(marker, '""');
+    const host = agent === 'pi' ? '.agents' : '.opencode';
+    const marker = join(cwd, '.git/forkwing/01.open');
+    const task = () => assert.equal(checkInstall(cwd, host, '--task', '01', 'true').status, 0);
     task();
     let finish, next;
     if (agent === 'pi') {
       plugin({on});
-      const settle = (outcome, id = 'lead') => events.agent_before_settle({outcome, entries:[]},
-        {cwd, sessionManager:{getSessionId:() => id}});
-      assert.equal(await settle('completed', 'other'), undefined);
+      const settle = outcome => events.agent_before_settle({outcome, entries:[]}, {cwd});
       assert.equal(await settle('error'), undefined);
       assert.equal(await settle('aborted'), undefined);
       finish = async () => {
@@ -328,7 +324,6 @@ test('only a finished lead gets the reminder, once per run', async t => {
         synthetic:({text}) => { note = text; },
       }});
       const idle = events['experimental.idle'];
-      await idle({sessionID:'other', background:[]});
       await idle({sessionID:'child', background:[]});
       await idle({sessionID:'lead', background:[{}]});
       assert.equal(note, undefined);
@@ -347,6 +342,10 @@ test('only a finished lead gets the reminder, once per run', async t => {
     await next();
     assert.match(await finish(), /nobody tested all changes together/);
     assert.ok(!existsSync(marker));
+    await next();
+    task();
+    assert.equal(checkInstall(cwd, host, '--all').status, 0);
+    assert.equal(await finish(), undefined);
   }
 });
 
@@ -423,11 +422,19 @@ test('keep an edited gate and never follow a replaced scripts folder', t => {
   assert.ok(existsSync(join(outside, 'check.py')));
 });
 
+// The shipped checker compares tracked files with Git, including installed hooks.
+function trackInstall(cwd) {
+  execFileSync('git', ['add', '-f', '.'], {cwd});
+  execFileSync('git', ['-c', 'user.name=fixture', '-c', 'user.email=fixture', '-c', 'core.hooksPath=/dev/null',
+    'commit', '-qm', 'Installed files'], {cwd});
+}
+
 for (const [agent, file] of Object.entries(gates)) {
-  test(agent + ' gate only counts against --allow after an edit', t => {
+  test(agent + ' tracked gate only counts against --allow after an edit', t => {
     const cwd = project(t);
     execFileSync('git', ['init', '-q'], {cwd});
     runCLI(cwd, '--agent', agent, '--gate');
+    trackInstall(cwd);
     const script = join(agent === 'opencode' ? '.opencode' : '.agents', 'skills/forkwing/scripts/check.py');
     writeFileSync(join(cwd, 'test_label.py'), 'import unittest\nclass Test(unittest.TestCase):\n def test_one(self): pass\n');
     const check = (...args) => spawnSync('python3', [script, '--serial', ...args],
@@ -462,14 +469,12 @@ function checkInstall(cwd, host, ...args) {
   return result;
 }
 
-test('a command that edits the gate during --all fails --allow', t => {
+test('the next check sees a tracked gate edited by a command', t => {
   const cwd = project(t);
   execFileSync('git', ['init', '-q'], {cwd});
   runCLI(cwd, '--gate', '--hint');
-  const path = join(cwd, gates.codex);
-  const original = readFileSync(path);
+  trackInstall(cwd);
   assert.equal(checkInstall(cwd, '.agents', '--task', '1', 'echo edited > ' + gates.codex).status, 0);
-  writeFileSync(path, original);
   const result = checkInstall(cwd, '.agents', '--all', '--allow', 'src');
   assert.match(result.stdout, /Outside --allow \(1\): .codex\/hooks.json/);
   assert.equal(result.status, 1);
@@ -479,6 +484,7 @@ test('the Claude Stop hook is part of the checked skill', t => {
   const cwd = project(t);
   execFileSync('git', ['init', '-q'], {cwd});
   runCLI(cwd, '--agent', 'claude-code');
+  trackInstall(cwd);
   const path = join(cwd, '.claude/skills/forkwing/SKILL.md');
   writeFileSync(path, readFileSync(path, 'utf8').replace('timeout: 30', 'timeout: 90'));
   const result = checkInstall(cwd, '.claude', '--allow', 'src', 'true');
@@ -492,17 +498,19 @@ test('OpenCode paths start at the installation directory', t => {
   const sub = join(cwd, 'app');
   mkdirSync(sub);
   runCLI(sub, '--agent', 'opencode', '--gate');
+  trackInstall(cwd);
   const check = () => checkInstall(cwd, 'app/.opencode', '--allow', 'src', 'true');
   assert.match(check().stdout, /Changed \(0\)/);
   rmSync(join(sub, gates.opencode));
   assert.ok(check().stdout.includes('Outside --allow (1): app/' + gates.opencode));
 });
 
-test('each host checks all install records and edits to another host', t => {
+test('both hosts see tracked edits to the Codex hint', t => {
   const cwd = project(t);
   execFileSync('git', ['init', '-q'], {cwd});
   runCLI(cwd, '--gate', '--hint');
   runCLI(cwd, '--agent', 'claude-code');
+  trackInstall(cwd);
   const check = host => checkInstall(cwd, host, '--allow', 'src', 'true').stdout;
   for (const host of ['.agents', '.claude']) assert.match(check(host), /Changed \(0\)/);
   writeFileSync(join(cwd, 'AGENTS.md'), 'edited');

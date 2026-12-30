@@ -1,16 +1,18 @@
 # Which broken changes did the check catch?
 
-The old checker caught 20 of 30 broken changes. The new one caught 27.
-All seven extra catches were in Go. Both let all 30 clean changes through.
+**The new checker failed the [last Linux replay](#last-linux-replay).
+It is not in this release.** We ship `1cc2153`. It caught 20 of 30 broken
+shop changes and raised no alarms on 30 clean ones. The experimental
+checker caught 27 with no alarms. All seven extra catches were in Go.
 
-**The Ansible replay failed the release rule.** The ten [older patches](broken-results.md)
-are gone. We tried [seven other broken changes](#replay-of-saved-work).
-Both checkers caught one on the first replay. On the second, the revised
-checker caught six and raised alarms on **all seven clean changes**.
-On the third it caught none. Both checkers timed out 13 times each.
-With time to finish on Linux, [both caught six](#six-minutes-on-linux).
-The revised checker left all seven clean changes open in the first two
-Linux runs and [five in the third](#third-linux-run).
+The ten [older patches](broken-results.md) are gone. We tried
+[seven other broken changes](#replay-of-saved-work). Both checkers caught
+one on the first replay. On the second, the revised checker caught six
+and raised alarms on **all seven clean changes**. On the third it caught
+none. Both checkers timed out 13 times each. With time to finish on
+[Linux](#six-minutes-on-linux), both caught six. The revised checker left
+all seven clean changes open in the first two Linux runs, [five in the
+third](#third-linux-run) and five again in the last replay.
 
 ## Rules written before the first run
 
@@ -198,8 +200,7 @@ a clean change with a missing test name. Both raised seven clean alarms.
 All 14 comparisons remain open. The record is `check-replay-fat4qyeq.jsonl`.
 The recorded checker hash matches `02d3085`.
 
-For a large project, run `python3 check.py --full-related --all` to
-[finish the eligible tests](../how-it-works.md#when-a-check-is-incomplete).
+The [longer runs](#replay-command-and-limits) lifted the search limits on both checkers.
 
 ### Where the time went
 
@@ -356,7 +357,7 @@ a clean change a new failure.
 - The vault tests raised the same NameError at different line numbers.
   The network facts assertion had the same values. Mock IDs changed
   between runs. Comparing whole tracebacks made these results UNKNOWN.
-- The split in `small 2-same` lost the old name. The lead now reports
+- The split in `small 2-same` lost the old name. The experimental guide asked the lead to report
   missing names even when the new tests pass. This also applies to the
   missed fault in `public 2-superpowers`.
 - The Linux log stops after 150 selected lines per check. We reconstructed
@@ -367,7 +368,7 @@ a clean change a new failure.
 - The five skips on the hardware change match `test_facts.py`. Two DragonFly
   tests lack a fact class. The base class and two generic network classes
   lack a collector. The log gives the count. We inferred the names from
-  the source. The checker now asks pytest for names and reasons on both versions.
+  the source. The experimental checker asked pytest for names and reasons on both versions.
 
 #### Third Linux run
 
@@ -385,9 +386,41 @@ source files supplied for this check, all ten counted as old failures.
 With a missing or different file, or a changed version number, all ten
 stayed UNKNOWN.
 
-The full replay with the latest checker is still open. It needs at least
-five clean exits, no new failure on a clean change and all six catches.
-The shop checks must keep 27 catches and zero alarms.
+#### Last Linux replay
+
+**FAILED.** Before the run we required at least five of the seven clean
+changes to get `CLEAN`, no new failure on a clean change and all six
+earlier catches. The shop target stayed at 27 catches and zero alarms.
+The new checker gave only two clean changes a `CLEAN` verdict.
+
+| Checker | Broken caught | False alarms | Clean changes marked `CLEAN` | Target | Result |
+|---|---:|---:|---:|---:|---|
+| `1cc2153` (shipped) | 6/7 | 0/7 | No such verdict | | Baseline |
+| `0181c2f` (experimental) | 6/7 | 0/7 | 2/7 | 5/7 | FAILED |
+
+Two free Linux machines each ran seven cases. Both checkers ran on the
+same machine for each case, one after the other. We counted all 14
+distinct patches in `replay-g/forkwing-replay-g-0.log` and
+`replay-g/forkwing-replay-g-1.log`. We checked the recorded exits against
+the verdicts and the names of new failures. Neither checker timed out.
+Both missed `public 2-superpowers`. The new checker called it `CLEAN`.
+It kept all six earlier catches and all the failing names.
+
+The shipped checker exited zero on all seven clean changes. It listed
+untested files even on some zero exits. The replay found gaps in 12 of
+its 14 runs. The new checker had gaps in 11 of 14. It marked only
+`small 2-same` and `public 2-alone` clean among the controls. The other
+five returned `INCOMPLETE` before the deadline. Under the [Linux rule](#replay-command-and-limits)
+these count separately from alarms. None earned credit.
+
+Old failures arose inside Python's own frozen modules. A last frame such
+as `<frozen os>` has no project path. The new checker could not tell
+whether the same failure occurred in both runs.
+
+Review found two more faults in the new checker. It can confuse two tests
+whose names differ only by a duration. An unreadable last frame can also
+lead to a wrong comparison. We used these 14 cases repeatedly during
+development. The next attempt needs fresh cases.
 
 ### Replay command and limits
 
@@ -415,6 +448,7 @@ counts even if other tests did not finish.
 Allow **168 minutes** for 14 sessions times two versions times six minutes,
 plus shared setup and cleanup. No model fees.
 
+The script reads both checkers from Git at `1cc2153` and `0181c2f`.
 Run once outside any other sandbox, from the repository root on the Mac
 with the saved studies. No model runs. The command prints the name of a
 new file in `~/.cache/forkwing-bench/data/next` and exits nonzero for a
@@ -437,10 +471,11 @@ and then `go`.
 d="$HOME/.cache/forkwing-bench/data/next/check-repeat"
 mkdir -p "$d"
 git show 1cc21530441d5330d82cf8ae2c022dd630e84fd1f3c9bee52509141484c06011:skills/forkwing/scripts/check.py > "$d/old.py"
+git show 0181c2fd8258ca0467777812f1c8794d3dce6f6fb7aef5f775e27c2f3da8b5a5:skills/forkwing/scripts/check.py > "$d/new.py"
 export GOCACHE="$d/go-cache" GOMAXPROCS=1 GOFLAGS=-p=1 GOPROXY=off GOTOOLCHAIN=local
 go test -run '^$' testing
 python3.11 bench/check_patches.py py "$d/old-py.jsonl" --script "$d/old.py"
-python3.11 bench/check_patches.py py "$d/new-py.jsonl" --compare "$d/old-py.jsonl"
+python3.11 bench/check_patches.py py "$d/new-py.jsonl" --script "$d/new.py" --compare "$d/old-py.jsonl"
 ```
 
 We ran all three old sets before the new sets. After timing, we changed how

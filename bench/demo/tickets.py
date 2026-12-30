@@ -177,7 +177,8 @@ ONLY_PRICES = "python3 -m unittest test_prices"
 def old_test():
     """Break the cart, try a misspelled test filter after the repair, then check both files."""
     with tempfile.TemporaryDirectory() as temp:
-        root = Path(temp).resolve()
+        root = Path(temp).resolve() / "shop"
+        root.mkdir()
         for name, text in PRICES.items():
             (root / name).write_text(text)
         git(root, "init", "-q")
@@ -185,8 +186,8 @@ def old_test():
         git(root, "commit", "-qm", "base")
 
         def check(*args):
-            run = subprocess.run([sys.executable, "-B", str(CHECK), *args], cwd=root, capture_output=True,
-                                 text=True, timeout=60)
+            run = subprocess.run([sys.executable, "-B", str(CHECK), *args], cwd=root, env={**os.environ, "TMPDIR": temp},
+                                 capture_output=True, text=True, timeout=60)
             return dict(status=run.returncode, output=run.stdout)
 
         for change in SHOW_EUR:
@@ -213,7 +214,7 @@ def stopped():
 
         def check(*words):
             run = subprocess.run([sys.executable, "-B", str(CHECK), *words], cwd=root, capture_output=True, text=True, timeout=60,
-                                 input="{}", env={**os.environ, "TMPDIR": temp, "FORKWING_SESSION_ID": "shop"})
+                                 input="{}", env={**os.environ, "TMPDIR": temp})
             return dict(status=run.returncode, output=run.stdout + run.stderr)
 
         return dict(alone=check("--task", "prices", ONLY_PRICES), first=check("--gate"), together=check("--all"), second=check("--gate"))

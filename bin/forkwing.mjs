@@ -62,12 +62,12 @@ import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('../../${folder}/skills/forkwing/scripts/check.py', import.meta.url));
 
-function gate(cwd, session_id) {
+function gate(cwd) {
   return new Promise(resolve => {
     const child = execFile('python3', ['-I', script, '--gate'], { cwd, timeout: 30000 },
       (error, out, reason) => resolve(error?.code === 2 && reason.startsWith('Forkwing:') && reason.trim()));
     child.stdin.on('error', () => {});
-    child.stdin.end(JSON.stringify({ cwd, session_id }));
+    child.stdin.end(JSON.stringify({ cwd }));
   });
 }
 
@@ -77,12 +77,11 @@ function gate(cwd, session_id) {
 const gates = {
   codex: ['.codex/hooks.json', JSON.stringify({ hooks: { Stop: [{ hooks: [codex] }] } }, null, 2) + '\n'],
   pi: ['.pi/extensions/forkwing.js', runner('.agents') + `export default function (pi) {
-  pi.on('session_start', (_, ctx) => { process.env.PI_SESSION_ID = ctx.sessionManager.getSessionId(); });
   let continued = false;
   pi.on('agent_settled', () => { continued = false; });
   pi.on('agent_before_settle', async (event, ctx) => {
     if (continued || event.outcome !== 'completed') return;
-    const content = await gate(ctx.cwd, ctx.sessionManager.getSessionId());
+    const content = await gate(ctx.cwd);
     if (!content) return;
     continued = true;
     const note = { type: 'custom_message', customType: 'forkwing', content, display: true };
@@ -101,7 +100,7 @@ const gates = {
       if (background.length || continued.has(sessionID)) return;
       const info = await session.get({ sessionID });
       if (info.parentID) return;
-      const text = await gate(info.location.directory, sessionID);
+      const text = await gate(info.location.directory);
       if (!text) return;
       continued.add(sessionID);
       await session.synthetic({ sessionID, text, description: 'Forkwing check' });

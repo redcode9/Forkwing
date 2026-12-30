@@ -4,6 +4,10 @@ We did not write these tickets and we do not judge them. They are real bugs and 
 
 ## Result
 
+The two `low-now` runs used the experimental checker at `8bc4dbb`. The
+$2.72 result below does not measure the checker shipped in 1.12.0.
+[Why we left it out](check-patches.md#last-linux-replay)
+
 **Half the price on these 20 known tickets.** Asked to keep costs low, Forkwing solved 19 for $2.72. Claude Code alone solved 19 for $5.52. Without that request, Forkwing solved 19 for $6.04. We are preparing a test on fresh tickets.
 
 ### Start each ticket with Haiku

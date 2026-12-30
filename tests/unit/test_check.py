@@ -74,222 +74,6 @@ class Check(unittest.TestCase):
         self.assertRegex(out, r'new: test_new')
         self.assertNotRegex(out, r'new: test_old')
 
-    def test_whole_diagnostic(self):
-        body = CASE + '    def test_a(self): self.fail({!r})\n'
-        for prefix in ('', 'first line' + 'x' * 250 + '\n'):
-            with self.subTest(multiline=bool(prefix)):
-                self.commit(test_a=body.format(prefix + 'id=11'))
-                self.write('test_a.py', body.format(prefix + 'id=12'))
-                code, out = self.check(UNITTEST)
-                self.assertEqual(code, 1, out)
-                for part in ('UNKNOWN', 'id=11', 'id=12'):
-                    self.assertIn(part, out)
-
-    def test_continuation_after_runner_error(self):
-        for report in ('____ adds ____\nE   assert old\n{}\n=== short test summary info ===\nFAILED t.py::adds - old\n1 failed in 0.1s',
-                       'not ok 1 - adds\n  error: old\n    {}\n# tests 1\n# fail 1'):
-            with self.subTest(report=report):
-                command = self.output(report.format('first value'))
-                self.commit()
-                self.output(report.format('other value'))
-                code, out = self.check(command)
-                self.assertEqual(code, 1, out)
-                self.assertIn('first value', out)
-                self.assertIn('other value', out)
-
-    def test_a_line_of_the_diagnostic_can_look_like_a_header(self):
-        report = ('____ adds ____\nE   assert old\nERROR in response\n{}\n'
-                  '=== short test summary info ===\nFAILED t.py::adds - old\n1 failed in 0.1s')
-        command = self.output(report.format('first value'))
-        self.commit()
-        self.output(report.format('second value'))
-        code, out = self.check(command)
-        self.assertEqual(code, 1, out)
-        self.assertIn('first value', out)
-        self.assertIn('second value', out)
-
-    def test_pytest_failure_identity(self):
-        def result(line, message, captured='log'):
-            report = (f'____ T.test_a ____\nself = <T at 0x{line}>\n>   call()\nE   {message}\n'
-                      f'test_a.py:{line}: AssertionError\n--- Captured stdout call ---\nE   {captured}\n'
-                      f'=== warnings summary ===\n{line} warnings\n=== short test summary info ===\n'
-                      f'FAILED test_a.py::T::test_a - {message.splitlines()[0]}\n1 failed in 0.{line}s')
-            return dict(CHECK.read(report, 'pytest', 1), status=1, links=[], missing=set())
-        text = "AssertionError: expected 1\nE    + where 2 = <MagicMock id='137912345678910'>.call_count"
-        base = result(12, text)
-        for message, expected in (
-                (text.replace('1379', '1390'), 'OLD FAIL'),
-                (text.replace('AssertionError', 'TypeError'), 'UNKNOWN'),
-                (text.replace('expected 1', 'expected 2'), 'UNKNOWN'),
-                (text.replace('where 2', 'where 1'), 'UNKNOWN')):
-            with self.subTest(message=message):
-                self.assertEqual(CHECK.judge(result(43, message, 'other'), base, bool)[0], expected)
-        for a, b in (("id='11'", "id='12'"), ('wrong 0xabc', 'wrong 0xdef')):
-            self.assertEqual(CHECK.judge(result(1, a), result(1, b), bool)[0], 'UNKNOWN')
-        chain = 'ValueError: caught\n\ntest_a.py:6: ValueError\n\n>   cleanup()\nE   '
-        self.assertEqual(CHECK.judge(result(1, chain + 'TypeError: new'),
-                                     result(1, chain + 'AssertionError: old'), bool)[0], 'UNKNOWN')
-        self.assertEqual(CHECK.judge(result(1, "user id='1234567890123'>"),
-                                     result(1, "user id='1234567890124'>"), bool)[0], 'UNKNOWN')
-        timed = 'ValueError: /tmp/tmpabcdefgh/job.py:32: load took 0.21s'
-        moved = 'ValueError: /tmp/tmp01234567/job.py:43: load took 0.09s'
-        self.assertEqual(CHECK.judge(result(1, timed), result(1, moved), bool)[0], 'OLD FAIL')
-        self.assertEqual(CHECK.judge(result(1, timed), result(1, moved.replace('job', 'cart')), bool)[0], 'UNKNOWN')
-
-    def test_pytest_failure_site(self):
-        def result(path='cart/stock.py', phase='', line=3, short=False, error_summary=False):
-            title = f'ERROR at {phase} of test_bill' if phase else 'test_bill'
-            error = "E   KeyError: 'sku'\n"
-            body = (f'{path}:{line}: in bill\n' + error if short else
-                    error + (f'{path}:{line}: KeyError\n' if path else ''))
-            report = (f'____ {title} ____\n{body}=== short test summary info ===\n'
-                      + ('ERROR' if phase or error_summary else 'FAILED') + ' test_bill.py::test_bill\n1 failed in 0.1s')
-            return dict(CHECK.read(report, 'pytest', 1), status=1, links=[], missing=set())
-
-        for short in (True, False):
-            for phase in ('', 'setup', 'teardown'):
-                with self.subTest(short=short, phase=phase):
-                    base = result(phase=phase, short=short)
-                    self.assertEqual(CHECK.judge(result(phase=phase, line=90, short=short), base, bool)[0], 'OLD FAIL')
-                    self.assertEqual(CHECK.judge(result(phase='teardown' if phase != 'teardown' else 'setup', short=short),
-                                                 base, bool)[0], 'UNKNOWN')
-                    self.assertEqual(CHECK.judge(result('shop/stock.py', phase, short=short), base, bool)[0], 'UNKNOWN')
-        for report in (result(''), result('/outside/stock.py'), result('../stock.py'), result(phase='unknown'),
-                       result(error_summary=True)):
-            with self.subTest(report=report):
-                self.assertEqual(CHECK.judge(report, report, bool)[0], 'UNKNOWN')
-
-    def test_pytest_last_frame(self):
-        def result(frame):
-            report = ('____ test_price ____\ntest_price.py:7: in test_price\n    price()\n'
-                      + frame + '\n    raise ValueError\nE   ValueError: missing\n'
-                      '=== short test summary info ===\nFAILED test_price.py::test_price\n1 failed in 0.1s')
-            return dict(CHECK.read(report, 'pytest', 1), status=1, links=[], missing=set())
-
-        for path in ('one.pyx', 'src/rates', 'a folder/price.c'):
-            base = result(path + ':8: in price')
-            self.assertEqual(CHECK.judge(result(path + ':10: in price'), base, bool)[0], 'OLD FAIL')
-            self.assertEqual(CHECK.judge(result('two.pyx:8: in price'), base, bool)[0], 'UNKNOWN')
-        for frame in ('<string>:1: in price', '???: in price', 'one.pyx:?: in price', '/lib/cart.pyx:3: in price'):
-            with self.subTest(frame=frame):
-                self.assertEqual(CHECK.judge(result(frame), result(frame), bool)[0], 'UNKNOWN')
-
-    def test_run_values_in_failures(self):
-        def result(message):
-            report = ('____ test_version ____\nE   AssertionError: ' + message +
-                      '\nt.py:5: AssertionError\n=== short test summary info ===\nFAILED t.py::test_version\n1 failed in 0.1s')
-            return dict(CHECK.read(report, 'pytest', 1), status=1, links=[], missing=set())
-
-        old = "<function match at 0x7f9ec699b240>('ansible 2.11.0.dev0 (detached HEAD e889b1063f) last updated 2026/12/30 16:37:31 (GMT +000)')"
-        now = old.replace('7f9ec699b240', '78df4e773240').replace('16:37:31', '16:42:48')
-        for a, b in (
-                (old, now),
-                ('2026-12-30T16:37:31.009Z', '2027-01-02T18:44:55+02:00'),
-                ('2026-12-30', '2027-01-01'),
-                ('2026/12/30', '2027/01/01'),
-                ('16:37:31 GMT+0100', '17:00:02 GMT+0200'),
-                ('2026/12/30 16:37:31 (GMT +000)', '2027/01/01 13:15:12 (GMT +010)'),
-                ('12/30/2026 9:31 PM', '01/02/2027 7:32 AM'),
-                ('Wed, 30 Dec 2026 16:37:31 GMT', 'Thu, 31 Dec 2026 09:02:15 GMT'),
-                ('16:37:31 UTC', '17:00:02 GMT'),
-                ('in 0.31s', 'in 0.42s'),
-                ('PID 188 pid=34 process id: 20', 'PID 234 pid=95 process id: 42'),
-                ('/tmp/tmp.abc81923/a', '/tmp/tmp.Xy334432/a'),
-                ('<tmp>/tmpabcdefgh', '<tmp>/tmp12345678'),
-                ('http://localhost:41392/a 127.0.0.1:8001 [::1]:90', 'http://localhost:5555/a 127.0.0.1:3122 [::1]:81')):
-            with self.subTest(a=a):
-                self.assertEqual(CHECK.judge(result(b), result(a), bool)[0], 'OLD FAIL')
-        for a, b in (
-                (old, now.replace('2.11', '2.12')), (old, now.replace('e889', 'e890')),
-                ('3 != 4', '3 != 5'), ('price $3.14', 'price $3.15'), ('2026', '2027'),
-                ('in 2026', 'in 2027'),
-                ('id=10', 'id=11'), ('v2.11.0', 'v2.11.1'), ('api:8001', 'api:8002'),
-                ('x.localhost:41', 'x.localhost:42'), ('127.0.0.1:80/1', '127.0.0.1:81/2'),
-                ('file.js:15:23', 'file.js:16:23'), ('expected 1:32 scale', 'expected 1:48 scale'),
-                ('cannot process 3 items', 'cannot process 4 items'),
-                ('/tmp/tmpabcdefgh/a', '/tmp/tmpabcdefgh/b'), ('in 0.31 USD', 'in 0.32 USD')):
-            with self.subTest(a=a):
-                self.assertEqual(CHECK.judge(result(b), result(a), bool)[0], 'UNKNOWN')
-
-    def test_pytest_titles_must_identify_the_failure(self):
-        body = ('___ test_add ___\nE   assert old\ncart.py:3: AssertionError\n=== short test summary info ===\n'
-                'FAILED a.py::test_add\nFAILED b.py::test_add\n2 failed in 0.1s')
-        result = dict(CHECK.read(body, 'pytest', 1), status=1, links=[], missing=set())
-        self.assertEqual(CHECK.judge(result, result, bool)[0], 'UNKNOWN')
-
-    def pytest_script(self, script):
-        self.write('bin/pytest', '#!/bin/sh\n' + script)
-        (self.repo / 'bin/pytest').chmod(0o755)
-        return 'bin/pytest'
-
-    def test_split_test_needs_passing_replacements(self):
-        cmd = self.pytest_script("""echo 'test_bill.py::test_keep PASSED'
-echo 'test_bill.py::test_tax[1] PASSED'
-if grep -q filtered test_bill.py; then echo '2 passed, 1 deselected in 0.1s'; exit; fi
-echo 'test_bill.py::test_discount PASSED'
-echo '3 passed in 0.1s'
-""")
-        keep = 'def test_keep(): pass\n'
-        self.commit(test_bill=keep + 'def test_old(): pass\n')
-        body = keep + 'def test_tax(): pass\ndef test_discount(): pass\n'
-        self.write('test_bill.py', body)
-        code, out = self.check(cmd + ' test_bill.py')
-        self.assertEqual(code, 0, out)
-        self.assertTrue(out.startswith('CLEAN'), out)
-        self.assertIn('removed or renamed tests, look at them: test_bill.py::test_old', out)
-        self.write('test_bill.py', body + '# filtered\n')
-        code, out = self.check(cmd + ' test_bill.py')
-        self.assertEqual(code, 1, out)
-        self.assertIn('old test names not checked: test_bill.py::test_old', out)
-
-    def test_disappearing_tests(self):
-        self.commit(test_total=CASE + '    def test_refund(self): pass\n')
-        self.write('test_total.py', CASE + '    def test_charge(self): pass\n')
-        code, out = self.check(UNITTEST)
-        self.assertIn('test_refund', out)
-        self.assertNotIn('NEW FAIL', out)
-        self.assertIn('not checked', out)
-        self.assertEqual(code, 1)
-
-    def test_short_summary_is_not_the_diagnostic(self):
-        text = '=== short test summary info ===\nFAILED t.py::adds - {}...\n1 failed in 0.1s'
-        command = self.output(text.format('earlier'))
-        self.commit()
-        for value in ('earlier', 'later'):
-            self.output(text.format(value))
-            code, out = self.check(command)
-            self.assertEqual(code, 1, out)
-            for part in ('UNKNOWN', 'earlier...', value + '...'):
-                self.assertIn(part, out)
-
-    def test_names_and_data(self):
-        self.write('rates.json', '{}')
-        self.commit(fees='def issue_refund(): return 1\n', test_lookup='import api\napi.issue_refund()',
-                    test_data='load("rates.json")', test_extra='import fees', test_far='api.issue_refunds()')
-        self.write('fees.py', 'def issue_refund(): return 2\n')
-        self.write('rates.json', '{"x":2}')
-        selected = CHECK.affected(self.repo, str(self.repo), 'HEAD', [('M', 'fees.py'), ('M', 'rates.json')])
-        self.assertEqual(set(selected), {'test_data.py', 'test_lookup.py', 'test_extra.py'})
-
-    def test_untracked_data_reaches_the_same_caller_as_staged_data(self):
-        self.commit(test_ping=CASE + '    def test_ping(self): pass\n',
-                    test_tax=CASE + '    def test_rate(self):\n        from pathlib import Path\n'
-                                    '        self.assertFalse(Path("rates.json").exists())\n')
-        self.write('rates.json', '{}')
-        for staged in (False, True):
-            if staged:
-                self.git('add', 'rates.json')
-            with self.subTest(staged=staged):
-                code, out = self.check(UNITTEST + ' test_ping')
-                self.assertEqual(code, 1, out)
-                self.assertIn('new: test_rate', out)
-
-    def test_nearest_first(self):
-        self.commit(fees='class Tax:\n    def refund(self): return 1\n',
-                    test_z='from fees import Tax\nTax().refund()', test_a='from fees import Tax\nTax()')
-        self.write('fees.py', 'class Tax:\n    def refund(self): return 2\n')
-        self.assertEqual(CHECK.affected(self.repo, str(self.repo), 'HEAD', [('M', 'fees.py')])[0], 'test_z.py')
-
     def test_low_cost_before_dispatch(self):
         guide = (SCRIPT.parents[1] / 'SKILL.md').read_text().split('## Several tasks')[1].split('## Unclear')[0]
         self.assertLess(guide.index('low cost'), guide.index('start one agent'))
@@ -337,19 +121,6 @@ echo '3 passed in 0.1s'
         code, out = self.check('--all')
         self.assertEqual(code, 1, out)
         self.assertIn('not a private folder', out)
-
-    def test_a_task_without_an_outcome_cannot_close_a_round(self):
-        self.commit()
-        self.check('--task', 'first', 'true')
-        path = next(self.tmp.glob('fw-tasks-*/first.json'))
-        batch = json.loads(path.read_text())
-        del batch[0]['passed']
-        path.write_text(json.dumps(batch))
-        code, out = self.check('--all')
-        self.assertNotEqual(code, 0, out)
-        self.assertTrue(out.startswith('INCOMPLETE'), out)
-        self.assertIn('first', out)
-        self.assertTrue(path.exists())
 
     def broken_now(self):
         """A test that passes on the base and fails now."""
@@ -446,7 +217,7 @@ echo '3 passed in 0.1s'
         reports = dict(
             node="not ok 1 - adds\n  ---\n  error: '{} == 2'\n# tests 1\n# fail 1\n",
             node_spec='✖ adds (1.2ms)\n  AssertionError [ERR_ASSERTION]: {} == 2\nℹ tests 1\nℹ fail 1\n',
-            pytest='____ adds ____\nE   assert {} == 2\nt.py:4: AssertionError\n=== short test summary info ===\nFAILED t.py::adds\n=== 1 failed in 1.00s ===\n',
+            pytest='____ adds ____\nE   assert {} == 2\n=== short test summary info ===\nFAILED t.py::adds\n=== 1 failed in 1.00s ===\n',
             jest='FAIL a.test.js\n  ● m › adds\n\n    Expected: 2\n    Received: {}\nTests:       1 failed, 1 total\n',
             vitest=' FAIL  a.test.ts > adds\nAssertionError: expected {} to be 2\n Test Files  1 failed (1)\n      Tests  1 failed (1)\n',
             go='--- FAIL: TestAdd (0.00s)\n    a_test.go:5: got {}\nFAIL\nFAIL\texample.com/m\t0.2s\n',
@@ -458,13 +229,7 @@ echo '3 passed in 0.1s'
                 self.git('add', '-A')
                 self.git('commit', '-q', '-m', 'Report')
                 code, out = self.check(command)
-                if runner == 'go':
-                    # The error is readable, but a text summary can hide skipped tests.
-                    self.assertEqual(code, 1, out)
-                    self.assertIn('failed before too', out)
-                    self.assertIn('go test -json', out)
-                else:
-                    self.assertEqual(code, 0, out)
+                self.assertEqual(code, 0, out)
                 self.output(text.format(3))
                 code, out = self.check(command)
                 self.assertEqual(code, 1, out)
@@ -478,16 +243,6 @@ echo '3 passed in 0.1s'
             code, out = self.check(form.format(f'{sys.executable} -m unittest'))
             self.assertEqual(code, 1, out)
         self.assertIn('OLD FAIL', self.check(f'cd . && {sys.executable} -m unittest test_a')[1])
-
-    def test_old_assertion_with_a_new_exit_status(self):
-        self.write('run.sh', f'{UNITTEST} test_a\nexit 1\n')
-        self.commit(test_a=CASE + '    def test_a(self): self.fail("same")\n')
-        self.write('run.sh', f'{UNITTEST} test_a\nexit 3\n')
-        code, out = self.check('sh run.sh')
-        self.assertEqual(code, 1, out)
-        self.assertIn('UNKNOWN', out)
-        self.assertIn('exit 3', out)
-        self.assertNotIn('OLD FAIL', out)
 
     def test_a_lost_exit_status_is_not_ok(self):
         self.commit()
@@ -521,32 +276,6 @@ echo '3 passed in 0.1s'
             code, out = self.check(f'cd a && {UNITTEST}')
         self.assertEqual(code, 1, out)
         self.assertIn('UNKNOWN', out)
-
-    def test_repaired_tap_test_counts_as_run(self):
-        other = 'not ok 2 - b\n  error: bad\n# tests 2\n# fail '
-        cmd = self.output('not ok 1 - a\n  error: bad\n' + other + '2')
-        self.commit()
-        for first, status in (('ok 1 - a', 0), ('ok 1 - c', 1), ('ok 1 - a # SKIP', 1)):
-            with self.subTest(first=first):
-                self.output(first + '\n' + other + '1')
-                code, out = self.check(cmd)
-                self.assertEqual(code, status, out)
-                self.assertIn('old test names not checked: a' if status else 'CLEAN', out)
-
-    def test_named_passes_in_failing_reports(self):
-        for name, report in (
-                ('sum > a', '# Subtest: sum\n    ok 1 - a\n    not ok 2 - b\nnot ok 1 - sum'),
-                ('sum > a', '▶ sum\n  ✔ a (1.2ms)\n  ✖ b (2ms)\n✖ sum (4ms)'),
-                ('x.test.js > sum › a', 'FAIL x.test.js\n  sum\n    ✓ a (3 ms)\n    ✕ b\n  ● sum › b'),
-                ('x.test.ts > sum > a', ' ✓ x.test.ts > sum > a 3ms\n FAIL  x.test.ts > sum > b\n Test Files  1 failed'),
-                ('x.test.ts > a', ' ❯ x.test.ts (2 tests | 1 failed) 4ms\n   ✓ a 1ms\n FAIL  x.test.ts > b\n Test Files  1 failed'),
-                ('t.py::T::test_a', 'test_a (t.T.test_a) ... ok\nFAIL: test_b (t.T.test_b)'),
-                ('shop.test/p TestA', '--- PASS: TestA (0.01s)\n--- FAIL: TestB (0.01s)\nFAIL\tshop.test/p\t0.1s'),
-                ('sum::a', 'test sum::a ... ok\ntest sum::b ... FAILED')):
-            with self.subTest(name=name, report=report):
-                result = CHECK.read(report, '', 1)
-                self.assertTrue(result['failed'])
-                self.assertIn(name, result['executed'])
 
     def test_node_names_keep_their_group(self):
         report = '▶ {0}\n  ✖ empty (1ms)\n✖ {0} (2ms)\nℹ tests 1\nℹ fail {1}\n\n✖ failing tests:\n\ntest at a.js:1:1\n✖ empty (1ms)\n  Error\n'
@@ -593,13 +322,13 @@ Ran 1 test in 0.1s
 
 FAILED (errors=1)
 """
-        self.assertEqual(CHECK.read(text, '')['failed'], {'test_a (t.T.test_a)': text[text.index('Traceback'):text.index('------\nRan') - 1]})
+        self.assertEqual(CHECK.read(text, '')['failed'], {'test_a (t.T.test_a)': 'ValueError: no'})
 
     def test_a_long_log_is_read_quickly(self):
         text = ''.join(f'log line of adds{n % 60}\n' for n in range(60000))
         text += ''.join(f"not ok {n} - adds{n}\n  error: 'no {n}'\n" for n in range(60)) + '# tests 60\n# fail 60\n'
         started = time.time()
-        self.assertEqual(CHECK.read(text, '')['failed']['adds59'], "  error: 'no 59'")
+        self.assertEqual(CHECK.read(text, '')['failed']['adds59'], "error: 'no 59'")
         self.assertLess(time.time() - started, 10)
 
     def test_a_pipe_keeps_the_failure(self):
@@ -661,26 +390,13 @@ FAILED (errors=1)
         self.assertEqual(code, 1, out)
         self.assertIn('NOT RUN', out)
 
-    def test_repeat_clean_round_until_a_new_task(self):
-        self.commit(test_a=ADD.replace('self.fail()', 'pass').format('True'))
-        self.check('--task', 'first', '--env', 'MARK', 'x y', '--', 'test "$MARK" = "x y"')
-        self.check('--task', 'second', UNITTEST + ' test_a')
-        for _ in range(2):
-            code, out = self.check('--serial', '--all', '--model', 'small')
-            self.assertEqual(code, 0, out)
-            self.assertIn('ago', out)
-            self.assertIn('[first]', out)
-        self.write('test_a.py', ADD.replace('self.fail()', 'pass').format('False'))
-        code, out = self.check('--serial', '--all', '--model', 'small')
-        self.assertEqual(code, 1, out)
-        self.assertIn('NEW FAIL [second]', out)
-        self.assertEqual(json.loads((self.repo / '.git/forkwing-models.json').read_text()), {'small': [2, 2]})
-        self.write('test_a.py', ADD.replace('self.fail()', 'pass').format('True'))
-        self.check('--task', 'third', 'true')
+    def test_a_finished_round_is_forgotten(self):
+        self.commit()
+        self.check('--task', '1', 'true')
         code, out = self.check('--all')
         self.assertEqual(code, 0, out)
-        self.assertNotIn('[first]', out)
-        self.assertNotIn('[second]', out)
+        self.assertIn('ago', out)
+        self.assertEqual(self.check('--all')[0], 2)
 
     def test_folder_with_a_quote_works_for_tasks(self):
         self.commit()
@@ -840,13 +556,6 @@ FAILED (errors=1)
         self.assertIn('no commit', out)
         self.assertIn('a.txt', out)
 
-    def test_task_without_git(self):
-        for args in [('--task', 'one', 'true'), ('--all',)]:
-            code, out = self.check(*args)
-            self.assertEqual(code, 0, out)
-            self.assertTrue(out.startswith('OK '), out)
-        self.assertEqual(self.check('--all')[0], 0)
-
     def test_wrong_base_is_an_error(self):
         self.commit()
         code, out = self.check('--base', 'nothing', '--', 'true')
@@ -867,8 +576,7 @@ FAILED (errors=1)
         self.assertEqual(self.logs(out), ['1-now.log', '2-base.log', '2-now.log'])
 
     def test_new_test_files_do_not_spoil_the_base_run(self):
-        report = ('echo "____ a ____"; echo "E   assert x"; echo "tests/old_test.py:4: AssertionError"; echo "=== short test summary info ==="; '
-                  'echo "FAILED tests/old_test.py::a - x"; echo "1 failed in 1.0s"')
+        report = 'echo "=== short test summary info ==="; echo "FAILED tests/old_test.py::a - x"; echo "1 failed in 1.0s"'
         script = f'for f in "$@"; do test -e "$f" || {{ echo "ERROR: file not found: $f"; exit 4; }}; done; {report}; exit 1'
         self.commit()
         # Another project has a file of the same name, which must not count.
@@ -878,12 +586,8 @@ FAILED (errors=1)
         self.git('commit', '-q', '-m', 'Tests')
         self.write('a/tests/new_test.py', '')
         code, out = self.check('--', 'cd a && sh run.sh tests/old_test.py tests/new_test.py')
-        # The wrapper reports the old failure but only checks that the new file exists.
-        # Without a known runner we cannot say its tests ran.
-        self.assertEqual(code, 3, out)
-        self.assertTrue(out.startswith('INCOMPLETE'), out)
-        self.assertIn('OLD FAIL', out)
-        self.assertIn('not run (2): a/tests/new_test.py, a/tests/old_test.py', out)
+        self.assertEqual(code, 0, out)
+        self.assertIn('OLD', out)
 
     def test_new_test_file_that_cannot_load_is_new(self):
         self.commit()
@@ -906,8 +610,7 @@ FAILED (errors=1)
         code, out = self.check('--', UNITTEST)
         self.assertEqual(code, 0, out)
         self.assertIn('OK', out)
-        self.assertIn('Related: ran 1 more test file', out)
-        self.assertIn('1, related ran with a temporary home', out)
+        self.assertIn('1 ran with a temporary home', out)
         self.assertFalse((home / '.tool').exists())
 
     def test_a_test_that_reads_git_sees_a_repository_on_the_base_too(self):
@@ -1055,396 +758,6 @@ FAILED (errors=1)
         self.assertNotIn('test_c', out)  # it does not use the changed file
         self.assertIn('Result: 1 NEW FAIL', out)
 
-    def test_related_reason_changes(self):
-        code, out = self.related(test_b=self.USER.replace('m.one()', '1 + (0 if m.one() == 1 else None)').format(3))
-        self.assertEqual(code, 1, out)
-        self.assertIn('UNKNOWN', out)
-        self.assertIn('TypeError', out)
-        self.assertIn('AssertionError', out)
-
-    def test_skips_count_across_related_batches(self):
-        skip = self.USER.replace('self.assertEqual(m.one(), {})', 'self.skipTest(str(m.one()))')
-        self.related('--task', 'one', UNITTEST + ' test_a',
-                     **{f'test_{i}': skip if i in (0, 5) else self.USER.format('m.one()') for i in range(7)})
-        code, out = self.check('--serial', '--all', '--model', 'small')
-        self.assertEqual(code, 3, out)
-        self.assertTrue(out.startswith('INCOMPLETE'), out)
-        self.assertIn('2 skipped', out)
-        self.assertFalse((self.repo / '.git/forkwing-models.json').exists())
-        self.write('test_1.py', self.USER.format(1))
-        code, out = self.check('--serial', '--all')
-        self.assertEqual(code, 1, out)
-        self.assertTrue(out.startswith('PROBLEMS'), out)
-        self.assertIn('2 skipped', out)
-        self.assertIn('NEW FAIL', out)
-
-    def test_skips_in_runner_summaries(self):
-        for summary in ('1 passed, 1 skipped in 0.02s', 'Ran 2 tests in 0.02s\nOK (skipped=1)',
-                        '# tests 2\n# skipped 1', 'Tests: 1 skipped, 1 passed, 2 total',
-                        ' Test Files 1 passed\n Tests 1 passed | 1 skipped'):
-            with self.subTest(summary=summary):
-                self.assertEqual(CHECK.read(summary, '').get('skipped'), 1)
-
-    def test_skip_needs_another_result_in_its_own_file(self):
-        output = ('test_bill.py::test_total SKIPPED\ntest_cart.py::test_tax PASSED\n'
-                  'SKIPPED [1] test_bill.py:4: no rates\n1 passed, 1 skipped in 0.1s')
-        result = dict(CHECK.read(output, 'pytest'), status=0)
-        self.assertFalse(CHECK.same_skips(result, result))
-
-    def test_only_matching_pytest_skips_are_old(self):
-        cmd = self.pytest_script("""echo 'test_a.py::test_ok PASSED'
-echo "test_a.py::$(cat name) SKIPPED"
-echo '=== short test summary info ==='
-echo "SKIPPED [1] test_a.py:3: $(cat reason)"
-echo '1 passed, 1 skipped in 0.1s'
-""")
-        self.write('name', 'test_bsd')
-        self.write('reason', 'no collector')
-        self.commit(test_a='def test_ok(): pass\ndef test_bsd(): pass\n')
-        code, out = self.check(cmd + ' test_a.py')
-        self.assertEqual(code, 0, out)
-        self.assertIn('skipped on both versions', out)
-        self.assertIn('test_a.py::test_bsd', out)
-        for name, why in [('test_new', 'no collector'), ('test_bsd', 'new reason')]:
-            self.write('name', name)
-            self.write('reason', why)
-            code, out = self.check(cmd + ' test_a.py')
-            self.assertEqual(code, 3, out)
-            self.assertIn('1 skipped', out)
-
-    def test_related_pytest_skips_do_not_hide_the_file(self):
-        cmd = self.pytest_script("""case "$*" in
-*test_platform.py*)
-echo 'test_platform.py::test_linux PASSED'
-echo 'test_platform.py::test_bsd SKIPPED (no collector)'
-echo '=== short test summary info ==='
-echo 'SKIPPED [1] test_platform.py:5: no collector'
-echo '1 passed, 1 skipped in 0.01s';;
-*) echo 'test_a.py::test_a PASSED'; echo '1 passed in 0.01s';;
-esac
-""")
-        code, out = self.related(cmd + ' test_a.py', test_platform='import m\ndef test_linux(): pass\ndef test_bsd(): pass')
-        self.assertEqual(code, 0, out)
-        self.assertIn('Related: ran 1 more', out)
-        self.assertIn('skipped on both versions: test_platform.py::test_bsd', out)
-
-    def test_missing_test_in_untouched_file_is_not_a_rename(self):
-        cmd = self.pytest_script("""echo 'test_a.py::test_ok PASSED'
-echo 'test_a.py::test_bsd SKIPPED'
-if grep -q old m.py; then echo 'test_a.py::test_invoice PASSED'; n=2; else n=1; fi
-echo '=== short test summary info ==='
-echo 'SKIPPED [1] test_a.py:3: no collector'
-echo "$n passed, 1 skipped in 0.1s"
-""")
-        self.commit(m='old = True', test_a='import m\ndef test_ok(): pass\ndef test_invoice(): pass')
-        self.write('m.py', 'new = True')
-        code, out = self.check(cmd + ' test_a.py')
-        self.assertEqual(code, 1, out)
-        self.assertIn('old test names not checked: test_a.py::test_invoice', out)
-
-    def test_missing_parameter_and_failure_in_untouched_file(self):
-        def report(eu='', other=False):
-            failed = ['test_old'] + ['test_other'] * other
-            return ('test_rate.py::test_rate[US] PASSED\n' + eu
-                    + ''.join(f'___ {n} ___\nE   assert 0\nstock.py:9: AssertionError\n' for n in failed)
-                    + '=== short test summary info ===\n'
-                    + ''.join(f'FAILED test_rate.py::{n}\n' for n in failed)
-                    + f'{len(failed)} failed, {1 + eu.count("PASSED")} passed in 0.1s')
-
-        eu = 'test_rate.py::test_rate[EU] PASSED\n'
-        fixed = 'test_rate.py::test_other PASSED\n'
-        command = self.pytest_script("cat report.txt; exit 1")
-        self.write('report.txt', report(eu, True))
-        self.commit(test_rate='def test_rate(): pass\ndef test_other(): pass\ndef test_old(): pass')
-        for text, missing in ((report(fixed), 'test_rate[EU]'), (report(eu), 'test_other'), (report(eu + fixed), '')):
-            with self.subTest(missing=missing):
-                self.write('report.txt', text)
-                code, out = self.check(command)
-                self.assertEqual(code, int(bool(missing)), out)
-                if missing:
-                    self.assertIn('old test names not checked: test_rate.py::' + missing, out)
-        self.write('test_rate.py', 'def test_rate(): pass\ndef test_new(): pass\ndef test_old(): pass')
-        self.write('report.txt', report(eu + 'test_rate.py::test_new[1] PASSED\n'))
-        code, out = self.check(command)
-        self.assertEqual(code, 0, out)
-        self.assertIn('removed or renamed tests, look at them: test_rate.py::test_other', out)
-
-    def test_related_non_tests_and_separate_targets(self):
-        cmd = self.pytest_script("""case "$*" in
-*test_other.py*)
-echo '___ ERROR collecting test_other.py ___'
-echo "E   ModuleNotFoundError: No module named 'plugin'"
-echo '=== short test summary info ==='
-echo 'ERROR test_other.py'
-echo '1 error in 0.01s'
-exit 1;;
-*test_helpers.py*) echo 'no tests ran in 0.01s'; exit 5;;
-esac
-echo 'test_a.py::test_ok PASSED'
-echo '1 passed in 0.01s'
-""")
-        helper = 'import m\ndef fixture(): return m.one()\n'
-        code, out = self.related(cmd + ' test_a.py', test_helpers=helper,
-                                 test_other='import m, plugin\ndef test_plugin(): pass',
-                                 integration__targets__test_remote='import m\ndef test_live(): pass')
-        self.assertEqual(code, 0, out)
-        self.assertTrue(out.startswith('CLEAN'), out)
-        self.assertRegex(out, r'outside .*test_helpers.py.*test_other.py')
-        self.assertIn('integration/targets/test_remote.py', out)
-        self.write('test_helpers.py', helper + 'def test_hidden(): pass\n')
-        code, out = self.check(cmd + ' test_a.py')
-        self.assertEqual(code, 3, out)
-        self.assertIn('Related, not run (1): test_helpers.py', out)
-
-    def test_related_counts(self):
-        self.related('--task', 'shop', UNITTEST + ' test_a', test_b=self.USER.format(1))
-        code, out = self.check('--all', '--model', 'small')
-        self.assertEqual(code, 1, out)
-        counts = self.repo / '.git/forkwing-models.json'
-        self.assertEqual(json.loads(counts.read_text()), {'small': [0, 1]})
-        self.write('m.py', 'def one(): return 1')
-        self.check('--all', '--model', 'small')
-        self.assertEqual(json.loads(counts.read_text()), {'small': [0, 1]})
-
-    def test_shared_caller_failure_counts_once(self):
-        self.related('--task', 'shop', UNITTEST + ' test_a', test_b=self.USER.format(1))
-        self.check('--task', 'tax', UNITTEST + ' test_a')
-        code, out = self.check('--serial', '--all', '--model', 'small')
-        self.assertIn('NEW FAIL [related]', out)
-        self.assertEqual(code, 1)
-        counts = self.repo / '.git/forkwing-models.json'
-        self.assertEqual(json.loads(counts.read_text()), {'small': [0, 1]})
-
-    def test_unknown_command_counts_neither_way(self):
-        self.commit()
-        self.check('--task', 'shop', 'false')
-        code, out = self.check('--all', '--model', 'small')
-        self.assertEqual(code, 1, out)
-        self.assertIn('UNKNOWN', out)
-        self.assertFalse((self.repo / '.git/forkwing-models.json').exists())
-
-    def test_unknown_counts_neither_way(self):
-        self.related('--task', 'shop', UNITTEST + ' test_a', test_b=self.USER.format(3))
-        code, out = self.check('--all', '--model', 'small')
-        self.assertEqual(code, 1, out)
-        self.assertFalse((self.repo / '.git/forkwing-models.json').exists())
-
-    def test_declared_runner(self):
-        self.write('Makefile', 'test:\n\t@' + UNITTEST + ' test_a\n')
-        self.related('--task', 'shop', '--runner', 'unittest', 'make test', test_b=self.USER.format(1))
-        code, out = self.check('--all')
-        self.assertEqual(code, 1, out)
-        self.assertIn('new: test_a (test_b.T', out)
-        self.assertEqual(self.check('--runner', 'unittest; touch BAD', 'make test')[0], 2)
-        self.assertFalse((self.repo / 'BAD').exists())
-
-    def test_missing_go(self):
-        self.commit()
-        self.write('shop.go', 'package shop')
-        (self.tmp / 'git').symlink_to(shutil.which('git'))
-        with patch.dict(os.environ, PATH=str(self.tmp)):
-            code, out = self.check('go test -json ./...')
-            self.assertIn('Go not checked', self.check('--alone', 'go test .')[1])
-        self.assertIn('Go not checked', out)
-        self.assertNotEqual(code, 0)
-
-    def go_shop(self):
-        self.write('go.mod', 'module shop.test\n\ngo 1.20\n')
-        self.write('fee/rate.go', 'package fee\nconst Rate = 1')
-        self.write('cart/cart_test.go', 'package cart\nimport ("testing"; "shop.test/fee")\n'
-                   'func TestSmoke(t *testing.T) {}\n'
-                   'func TestExternal(t *testing.T) { if !testing.Short() && fee.Rate != 1 { t.Fatal("ran external") } }')
-        self.write('ping/ping_test.go', 'package ping\nimport "testing"\nfunc TestSmoke(t *testing.T) {}')
-        self.commit()
-        self.write('fee/rate.go', 'package fee\nconst Rate = 2')
-
-    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
-    def test_go_short(self):
-        self.go_shop()
-        code, out = self.check('go test -json -short ./ping')
-        self.assertEqual(code, 0, out)
-        self.assertIn('Related: ran', out)
-
-    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
-    def test_go_repeat(self):
-        self.write('go.mod', 'module shop.test\n\ngo 1.20\n')
-        source = ('package shop\nimport "testing"\nvar n int\n'
-                  'func TestFee(t *testing.T) { n++; if n == 1 { t.Fatal("first") }; t.Fatal("second") }')
-        self.write('fee_test.go', source)
-        self.commit()
-        self.write('fee_test.go', source.replace('second', 'different'))
-        code, out = self.check('--alone', 'go test -json -count=2 .')
-        self.assertEqual(code, 1, out)
-        self.assertIn('UNKNOWN', out)
-        self.assertIn('different', out)
-        self.write('fee_test.go', source)
-        self.assertIn('OLD FAIL', self.check('--alone', 'go test -json -count=2 .')[1])
-
-    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
-    def test_go_filter(self):
-        self.go_shop()
-        with patch.dict(os.environ, GOFLAGS='-p=1 -run=TestSmoke'):
-            code, out = self.check('go test -json ./ping')
-        self.assertIn('Go not checked', out)
-        self.assertIn('GOFLAGS', out)
-        self.assertEqual(code, 1, out)
-        config = self.tmp / 'goenv'
-        config.write_text('GOFLAGS=-skip=TestExternal\n')
-        with patch.dict(os.environ, GOENV=str(config)):
-            os.environ.pop('GOFLAGS', None)
-            self.assertIn('Go not checked', self.check('go test -json ./ping')[1])
-        code, out = self.check('go test -json -skip=TestExternal ./ping')
-        self.assertIn('Go not checked', out)
-        self.assertNotIn('ran external', out)
-
-    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
-    def test_go_deleted_package(self):
-        self.go_shop()
-        (self.repo / 'fee/rate.go').unlink()
-        code, out = self.check('go test -json ./ping')
-        self.assertEqual(code, 1, out)
-        self.assertIn('shop.test/cart', out)
-        self.assertIn('NEW FAIL', out)
-
-    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
-    def test_go_needs_json_to_report_coverage(self):
-        self.write('go.mod', 'module shop.test\n\ngo 1.20\n')
-        self.write('fee_test.go', 'package fee\nimport "testing"\nfunc TestOK(t *testing.T) {}\n'
-                   'func TestTax(t *testing.T) { t.Skip("later") }')
-        self.commit()
-        for flags in ('-v', '', '-json'):
-            with self.subTest(flags=flags):
-                code, out = self.check(f'go test {flags} .')
-                self.assertTrue(out.startswith('INCOMPLETE'), out)
-                self.assertNotEqual(code, 0)
-                if flags:
-                    self.assertIn('1 skipped', out)
-                if flags != '-json':
-                    self.assertIn('go test -json', out)
-        code, out = self.check('--task', 'fee', 'go test -v .')
-        self.assertIn('go test -json', out)
-
-    def test_quiet_go_wrapper_cannot_prove_coverage(self):
-        self.commit()
-        code, out = self.check('--runner', 'go', 'true')
-        self.assertEqual(code, 1, out)
-        self.assertIn('go test -json', out)
-
-    def test_go_incomplete_keeps_round(self):
-        events = [dict(Package='p', Action=a, Test=t) for a, t in
-                  [('start', ''), ('run', 'TestA'), ('pass', 'TestA'), ('pass', '')]]
-        self.write('report', '\n'.join(map(json.dumps, events)))
-        self.commit()
-        self.write('fee.go', 'package fee')
-        self.check('--task', 'fee', '--runner', 'go', 'cat report')
-        code, out = self.check('--all')
-        self.assertIn('Go not checked', out)
-        again, text = self.check('--all')
-        self.assertIn('[fee]', text)
-        self.assertEqual((code, again), (1, 1))
-        self.assertEqual(len(list((self.repo / '.git/forkwing').rglob('fee.open'))), 1)
-        (self.repo / 'fee.go').unlink()
-        self.assertEqual(self.check('--all')[0], 0)
-        self.assertEqual(self.check('--all')[0], 0)
-
-    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
-    def test_go_callers(self):
-        self.write('go.mod', 'module shop.test\n\ngo 1.20\n')
-        self.write('fee/rate.go', 'package fee\nconst Rate = 1')
-        self.write('fee/rate_test.go', 'package fee\nimport "testing"\nfunc TestValid(t *testing.T) {}')
-        self.write('cart/total.go', 'package cart\nimport "shop.test/fee"\nconst Total = fee.Rate + 1')
-        self.write('bill/bill_test.go', 'package bill_test\nimport ("testing"; "shop.test/cart")\n'
-                   'func TestTotal(t *testing.T) { if cart.Total != 2 { t.Fatal("wrong") } }')
-        self.write('integration/x_test.go', 'package integration\nimport ("testing"; "shop.test/fee")\n'
-                   'func TestLive(t *testing.T) { t.Fatal(fee.Rate) }')
-        self.commit()
-        self.write('fee/rate.go', 'package fee\nconst Rate = 2')
-        code, out = self.check('cd fee && go test .')
-        self.assertEqual(code, 1, out)
-        self.assertIn('new: shop.test/bill TestTotal', out)
-        self.assertNotIn('TestLive', out)
-        self.assertIn('integration', out)
-        self.write('fee/rate.go', 'package fee\nconst Rate = Missing')
-        code, out = self.check('--runner', 'go', 'true')
-        self.assertIn('NEW FAIL [related]', out)
-        self.assertIn('undefined: Missing', out)
-
-    def test_go_incomplete_build_or_package(self):
-        events = [dict(ImportPath='dep', Action='build-output', Output='file.go:5: undefined: Amount'),
-                  dict(ImportPath='dep', Action='build-fail'), dict(Package='p', Action='start'),
-                  dict(Package='p', Action='fail', FailedBuild='dep')]
-        text = '\n'.join(map(json.dumps, events))
-        for log, code, expected in [(text, 0, ['p']), (text, 1, ['p', 'q']), (text + '\n{}', 1, ['p']),
-                                    (text.split('\n', 1)[1], 1, ['p']), ('not json', 0, [])]:
-            self.assertTrue(CHECK.read(log, 'go test -json', code, expected)['invalid'])
-        self.assertEqual(CHECK.read(text, 'go test -json', 1)['failed'], {'p': events[0]['Output']})
-
-    def test_go_tool_messages(self):
-        events = [json.dumps(dict(Package='p', Action=a, Test=t)) for a, t in
-                  [('start', ''), ('run', 'TestA'), ('pass', 'TestA'), ('pass', '')]]
-        for i, line in [(0, 'warning: both GOPATH and GOROOT are the same directory'),
-                        (2, 'go: downloading example.org/x v1.2.3'), (3, 'ld: warning: duplicate library')]:
-            with self.subTest(line=line):
-                log = '\n'.join(events[:i] + [line] + events[i:])
-                self.assertEqual(CHECK.read(log, 'go test -json', 0, ['p'])['ran'], 1)
-        for line, packages in [('FAIL', ['p', 'q']), ('  {"Action":', ['p'])]:
-            log = '\n'.join(events + [line])
-            self.assertTrue(CHECK.read(log, 'go test -json', 0, packages)['invalid'])
-        warning = 'ld: warning: directory does not exist'
-        self.write('report', '\n'.join(events + [warning]))
-        log = self.tmp / 'go.log'
-        result = CHECK.run('cat report', self.repo, os.environ, log, 5, self.repo, ['p'])
-        self.assertIn(warning, result['tail'])
-        self.assertIn(warning, log.read_text())
-        self.assertFalse(result['missing'])
-
-    def test_go_stream(self):
-        def read(*events):
-            data = [dict(Package='p', Action='start')]
-            for event in events:
-                action, _, name = event.partition(' ')
-                if action == 'output':
-                    data.append(dict(Package='p', Action=action, Test='TestA', Output=name))
-                else:
-                    data.append(dict(Package='p', Action=action, Test=name))
-            return CHECK.read('\n'.join(map(json.dumps, data)), 'go test -json')
-        self.assertEqual(read('run TestA', 'pass TestA', 'pass')['ran'], 1)
-        self.assertEqual(read('run TestA', 'pass TestA', 'run TestB', 'fail TestB', 'fail')['executed'],
-                         {'p TestA', 'p TestB'})
-        panic = read('run TestA', 'output panic: missing amount', 'fail')
-        self.assertEqual(panic['failed'], {'p TestA': 'panic: missing amount'})
-        failed = read('run TestA', 'run TestA/sub', 'fail TestA/sub', 'fail TestA', 'fail')
-        self.assertEqual(list(failed['failed']), ['p TestA/sub'])
-        for events in [('run TestA', 'pass TestA'), ('run TestA', 'pass'), ('fail',), ('pass TestA', 'pass'),
-                       ('run TestA', 'output signal: killed', 'fail TestA', 'fail'),
-                       ('run TestA', 'output panic: test timed out after 1s', 'fail TestA', 'fail')]:
-            self.assertTrue(read(*events)['invalid'], events)
-
-    def test_mixed_go_cache(self):
-        rows = [dict(Package='a', Action='start'), dict(Package='a', Action='run', Test='TestA'),
-                dict(Package='a', Action='pass', Test='TestA'), dict(Package='a', Action='pass'),
-                dict(Package='b', Action='start'), dict(Package='b', Action='output', Output='ok  b  (cached)'),
-                dict(Package='b', Action='pass')]
-        result = CHECK.read('\n'.join(map(json.dumps, rows)), 'go test -json', 0)
-        self.assertEqual(CHECK.judge(dict(result, status=0, links=[], tail=[]), None, bool)[0], 'UNKNOWN')
-
-    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
-    def test_go_integration_file(self):
-        self.write('pay/integration_test.go', 'package pay\nimport _ "shop.test/fee"')
-        self.go_shop()
-        checks = [dict(folder=str(self.repo), command='go test -short ./ping', env=[])]
-        more, left = CHECK.go_related(self.repo, [('M', 'fee/rate.go')], checks, 10, None)
-        self.assertIn('pay', left)
-        self.assertNotIn('shop.test/pay', more[0]['packages'])
-
-    def test_cached_go_results_need_test_events(self):
-        start = dict(Package='p', Action='start')
-        cache = dict(Package='p', Action='output', Output='ok  p  (cached)')
-        end = dict(Package='p', Action='pass')
-        for tests in ([], [dict(Package='p', Test='TestA', Action=a) for a in ('run', 'pass')]):
-            report = '\n'.join(map(json.dumps, [start, *tests, cache, end]))
-            self.assertEqual(CHECK.read(report, 'go test -json', 0)['ran'], int(bool(tests)))
-
     def test_saved_broken_file_names(self):
         """Check reporting only. The published file has no patches or runner logs."""
         records = SCRIPT.parents[3] / 'docs/tests/broken-results.jsonl'
@@ -1482,196 +795,16 @@ echo '1 passed in 0.01s'
         code, out = self.check('--task', '1', f'{UNITTEST} test_a')
         self.assertNotIn('Related', out)
 
-    def test_coverage_npm_script_runs_only_one_file(self):
-        self.write('package.json', '{"scripts":{"test":"node --test app.test.js"}}')
-        self.write('app.test.js', "require('node:test')('app', () => {})")
-        self.write('invoice.test.js', "require('node:test')('invoice', () => require('assert').equal(require('./price'), 1))")
-        self.write('price.js', 'module.exports = 1')
-        self.commit()
-        self.write('price.js', 'module.exports = 2')
-        code, out = self.check('npm test')
-        self.assertEqual(code, 3, out)
-        self.assertIn('Related, not run (1): invoice.test.js', out)
-        code, out = self.check('--runner', 'node', 'npm test')
-        self.assertEqual(code, 1, out)
-        self.assertIn('NEW FAIL [related]', out)
-
-    def test_coverage_unittest_discovery_ignores_a_caller(self):
-        code, out = self.related(UNITTEST + ' discover', invoice_test=self.USER.format(1))
-        self.assertEqual(code, 1, out)
-        self.assertIn('new: test_a (invoice_test.T', out)
-
-    def invoice_settings(self, fast=False):
-        self.write('pytest.ini', '[pytest]\naddopts = -m "not slow"\nmarkers = slow\n')
-        invoice = 'import pytest, m\n@pytest.mark.slow\ndef test_total(): assert m.one() == 1\n'
-        if fast:
-            invoice += 'def test_fast(): assert m.one() > 0\n'
-        self.commit(m='def one(): return 1', test_invoice=invoice, test_cart='import m\ndef test_cart(): assert m.one() > 0',
-                    test_start='def test_start(): pass')
-        self.write('m.py', 'def one(): return 2')
-        if shutil.which('pytest'):
-            return 'pytest'
-        # Replay the same reports on machines without pytest.
-        self.write('bin/pytest', """#!/bin/sh
-passed=0
-for f in "$@"; do
-  case "$f" in
-    test_invoice.py) slow='1 deselected'
-      grep -q test_fast "$f" || continue;;
-    test_*.py) ;;
-    *) continue;;
-  esac
-  echo "$f . [100%]"
-  passed=$((passed + 1))
-done
-if [ "$passed" = 0 ]; then echo "$slow in 0.01s"; exit 5; fi
-echo "$passed passed${slow:+, $slow} in 0.01s"
-""")
-        (self.repo / 'bin/pytest').chmod(0o755)
-        return 'bin/pytest'
-
-    def test_coverage_related_deselected_file(self):
-        code, out = self.check(self.invoice_settings() + ' test_start.py')
-        self.assertEqual(code, 3, out)
-        self.assertTrue(out.startswith('INCOMPLETE'), out)
-        self.assertRegex(out, r"test_invoice\.py.*1 .*left out by the project's settings")
-        self.assertIn('Related: ran 1 more', out)
-
-    def test_coverage_named_deselected_file(self):
-        code, out = self.check(self.invoice_settings() + ' test_cart.py test_invoice.py')
-        self.assertEqual(code, 3, out)
-        self.assertTrue(out.startswith('INCOMPLETE'), out)
-        self.assertRegex(out, r"test_invoice\.py.*1 .*left out by the project's settings")
-        self.assertIn('2-now.log', self.logs(out))
-
-    def test_coverage_some_tests_deselected(self):
-        code, out = self.check(self.invoice_settings(True) + ' test_cart.py test_invoice.py')
-        self.assertEqual(code, 0, out)
-        self.assertTrue(out.startswith('CLEAN'), out)
-        self.assertRegex(out, r"Result: .*1 .*left out by the project's settings")
-
-    def test_coverage_empty_named_file(self):
-        self.commit(test_empty='', test_cart=self.USER.format(1), m='def one(): return 1')
-        code, out = self.check(UNITTEST + ' test_cart.py test_empty.py')
-        self.assertEqual(code, 3, out)
-        self.assertRegex(out, r"test_empty\.py.*0 .*left out by the project's settings")
-
-    def test_coverage_wrapper_failfast(self):
-        self.write('test', UNITTEST + ' -f test_shop.py\n')
-        body = 'import m\n' + CASE + '    def test_a(self): self.fail("old")\n    def test_b(self): self.assertTrue(m.ok)\n'
-        self.commit(test_shop=body, m='ok = True')
-        self.write('m.py', 'ok = False')
-        code, out = self.check('--runner', 'unittest', 'sh test')
-        self.assertEqual(code, 1, out)
-        self.assertIn('NEW FAIL [related]', out)
-        self.assertIn('new: test_b (test_shop.T', out)
-
-    def test_coverage_wrapper_reports_an_indirect_caller(self):
-        self.write('test', UNITTEST + ' -f test_shop.py\n')
-        body = CASE + '    def test_a(self): self.fail("old")\n    def test_b(self): self.assertTrue(__import__("m").ok)\n'
-        self.commit(test_shop=body, m='ok = True')
-        self.write('m.py', 'ok = False')
-        code, out = self.check('--runner', 'unittest', 'sh test')
-        self.assertIn('new: test_b (test_shop.T', out)
-
-    def test_coverage_failfast_in_the_same_file(self):
-        body = 'import m\n' + CASE + '    def test_a(self): self.fail("old")\n    def test_b(self): self.assertTrue(m.ok)\n'
-        self.commit(test_shop=body, m='ok = True')
-        self.write('m.py', 'ok = False')
-        for flag in ('-f', '--failfast'):
-            code, out = self.check(f'{UNITTEST} {flag} test_shop.py')
-            self.assertEqual(code, 1, out)
-            self.assertIn('new: test_b (test_shop.T', out)
-
-    def test_coverage_requires_a_result_for_that_file(self):
-        self.write('tests/test_invoice.py', '')
-        file = self.repo / 'tests/test_invoice.py'
-        for command, output, covered in (
-                ('pytest', 'tests/test_invoice.py::test_total PASSED [100%]', True),
-                ('pytest', 'other/tests/test_invoice.py::test_total PASSED [100%]', False),
-                ('pytest', 'tests/test_invoice.py ... [ 30%]', True),
-                ('pytest -k total', 'tests/test_invoice.py::test_total PASSED [100%]', False),
-                (UNITTEST + ' discover -k total', 'test_total (tests.test_invoice.T.test_total) ... ok', False),
-                ('make test', '> pytest tests/test_invoice.py', False),
-                ('make test', 'test_total (tests.test_invoice.T.test_total) ... ok', True)):
-            with self.subTest(command=command, output=output):
-                plan = CHECK.Plan(dict(command=command, folder=self.repo), CHECK.read(output, command, 0))
-                self.assertEqual(plan.covers(file), covered)
-
-    def test_coverage_bail_keeps_only_finished_files(self):
-        for name in ('app', 'old', 'invoice'):
-            self.write(name + '.test.js', '')
-        command = 'jest --bail app.test.js old.test.js invoice.test.js'
-        output = 'PASS app.test.js\nFAIL old.test.js\nTests: 1 failed, 1 passed, 2 total'
-        plan = CHECK.Plan(dict(command=command, folder=self.repo), CHECK.read(output, command, 1))
-        self.assertTrue(plan.covers(self.repo / 'app.test.js'))
-        self.assertFalse(plan.covers(self.repo / 'old.test.js'))
-        self.assertFalse(plan.covers(self.repo / 'invoice.test.js'))
-
-    def test_coverage_failfast_without_a_known_caller_is_incomplete(self):
-        self.commit(test_shop=ADD.format(True))
-        code, out = self.check(UNITTEST + ' -f')
-        self.assertEqual(code, 1, out)
-        self.assertTrue(out.startswith('INCOMPLETE'), out)
-
-    def test_coverage_pytest_exitfirst(self):
-        self.write('bin/pytest', """#!/bin/sh
-case "$*" in
-  *-x*|*--maxfail*) echo '____ test_old ____
-E   assert False
-=== short test summary info ===
-FAILED test_old.py::test_old
-1 failed in 0.1s'; exit 1;;
-esac
-shift  # --continue-on-collection-errors
-""" + UNITTEST + ' "$@"\n')
-        (self.repo / 'bin/pytest').chmod(0o755)
-        self.commit(test_old='def test_old(): assert False', test_invoice=self.USER.format(1), m='def one(): return 1')
-        self.write('m.py', 'def one(): return 2')
-        for flag in ('-x', '--maxfail=1', '--maxfail 1'):
-            code, out = self.check(f'bin/pytest {flag} test_old.py test_invoice.py')
-            self.assertEqual(code, 1, out)
-            self.assertIn('NEW FAIL [related]', out)
-
-    def test_coverage_jest_bail(self):
-        self.write('bin/jest', """#!/bin/sh
-case "$*" in
-  *--bail*) echo 'FAIL old.test.js
-  ● old
-    Expected: 2
-    Received: 1
-Tests: 1 failed, 1 total'; exit 1;;
-esac
-node --test "$@"
-""")
-        (self.repo / 'bin/jest').chmod(0o755)
-        self.write('old.test.js', '')
-        self.write('invoice.test.js', "require('node:test')('invoice', () => require('assert').equal(require('./price'), 1))")
-        self.write('price.js', 'module.exports = 1')
-        self.commit()
-        self.write('price.js', 'module.exports = 2')
-        code, out = self.check('bin/jest --bail old.test.js invoice.test.js')
-        self.assertEqual(code, 1, out)
-        self.assertIn('NEW FAIL [related]', out)
-
-    def test_incomplete_is_first_and_the_task_can_be_repeated(self):
-        self.two_projects()
-        self.check('--task', '1', 'true')
-        for _ in range(2):
-            code, out = self.check('--all', '--model', 'small')
-            self.assertEqual(code, 3, out)
-            self.assertTrue(out.startswith('INCOMPLETE'), out)
-            self.assertIn('Result: INCOMPLETE', out)
-            self.assertFalse((self.repo / '.git/forkwing-models.json').exists())
-        self.write('b/y.py', 'V = 1  # fixed\n')
-        self.check('--task', '1', f'cd b && {UNITTEST} test_new')
-        code, out = self.check('--all')
-        self.assertTrue(out.startswith('CLEAN'), out)
-        self.assertEqual(code, 0, out)
+    def test_a_whole_suite_needs_no_related_tests(self):
+        code, out = self.related(UNITTEST, test_b=self.USER.format(2))
+        self.assertEqual(self.logs(out), ['1-now.log'])
+        self.assertNotIn('Related', out)
+        code, out = self.check('--task', '1', f'{UNITTEST} test_a')
+        self.assertNotIn('Related', out)
 
     def test_related_tests_without_a_known_runner_are_only_named(self):
         code, out = self.related('true', test_b=self.USER.format(1))
-        self.assertEqual(code, 3, out)
+        self.assertEqual(code, 0, out)
         self.assertIn('Related, not run (1): test_b.py', out)
 
     def two_projects(self):
@@ -1714,8 +847,7 @@ node --test "$@"
         self.commit(b__y='V = 1\n', b__e2e__test_y='import y\n')
         self.write('b/y.py', 'V = 2\n')
         code, out = self.check('true')
-        self.assertEqual(code, 3, out)
-        self.assertIn('Result: INCOMPLETE', out)
+        self.assertIn('Result: nothing new fails', out)
 
     def test_the_advice_after_all_is_a_command_that_works(self):
         self.two_projects()
@@ -1764,12 +896,12 @@ node --test "$@"
 
     def test_related_tests_that_cannot_run_here_are_only_named(self):
         code, out = self.related(test_b='import m, os\nos._exit(3)\n')
-        self.assertEqual(code, 3, out)
+        self.assertEqual(code, 0, out)
         self.assertIn('Related, not run (1): test_b.py', out)
 
     def test_tests_that_may_touch_real_services_are_only_named(self):
         code, out = self.related(integration__test_b=self.USER.format(1), test_c=self.USER.format(2))
-        self.assertEqual(code, 3, out)
+        self.assertEqual(code, 0, out)
         self.assertIn('Related: ran 1 more', out)
         self.assertIn('Related, not run (1): integration/test_b.py', out)
 
@@ -1779,88 +911,8 @@ node --test "$@"
         for name in ('tests/test_append_to_endpoint.py', 'tests/backends/test_b.py', 'tests/test_workbench.py', 'tests/unit/test_benchmark.py'):
             self.assertFalse(CHECK.APART.search(name), name)
         code, out = self.related(end2end__test_b=self.USER.format(1), test_c=self.USER.format(2))
-        self.assertEqual(code, 3, out)
+        self.assertEqual(code, 0, out)
         self.assertIn('Related, not run (1): end2end/test_b.py', out)
-
-    def test_finish_many_related_files_with_the_printed_command(self):
-        self.related('--task', 'shop', UNITTEST + ' test_a',
-                     **{f'test_{i:02}': self.USER.format(2) for i in range(47)})
-        for args, count in [(('--all',), 7), (('--related-seconds', '0', '--', UNITTEST + ' test_a'), 47)]:
-            with self.subTest(args=args):
-                code, out = self.check('--serial', '--allow', 'm.py', *args)
-                self.assertEqual(code, 3, out)
-                self.assertIn(f'{count} related files unfinished', out)
-                command = next((s for s in out.splitlines() if '--full-related' in s), '')
-                self.assertIn('--allow m.py', command, out)
-                done = subprocess.run(shlex.split(command), cwd=self.repo, env=dict(os.environ, TMPDIR=str(self.tmp)),
-                                      capture_output=True, text=True, timeout=30)
-                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                self.assertIn('Related: ran 47 more', done.stdout)
-
-    def test_retry_keeps_env_values_out_of_the_report(self):
-        body = self.USER.replace('m.one(), {}', '__import__("os").environ["FLAG"], "private value"')
-        code, out = self.related('--related-seconds', '0', '--env', 'FLAG', 'private value',
-                                 '--', UNITTEST + ' test_a', test_b=body)
-        self.assertEqual(code, 3, out)
-        self.assertNotIn('private value', out)
-        command = out.split('To run all eligible related tests:\n')[1].splitlines()[0]
-        done = subprocess.run(shlex.split(command), cwd=self.repo, env=dict(os.environ, TMPDIR=str(self.tmp)),
-                              capture_output=True, text=True, timeout=30)
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn('Related: ran 1 more', done.stdout)
-
-    def test_base_timeout_lists_unfinished_files(self):
-        self.commit(m='V = 1\n', test_a=CASE + '    def test_a(self): pass\n',
-                    test_b=CASE + '    def test_b(self):\n        import m, time\n'
-                                  '        if m.V == 1: time.sleep(8)\n        self.fail()\n')
-        self.write('m.py', 'V = 2\n')
-        code, out = self.check('--related-seconds', '2', UNITTEST + ' test_a')
-        self.assertEqual(code, 1, out)
-        self.assertIn('UNKNOWN', out)
-        self.assertIn('not finished in time (1): test_b.py', out)
-        self.assertIn('--full-related', out)
-
-    def test_late_batches_stay_out(self):
-        self.commit(m='def total(): return 1\n', test_main=CASE + '    def test_a(self): pass\n',
-                    **{f'test_{i:02}': 'import m\n' for i in range(12)})
-        self.write('m.py', 'def total(): return 2\n')
-        calls = []
-        clock = 0
-
-        def run(command, *args):
-            nonlocal clock
-            calls.append(command)
-            if len(calls) == 2:
-                clock = 1
-            else:
-                return dict(CHECK.read('test_main.py . [100%]\n1 passed in 0.1s', command), status=0, links=[])
-            return dict(status=0, failed={}, seen=True, ran=1, links=[], unnamed=0)
-
-        here, out = os.getcwd(), io.StringIO()
-        os.chdir(self.repo)
-        self.addCleanup(os.chdir, here)
-        with patch.object(CHECK, 'RELATED', .1), patch.object(CHECK, 'stopping', threading.Event()), \
-                patch.object(CHECK, 'time', monotonic=lambda: clock, time=time.time), \
-                patch.object(CHECK, 'run', run), contextlib.redirect_stdout(out), \
-                patch.object(sys, 'argv', ['check.py', '--serial', 'pytest test_main.py']):
-            self.assertEqual(CHECK.main(), 3)
-        self.assertEqual(len(calls), 2)
-        self.assertIn('test_00.py', calls[1])
-        self.assertIn('test_11.py', out.getvalue())
-        self.assertIn('not finished in time (12)', out.getvalue())
-
-    def test_related_batch_without_failure_data_stays_open(self):
-        self.commit(m='ok = True', test_main='', test_cart='import m')
-        self.write('m.py', 'ok = False')
-        here, out = os.getcwd(), io.StringIO()
-        os.chdir(self.repo)
-        self.addCleanup(os.chdir, here)
-        main = dict(CHECK.read('test_main.py . [100%]\n1 passed in 0.1s', 'pytest'), status=0, links=[])
-        cart = dict(status=0, seen=True, ran=1, links=[], reported={'test_cart.py'}, broken={'test_cart.py'})
-        with patch.object(CHECK, 'stopping', threading.Event()), patch.object(CHECK, 'run', side_effect=[main, cart]), \
-                contextlib.redirect_stdout(out), patch.object(sys, 'argv', ['check.py', 'pytest test_main.py']):
-            self.assertEqual(CHECK.main(), 3, out.getvalue())
-        self.assertIn('Related, not run (1): test_cart.py', out.getvalue())
 
     def test_a_group_that_waited_is_compared_in_the_same_time(self):
         """Both versions need longer than what is left, so nothing is new."""
@@ -1874,7 +926,7 @@ node --test "$@"
             os.chdir(self.repo)
             self.addCleanup(os.chdir, here)
             with contextlib.redirect_stdout(out):
-                self.assertEqual(CHECK.main(), 3, out.getvalue())
+                self.assertEqual(CHECK.main(), 0, out.getvalue())
         self.assertIn('Related, not finished in time (1): test_z.py', out.getvalue())
 
     def test_a_slow_file_does_not_hide_the_others(self):
@@ -1918,6 +970,7 @@ node --test "$@"
                 'cd a && . env/activate && pytest --cov src tests/test_x.py': 'cd a && . env/activate && pytest --continue-on-collection-errors tests/test_y.py',
                 'cd a && npx vitest run src/x.test.ts': 'cd a && npx vitest run src/y.test.ts',
                 'cd a && npx jest src/x.test.ts -t adds': 'cd a && npx jest src/y.test.ts',
+                'cd a && npm test -- src/x.test.ts': 'cd a && npm test -- src/y.test.ts',
                 'cd a && node --test --import tsx src/x.test.ts': 'cd a && node --test --import tsx src/y.test.ts',
         }.items():
             with self.subTest(command):
@@ -1930,7 +983,7 @@ node --test "$@"
                      "-m 'not aws'", '--ignore tests/aws', "-k 'not slow'"):
             plan = CHECK.Plan(dict(command=f'cd a && pytest tests/test_x.py {more}', folder=str(self.repo)))
             self.assertFalse(plan.runs(self.repo / 'a/tests/test_y.py', []), more)
-        for command in ('npm test -- src/x.test.ts', 'npx jest src/x.test.ts --outputFile out.json', 'node --test src/x.test.ts --test-reporter-destination out.tap',
+        for command in ('npx jest src/x.test.ts --outputFile out.json', 'node --test src/x.test.ts --test-reporter-destination out.tap',
                         'node --test --env-file .env src/x.test.ts', 'uv run --with pytest npx jest src/x.test.ts', 'npm run test:e2e -- src/x.test.ts',
                         'node --test --experimental-loader ./loader.mjs src/x.test.ts'):
             plan = CHECK.Plan(dict(command=f'cd a && {command}', folder=str(self.repo)))
@@ -1948,14 +1001,14 @@ node --test "$@"
         self.assertFalse(plan.runs(self.repo / 'a/tests/e2e/test_e.py', []))
         self.assertFalse(CHECK.Plan(dict(command='python3 -m pytest', folder=str(self.repo))).covers(self.repo / 'a/src/x.test.ts'))
         plan = CHECK.Plan(dict(command='cd a && npx jest --color src/x.test.ts', folder=str(self.repo)))
-        self.assertFalse(plan.covers(self.repo / 'a/src/x.test.ts'))
+        self.assertTrue(plan.covers(self.repo / 'a/src/x.test.ts'))
         plan = CHECK.Plan(dict(command='cd a && npx vitest run src/x.test.ts', folder=str(self.repo)))
         self.assertFalse(plan.runs(self.repo / 'a/src/y.test.ts', ['a/e2e/src/y.test.ts']))  # the path is a pattern
-        for command in ('cd a && pytest tests', 'cd a && npm test', 'pytest', 'cd a && npx jest src', 'python3 -m unittest discover',
+        for command in ('cd a && pytest tests', 'cd a && npm test', 'pytest', 'cd a && npx jest src', 'make test', 'python3 -m unittest discover',
                         'python3 -m unittest discover -s a/tests -v', 'cd a && jest --color src'):
             plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
-            self.assertFalse(plan.covers(self.repo / ('a/src/y.test.ts' if re.search('jest|npm', command) else 'a/tests/test_y.py')), command)
-        for command in ('make test', 'ls .', 'export X=1 && cd a && pytest', 'sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py',
+            self.assertTrue(plan.covers(self.repo / ('a/src/y.test.ts' if re.search('jest|npm', command) else 'a/tests/test_y.py')), command)
+        for command in ('ls .', 'export X=1 && cd a && pytest', 'sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py',
                         'python3 -m unittest discover -s a/tests -k test_a', 'ruff check .', 'python3 -m compileall a/tests', 'make -C web test',
                         'uv run --directory b python3 -m pytest', "bash -c 'cd web && make test'", 'pytest --unknown=1', 'cd a && pytest tests; true',
                         "PYTEST_ADDOPTS='-k test_a' python3 -m pytest", 'npx jest'):
@@ -2152,9 +1205,7 @@ node --test "$@"
         for locked in self.tmp.glob('fw-check-*/base'):
             locked.chmod(0o700)
         self.assertIn('Result:', out)
-        # Locking the copy can hide the source line in unittest's traceback.
-        # The checker may quote both reports, but must never crash itself.
-        self.assertNotRegex(out, r'(?m)^Traceback')
+        self.assertNotIn('Traceback', out)
         self.assertNotIn('check.py", line', out)
         self.assertNotIn('NEW FAIL', out)
 

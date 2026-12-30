@@ -16,6 +16,7 @@ from bench.quality import of_project, sections
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = 'skills/forkwing/scripts/check.py'
 OLD = '1cc21530441d5330d82cf8ae2c022dd630e84fd1f3c9bee52509141484c06011'
+NEW = '0181c2fd8258ca0467777812f1c8794d3dce6f6fb7aef5f775e27c2f3da8b5a5'
 CACHE = Path.home() / '.cache/forkwing-bench'
 DATA = CACHE / 'data'
 OUT = DATA / 'next'
@@ -202,7 +203,7 @@ open('allowed', 'w').close()
         scripts = {'old': folder / 'old.py', 'new': folder / 'new.py'}
         original = subprocess.check_output(['git', 'show', OLD + ':' + SCRIPT], cwd=ROOT)
         scripts['old'].write_bytes(full_old(original))
-        scripts['new'].write_bytes((ROOT / SCRIPT).read_bytes())
+        scripts['new'].write_bytes(subprocess.check_output(['git', 'show', NEW + ':' + SCRIPT], cwd=ROOT))
         hashes = {k: hashlib.sha256(p.read_bytes()).hexdigest() for k, p in scripts.items()}
         for base in sorted({r['base'] for r, _ in jobs}):
             template = folder / base

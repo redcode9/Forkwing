@@ -33,7 +33,12 @@ class Counts(unittest.TestCase):
                 subprocess.run(['git', *words], cwd=root, check=True, capture_output=True)
             (root / 'a.txt').write_text('b')
             fails = 'grep a a.txt'
-            run = lambda *words: subprocess.run([sys.executable, str(SCRIPTS / 'check.py'), '--serial', *words], cwd=root, env=env, capture_output=True, text=True)
+
+            def run(*words):
+                args = ['--serial', *words] if '--all' in words else words
+                return subprocess.run([sys.executable, str(SCRIPTS / 'check.py'), *args],
+                                      cwd=root, env=env, capture_output=True, text=True)
+
             for task in ('01', '02', '03'):
                 run('--task', task, 'true' if task != '02' else fails)
             counts = lambda: json.loads((root / '.git/forkwing-models.json').read_text())
@@ -43,6 +48,7 @@ class Counts(unittest.TestCase):
             run('--task', '02', 'true')  # repaired: only the first check of a task counts
             self.assertEqual(run('--all', '--model', 'haiku').returncode, 0)
             self.assertEqual(counts(), {'haiku': [1, 3]})
+            self.assertIn('haiku: 1 of 3 tasks', run('--pick', 'haiku', 'opus').stdout)
             self.assertEqual(run('--model', 'haiku', 'true').returncode, 2)
             run('--task', '02', fails)  # a new round without a commit in between
             run('--all', '--model', 'haiku')

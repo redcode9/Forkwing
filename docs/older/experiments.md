@@ -186,7 +186,7 @@ On 22 December 2026 a second reader received the pinned date-fns and Zod entry f
 
 ## Distribution 1.12.0
 
-Local builds on 30 December 2026 with `npm pack --ignore-scripts` and `python3.11 bench/package_skill.py`. All 53 files in the tarball and all 50 files in the zip matched the working tree. The tarball includes the README. Rebuild it after pinning the pictures and updating the results. The tag build and public downloads still need verification.
+Local builds on 30 December 2026 with `npm pack --ignore-scripts` and `python3.11 bench/package_skill.py`. All 53 files in the tarball and all 50 files in the zip matched the working tree. Both builds contained the experimental checker that failed the release rule. Rebuild both with the shipped checker after pinning the pictures and updating the results. The tag build and public downloads still need verification.
 
 | File | SHA-256 |
 |---|---|

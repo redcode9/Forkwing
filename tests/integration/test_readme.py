@@ -71,7 +71,7 @@ class Walkthrough(unittest.TestCase):
         self.assertIn("TypeError", broken["output"])
         missed = run["missed"]
         self.assertEqual(missed["status"], 1)
-        self.assertTrue(missed["output"].startswith("INCOMPLETE"))
+        self.assertEqual(missed["output"].splitlines()[-1], "Result: 1 NOT RUN")
         self.assertRegex(missed["output"], r"(?m)^NOT RUN .*test_totla test_cart$")
         self.assertRegex(missed["output"], r"Ran 0 tests .*\s+OK\b")
         self.assertIn("ran 1 more test file(s) that use the changed code, nothing new fails", repaired["output"])

@@ -114,17 +114,15 @@ The first command after setting `tools` checks Claude Code activation. Look for
 `content`, `request` and `completed` all true. The installer tests exercise its Stop
 command directly. The other commands check the installed gates.
 
-The current probe adds a case with unfinished work from another session. It must
-get one reply and keep the marker. The probe sets a separate `FORKWING_SESSION_ID`
-for each launch because it creates the task before the host starts. This tests the
-launcher option. It does not establish that a live worker passes its lead's ID.
-The 14 results above cover the earlier gate.
+Reports belong to the checkout. A second session there can receive the first
+session's reminder. The installer tests run the installed checker through
+both Stop commands and the OpenCode and Pi event handlers.
 
-The last command opens Codex in a temporary home. Review the project and the Stop command in `/hooks`. If you trust both, accept them there and exit without sending a prompt. The probe then runs the five cases and deletes the temporary home. All five now require evidence that the hook ran. No trust setting is copied from your own home.
+The last command opens Codex in a temporary home. Review the project and the Stop command in `/hooks`. If you trust both, accept them there and exit without sending a prompt. The probe then runs the four cases and deletes the temporary home. All four now require evidence that the hook ran. No trust setting is copied from your own home.
 
 Each attempt writes a dated JSONL file in `~/.cache/forkwing-bench/data/next/host-gate/`, including failed attempts. Each entry in `reminders` stands for one request. Only the second request for unfinished work should say `true`. For missing tools we check both output streams against the empty case and scan for errors. The comparison masks the Codex session ID. The records keep counts, diagnostic labels and hashes, with no transcripts.
 
-For Codex, `project_trusted` and `hook_hash_saved` show what the temporary home saved. A separate shell checks the paths, tools, Git root and write access before the cases. Only Codex supplies [`stop_events`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/exec/src/event_processor_with_human_output.rs#L331-L347). We require `Started, Blocked, Started, Completed` for open work and `Started, Completed` for the other four cases. With no trust we require no Stop events. The untrusted run on 0.180.0 passed at 10:48 UTC.
+For Codex, `project_trusted` and `hook_hash_saved` show what the temporary home saved. A separate shell checks the paths, tools, Git root and write access before the cases. Only Codex supplies [`stop_events`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/exec/src/event_processor_with_human_output.rs#L331-L347). We require `Started, Blocked, Started, Completed` for open work and `Started, Completed` for the other three cases. With no trust we require no Stop events. The untrusted run on 0.180.0 passed at 10:48 UTC.
 
 ### Why these events
 

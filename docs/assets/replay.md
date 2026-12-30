@@ -35,11 +35,11 @@ The script changes `price()` to return text and updates its test. That test pass
 | Step | Command given to the checker | Result |
 |---|---|---|
 | Price format changed | `python3 -m unittest test_prices` | NEW FAIL in `test_cart.py`, TypeError |
-| Cart repaired, filter misspelled | `--alone "python3 -m unittest -k test_totla test_cart"` | INCOMPLETE, NOT RUN, exit 1 |
+| Cart repaired, filter misspelled | `--alone "python3 -m unittest -k test_totla test_cart"` | `Result: 1 NOT RUN`, exit 1 |
 | Full check after the film ends | `python3 -m unittest test_prices` | Both tests pass |
 
 The filter misses `test_total`. Python prints `Ran 0 tests` and `OK`.
-The film ends here. “Cannot tell” explains why Forkwing reports `INCOMPLETE`.
+Forkwing prints `ran no tests`. The film ends before we run both tests again.
 No model runs. [Which changes the checker missed](../tests/check-patches.md)
 
 ## The gate
@@ -69,7 +69,7 @@ No agent or model runs. In Claude Code the gate stops an agent once. It cannot f
 | [Twenty public tickets](public.svg) | [public-check.jsonl](../tests/public-check.jsonl) | [Public tickets](../tests/public-check.md) |
 | [Tapes](tape.svg) | [40](../tests/backlog-check-4.jsonl), [12](../tests/shared-check-2.jsonl) and [13](../tests/shared-check.jsonl) tickets | [40](../tests/backlog-check.md), [12](../tests/shared-check-2.md) and [13](../tests/shared-check.md) tickets |
 
-The first ribbon uses the two `low-now` records. Haiku started every ticket and Sonnet checked the work. The other four ribbons use the original comparison. In the twelve-program chart Forkwing is the way called `guide` in the records. The lines on the receipts are decoration, their number follows the price.
+The first ribbon uses the two `low-now` records from the experimental checker at `8bc4dbb`. Haiku started every ticket and Sonnet checked the work. The other four ribbons use the original comparison. In the twelve-program chart Forkwing is the way called `guide` in the records. The lines on the receipts are decoration, their number follows the price.
 
 ### Twelve programs and five programs
 

@@ -19,7 +19,7 @@ QUOTES = {
     "hero.svg": ("In one message start one agent per group", "Put tasks together if they share a file",
                  "Otherwise send them with output to their agents once."),
     "cart.svg": ("runs other tests that use the changed files and names what fails only now",
-                 "For INCOMPLETE, UNKNOWN or NOT RUN, read the reason."),
+                 "For UNKNOWN or NOT RUN, read the reason."),
     "receipts.svg": ("For low cost use the host's small model for all workers.", "At low cost the lead repairs all new failures."),
     "look.webp": ("It uses computer and phone size", "Repair the worst in one go, look again"),
     "clumsy.webp": ("Leaves something half done, goes elsewhere and comes back.",),
@@ -211,14 +211,14 @@ def cart():
     run = old_test()
     broken, missed = (run[name]["output"] for name in ("broken", "missed"))
     if not re.search(r"^OK .*test_prices$", broken, re.M) or not re.search(r"^NEW FAIL .*test_cart\.py$", broken, re.M) or not (
-            missed.startswith("INCOMPLETE") and "NOT RUN" in missed and "Ran 0 tests" in missed and run["missed"]["status"] == 1):
+            "Result: 1 NOT RUN" in missed and "Ran 0 tests" in missed and run["missed"]["status"] == 1):
         raise SystemExit("The cart replay changed. Draw it again.")
     error = re.search(r"new: test_total .* - (\w+):", broken)[1]
     price = re.search(r"4\.50 EUR", str(SHOW_EUR))[0]
     total = re.search(r"6\.49 EUR", PRICES["test_cart.py"])[0]
     card = Scene("Did the cart pass?",
                  f"The new price {price} passes its test. The cart cannot add text. Forkwing finds a {error} in test_cart.py. "
-                 "After a repair the test filter matches nothing. The runner says OK, but Forkwing says INCOMPLETE.",
+                 "After a repair the test filter matches nothing. The runner says OK, but Forkwing says NOT RUN.",
                  640, 396, 16, 2, ("print",))
     change, passed, follow, fail, retry, count = 1.6, 3, 5, 7, 10, 12.5
 
@@ -257,10 +257,10 @@ def cart():
         (follow, fail, "The cart adds up prices", "Forkwing runs its old test"),
         (fail, retry, "NEW FAIL   test_cart.py", "The cart cannot add text"),
         (retry, count, "After a fix, try again", "The test runner says OK"),
-        (count, None, "INCOMPLETE   NOT RUN", "Cart fixed? Forkwing cannot tell"),
+        (count, None, "Result: 1 NOT RUN", "Cart fixed? Forkwing cannot tell"),
     ]:
         card.live.append(card.show(receipt(one, two, RED if start in (fail, count) else INK), (start, end), fade=0))
-    card.still.append(receipt("NEW FAIL   test_cart.py", "Retest ran 0 tests. Cannot tell", RED))
+    card.still.append(receipt("NEW FAIL   test_cart.py", "0 tests. Result: 1 NOT RUN", RED))
     return card
 
 

@@ -1,5 +1,4 @@
 """Checks for the Codex probe. No model or trust decision is needed."""
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -79,14 +78,14 @@ for action in (lambda: os.open(sys.argv[1], os.O_WRONLY | os.O_NOCTTY),
                 (path / tool).symlink_to('/usr/bin/' + tool)
             (home / '.profile').write_text('export PATH="$HOME/bin"\n')
             env['PATH'] = str(path)
-            marker = project / '.git/forkwing' / hashlib.sha256(b'lead').hexdigest()[:16] / '01.open'
-            marker.parent.mkdir(parents=True)
+            marker = project / '.git/forkwing/01.open'
+            marker.parent.mkdir()
             with model([], None) as port:
                 original = sandbox(home, port, project, env)
 
             def stop(profile, active=False):
                 return subprocess.run(['/usr/bin/sandbox-exec', '-p', profile, '/bin/sh', '-lc', hook],
-                                      cwd=project, env=env, input=json.dumps(dict(cwd=str(project), session_id='lead', stop_hook_active=active)),
+                                      cwd=project, env=env, input=json.dumps(dict(cwd=str(project), stop_hook_active=active)),
                                       text=True, capture_output=True, timeout=10)
 
             def quiet(run):

@@ -8,7 +8,7 @@ to your model provider. [Local files and private reports](../SECURITY.md)
 
 ## Pin a release and install offline
 
-The checksum below covers the [local build](older/experiments.md#distribution-1120).
+The checksum below covers an [earlier local build](older/experiments.md#distribution-1120) with a different checker. Use the final release checksum when available.
 Once the tag build is verified, download
 [forkwing-1.12.0.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.12.0/forkwing-1.12.0.tgz).
 In its folder check the SHA-256.
@@ -44,7 +44,7 @@ the host lists Forkwing. Pi needs project trust. Existing skills and hooks stay 
 | Command | What it needs |
 |---|---|
 | Install, `--remove`, `add-helpers` | Node.js 20+. For npx use npm too. |
-| `check.py` | Python 3.9+ on macOS or Linux and your test tools. Git for comparisons, related tests and `--allow`. Go checks need the Go SDK and local dependencies. |
+| `check.py` | Python 3.9+ on macOS or Linux and your test tools. Git for comparisons, related tests, `--task`, `--all` and `--allow`. |
 | `check.py --gate` | Python 3.9+ and Git. Without either the reminder stays quiet. |
 | `look.py` | Python 3.9+ on macOS or Linux and Chrome, Chromium, Brave or Edge. On Linux print pictures need `pdftoppm`. |
 | Run optional helpers | Python 3.11+. |
@@ -92,7 +92,7 @@ on [OpenCode 2](compatibility.md#one-more-turn).
 Claude Code includes a Stop hook. To leave it out, install with
 `npx forkwing --agent claude-code --no-gate`. For other hosts add `--gate` to opt in.
 Review the file and `scripts/check.py` before trusting them. A reminder can cost
-one model turn. [Session limits](how-it-works.md#the-three-tools)
+one model turn. Another session in the same checkout can get the reminder. [Gate limits](how-it-works.md#the-three-tools)
 
 | Host | What runs and how to enable it |
 |---|---|

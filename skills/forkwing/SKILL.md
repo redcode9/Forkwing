@@ -61,7 +61,7 @@ model, or without agents, do them yourself in turn.
 
    > First read [skill folder]/references/worker.md and follow it.
    > Task [number]: [path of the task, or its exact words]. Change only [paths].
-   > Test command: [command]. With --task use [--session code if printed].
+   > Test command: [command].
 
    Each worker repairs its own task before reporting. After two failed repairs
    in a row, take over that task. Wait for all reports before the joint check.
@@ -70,14 +70,16 @@ model, or without agents, do them yourself in turn.
 
    `python3 [skill folder]/scripts/check.py --all --allow [path] --allow [path]`
 
-   It repeats every task's last command and last good test, runs other tests that use the
-   changed files and names what fails only now. In the same turn read the diffs and look
-   for missing tasks. Without agents, give the test commands instead of `--all`.
-4. Report old failures. Repeat any "removed or renamed tests" line, even on CLEAN.
-   If clean and complete, stop. For INCOMPLETE, UNKNOWN or
-   NOT RUN, read the reason. Run missing tests if safe or report the gap. At low cost
+   It repeats saved commands, runs other tests that use the changed files and names
+   what fails only now. In the same turn read the diffs and look for missing tasks.
+   If you have no agents or a task is missing, give all commands instead of `--all`.
+   Outside Git, give the commands without `--all` or `--allow`.
+4. Match the task numbers to the reports. Report old failures. Read the Related
+   lines even on exit 0. For UNKNOWN or NOT RUN, read the reason. Run missing
+   tests if safe or report the gap. If everything passed, stop. At low cost
    the lead repairs all new failures. Otherwise send them with output to their agents
-   once. Check repairs together, fix small leftovers and report the rest.
+   once. Check repairs together. A successful `--all` clears the commands. Give
+   them again if you need to retest. Fix small leftovers and report the rest.
 
 ## Unclear request
 
