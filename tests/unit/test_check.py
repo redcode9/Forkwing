@@ -159,6 +159,21 @@ class Check(unittest.TestCase):
             with self.subTest(report=report):
                 self.assertEqual(CHECK.judge(report, report, bool)[0], 'UNKNOWN')
 
+    def test_pytest_last_frame(self):
+        def result(frame):
+            report = ('____ test_price ____\ntest_price.py:7: in test_price\n    price()\n'
+                      + frame + '\n    raise ValueError\nE   ValueError: missing\n'
+                      '=== short test summary info ===\nFAILED test_price.py::test_price\n1 failed in 0.1s')
+            return dict(CHECK.read(report, 'pytest', 1), status=1, links=[], missing=set())
+
+        for path in ('one.pyx', 'src/rates', 'a folder/price.c'):
+            base = result(path + ':8: in price')
+            self.assertEqual(CHECK.judge(result(path + ':10: in price'), base, bool)[0], 'OLD FAIL')
+            self.assertEqual(CHECK.judge(result('two.pyx:8: in price'), base, bool)[0], 'UNKNOWN')
+        for frame in ('<string>:1: in price', '???: in price', 'one.pyx:?: in price', '/lib/cart.pyx:3: in price'):
+            with self.subTest(frame=frame):
+                self.assertEqual(CHECK.judge(result(frame), result(frame), bool)[0], 'UNKNOWN')
+
     def test_run_values_in_failures(self):
         def result(message):
             report = ('____ test_version ____\nE   AssertionError: ' + message +
@@ -506,6 +521,32 @@ echo '3 passed in 0.1s'
             code, out = self.check(f'cd a && {UNITTEST}')
         self.assertEqual(code, 1, out)
         self.assertIn('UNKNOWN', out)
+
+    def test_repaired_tap_test_counts_as_run(self):
+        other = 'not ok 2 - b\n  error: bad\n# tests 2\n# fail '
+        cmd = self.output('not ok 1 - a\n  error: bad\n' + other + '2')
+        self.commit()
+        for first, status in (('ok 1 - a', 0), ('ok 1 - c', 1), ('ok 1 - a # SKIP', 1)):
+            with self.subTest(first=first):
+                self.output(first + '\n' + other + '1')
+                code, out = self.check(cmd)
+                self.assertEqual(code, status, out)
+                self.assertIn('old test names not checked: a' if status else 'CLEAN', out)
+
+    def test_named_passes_in_failing_reports(self):
+        for name, report in (
+                ('sum > a', '# Subtest: sum\n    ok 1 - a\n    not ok 2 - b\nnot ok 1 - sum'),
+                ('sum > a', '▶ sum\n  ✔ a (1.2ms)\n  ✖ b (2ms)\n✖ sum (4ms)'),
+                ('x.test.js > sum › a', 'FAIL x.test.js\n  sum\n    ✓ a (3 ms)\n    ✕ b\n  ● sum › b'),
+                ('x.test.ts > sum > a', ' ✓ x.test.ts > sum > a 3ms\n FAIL  x.test.ts > sum > b\n Test Files  1 failed'),
+                ('x.test.ts > a', ' ❯ x.test.ts (2 tests | 1 failed) 4ms\n   ✓ a 1ms\n FAIL  x.test.ts > b\n Test Files  1 failed'),
+                ('t.py::T::test_a', 'test_a (t.T.test_a) ... ok\nFAIL: test_b (t.T.test_b)'),
+                ('shop.test/p TestA', '--- PASS: TestA (0.01s)\n--- FAIL: TestB (0.01s)\nFAIL\tshop.test/p\t0.1s'),
+                ('sum::a', 'test sum::a ... ok\ntest sum::b ... FAILED')):
+            with self.subTest(name=name, report=report):
+                result = CHECK.read(report, '', 1)
+                self.assertTrue(result['failed'])
+                self.assertIn(name, result['executed'])
 
     def test_node_names_keep_their_group(self):
         report = '▶ {0}\n  ✖ empty (1ms)\n✖ {0} (2ms)\nℹ tests 1\nℹ fail {1}\n\n✖ failing tests:\n\ntest at a.js:1:1\n✖ empty (1ms)\n  Error\n'
@@ -1368,6 +1409,8 @@ echo '1 passed in 0.01s'
                     data.append(dict(Package='p', Action=action, Test=name))
             return CHECK.read('\n'.join(map(json.dumps, data)), 'go test -json')
         self.assertEqual(read('run TestA', 'pass TestA', 'pass')['ran'], 1)
+        self.assertEqual(read('run TestA', 'pass TestA', 'run TestB', 'fail TestB', 'fail')['executed'],
+                         {'p TestA', 'p TestB'})
         panic = read('run TestA', 'output panic: missing amount', 'fail')
         self.assertEqual(panic['failed'], {'p TestA': 'panic: missing amount'})
         failed = read('run TestA', 'run TestA/sub', 'fail TestA/sub', 'fail TestA', 'fail')

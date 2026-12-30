@@ -42,7 +42,7 @@ QT = re.compile(r'\S+:\d+: Failure: Qt messages with level \w+ or above')
 SECTION = re.compile(r'-+ Captured \S.* -+$|=+ (short test summary info|ERRORS|FAILURES|PASSES|warnings summary|slowest .*|.* in [\d.]+s.*) =+$')
 TITLE = re.compile(r'_+ .+ _+$')
 PROGRESS = re.compile(r'[.FEsxX]*\.[.FEsxX]*( +\[ *\d+%\])?| +\[ *\d+%\]|[FE]|')
-HEADER = re.compile(r'_+ .+ _+$|\s*(✖ |● |---- .* stdout ----|--- FAIL: |not ok \d+ - |FAIL\s+\S+\.[cm]?[jt]sx?\b)')
+HEADER = re.compile(r'_+ .+ _+$|\s*([✖✔●] |---- .* stdout ----|--- FAIL: |(?:not )?ok \d+ - |FAIL\s+\S+\.[cm]?[jt]sx?\b)')
 SUMMARY = re.compile(r'=+ short test summary info =+|(?:#|ℹ) tests \d+|Tests:\s+.*total|\s*Test Files\s+\d+|test result: |FAIL$')
 CODE = re.compile(r'\.(py|go|[cm]?[jt]sx?|vue|svelte)$')
 SOURCE = re.compile(CODE.pattern + r'|\.(rs|rb|php|java|kt|swift|cs|c|cc|cpp|h|hpp|scala|dart|sh|sql|html|css)$')
@@ -219,16 +219,16 @@ def read(text, command, status=None, expected=()):
     if expected or re.search(r'\bgo\s+test\b.*\s-json\b', command) or re.search(r'(?m)^\{.*"Action":\s*"(start|build-output)"', text):
         return go_report(text, status, expected)
     failed, broken, errors = {}, set(), set()
-    reported, passed_files = set(), set()
-    passed, executed, skips, skip_reasons = set(), set(), [], []
+    files, green = set(), set()
+    passed, ids, skips, skip_reasons = set(), set(), [], []
     seen = stopped = False
     ran = claimed = skipped = deselected = 0
 
     def match(pattern):
         return re.match(pattern, line)
 
-    def total(line, *words):
-        return sum(int(n) for n, word in re.findall(r'(\d+) (\w+)', line) if word in words)
+    def total(*words):
+        return sum(int(n) for n, w in re.findall(r'(\d+) (\w+)', m[1]) if w in words)
 
     def add(name, message='', whole=False):
         failed[name] = message or failed.get(name, '')
@@ -236,59 +236,55 @@ def read(text, command, status=None, expected=()):
             broken.add(name)
 
     lines = text.splitlines()
-    summary, source, go, groups, last = False, '', [], [], ''
+    summary, jest, go, groups, last = False, '', [], {}, ''
     go_text = bool(re.search(r'\bgo\s+test\b', command))
-    repeats = False
+    repeats = nested = False
     traces, partial = set(), set()
     vitest = any(re.match(r'\s*Test Files\s', x) for x in lines)
     for i, line in enumerate(lines):
         before, last = last, line.strip() or last
-        if m := match(r'^(\S+\.py)::(.+) (PASSED|FAILED|XPASS|XFAIL|SKIPPED)\b'):
+        if m := match(r'(\S+\.py)::(.+) (PASSED|FAILED|XPASS|XFAIL|SKIPPED)\b'):
             test = m[1] + '::' + m[2]
             if m[3] == 'SKIPPED':
                 skips.append(test)
             else:
-                reported.add(m[1])
-                executed.add(test)
+                files.add(m[1])
+                ids.add(test)
                 if m[3] == 'PASSED':
                     passed.add(test)
         elif m := match(r'^SKIPPED \[(\d+)\] (.*)'):
             skip_reasons.append((int(m[1]), re.sub(r'\.py:\d+:', '.py:', m[2])))
         elif m := match(r'^(\S+\.py) +[.FExX]+ +\[ *\d+%\]'):
-            reported.add(m[1])
+            files.add(m[1])
         elif m := match(r'^(?:FAIL: |ERROR: )?(test\w*) \(([\w.]+?)\.(\w+)(?:\.\1)?\)(?: \.\.\. (\w+)|$)'):
             path = m[2].replace('.', '/') + '.py'
-            reported.add(path)
+            files.add(path)
             test = f'{path}::{m[3]}::{m[1]}'
             if m[4] == 'ok':
                 passed.add(test)
             if m[4] in (None, 'ok', 'FAIL', 'ERROR'):
-                executed.add(test)
+                ids.add(test)
         elif m := match(r'^\s*(?:PASS\s+|✓ +|ok \d+ - )(\S+\.[cm]?[jt]sx?)(?:\s|$)'):
-            passed_files.add(m[1])
+            green.add(m[1])
         if line.strip() == '✖ failing tests:':
             repeats = True  # Node repeats failures without groups.
             continue
         if repeats and match(r'(> |▶|✔|ℹ|# )'):
             repeats = False
-        elif repeats and (m := match(r'✖ (.+?)(?: \([\d.]+m?s\))?$')):
-            again = [n for n in failed if n.split(' > ')[-1] == m[1]]
-            if again or before.startswith('test at '):
-                continue
-        summary = summary or 'short test summary info' in line
+        summary |= 'short test summary info' in line
         if summary and (m := match(r'(FAILED|ERROR) (.+?)(?: - (.*))?$')):  # pytest
             add(m[2], m[3], '::' not in m[2])
             if '::' in m[2]:
-                reported.add(m[2].split('::')[0])
+                files.add(m[2].split('::')[0])
             if m[1] == 'ERROR':
                 errors.add(m[2])
-        elif m := match(r'(?:=+ )?(\d+ (?:passed|failed|errors?|skipped|deselected|warnings?|x\w+)\b.*?'
-                           r'|no tests ran) in [\d.]+s'):
+        elif ((m := match(r'(?:=+ )?(\d+ (?:passed|failed|errors?|skipped|deselected|warnings?|x\w+)\b.*?|no tests ran) in [\d.]+s'))
+              or (m := match(r'Tests:\s+(.*total)')) or vitest and (m := match(r'\s*Tests\s+(\d.*|no tests)'))):
             seen = True
-            ran += total(m[1], 'passed', 'failed', 'xfailed', 'xpassed')
-            claimed += total(m[1], 'failed', 'error', 'errors')
-            skipped += total(m[1], 'skipped')
-            deselected += total(m[1], 'deselected')
+            ran += total('passed', 'failed', 'xfailed', 'xpassed')
+            claimed += total('failed', 'error', 'errors')
+            skipped += total('skipped', 'pending')
+            deselected += total('deselected')
         elif line.startswith('!!!'):
             stopped = True
         elif m := match(r'(?:FAIL|ERROR): (\S+ \(.*?\)(?: [\[(].*)?)$'):  # unittest
@@ -301,65 +297,70 @@ def read(text, command, status=None, expected=()):
         elif m := match(r'Ran (\d+) tests? in '):
             seen, ran = True, ran + int(m[1])
         elif m := match(r'(?:OK|FAILED|NO TESTS RAN) \((.*)\)'):
-            counts = {k: int(n) for k, n in re.findall(r'(?:^|, )(failures|errors|skipped)=(\d+)', m[1])}
-            claimed += counts.get('failures', 0) + counts.get('errors', 0)
-            skipped += counts.get('skipped', 0)
-            ran -= counts.get('skipped', 0)
+            for k, n in re.findall(r'(?:^|, )(failures|errors|skipped)=(\d+)', m[1]):
+                if k == 'skipped':
+                    skipped += int(n)
+                    ran -= int(n)
+                else:
+                    claimed += int(n)
         elif vitest and (m := match(r'\s*FAIL\s+(\S+)( > .*| \[ .* \])?$')):
             whole = not (m[2] or '').startswith(' >')
             add(m[1] if whole else m[1] + m[2], whole=whole)
         elif m := match(r'\s*(?:FAIL|PASS)\s+(\S+\.[cm]?[jt]sx?)\b'):  # jest
-            source = m[1]
-            reported.add(source)
-        elif (m := match(r'\s+● (.+)')) and source and m[1] != 'Console':
+            jest, groups = m[1] + ' > ', {}
+            files.add(m[1])
+        elif (m := match(r'\s+● (.+)')) and jest and m[1] != 'Console':
             whole = m[1].startswith('Test suite failed')
-            add(source if whole else f'{source} > {m[1]}', whole=whole)
-        elif (m := match(r'Tests:\s+(.*total)')) or vitest and (m := match(r'\s*Tests\s+(\d.*|no tests)')):
-            skipped += total(m[1], 'skipped', 'pending')
-            seen, ran = True, ran + total(m[1], 'passed', 'failed')
-            claimed += total(m[1], 'failed')
+            add(jest[:-3] if whole else jest + m[1], whole=whole)
         elif 'No tests found' in line:
             seen = True
-        elif m := match(r'( *)(?:▶|# Subtest:) (.+?)(?: \([\d.]+m?s\))?$'):  # node --test
-            groups = [g for g in groups if g[0] < len(m[1])] + [(len(m[1]), m[2])]
-        elif (m := match(r'( *)(?:not ok \d+ -|✖) (.+?)(?: \([\d.]+m?s\))?$')) and not re.search(
-                r'# (TODO|SKIP)', m[2]):
-            add(' > '.join([g for depth, g in groups if depth < len(m[1])] + [m[2]]))
+        elif m := match(r'( *)(▶|# Subtest:|(?:not )?ok \d+ -|[✖✔✓❯]) (.+)'):
+            depth, mark = len(m[1]), m[2]
+            name = re.sub(r' [\d.]+ms$' if vitest else r' \([\d.]+ ?m?s\)$', '', m[3])
+            if repeats and mark == '✖' and (before.startswith('test at ') or any(n.split(' > ')[-1] == name for n in failed)):
+                continue
+            groups = {d: g for d, g in groups.items() if d < depth}
+            if mark in ('▶', '# Subtest:', '❯'):
+                nested |= mark != '❯'
+                groups[depth] = name.split(' (')[0] if mark == '❯' else name
+            elif not re.search(r'(?i)# (TODO|SKIP)', name):
+                test = (' › ' if jest else ' > ').join([*groups.values(), name])
+                (add if mark[0] in 'n✖' else ids.add)(jest + test)
         elif m := match(r'(?:#|ℹ) (tests|fail|skipped) (\d+)'):
             seen, n = True, int(m[2])
             ran += n * dict(tests=1, fail=0, skipped=-1)[m[1]]
-            claimed += n if m[1] == 'fail' else 0
-            skipped += n if m[1] == 'skipped' else 0
+            claimed += n * (m[1] == 'fail')
+            skipped += n * (m[1] == 'skipped')
         elif match(r'\s*--- SKIP: '):
             go_text = True
             skipped += 1
-        elif m := match(r'\s*--- FAIL: (\S+)'):  # go
-            go.append(m[1])
+        elif m := match(r'\s*--- (FAIL|PASS): (\S+)'):  # go
+            go.append((m[2], add if m[1] == 'FAIL' else ids.add))
         elif m := match(r'(ok|FAIL|\?)\s+(\S+)(?:\s+\[?(.*?)\]?)?$'):
             if m[2].startswith(('example', 'command-line')) or re.match(r'\S+\.\S+/', m[2]) or go or '\t' in line:
                 seen = go_text = True
-                for name in go:
-                    add(f'{m[2]} {name}')
+                for name, record in go:
+                    record(f'{m[2]} {name}')
                 if 'failed' in (m[3] or ''):
                     add(f'{m[2]} [{m[3]}]', whole=True)
                 ran += len(go) + (m[1] == 'ok' and 'no tests' not in line)
                 go = []
-        elif m := match(r'(?:test (\S+) \.\.\.|(\S+) ---) FAILED$'):  # cargo
-            add(m[1] or m[2])
+        elif m := match(r'(?:test (\S+) \.\.\.|(\S+) ---) (FAILED|ok)$'):
+            (add if m[3] == 'FAILED' else ids.add)(m[1] or m[2])
         elif m := match(r'test result: \w+\. (\d+) passed; (\d+) failed'):
             seen, ran = True, ran + int(m[1]) + int(m[2])
             claimed += int(m[2])
         elif line.startswith('error: test failed, to rerun') and '--no-fail-fast' not in command:
             stopped = True
-    if groups:  # Count only leaf failures.
+        elif jest and (m := match(r'( +)(\S.*)')):
+            groups[len(m[1])] = m[2]
+    if nested:  # Count only leaf failures.
         failed = {n: x for n, x in failed.items() if not any(o.startswith(n + ' > ') for o in failed)}
     titles = Counter(titled(n) for n in failed if '.py::' in n)
     headers = failed and [i for i, line in enumerate(lines) if HEADER.match(line) or SUMMARY.match(line)]
     for index, name in enumerate(failed):
         if name in traces:
             continue
-        if name not in broken:
-            executed.add(name)
         body = reasons(name, lines, headers, partial) if index < 500 else ''
         if not body or titles[titled(name)] > 1 or name in errors and body.startswith('call '):
             partial.add(name)
@@ -367,57 +368,61 @@ def read(text, command, status=None, expected=()):
             failed[name] = body
     if status or failed or claimed:
         stopped |= any(FAST.fullmatch(unquote(w)) for w in WORD.findall(command))
-    return dict(reported=passed_files if stopped else reported | passed_files, deselected=deselected,
-                passed_tests=passed, executed=executed, skips=sorted(skips), skip_reasons=sorted(skip_reasons),
+    return dict(reported=green if stopped else files | green, deselected=deselected,
+                passed_tests=passed, executed=ids | (failed.keys() - broken - traces), skips=sorted(skips), skip_reasons=sorted(skip_reasons),
                 failed=failed, skipped=skipped, partial=partial, broken=broken, seen=seen, ran=ran, unnamed=max(0, claimed - len(failed)),
                 stopped=stopped, go_text=go_text)
 
 
 def titled(name):
-    head, bracket, rest = name.partition('[')
-    return '.'.join(head.split('::')[1:]) + bracket + rest
+    head, sep, rest = name.partition('[')
+    return '.'.join(head.split('::')[1:]) + sep + rest
 
 
 def reasons(name, lines, headers, partial):
     leaf = re.split(r'::| > |(?<=\S) (?=\S+$)', name)[-1]
     blocks = []
     for i, end in zip(headers, headers[1:] + [len(lines)]):
-        if '.py::' in name or name.endswith('.py'):
-            if not TITLE.match(lines[i]):
-                continue
-            title = lines[i].strip('_').strip()
-            phase = re.match(r'ERROR at (setup|teardown) of ', title)
-            collecting = title == 'ERROR collecting ' + name
-            if not collecting and title[phase.end() if phase else 0:] != titled(name):
-                continue
-            if blocks:
-                partial.add(name)
-            error, source, continuing = [], '', False
-            for j in range(i + 1, end):
-                line = lines[j]
-                if SECTION.match(line):
+        if '.py::' not in name and not name.endswith('.py'):
+            if leaf in lines[i] and HEADER.match(lines[i]):
+                block = lines[i + 1:end]
+                if any(REASON.search(line) for line in block):
+                    blocks.extend(block)
+            continue
+        if not TITLE.match(lines[i]):
+            continue
+        title = lines[i].strip('_').strip()
+        phase = re.match(r'ERROR at (setup|teardown) of ', title)
+        collect = title == 'ERROR collecting ' + name
+        if not collect and title[phase.end() if phase else 0:] != titled(name):
+            continue
+        if blocks:
+            partial.add(name)
+        error, path, more = [], '', False
+        for j in range(i + 1, end):
+            line = lines[j]
+            if SECTION.match(line):
+                break
+            if line.startswith('E  '):
+                error.append(line)
+                more = True
+            elif m := re.match(r'([^\s<?:][^:]*):\d+: ', line):
+                path, more = m[1], False
+                if QT.match(line):
+                    error = qt_messages(lines, j)
                     break
-                if line.startswith('E  '):
+            elif not line.strip():
+                more = False
+            else:
+                if not line[0].isspace():
+                    path = ''
+                if more:
                     error.append(line)
-                    continuing = True
-                elif m := re.match(r'(\S.*?\.py):\d+: ', line):
-                    source, continuing = m[1], False
-                    if QT.match(line):
-                        error = qt_messages(lines, j)
-                        break
-                elif not line.strip():
-                    continuing = False
-                elif continuing:
-                    error.append(line)
-            if not error or not collecting and (not source or source[0] == '/' or '..' in Path(source).parts):
-                partial.add(name)
-            if not collecting:
-                blocks.append(f"{phase[1] if phase else 'call'} {source}")
-            blocks.extend(error)
-        elif leaf in lines[i] and HEADER.match(lines[i]):
-            block = lines[i + 1:end]
-            if any(REASON.search(line) for line in block):
-                blocks.extend(block)
+        if not error or not collect and (not path or path[0] == '/' or '..' in Path(path).parts):
+            partial.add(name)
+        if not collect:
+            blocks.append(f"{phase[1] if phase else 'call'} {path}")
+        blocks.extend(error)
     return '\n'.join(blocks)
 
 
