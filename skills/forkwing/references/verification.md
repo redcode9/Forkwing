@@ -8,7 +8,12 @@
    timeout or a missing package is not that reason.
 4. For stored data, try the change and the way back on a copy with real-looking old rows.
    Count and compare the data before and after. Never try it first on the real data.
-5. Give one independent reader the request, the diff and the test output, without your
-   opinion. Ask for ways to break it, each with an input and a result. Try each claim
-   before you change code.
+5. Give a fresh reader only the request, diff and test output. Use the words below.
+   Run each example on a safe copy. Keep a finding only if it fails for the stated
+   reason and the request requires that result. Check this before changing code.
 6. Report how to undo the change, and what you could not check.
+
+> Look for a choice the change makes. Which input would tell two readings of the
+> request apart? Give one command, test or input that exposes a wrong result and
+> say what the request requires instead. If both readings fit, or you have no
+> failing example, report nothing.
