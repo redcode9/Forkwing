@@ -21,7 +21,7 @@ from bench.runner import digest
 from bench.workflows import tree_digest
 
 PAGE = ROOT / 'docs/tests/every-agent.md'
-PIN = 'a512ad73f427bd5a0af3083187d349c40970a0a6e997636ac690eafd7d211f7a'
+PIN = 'fceb173c2d624e7c794891e2e54a399c3fe9581a330d86148db584f273b309c7'
 PAIRS = [('claude', 'claude-opus-5-6', False), ('codex', 'gpt-6.3-astra', False),
          ('claude', 'claude-haiku-5-5', False), ('claude', 'claude-sonnet-5-6', False),
          ('claude', 'claude-opus-5-5', False), ('opencode', 'local', True), ('pi', 'local', True)]
