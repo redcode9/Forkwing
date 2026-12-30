@@ -110,7 +110,7 @@ def gpu_memory(cards):
 @contextmanager
 def servers(model, width, cards):
     files = [Path(Path(name).name) for name, _ in MODELS[model][1]]
-    # Qwen4's second file holds one lookup table (per_layer_token_embd, 10,986 MiB). llama.cpp keeps it in memory.
+    # Qwen4's second file holds one lookup table (per_layer_token_embd, 10,986 MiB). It stays off the cards.
     size = files[0].stat().st_size
     with ExitStack() as stack:
         engines = []
@@ -122,7 +122,8 @@ def servers(model, width, cards):
                    '--port', str(port), '--host', '127.0.0.1', '--offline', '--no-webui', '--jinja',
                    '--slots', '--slot-save-path', stack.enter_context(tempfile.TemporaryDirectory()),
                    '--cache-ram', '0', '-c', str(32768 * width), '-np', str(width), '-ngl', '99',
-                   '-fa', 'on', '-ctk', 'q8_0', '-ctv', 'q8_0']
+                   '-fa', 'on', '-ctk', 'q8_0', '-ctv', 'q8_0',
+                   '--lazy-mode', 'off']  # By default Qwen4's table is read from disk on demand.
             log = stack.enter_context(tempfile.TemporaryFile())
             env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu)
             subprocess.run(['llama-server', '--list-devices'], env=env, check=True, timeout=30,

@@ -82,6 +82,12 @@ round supplies the clock rates. No probe counts towards a session.
 Clear slots before each side. If warm-up fails, save the number of
 sessions already reserved so `--resume` can pick up where it stopped.
 
+In the second Qwen4 development run the first session of a pair was still
+slower in 12 of 15 pairs (median 1.47 times). llama.cpp reads Qwen4's
+11 GB embedding table from disk on demand, so the second session found
+its rows in memory. Final runs use `--lazy-mode off`, which loads the
+table before the first session. The order was balanced between both ways.
+
 ## Reproduce it
 
 Run from the reviewed commit. Only the orchestrator starts a machine.
