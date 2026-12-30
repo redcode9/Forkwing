@@ -34,6 +34,18 @@ The gate looks for task reports and the last joint check in this checkout from t
 
 **Limits of the gate.** Another session in the same checkout can get the reminder. Work in a different checkout is invisible. New files outside Python, JavaScript and Go can trigger a reminder even if a wider test covered them. Pi needs an extension to share work between agents. [What we tested](compatibility.md#one-more-turn)
 
+## When a check is incomplete
+
+If the same test fails twice, Forkwing compares the full error messages.
+If they differ, it shows both and says UNKNOWN. A passing Python test file
+can still lose tests. Forkwing lists missing test names for review. It cannot
+tell whether a replacement checks the same thing.
+
+For Python and JavaScript it looks for imports, callers, changed names and
+data file names. It tries the closest matches first. By default related tests
+share 60 seconds on each version. Use `--related-seconds` to change this.
+Read `skipped.txt` in the logs for the full list of files left out.
+
 ## Tests behind a wrapper
 
 If `make test` runs only part of the suite, tell Forkwing how to run other tests.
@@ -57,7 +69,7 @@ in tests. If a package disappears, it looks up its callers on the base commit.
 It runs up to 40 more packages per module with the installed SDK and local
 dependencies. It keeps `-short` and a positive `-count=N` from a direct
 command. The default for extra tests is `-count=1`.
-Packages in folders such as `integration` stay on the list of tests to run by hand.
+If a folder or a test file has a name like `integration`, run that package by hand.
 
 A complete cached report can show which tests ran. A package summary alone cannot.
 Forkwing compares each repeat with the same repeat on the base.
@@ -68,8 +80,9 @@ missing, options conflict or `GOFLAGS` may filter tests, Forkwing says
 ## Which model does the work?
 
 Your session's model starts unless you ask for low cost. Then the host's small model
-starts each task. After two failed repairs in a row the lead takes over.
-The lead checks all changes together, reads the diff and repairs what fails.
+starts each task. A worker hands its task back after two failed repairs in a row.
+The lead checks all changes together and reads the diff. At low cost the lead
+repairs new failures from this check. Otherwise workers get one more try.
 
 For a local record, `check.py --all --model small` counts first checks in
 `.git/forkwing-models.json`. Use `--missed 3` if review found task 3 incomplete.
