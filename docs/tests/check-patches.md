@@ -9,8 +9,9 @@ The ten [older patches](broken-results.md) are gone. We tried
 [seven other broken changes](#replay-of-saved-work). Both checkers caught
 one on the first replay. On the second, the revised checker caught six
 and raised alarms on **all seven clean changes**. On the third it caught
-none. Both checkers timed out 13 times each. With time to finish on
-[Linux](#six-minutes-on-linux), both caught six. The revised checker left
+none. Both checkers timed out 13 times each. On
+[Linux](#six-minutes-on-linux), the revised checker and a copy of the old
+one without its 40-file limit each caught six. The revised checker left
 all seven clean changes open in the first two Linux runs, [five in the
 third](#third-linux-run) and five again in the last replay.
 
@@ -336,9 +337,9 @@ and order below. The machines did not allow us to block network access.
 
 | Run | Checker | Catches | New failures on clean changes | Clean exits | Incomplete runs |
 |---|---|---:|---:|---:|---:|
-| A | `1cc2153` | 6/7 | 0/7 | 7/7 | 12/14 |
+| A | `1cc2153` without the 40-file limit | 6/7 | 0/7 | 7/7 | 12/14 |
 | A | `608602b` | 6/7 | 0/7 | 0/7 | 14/14 |
-| B | `1cc2153` | 6/7 | 0/7 | 7/7 | 12/14 |
+| B | `1cc2153` without the 40-file limit | 6/7 | 0/7 | 7/7 | 12/14 |
 | B | `608602b` | 6/7 | 0/7 | 0/7 | 14/14 |
 
 Neither run lost a catch or a failing name. Neither timed out. Both missed
@@ -372,7 +373,8 @@ a clean change a new failure.
 
 #### Third Linux run
 
-Both checkers caught six of seven again and missed `public 2-superpowers`.
+The revised checker and the old one without its 40-file limit each
+caught six of seven again. Both missed `public 2-superpowers`.
 Neither reported a new failure on a clean change. The old checker exited
 zero on all seven clean changes. The revised checker gave two clean exits.
 Five checks stayed open. All five reported different times in the same
@@ -395,7 +397,7 @@ The new checker gave only two clean changes a `CLEAN` verdict.
 
 | Checker | Broken caught | False alarms | Clean changes marked `CLEAN` | Target | Result |
 |---|---:|---:|---:|---:|---|
-| `1cc2153` (shipped) | 6/7 | 0/7 | No such verdict | | Baseline |
+| `1cc2153` without the 40-file limit | 6/7 | 0/7 | No such verdict | | Modified baseline |
 | `0181c2f` (experimental) | 6/7 | 0/7 | 2/7 | 5/7 | FAILED |
 
 Two free Linux machines each ran seven cases. Both checkers ran on the
@@ -406,7 +408,11 @@ the verdicts and the names of new failures. Neither checker timed out.
 Both missed `public 2-superpowers`. The new checker called it `CLEAN`.
 It kept all six earlier catches and all the failing names.
 
-The shipped checker exited zero on all seven clean changes. It listed
+We removed the old checker's limits of 40 related files per project and
+60 seconds for related tests. In five of its six catches it ran 99 to 101
+related files. We do not know how many it would catch with those limits.
+
+The modified checker exited zero on all seven clean changes. It listed
 untested files even on some zero exits. The replay found gaps in 12 of
 its 14 runs. The new checker had gaps in 11 of 14. It marked only
 `small 2-same` and `public 2-alone` clean among the controls. The other

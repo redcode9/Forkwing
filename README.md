@@ -49,13 +49,13 @@ At phone size, a family tree showed `[object HTMLLabelElement]` instead of a que
 
 [Watch the repair](docs/assets/replay.md#the-films). Browser checks require a working sandbox.
 
-## One reminder before “Done”
+## One reminder for a missing, failed or stale check
 
-If the joint check is missing, failed or stale, Forkwing asks once.
+A passing command can clear reminders for failing tasks. Run `--all` and check every task number.
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/a01fc8af67dad2ee9731dd7c228aef70e35c53dd34a08e77c70eb217f91c6721/docs/assets/gate.svg" width="640" alt="An agent tries to finish. The gate asks for a joint check. It opens after the tests pass."></p>
 
-Claude Code includes the [reminder](docs/install.md#ask-once-for-the-last-check) unless you use `--no-gate`. Other hosts offer `--gate`.
+Claude Code includes the [reminder](docs/install.md#ask-once-for-the-last-check). Disable with `--no-gate`. Elsewhere, use `--gate`.
 
 ## Run Qwen or another local model
 
@@ -78,7 +78,7 @@ We are measuring how much it helps.
 - Without the low-cost request, Forkwing [cost 9% more](docs/tests/public-check.md) than Claude Code alone. Both solved 19 of 20 tickets.
 - On [the first five programs](docs/tests/showcase.md) and [the repeat](docs/tests/five-again.md), testers preferred Claude Code alone more often.
 - Our [small local model test](docs/tests/local-hardware.md) found no gain. It didn’t test this relay.
-- On [Ansible patches](docs/tests/check-patches.md#last-linux-replay), Forkwing caught 6 of 7 faults with no alarms on seven clean patches. It left tests out.
+- [Ansible replay](docs/tests/check-patches.md#last-linux-replay) with the 40-file limit removed. Forkwing caught 6/7 faults, skipped tests and raised no alarms on seven clean patches.
 
 ## Install
 

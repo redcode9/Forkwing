@@ -21,7 +21,7 @@ flowchart TD
 | Tool | What it does |
 |---|---|
 | `check.py` | Runs the tests of all agents again, on the finished work and, if something fails, on the code before. So it can say which failures are new. It also finds and runs old tests that use the changed files. |
-| `check.py --gate` | When the lead tries to finish, it checks whether anyone tested the shared work together. It asks the lead to continue once if the check is missing, failed or out of date. |
+| `check.py --gate` | When the lead tries to finish, it can ask once for a missing, failed or stale check. It cannot tell whether the check covered every task. |
 | `look.py` | Opens a page, app or game in the sizes of a computer and a phone, clicks and types, shows pictures and names faults. With `print` it shows the pages that come out of a printer. |
 
 They are plain Python files without other packages. You can read them in `skills/forkwing/scripts`.
@@ -31,6 +31,11 @@ Claude Code calls the gate from the skill. OpenCode 2.7 and Pi 1.11 use an [opti
 The Codex gate is opt-in. Each user must trust the hook in `/hooks`. In our [test](compatibility.md#one-more-turn), Codex 0.180.0 stopped once for an unfinished list. The reminder gives the script path from the agent's working folder.
 
 The gate looks for reports from the last twelve hours in this Git checkout.
+**One passing command can clear every task reminder.** We saved two tasks,
+one failing. Running just the passing test without `--task` cleared both
+reminders. The gate exited 0, but `--all` still failed. Before finishing,
+run `--all` and match every task number to its command and result.
+
 **Another session in the same checkout can get your reminder.** Use separate
 checkouts for unrelated work. Without Git or Python the gate stays quiet.
 It runs no tests. After one reminder the lead can finish. Pi needs an extension
@@ -61,8 +66,9 @@ can leave a previous passing test on the list too. Check the task numbers.
 Commands share a temporary folder, checkout and base commit. A worker with
 a different temporary folder can be missing. Two lists can mix in one checkout.
 
-Without Git or if a task is missing, give all the commands together. Do this again after
-a successful `--all`, which clears the saved commands. For example, run
+If a task is missing, save the commands again with `--task` for every task
+and repeat `--all`. A successful `--all` clears the saved commands.
+Without Git, give all the commands together. For example, run
 `python3 check.py "python3 -m unittest test_prices" "python3 -m unittest test_cart"`.
 
 ### Which tests can it miss?
@@ -83,8 +89,10 @@ A related test can fail on both versions for different reasons. Check the
 logs when the report says `Failed before too, maybe for another reason`.
 A changed exit code alone can also go unnoticed.
 
-`--allow` checks the Git changes at the start. A new gate or hint can show
-up outside your list. Ignored untracked files and the checker's own untracked
+`--allow` checks the Git changes at the start. Review existing changes first.
+For a fresh Codex install with `--gate --hint`, add `--allow .codex/hooks.json`
+and `--allow AGENTS.md` if you approve both files. Otherwise they can fail
+the check even when tests pass. Ignored untracked files and the checker's own untracked
 skill files stay out. Review the diff again after tests.
 
 ## Which model does the work?

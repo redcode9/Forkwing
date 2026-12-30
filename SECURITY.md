@@ -6,11 +6,16 @@ Keep secrets and user data out of reports.
 
 ## What leaves the machine
 
-Forkwing has no telemetry, server or API key. [Check the release checksum and install offline](docs/install.md#pin-a-release-and-install-offline)
+Forkwing has no telemetry or API key. [Check the release checksum and install offline](docs/install.md#pin-a-release-and-install-offline)
 to avoid a registry request. npm otherwise downloads the package and may cache it.
 Your host can send instructions, code, commands, test output, screenshots and
 reminders to your model provider. Tests, pages and optional tools can make their
 own network requests. Forkwing does not sandbox them.
+
+`--local` starts an HTTP server that listens only on loopback. The relay
+forwards requests to a model server on loopback. It can include file names,
+a test command and source excerpts from files named in your task. The model
+server can still make its own network requests.
 
 ## Files and commands
 

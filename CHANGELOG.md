@@ -2,7 +2,7 @@
 
 ## v1.12.0 · 2026-12-30
 
-**We kept the existing checker.** The new checker [failed the last Ansible replay](docs/tests/check-patches.md#last-linux-replay). It cleared only 2 of 7 clean changes. We required 5. Both checkers caught 6 of 7 broken changes and raised no alarms. The shipped checker caught 20 of 30 broken [shop changes](docs/tests/check-patches.md) with no false alarms on 30 clean ones.
+**We kept the existing checker.** The new checker [failed the last Ansible replay](docs/tests/check-patches.md#last-linux-replay). It cleared only 2 of 7 clean changes. We required 5. The new checker and a copy of the old one without its 40-file limit each caught 6 of 7 broken changes and raised no alarms. The shipped checker caught 20 of 30 broken [shop changes](docs/tests/check-patches.md) with no false alarms on 30 clean ones.
 
 **Install and remove.** The [installer](docs/install.md) tells you how to start in Claude Code, Codex, OpenCode or Pi. Add `--no-gate` to skip the reminder in Claude Code. In Codex, `--hint` adds one line to `AGENTS.md`. Run `npx forkwing --remove` with the same agent option to remove unchanged files. Your edits stay.
 

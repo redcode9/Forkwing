@@ -51,7 +51,9 @@ Without a browser, say that nobody saw it.
 For three or more tasks, or two long ones, independent and in different files. On a local
 model, or without agents, do them yourself in turn.
 
-1. Read all tasks and note `git status`. Find a working test command with
+1. Read the tasks. Review existing changes with `git status` and the diff.
+   Use `--allow` for approved install files like `.codex/hooks.json` and
+   `AGENTS.md` or ask the user to commit them first. Find a test with
    `python3 [skill folder]/scripts/check.py "cd [folder] && [one small test]"`.
    Put tasks together if they share a file, database or port, or if one changes a function
    that another uses.
@@ -64,22 +66,22 @@ model, or without agents, do them yourself in turn.
    > Test command: [command].
 
    Each worker repairs its own task before reporting. After two failed repairs
-   in a row, take over that task. Wait for all reports before the joint check.
-3. Make this your next call after the reports, with ten minutes. Do not test by hand
-   first: that misses broken old tests.
+   in a row, take over that task.
+3. Without agents, use `--task [number]` per task in Git. Wait for all reports.
+   Run this next. Give it ten minutes. One passing command can clear all reminders.
 
    `python3 [skill folder]/scripts/check.py --all --allow [path] --allow [path]`
 
-   It repeats saved commands, runs other tests that use the changed files and names
-   what fails only now. In the same turn read the diffs and look for missing tasks.
-   If you have no agents or a task is missing, give all commands instead of `--all`.
-   Outside Git, give the commands without `--all` or `--allow`.
-4. Match the task numbers to the reports. Report old failures. Read the Related
-   lines even on exit 0. For UNKNOWN or NOT RUN, read the reason. Run missing
-   tests if safe or report the gap. If everything passed, stop. At low cost
+   It repeats saved commands and tests callers. Read the diffs. In Git, finish
+   with `--all`. Match every task number and command to the reports. If any are
+   missing, save all tasks again with `--task [number] "[command]"` and repeat
+   `--all`. Outside Git, give all commands together without `--all` or `--allow`.
+4. Report old failures. Read the Related lines even on exit 0.
+   For UNKNOWN or NOT RUN, read the reason. Run missing tests if safe
+   or report the gap. If everything passed, stop. At low cost
    the lead repairs all new failures. Otherwise send them with output to their agents
-   once. Check repairs together. A successful `--all` clears the commands. Give
-   them again if you need to retest. Fix small leftovers and report the rest.
+   once. Check repairs together. A successful `--all` clears the commands.
+   Save them again before retesting. Fix small leftovers and report the rest.
 
 ## Unclear request
 
