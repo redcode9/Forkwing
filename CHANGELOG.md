@@ -10,9 +10,7 @@
 
 **How we assign tasks.** Workers use your session's model unless you ask for low cost. Then a small model starts every task. The lead takes over after two failed repairs and fixes new failures in the combined check. With the earlier formula, the first run solved 20 for $5.68 and the rerun solved 19 for $1.77.
 
-<!-- PRICE -->
-**Half the price in a test with the experimental checker.** On [20 known Ansible tickets](docs/tests/public-check.md), Haiku worked and Sonnet checked. Forkwing solved 19 for $2.72 and left all 20 clean. Claude Code alone solved 19 for $5.52. We ran each list once. We’re measuring the cost again with the shipped checker.
-<!-- /PRICE -->
+**Half the price of Claude Code alone on [20 known Ansible tickets](docs/tests/public-check.md).** Asked to keep costs low, Forkwing solved 20 for $2.08 and left all 20 clean. Haiku started each ticket and Sonnet checked the changes. Claude Code alone solved 19 for $5.52. We ran each list once.
 
 **Run Qwen or another local model.** Start a model that can use tools. Run `npx forkwing --local pi` or [replace `pi`](docs/install.md#run-with-a-local-model) with `opencode` (OpenCode 1 or 2), `claude` or `codex`. The relay supplies a file list and any test command it finds. It asks the server to limit thinking, retries a looping reply once and can remind the agent once about a missing edit or test. The relay uses only local connections and leaves your settings unchanged. Servers, plugins and commands can still go online.
 
@@ -77,7 +75,7 @@ We are measuring how much it helps.
 **Fewer false "nothing new fails".** If no known test command ran the old tests that use the changed code, the result now says so and asks for one.
 
 - A quick try after the tests no longer hides them. The check keeps the last test that passed for each task.
-- Each project in a repository gets its own share of up to 40 related test files. Before, all projects shared 40. <!-- PRICE -->In the paid test half of the complete checks took more than 26 seconds, with 1.8.9 more than 16.<!-- /PRICE -->
+- Each project in a repository gets its own share of up to 40 related test files. Before, all projects shared 40. In the paid test half of the complete checks took more than 26 seconds, with 1.8.9 more than 16.
 - We also publish a [test that Forkwing did not win](docs/tests/trap-tickets.md). On six tickets that had gone wrong before, 1.8.9 left old tests broken in 3 of 36 sessions, the agent alone in 1.
 
 ## v1.8.9 · 2026-12-25
@@ -114,7 +112,7 @@ We are measuring how much it helps.
 **No more long waits for one test.** To learn whether a failing test is older than its change, an agent asked the check to compare that test. The check then also looked for every other test that uses a changed file, from all agents. With ten Ansible projects in one repository this took up to ten minutes.
 
 - New option `--alone`: compare only the given test. Agents now use it for this question. The final check of the lead still runs the related tests. In three rebuilt cases, each measured once, the answer came after 3, 22 and 47 seconds instead of 155, 103 and 605.
-- <!-- PRICE -->The search for related tests takes about half the time in these cases and chooses the same tests.<!-- /PRICE -->
+- The search for related tests takes about half the time in these cases and chooses the same tests.
 - We found this in a [paid test](docs/tests/edit-tool.md#result-of-the-second-test) of another change. That change made the sessions slower and is not in the skill.
 
 ## v1.8.4 · 2026-12-24
@@ -135,7 +133,7 @@ If you have 1.8.3, you do not need to upgrade.
 **What we measured.**
 
 - In Claude Code the skill [loaded by itself in 48 of 48 sessions](docs/tests/activation-rate.md) where it should and in none of 48 where it should not.
-- On 40 new tickets the agent alone, Forkwing and Superpowers each solved 39. <!-- PRICE -->Forkwing took 6% less time than the agent alone and about half the time of Superpowers, and it cost the most.<!-- /PRICE --> [One long session decides the second number](docs/tests/backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone). These sessions ran before the change to the check.
+- On 40 new tickets the agent alone, Forkwing and Superpowers each solved 39. Forkwing took 6% less time than the agent alone and about half the time of Superpowers, and it cost the most. [One long session decides the second number](docs/tests/backlog-check.md#fourth-result-faster-than-superpowers-by-our-rule-level-with-the-agent-alone). These sessions ran before the change to the check.
 
 Back up the installed skill before upgrading and restore the backup to roll back. No data migration is needed.
 

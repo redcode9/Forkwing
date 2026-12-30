@@ -8,14 +8,11 @@
 
 ## What you get
 
-<!-- PRICE -->
-### Half the price in an experiment
+### Half the price of Claude Code alone on 20 known Ansible tickets
 
-With an experimental checker and a low-cost request, Forkwing solved **19 for $2.72** on [20 known Ansible tickets](docs/tests/public-check.md). No other tests broke. Claude Code alone solved 19 for $5.52. We ran each list once. We’re retesting the cost.
+Asked to keep costs low, Forkwing solved [**20 for $2.08**](docs/tests/public-check.md). No other tests broke. Claude Code alone solved 19 for $5.52. We ran each list once.
 
-<p align="center"><a href="docs/assets/public.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/0000000000000000000000000000000000000000000000000000000000000000/docs/assets/public.svg" width="640" alt="20 known tickets. The low-cost run used an experimental checker. Forkwing asked for low cost $2.72 with 19 of 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing without that wish $6.04 with 19. mattpocock/skills $9.08 with 20."></a></p>
-
-<!-- /PRICE -->
+<p align="center"><a href="docs/assets/public.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/0000000000000000000000000000000000000000000000000000000000000000/docs/assets/public.svg" width="640" alt="20 known Ansible tickets. Forkwing asked for low cost $2.08 with 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing without that wish $6.04 with 19. mattpocock/skills $9.08 with 20."></a></p>
 
 To start each task with a small model, add this line.
 
@@ -74,11 +71,11 @@ We are measuring how much it helps.
 ## When you will not notice a difference
 
 - **One small change with a strong model?** Just ask your agent.
-- With different task assignments on the same tickets, two low-cost runs solved 20 for $5.68 and 19 for $1.77.
+- Results vary between runs. We knew these 20 tickets while improving Forkwing. Earlier low-cost runs solved 20 for $5.68 and 19 for $1.77 with different assignments. With an unreleased checker, Forkwing solved 19 for $2.72.
 - Without the low-cost request, Forkwing [cost 9% more](docs/tests/public-check.md) than Claude Code alone. Both solved 19 of 20 tickets.
 - On [the first five programs](docs/tests/showcase.md) and [the repeat](docs/tests/five-again.md), testers preferred Claude Code alone more often.
 - Our [small local model test](docs/tests/local-hardware.md) found no gain. It didn’t test this relay.
-- [Ansible replay](docs/tests/check-patches.md#last-linux-replay) with the 40-file limit removed. Forkwing caught 6/7 faults, skipped tests and raised no alarms on seven clean patches.
+- In an [Ansible replay](docs/tests/check-patches.md#last-linux-replay), a modified checker without the 40-file limit caught 6/7 faults, skipped tests and raised no alarms on seven clean patches.
 
 ## Install
 

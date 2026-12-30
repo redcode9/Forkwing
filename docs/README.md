@@ -14,7 +14,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 ## Does it work?
 
 - [One wish, four ways](tests/showcase.md), with films. Start here
-- [Public tickets, five ways of working](tests/public-check.md) A third of the price with the wish for low cost, in a second try. Without it no advantage, and our goals for speed and price were missed
+- [Public tickets, five ways of working](tests/public-check.md) Asked to keep costs low, Forkwing solved 20 known tickets for $2.08. Claude Code alone solved 19 for $5.52. Without that request Forkwing cost 9% more. The original test missed its speed and price goals.
 - [One session, ten tickets](tests/backlog-check.md), against the agent alone and other workflows
 - Several tickets in one repository, [first check](tests/shared-check.md) and [second check](tests/shared-check-2.md)
 - [What will the next developer have to change?](tests/maintainability.md) Saved patches, test strength and rules for blind review

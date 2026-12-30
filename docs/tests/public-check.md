@@ -4,26 +4,38 @@ We did not write these tickets and we do not judge them. They are real bugs and 
 
 ## Result
 
-The two `low-now` runs used the experimental checker at `8bc4dbb`. The
-$2.72 result below does not measure the checker shipped in 1.12.0.
-[Why we left it out](check-patches.md#last-linux-replay)
+**Half the price of Claude Code alone on these 20 tickets.** Asked to keep costs low, Forkwing 1.12.0 solved 20 for $2.08. Claude Code alone solved 19 for $5.52 in the original comparison. Without the low-cost request, Forkwing solved 19 for $6.04.
 
-**Half the price on these 20 known tickets.** Asked to keep costs low, Forkwing solved 19 for $2.72. Claude Code alone solved 19 for $5.52. Without that request, Forkwing solved 19 for $6.04. We are preparing a test on fresh tickets.
+Results vary between runs. We knew these tickets while improving Forkwing. We used the same two lists of ten Ansible tickets each time.
+
+| Forkwing with the low-cost request | Solved | Clean | Price |
+|---|---:|---:|---:|
+| Original formula, Sonnet started every ticket | 20 | 20 | $5.68 |
+| Corrected formula, Haiku started every ticket | 19 | 20 | $1.77 |
+| Haiku on every ticket, unreleased checker (`8bc4dbb`) | 19 | 20 | $2.72 |
+| Haiku on every ticket, shipped checker (`b16fa77`) | **20** | **20** | **$2.08** |
 
 ### Start each ticket with Haiku
 
-We gave Haiku every ticket. Sonnet checked the changes together and handled repairs. We used the same two lists of ten Ansible tickets as in the original comparison.
+On 30 December 2026 we tested a fixed assignment. Haiku 5.5 started every ticket. Sonnet 5.6 checked the changes together and handled repairs.
 
-| 20 tickets | Solved | Clean | Price |
-|---|---:|---:|---:|
-| Forkwing, low cost, Haiku starts each ticket | 19 | 20 | **$2.72** |
-| Claude Code alone, from the original comparison | 19 | 19 | $5.52 |
+**Rule set before the runs.** Run each list once and publish both results. With at least 18 solved, we could say “half” up to $2.76 in total and “a third” up to $1.98. Only “half” qualified.
 
-List one had 9 solved and 10 clean. List two had 10 solved and 10 clean. Haiku cost $0.71 and Sonnet $2.00. We rounded the total once, before rounding each model's share. [All 14 session records](public-check.jsonl)
+**Unreleased checker (`8bc4dbb`).** List one had 9 solved and 10 clean. List two had 10 solved and 10 clean. Haiku cost $0.71 and Sonnet $2.00. The total was $2.72. We [left this checker out](check-patches.md#last-linux-replay) and measured the price again.
 
-**Rule set before this run, 30 December 2026.** Run each list once. Publish both results, whatever they show. With at least 18 solved, we could say “half” up to $2.76 in total and “a third” up to $1.98. Only “half” qualified. The sessions ran side by side on a busy computer. We draw no conclusion about speed.
+**Failed start (`11facc3`).** The account hit its usage limit. The sessions exited with status 1 after 7.2 and 7.0 seconds. Neither used any tokens or started a worker. Both records show zero cost. We repeated both lists under rule 9.
 
-This rule compares the price with Claude Code alone. It does not change the answer to [rule 7](#rules-fixed-before-the-first-session), which compared the first run with all three alternatives.
+**Shipped checker (`b16fa77`).** We fixed the script (`price3.py`) and the price rule before this run. Both lists ran at once on one Mac, so we draw no conclusion about speed.
+
+| List | Solved | Clean | Haiku | Sonnet | Price |
+|---|---:|---:|---:|---:|---:|
+| 1 | 10 | 10 | $0.2623 | $0.5715 | $0.83 |
+| 2 | 10 | 10 | $0.4011 | $0.8432 | $1.24 |
+| Both | 20 | 20 | $0.6634 | $1.4147 | **$2.08** |
+
+Haiku cost $0.66 (32%) and Sonnet $1.41 (68%). We added the session prices before rounding to cents. That is why the total is a cent higher than the sum of the two displayed prices. [All 18 records, including the failed start](public-check.jsonl)
+
+The price rule compares the cost with Claude Code alone. It does not change the answer to [rule 7](#rules-fixed-before-the-first-session), which compared the first run with all three alternatives.
 
 ### The original ten sessions
 
@@ -89,4 +101,6 @@ On twenty separate tickets that Sonnet nearly always solves, no way of working m
 
 You need a clone of Ansible, a Python environment for it, the public tickets and an account for Claude Code. [`bench/backlog_tasks.py`](../../bench/backlog_tasks.py) prepares the tickets, [`bench/public_check.py`](../../bench/public_check.py) runs the sessions and [`bench/manifests/arms.json`](../../bench/manifests/arms.json) has the exact versions of the other tools.
 
-For the two `low-now` records, use the commit in each row (`8bc4dbb0`). Install with `installed()` from `bench/public_check.py`. Call `trial()` once per manifest group with the installed skill, Sonnet 5.6 and `REQUEST + PLAN['low']`. The ten original sessions and the two `low-again` sessions used the formula. Running the full schedule with today's skill will not reproduce that choice.
+Group the six `low-now` records by `commit` and `group`. The run names repeat. The two rows at `11facc3` record the failed start. Their `tokens` field is null and their clean counts describe untouched projects.
+
+To repeat the release run, check out `b16fa77`. For the unreleased checker use `8bc4dbb`. Install with `installed()` from `bench/public_check.py`. Start one `trial()` per manifest group at the same time with the installed skill, Sonnet 5.6 and `REQUEST + PLAN['low']`. Sum `usd` for the total and `by_model` for each model's share. The ten original sessions and the two `low-again` sessions used the formula. Running the full schedule with today's skill will not reproduce that choice.

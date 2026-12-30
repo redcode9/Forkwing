@@ -186,28 +186,55 @@ class Page(unittest.TestCase):
 
     def test_public_tickets_are_the_recorded_ones(self):
         runs = [json.loads(line) for line in (ROOT / "docs/tests/public-check.jsonl").read_text(encoding="utf-8").splitlines()]
-        self.assertEqual(len(runs), 14)
+        self.assertEqual(len(runs), 18)
         groups = json.loads((ROOT / "bench/manifests/public-check.json").read_text())["groups"]
         alt = re.search(r'/public\.svg" width="\d+" alt="([^"]+)"', README)[1]
         page = (ROOT / "docs/tests/public-check.md").read_text(encoding="utf-8")
-        for mode, name in {"low-now": "Forkwing asked for low cost", "superpowers": "Superpowers", "alone": "Claude Code alone",
-                           "forkwing": "Forkwing without that wish", "mattpocock-skills": "mattpocock/skills", "low": "", "low-again": ""}.items():
-            mine = sorted((run for run in runs if run["mode"] == mode), key=lambda r: r["group"])
+        chart = ElementTree.parse(ASSETS / "public.svg").find("{*}desc").text
+        batches = {}
+        for run in runs:
+            key = run["commit"][:7] if run["mode"] == "low-now" else run["mode"]
+            batches.setdefault(key, []).append(run)
+            self.assertEqual(run["solved"], sum(run["tickets"].values()))
+            self.assertEqual(run["clean"], sum(not any(item.values()) for item in run["left"].values()))
+        names = {"b16fa77": "Forkwing asked for low cost", "superpowers": "Superpowers", "alone": "Claude Code alone",
+                 "forkwing": "Forkwing without that wish", "mattpocock-skills": "mattpocock/skills"}
+        self.assertEqual(set(batches), {*names, "low", "low-again", "8bc4dbb", "11facc3"})
+        for key, mine in batches.items():
+            mine.sort(key=lambda r: r["group"])
             self.assertEqual([list(run["tickets"]) for run in mine], groups)
-            price, solved = f"${sum(run['usd'] for run in mine):.2f}", sum(run["solved"] for run in mine)
-            row = next(line for line in page.splitlines() if line.startswith("|") and price in line
-                       and (mode == "low-now" or line.count("|") == 7))
-            cells = [cell.strip(" *") for cell in row.split("|")[2:5]]
-            third = price if mode == "low-now" else f"{sum(run['seconds'] for run in mine) / 60:.1f}"
-            self.assertEqual(cells, [str(solved), str(sum(run["clean"] for run in mine)), third], mode)
-            if name:
-                self.assertIn(f"{name} {price} with {solved}", alt)
+            if key == "11facc3":
+                self.assertIn("Failed start (`11facc3`)", page)
+                for run in mine:
+                    self.assertEqual((run["exit"], run["tokens"], run["usd"], run["workers"]), (1, None, 0, 0))
+                continue
+            mode = mine[0]["mode"]
+            total = sum(run["usd"] for run in mine)
+            price, solved = f"${total:.2f}", sum(run["solved"] for run in mine)
+            clean = sum(run["clean"] for run in mine)
+            rows = [line.replace("**", "") for line in page.splitlines() if line.startswith("|") and price in line]
+            if mode != "low-now":
+                minutes = sum(run["seconds"] for run in mine) / 60
+                self.assertTrue(any(f"| {solved} | {clean} | {minutes:.1f} | {price} |" in row for row in rows), mode)
+            if key in names:
+                self.assertIn(f"{names[key]} {price} with {solved}", alt)
+                self.assertIn(f"{price}, {solved} of 20 solved", chart)
             if mode.startswith("low"):
+                self.assertTrue(any(row.endswith(f"| {solved} | {clean} | {price} |") for row in rows), mode)
                 self.assertIn(f"{solved} for {price}", README)
             if mode == "low-now":
+                self.assertTrue(any(key in row for row in rows))
                 self.assertGreaterEqual(solved, 18)
-                self.assertLessEqual(sum(run["usd"] for run in mine), 2.76)
+                self.assertLessEqual(total, 2.76)
                 self.assertIn("Half the price", README)
+            if key == "b16fa77":
+                self.assertGreater(total, 1.98)
+                self.assertNotIn("a third", README.lower())
+                for run in mine:
+                    self.assertEqual(run["exit"], 0)
+                    costs = run["by_model"]
+                    self.assertIn(f"| {run['group']} | {run['solved']} | {run['clean']} | ${costs['claude-haiku-5-5']:.4f} "
+                                  f"| ${costs['claude-sonnet-5-6']:.4f} | ${run['usd']:.2f} |", page)
 
     def test_local_picture_is_an_illustration(self):
         svg = ElementTree.parse(ASSETS / "local.svg")

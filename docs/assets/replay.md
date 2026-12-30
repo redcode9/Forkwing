@@ -69,7 +69,7 @@ No agent or model runs. In Claude Code the gate stops an agent once. It cannot f
 | [Twenty public tickets](public.svg) | [public-check.jsonl](../tests/public-check.jsonl) | [Public tickets](../tests/public-check.md) |
 | [Tapes](tape.svg) | [40](../tests/backlog-check-4.jsonl), [12](../tests/shared-check-2.jsonl) and [13](../tests/shared-check.jsonl) tickets | [40](../tests/backlog-check.md), [12](../tests/shared-check-2.md) and [13](../tests/shared-check.md) tickets |
 
-The first ribbon uses the two `low-now` records from the experimental checker at `8bc4dbb`. Haiku started every ticket and Sonnet checked the work. The other four ribbons use the original comparison. In the twelve-program chart Forkwing is the way called `guide` in the records. The lines on the receipts are decoration, their number follows the price.
+The first ribbon uses the two `low-now` records at `b16fa77`, with the shipped checker. Haiku started every ticket and Sonnet checked the work. The other four ribbons use the original comparison. In the twelve-program chart Forkwing is the way called `guide` in the records. The lines on the receipts are decoration, their number follows the price.
 
 ### Twelve programs and five programs
 

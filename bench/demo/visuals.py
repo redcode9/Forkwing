@@ -18,7 +18,7 @@ NAMES = {"guide": "Forkwing", "named": "Forkwing", "installed": "Forkwing", "wit
 QUOTES = {
     "hero.svg": ("In one message start one agent per group", "Put tasks together if they share a file",
                  "Otherwise send them with output to their agents once."),
-    "cart.svg": ("runs other tests that use the changed files and names what fails only now",
+    "cart.svg": ("It repeats saved commands and tests callers.", "Read the Related lines even on exit 0.",
                  "For UNKNOWN or NOT RUN, read the reason."),
     "receipts.svg": ("For low cost use the host's small model for all workers.", "At low cost the lead repairs all new failures."),
     "look.webp": ("It uses computer and phone size", "Repair the worst in one go, look again"),
@@ -104,15 +104,19 @@ def public():
     found = {}
     for mode in ways:
         mine = [run for run in runs if run["mode"] == mode]
+        if mode == "low-now":
+            mine = [run for run in mine if run["commit"].startswith("b16fa77")]
+        if sorted(run["group"] for run in mine) != [1, 2]:
+            raise SystemExit(f"Expected both lists once for {mode}.")
         found[mode] = dict(usd=sum(run["usd"] for run in mine), solved=sum(run["solved"] for run in mine), tickets=sum(len(run["tickets"]) for run in mine))
     cheap, alone = found["low-now"], found["alone"]
-    if sorted(found, key=lambda mode: found[mode]["usd"]) != list(ways) or cheap["solved"] != alone["solved"] or cheap["usd"] > 2.76:
+    if sorted(found, key=lambda mode: found[mode]["usd"]) != list(ways) or cheap["solved"] < 18 or cheap["usd"] > 2.76:
         raise SystemExit("The records changed. Draw it again.")
     about = ". ".join(f"{ways[mode]}: ${way['usd']:.2f}, {way['solved']} of {way['tickets']} solved" for mode, way in found.items())
     rows, longest = len(found), max(way["usd"] for way in found.values())
     height = 104 * rows + 100
     card = Scene("Twenty public tickets, five ways", f"Paper birds pull ribbons as long as the price. {about}.", 760, height, 8, 1, ("print",))
-    card.defs.append("".join(f'<g id="{name}">{flying(tone, .7, .5, phase=.5, until=6.5)}</g><g id="{name}0">{bird(tone, .7, 50)}</g>'
+    card.defs.append("".join(f'<g id="{name}">{flying(tone, .5, .5, phase=.5, until=6.5)}</g><g id="{name}0">{bird(tone, .5, 50)}</g>'
                              for name, tone in (("a", "lime"), ("b", "kraft"))))
     for i, (mode, way) in enumerate(found.items()):
         y, ours, width = 28 + 104 * i, "Forkwing" in ways[mode], 384 * way["usd"] / longest
@@ -122,13 +126,15 @@ def public():
         solved = sheet(540, y, 192, 34, LIME if ours else PAPER, LIME_EDGE if ours else EDGE) + text(636, y + 25, f"{way['solved']} of {way['tickets']} solved", 24, anchor="middle")
         card.defs.append(f'<clipPath id="c{i}"><path d="M0 {y + 34}H{n(46 + width)}v54H0z">'
                          + card.track("", [(.4, f"{20 - width:.0f} 0"), (stop, "0 0")], "translate", "0 0 1 1") + "</path></clipPath>")
-        fly = [(.4, f"122 {y + 56}"), (stop, f"{n(36 + width + 58)} {y + 56}")]
+        x, base = n(36 + width + 44), y + 74
+        fly = [(.4, f"100 {base}"), (stop, f"{x} {base}")]
         card.live.append(f'<g clip-path="url(#c{i})">{band}</g>' + card.moved(f'<use href="#{kind}"/>', "translate", fly, "0 0 1 1") + label
                          + card.show(solved, (stop + .2, None)))
-        card.still.append(band + f'<use href="#{kind}0" x="{n(36 + width + 58)}" y="{y + 56}"/>' + label + solved)
+        card.still.append(band + f'<use href="#{kind}0" x="{x}" y="{base}"/>' + label + solved)
     y = 104 * rows + 36
     before = sheet(36, y, 696, 52) + text(60, y + 35, "Twenty public tickets. The ribbon is the price", 24)
-    after = sheet(36, y, 696, 52, LIME, LIME_EDGE) + text(60, y + 35, f"{cheap['solved']} solved each. Forkwing ${cheap['usd']:.2f}, Claude Code alone ${alone['usd']:.2f}", 24)
+    summary = f"Forkwing at low cost {cheap['solved']} for ${cheap['usd']:.2f}. Claude Code alone {alone['solved']} for ${alone['usd']:.2f}"
+    after = sheet(36, y, 696, 52, LIME, LIME_EDGE) + text(384, y + 34, summary, 22, anchor="middle")
     card.live.append(card.show(before, (0, 5.4), fade=0) + card.show(after, (5.4, None), fade=0))
     card.still.append(after)
     return card
