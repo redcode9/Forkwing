@@ -120,7 +120,7 @@ class Critic(unittest.TestCase):
                 patch.object(critic, 'reader', return_value=(7.95, reply)) as ask, \
                 patch.object(critic, 'check', return_value=dict(status='fail', actual=3)):
             for _ in range(2):
-                critic.run(rows, Path(name), manifest)
+                critic.run(rows, Path(name), manifest, list(critic.MODELS))
             self.assertEqual(ask.call_count, 2)
             for host in critic.MODELS:
                 saved = critic.read_result(Path(name) / f'{host}-02.json', rows[1], host)

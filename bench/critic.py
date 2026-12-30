@@ -490,8 +490,8 @@ def read_result(path, row, host):
     return result
 
 
-def run(rows, folder, manifest):
-    if not all(shutil.which(host) for host in MODELS):
+def run(rows, folder, manifest, hosts):
+    if not all(shutil.which(host) for host in hosts):
         raise SystemExit('missing host')
     # Prepare the same visible output for both readers before spending.
     for row in rows:
@@ -506,7 +506,7 @@ def run(rows, folder, manifest):
         save(path, plan)
     if plan != json.loads(path.read_text()):
         raise SystemExit('changed run')
-    for host in MODELS:
+    for host in hosts:
         spent = 0
         stopped = False
         for n, row in enumerate(rows, 1):
@@ -533,10 +533,10 @@ def run(rows, folder, manifest):
             print(host, n, result['usd'], round(result['seconds'], 1), result.get('error', ''), flush=True)
 
 
-def report(rows):
+def report(rows, hosts):
     path = OUT / 'review.json'
     decisions = json.loads(path.read_text()) if path.exists() else {}
-    for host in MODELS:
+    for host in hosts:
         results = [read_result(OUT / f'{host}-{n:02}.json', row, host) for n, row in enumerate(rows, 1)]
         print(host, json.dumps(score(results, decisions)))
 
@@ -586,7 +586,9 @@ def dry_run(rows, folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('dry-run', 'run', 'score', 'inputs'))
-    action = parser.parse_args().action
+    parser.add_argument('--host', choices=MODELS, help='only this reader')
+    args = parser.parse_args()
+    action, hosts = args.action, [args.host] if args.host else list(MODELS)
     rows, manifest = sample(DATA)
     if manifest != json.loads(MANIFEST.read_text()):
         raise SystemExit('changed sample')
@@ -598,7 +600,7 @@ def main():
     if action == 'inputs':
         return
     if action == 'score':
-        return report(rows)
+        return report(rows, hosts)
     OUT.mkdir(mode=0o700, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         folder = Path(tmp).resolve()
@@ -606,8 +608,8 @@ def main():
         verify_patches(rows, folder)
         if action == 'dry-run':
             return dry_run(rows, folder)
-        run(rows, folder, manifest)
-        report(rows)
+        run(rows, folder, manifest, hosts)
+        report(rows, hosts)
 
 
 if __name__ == '__main__':

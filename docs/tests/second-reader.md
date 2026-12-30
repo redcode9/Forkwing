@@ -81,16 +81,18 @@ For the estimate we take the JSON size of the requests and diff plus 2,000 bytes
 5. Every reading must cost at most **20% of that session's build** and take at most **90 seconds per ten tickets** (27 seconds for three). No pooling. Use Claude's receipt and [Codex token rates](../../bench/manifests/codex-check.json). Time runs from the reader call through replay on both copies. Shared input preparation and independent review are separate. Missing receipts, host errors, malformed replies, interruptions and timeouts prevent a pass. Keep every attempt. Stop a host if the next estimate would take its running bill past $8. Reserve the estimate for an unknown charge. A last call can exceed the estimate. A budget stop or total over $8 fails.
 6. If either reader fails, leave it out and report the failure here. Passing earns only a fresh test in the new benchmark.
 
+**Decision of 30 December, before the first paid call.** We run only the Claude reader. By our estimate 16 of 18 Codex readings would break the price rule, so $7.64 would buy a failure we can already foresee. 12 Claude readings may break it too. We still pay about $2 to learn whether a reader that must show a failure finds real faults. Its rules and its price limit stay the same. The Codex reader counts as not tested.
+
 ### How to repeat it
 
 Use Python 3.11 on macOS with the private archive under `~/.cache/forkwing-bench/data`, its sibling `repos/ansible` clone and `venvs/ansible`. Use the four studies' `private` folders and `short/private/ten`. The requests and reference patches come from `new/pro.json`, checked against the study manifests and `short/ten.json`. Project code runs only inside the offline macOS sandbox. Its probe must deny both an outside file and a network connection.
 
 `python3.11 -m bench.critic inputs` checks the list and prices without model calls. We ran `python3.11 -m bench.critic dry-run` with fake replies for all 18 sessions. It checked that all 103 changes and 40 reference patches apply. It used real pytest output for the first project (two passed) and placeholders for the rest. We also checked the second project separately (12 passed). On both host paths a toy test passed on the reference and failed on the delivered function. None of these checks measures reader accuracy.
 
-Start both paid readers with one command.
+Start the paid reader with one command. Without `--host` both run.
 
 ```sh
-python3.11 -m bench.critic run
+python3.11 -m bench.critic run --host claude
 ```
 
 The runner prepares real test summaries before spending. Repeat the command after interruption. It skips reserved calls and keeps interrupted readings in the count. Keep records private in `data/next/critic/`. Give a blind judge only the matching `blind-*.json`. A separate reviewer checks the test and observed values against the request and patches. Nobody approves their own work.
