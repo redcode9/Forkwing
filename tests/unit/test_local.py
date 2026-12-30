@@ -884,9 +884,9 @@ class Local(unittest.TestCase):
 
     def test_running_test_waits_for_its_own_exit(self):
         for path in WIRES:
-            for code in (0, 1):
-                with self.subTest(path=path, code=code):
-                    headers = {'x-session-id': str(code)}
+            for code, report in [(0, False), (1, False), (0, True), (1, True)]:
+                with self.subTest(path=path, code=code, report=report):
+                    headers = {'x-session-id': f'{code}-{report}'}
                     self.begin_change(path, headers)
                     running = 'Process running with session ID 23\nOutput:\n'
                     if not code:
@@ -900,13 +900,47 @@ class Local(unittest.TestCase):
                     for key, session, output in [('other', 24, 'Process exited with code 1'),
                                                  ('poll', 23, running), ('more', 23, 'OK'),
                                                  ('exit', 23, f'Process exited with code {code}')]:
+                        if report and key == 'other':
+                            (self.root / 'results.xml').write_text(f'<tests failures="{code}"/>')
                         extra += history(path, key, 'write_stdin', dict(session_id=session, chars=''), output)
                         self.fake.calls.clear()
                         self.send(path, request(path, extra=extra), headers)
                         self.assertEqual(len(self.fake.calls), 2 if key == 'exit' and code else 1)
                         self.assertIs(turn.failed, bool(code) if key == 'exit' else None)
+                        self.assertEqual(turn.running, None if key == 'exit' else '23')
                     if code:
                         self.assertIn('last test failed', local.messages(self.last())[-1]['content'])
+
+    def test_prefixed_test_commands(self):
+        (self.root / 'pytest.ini').write_text('[pytest]')
+        commands = [
+            'PYTHONPATH=src pytest -q tests/test_a.py',
+            "cd 'my app' && env A='x y' B=2 uv run python3 -m pytest -k 'a or b'",
+            'cd x && poetry run pytest tests/test_a.py',
+            'npx vitest run a.test.js',
+            'npx --yes jest a.test.js',
+            'uv run --frozen pytest -q',
+            'pnpm exec jest --runInBand',
+            'env PATH=bin .venv/bin/pytest -q',
+        ]
+        for path in WIRES:
+            for i, cmd in enumerate(commands + ['env A=1 echo pytest', 'uv run pytest-helper']):
+                for code in (0, 1):
+                    with self.subTest(path=path, cmd=cmd, code=code):
+                        headers = {'x-session-id': f'{i}-{code}'}
+                        self.begin_change(path, headers)
+                        extra = history(path, 'test', 'bash', dict(command=cmd), f'Process exited with code {code}')
+                        self.send(path, request(path, extra=extra), headers)
+                        if cmd in commands and not code:
+                            self.assertEqual(len(self.fake.calls), 2)
+                            continue
+                        self.assertEqual(len(self.fake.calls), 3)
+                        note = local.messages(self.last())[-1]['content']
+                        if cmd in commands:
+                            self.assertIn('last test failed', note)
+                            self.assertIn(f'`{cmd}`', note)
+                        else:
+                            self.assertIn('no test ran', note)
 
     def test_last_test_keeps_its_arguments_over_the_discovered_command(self):
         (self.root / 'test_a.py').write_text('import unittest\n')

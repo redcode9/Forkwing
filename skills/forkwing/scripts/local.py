@@ -154,11 +154,14 @@ def can_edit(body, names):
     return bool(edits) and (choice in ('auto', 'any', 'required') or choice in edits)
 
 
-TEST = re.compile(r'(?:^|[;&|\n])\s*((?:cd [\w./-]+ && )?(?:[\w./-]+/)?(?:python[\d.]*\s+-m\s+)?'
-                  r'(?:pytest|unittest|(?:npm|yarn|pnpm|bun)(?: run)? test|node --test|'
-                  r'(?:(?:npx|pnpm exec) )?(?:vitest|jest)|(?:cargo|go|swift|deno|dotnet|'
-                  r'gradlew?|mvn|mix) test|make (?:check|test)|rspec|phpunit)\b'
-                  r'''(?:[<>]&\d+|[^;&|\n'"\\]|'[^']*'|"(?:[^"\\]|\\.)*"|\\.)*)(?=$|[;&|\n])''')
+CHAR = r'''(?:[^;&|\s'"\\]|'[^']*'|"(?:[^"\\]|\\.)*"|\\.)'''
+TEST = re.compile(
+    rf'(?:^|[;&|\n])\s*((?:cd +{CHAR}+ *&& *)?(?:(?:[a-zA-Z_]\w*={CHAR}*|'
+    r'(?:env|npx|bunx|(?:uv|poetry|pipenv) run|(?:pnpm|npm|bundle) exec)(?: +-[^\s;&|]+)*) +)*'
+    r'(?:[\w./-]+/)?(?:python[\d.]*[ \t]+-m[ \t]+)?'
+    r'(?:pytest|unittest|(?:npm|yarn|pnpm|bun)(?: run)? test|node --test|'
+    r'vitest|jest|(?:cargo|go|swift|deno|dotnet|gradlew?|mvn|mix) test|make (?:check|test)|rspec|phpunit)'
+    rf'(?=\s|$|[;&|<>])(?:[<>]&\d+|[ \t]|{CHAR})*)(?=$|[;&|\n])')
 FAILED = re.compile(r'(?im)^\s*(?:FAILED\b|FAIL\b|error:|[1-9]\d* failed\b)|'
                     r'\b(?:exit(?:ed with)? (?:code|status)|process exited with code)'
                     r'[: =]+[1-9]|\b[1-9]\d* (?:tests? )?failed\b|(?:failures|errors)=[1-9]|'
@@ -485,8 +488,9 @@ class Turn:
     def observe(self, files, history=None):
         changed = files != self.files
         if changed:
-            self.files, self.changed, self.edited = files, True, False
-            self.failed = self.running = None
+            self.files, self.changed = files, True
+            if not self.running:
+                self.edited, self.failed = False, None
         if history is not None:
             checks(self, history[self.seen:], changed)
             self.seen = len(history)
@@ -841,4 +845,3 @@ def main(argv):
 
 if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))
-
