@@ -20,6 +20,7 @@ CHAT = '/v1/chat/completions'
 MESSAGES = '/v1/messages'
 RESPONSES = '/v1/responses'
 PARTS = {'think', 'loop', 'slim', 'start', 'finish'}
+DEFAULT_THINK = (1024, 256)
 NETWORK_ERRORS = (OSError, http.client.HTTPException)
 
 
@@ -56,21 +57,16 @@ def engine(upstream):
             for entry in objects(probe(upstream, '/api/v1/models').get('models')) if entry.get('key')}
 
 
-def discover(url, model):
-    for upstream in ([address(url)] if url else
-                     [('127.0.0.1', p) for p in (8080, 11434, 1234, 8081)]):
-        if url and model:
-            return upstream, model
-        data = probe(upstream, '/v1/models').get('data') or []
-        for entry in data:
-            name = entry.get('id') if isinstance(entry, dict) else None
-            if isinstance(name, str) and name and (not model or name == model):
-                return upstream, name
-    raise ValueError('No matching model found. Give --upstream and --model.')
+def limits(value):
+    if value == 'none':
+        return None
+    if not re.fullmatch(r'[0-9]+,[0-9]+', value):
+        raise argparse.ArgumentTypeError('Use FIRST,LATER in tokens or none.')
+    return tuple(map(int, value.split(',')))
 
 
 def thinking(body, path, server, budget):
-    """A zero budget is a retry. Keep any smaller limit the host set."""
+    """Keep any smaller limit the host set. Zero asks for thinking off."""
     if server == 'llama':
         # b13747 server-chat.cpp merges these last on both converted routes.
         params = body if path == CHAT else body.setdefault('extra_params', {})
@@ -133,10 +129,38 @@ def messages(body):
 
 def user_text(item):
     if item.get('role') == 'user':
-        blocks = objects(item.get('content'))
-        if not any(b.get('type') == 'tool_result' for b in blocks):
-            return text(item.get('content')).strip()
+        return text(item.get('content')).strip()
     return ''
+
+
+def context(body, items):
+    return '\n'.join([text(body.get('system')), text(body.get('instructions'))] +
+                     [text(m.get('content')) for m in items if m.get('role') in ('system', 'developer')])
+
+
+AUX = re.compile(r'(?i)\b(?:title (?:generator|agent)|(?:generate|write|create|return|provide|suggest)\b'
+                 r'.{0,45}\b(?:title|summary)|summari[sz]e (?:the |this )?(?:conversation|session|chat))\b')
+PAUSE = re.compile(r"(?i)\b(?:stop(?:ped|ping)?|cancel(?:led|ed)?|abort|plan(?:ning)?|"
+                   r"approval|approve|permission|confirmation|confirm|ask (?:me|first)|"
+                   r"read.only|cannot|can['’]t|won['’]t|will not|unable|refus\w*|decline\w*|"
+                   r"i(?:['’]ll| will| need to| would| intend to|['’]m going to)|let me|before i|"
+                   r"not (?:allowed|able|permitted)|(?:don['’]t|do not) have access|"
+                   r"please (?:clarify|specify)|awaiting|sorry)\b")
+MODE = re.compile(r'(?i)\b(?:(?:plan|approval|read.only)[ _-]mode|plan only|planning only|'
+                  r'(?:wait|ask) for approval|approval required)\b')
+
+
+def tool_results(item):
+    return [b for b in objects(item.get('content')) if b.get('type') == 'tool_result']
+
+
+def can_finish(task, history, instructions, body):
+    mode = body.get('mode') or body.get('permission_mode') or (body.get('metadata') or {}).get('mode')
+    if PAUSE.search(task) or body.get('plan_mode') or body.get('approval_mode'):
+        return False
+    if MODE.search(f'{instructions}\n{mode} mode'):
+        return False
+    return all(m.get('role') != 'user' or tool_results(m) for m in history)
 
 
 def wants_change(task):
@@ -212,9 +236,12 @@ def fault(items, turn, root):
         return 'No test ran after the last change.'
 
 
-def follow_up(body, path, note):
+def follow_up(body, path, note, said=''):
     key = 'input' if path == RESPONSES else 'messages'
-    body[key] = messages(body) + [dict(role='user', content=note)]
+    body[key] = messages(body)
+    if said:
+        body[key].append(dict(role='assistant', content=said))
+    body[key].append(dict(role='user', content=note))
 
 
 def events(reply):
@@ -240,19 +267,27 @@ def payload(frame):
 
 
 class Answer:
-    """Only plain text and thought can be replaced. A tool call commits the stream."""
     def __init__(self):
-        self.tool = self.end = self.cut = False
+        self.tool = self.end = self.cut = self.blocked = False
         self.thought = self.said = ''
-        self.checked = 0
+        self.checked = self.offset = self.sequence = 0
+        self.id = self.call = None
+        self.output = []
 
     def add(self, event):
         kind = event.get('type', '')
+        self.id = self.id or event.get('id') or (event.get('response') or {}).get('id')
+        self.offset = max(self.offset, event.get('output_index', event.get('index', -1)) + 1)
+        if 'sequence_number' in event and kind != 'response.completed':
+            self.sequence = event['sequence_number'] + 1
         if event.get('error') or kind in ('error', 'response.failed'):
-            self.tool = True  # Pass errors through too.
+            self.blocked = True
         for choice in event.get('choices') or []:
             part = choice.get('delta') or choice.get('message') or {}
-            self.tool |= bool(part.get('tool_calls') or part.get('function_call') or part.get('refusal'))
+            self.blocked |= bool(part.get('refusal'))
+            self.tool |= bool(part.get('tool_calls') or part.get('function_call'))
+            for call in objects(part.get('tool_calls')):
+                self.call = self.call or call.get('id')
             self.thought += part.get('reasoning_content') or part.get('reasoning') or ''
             self.said += text(part.get('content'))
             self.stop(choice.get('finish_reason'))
@@ -261,29 +296,69 @@ class Answer:
                 self.thought += event['delta']
             if kind == 'response.output_text.delta':
                 self.said += event['delta']
+            if kind == 'response.output_text.done' and not self.said:
+                self.said = event.get('text', '')
             result = event.get('response', event)
             self.stop(result.get('status'))
             if kind == 'response.completed':
                 self.end = True
+                self.output = result.get('output') or self.output
+                self.offset = max(self.offset, len(self.output))
+            if kind == 'response.output_item.done':
+                self.output.append(event['item'])
             for item in [event.get('item') or {}] + objects(result.get('output')):
                 if item.get('type') == 'reasoning' and not self.thought:
                     self.thought = text(item.get('content') or item.get('summary'))
                 if item.get('type') == 'message' and not self.said:
                     self.said = text(item.get('content'))
+                self.blocked |= any(b.get('type') == 'refusal' for b in objects(item.get('content')))
                 self.tool |= 'call' in item.get('type', '')
-            self.tool |= 'call' in kind or 'refusal' in kind
+                self.call = self.call or item.get('call_id')
+            self.tool |= 'call' in kind
+            self.blocked |= 'refusal' in kind
         else:
             delta = event.get('delta') or {}
             self.stop(event.get('stop_reason') or delta.get('stop_reason'))
             for part in [delta, event.get('content_block') or {}] + objects(event.get('content')):
                 self.tool |= part.get('type') in ('tool_use', 'server_tool_use', 'input_json_delta')
+                if part.get('type') == 'tool_use':
+                    self.call = part.get('id')
                 self.thought += part.get('thinking') or ''
                 self.said += part.get('text') or ''
 
     def stop(self, reason):
         self.end |= reason in ('stop', 'end_turn', 'completed')
         self.cut |= reason in ('length', 'max_tokens', 'incomplete')
-        self.tool |= reason in ('tool_calls', 'function_call', 'tool_use', 'refusal', 'content_filter')
+        self.tool |= reason in ('tool_calls', 'function_call', 'tool_use')
+        self.blocked |= reason in ('refusal', 'content_filter')
+
+    def append(self, event, path):
+        """Continue the first stream with the next answer's blocks."""
+        kind = event.get('type', '')
+        if kind in ('message_start', 'response.created', 'response.in_progress'):
+            return b''
+        if path == CHAT:
+            if self.id:
+                event['id'] = self.id
+            for choice in event.get('choices', []):
+                delta = choice.get('delta', {})
+                if delta.pop('role', None) and not any(delta.values()) and not choice.get('finish_reason'):
+                    return b''
+        if path == MESSAGES and 'index' in event:
+            event['index'] += self.offset
+        if path == RESPONSES:
+            if 'output_index' in event:
+                event['output_index'] += self.offset
+            if 'sequence_number' in event:
+                event['sequence_number'] = self.sequence
+                self.sequence += 1
+            if 'response' in event:
+                result = event['response']
+                if self.id:
+                    result['id'] = self.id
+                result['output'] = self.output + (result.get('output') or [])
+        prefix = 'event: ' + kind + '\n' if kind else ''
+        return (prefix + 'data: ' + json.dumps(event) + '\n\n').encode()
 
     def stuck(self):
         if self.end or self.cut:
@@ -401,7 +476,7 @@ def add_facts(item, info):
                 break
 
 
-def slim(body, items, task):
+def slim(body, items, instructions):
     """Keep unknown tools, explicit choices, calls and instructions."""
     # Claude changes this billing stamp on every request.
     changed = False
@@ -419,15 +494,15 @@ def slim(body, items, task):
             for part in [item] + objects(item.get('tool_calls')) + objects(item.get('content')):
                 keep.add(part.get('function', part).get('name'))
                 keep.add(part.get('type', '').removesuffix('_call'))
-    prompt = (task + str(body.get('system', '')) + str(body.get('instructions', '')) +
-              ''.join(str(m.get('content')) for m in items if m.get('role') in ('system', 'developer')))
+    task = '\n'.join(map(user_text, items))
+    prompt = (task + '\n' + instructions).lower()
     if re.search(r'(?i)https?://|\b(web\w*|browse\w*|online|search|notebook\w*|image\w*|internet|'
                  r'fetch|research|ipynb)\b', task):
         return changed
     tools = []
     for tool in body['tools']:
         name = tool.get('function', tool).get('name', tool.get('type', ''))
-        if name.lower() not in optional or name in keep or name.lower() in prompt.lower():
+        if name.lower() not in optional or name in keep or name.lower() in prompt:
             tools.append(tool)
     if tools and len(tools) < len(body['tools']):
         body['tools'] = tools
@@ -445,7 +520,7 @@ class Turn:
 
 
 class Relay(ThreadingHTTPServer):
-    def __init__(self, upstream, port=0, model=None, project=None, without=(), seconds=0):
+    def __init__(self, upstream, port=0, model=None, project=None, without=(), seconds=0, think=DEFAULT_THINK):
         if upstream[0] not in ('127.0.0.1', '::1'):
             raise ValueError('The model server must be on loopback.')
         if upstream == ('127.0.0.1', port):
@@ -454,6 +529,10 @@ class Relay(ThreadingHTTPServer):
         self.model = model
         self.root = Path(project or '.').resolve()
         self.parts = PARTS.difference(without)
+        self.think = think
+        self.warned = False
+        self.counts = dict(requests=0, tool_answers_kept=0, loops_stopped=0, finishes=0,
+                           tools_removed=0, characters_added=0)
         self.seconds = seconds
         self.turns = OrderedDict()
         self.lock = threading.Lock()
@@ -467,14 +546,26 @@ class Relay(ThreadingHTTPServer):
     def handle_error(self, request, client_address):
         pass  # Never print a request or a prompt.
 
-    def turn(self, key, task, baseline):
+    def count(self, **changes):
         with self.lock:
-            if key not in self.turns:
-                if len(self.turns) >= 32:
-                    self.turns.popitem(last=False)
-                self.turns[key] = Turn(self.root, task, self.parts, baseline)
-            self.turns.move_to_end(key)
-            return self.turns[key]
+            for name, value in changes.items():
+                self.counts[name] += value
+
+    def limit(self, body, path, later):
+        if not self.think or 'think' not in self.parts:
+            return False
+        if self.engine != 'llama':
+            with self.lock:
+                if not self.warned:
+                    print('Forkwing cannot enforce a thinking token limit on this server.', file=sys.stderr)
+                    self.warned = True
+        return thinking(body, path, self.engine, self.think[later])
+
+    def remember(self, key, turn):
+        self.turns[key] = turn
+        self.turns.move_to_end(key)
+        if len(self.turns) > 32:
+            self.turns.popitem(last=False)
 
 
 def disconnected(client):
@@ -510,16 +601,17 @@ class Handler(BaseHTTPRequestHandler):
             body['model'] = server.model
             changed = True
         items = messages(body)
-        self.turn = None
-        self.budget = 0
+        self.turn = self.anonymous = None
+        instructions = context(body, items)
+        last = items[-1] if items else {}
+        self.aux = not body.get('tools') or AUX.search(instructions) or AUX.search(user_text(last))
+        if self.aux:
+            return changed
         parts = server.parts
-        if 'think' in parts:
-            after_tool = items and (items[-1].get('role') == 'tool' or
-                                    items[-1].get('type', '').endswith('_call_output') or
-                                    any(b.get('type') == 'tool_result' for b in objects(items[-1].get('content'))))
-            self.budget = 64 if after_tool else 384
-            changed |= thinking(body, path, server.engine, self.budget)
-        if not body.get('tools') or not parts & {'finish', 'start', 'slim'}:
+        outputs = tool_results(last)
+        after_tool = last.get('role') == 'tool' or last.get('type', '').endswith('_call_output') or bool(outputs)
+        changed |= server.limit(body, path, after_tool)
+        if not parts & {'finish', 'start', 'slim'}:
             return changed
         for index in reversed(range(len(items))):
             task = user_text(items[index])
@@ -530,25 +622,37 @@ class Handler(BaseHTTPRequestHandler):
         if not wants_change(task):
             return changed
         if 'slim' in parts:
-            changed |= slim(body, items, task)
+            size = len(body['tools'])
+            changed |= slim(body, items, instructions)
+            server.count(tools_removed=size - len(body['tools']))
         if not parts & {'start', 'finish'}:
             return changed
         session = (self.headers.get('session_id') or self.headers.get('x-session-id') or
                    self.headers.get('x-claude-code-session-id') or
-                   self.headers.get('x-opencode-session') or body.get('prompt_cache_key') or
-                   (body.get('metadata') or {}).get('user_id') or body.get('user'))
+                   self.headers.get('x-opencode-session') or (body.get('metadata') or {}).get('session_id'))
         key = hashlib.sha256(json.dumps([path, session, body.get('model'), index, task]).encode()).digest()
-        turn = server.turn(key, task, index + 1 == len(items))
-        if 'finish' in parts and not turn.reminded:
+        self.history = items[index+1:]
+        # Without a session ID only a tool result can link two requests.
+        call = last.get('tool_call_id') or last.get('call_id') or (outputs and outputs[0].get('tool_use_id'))
+        with server.lock:
+            turn = server.turns.get(key if session else (key, call or None))
+            if not turn:
+                turn = Turn(server.root, task, parts, not self.history)
+            if session:
+                server.remember(key, turn)
+            else:
+                self.anonymous = key, turn
+        if 'finish' in parts and not turn.reminded and can_finish(task, self.history, instructions, body):
             self.turn = turn
-            self.history = items[index+1:]
         add_facts(items[index], turn.info)
+        if turn.info:
+            server.count(characters_added=len(turn.info) + 2)
         if isinstance(body.get('input'), str):
             body['input'] = items[index]['content']
         return changed or bool(turn.info)
 
-    def remind(self):
-        if not self.turn:
+    def remind(self, said):
+        if not self.turn or re.search('[?？]', said.rstrip()[-300:]) or PAUSE.search(said):
             return
         note = fault(self.history, self.turn, self.server.root)
         if not note:
@@ -561,42 +665,76 @@ class Handler(BaseHTTPRequestHandler):
             return note
 
     def send(self, reply):
+        if self.started:
+            return
         self.started = True
         self.send_response(reply.status)
         self.send_header('Content-Type', reply.getheader('Content-Type', 'application/json'))
         self.send_header('Connection', 'close')
         self.end_headers()
 
-    def inspect_reply(self, reply, body, path):
-        # Wait only while a retry could replace the answer. Never splice two streams.
+    def inspect_reply(self, reply, body, path, attempt):
+        streaming = 'text/event-stream' in reply.getheader('Content-Type', '')
+        if streaming:
+            self.send(reply)
         answer = Answer()
         pending = bytearray()
-        loop = 'loop' in self.server.parts
+        visible = counted = False
+        retry = not attempt and not self.aux and body.get('n', 1) == 1
+        loop = retry and 'loop' in self.server.parts
         for frame in events(reply):
-            pending.extend(frame)
+            before = len(answer.said)
+            event = None
             try:
-                answer.add(payload(frame))
+                event = payload(frame)
+                answer.add(event)
+                if self.prefix and event:
+                    frame = self.prefix.append(event, path)
             except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-                answer.tool = True
-            if answer.tool or len(pending) > 2_000_000:
+                answer.blocked = True
+            if answer.tool and not counted:
+                self.server.count(tool_answers_kept=1)
+                counted = True
+                if self.anonymous and answer.call:
+                    key, turn = self.anonymous
+                    with self.server.lock:
+                        self.server.remember((key, answer.call), turn)
+            if self.prefix:
+                if frame and event:
+                    self.tail = None
+                self.wfile.write(frame)
+                continue
+            pending.extend(frame)
+            # A final frame that also carries text must go out intact.
+            combined = streaming and answer.end and len(answer.said) > before
+            if combined or answer.tool or answer.blocked or len(pending) > 2_000_000:
                 self.send(reply)
                 self.wfile.write(pending)
                 return
-            # Bound visible thought even when a template lacks a native limit.
-            over = self.budget and not answer.said and len(answer.thought) > 6 * self.budget
-            if loop and (over or answer.stuck()):
+            if streaming and (not retry or (answer.said and not answer.end)):
+                visible = bool(answer.said)
+                self.wfile.write(pending)
+                pending.clear()
+            if loop and not visible and answer.stuck():
+                self.server.count(loops_stopped=1)
                 if not thinking(body, path, self.server.engine, 0):
-                    follow_up(body, path, 'Answer directly without further reasoning.')
+                    note = 'Answer directly without further reasoning.'
+                    follow_up(body, path, note)
+                    self.server.count(characters_added=len(note))
                 return 'retry'
-        if answer.end and (note := self.remind()):
-            follow_up(body, path, note)
-            if 'think' in self.server.parts:
-                thinking(body, path, self.server.engine, 64)
+        if retry and answer.end and (note := self.remind(answer.said)):
+            self.server.count(finishes=1, characters_added=len(note))
+            if visible:
+                self.prefix = answer
+                self.tail = pending
+            follow_up(body, path, note, answer.said if visible else '')
+            self.server.limit(body, path, True)
             return 'retry'
         self.send(reply)
-        self.wfile.write(pending)
+        self.wfile.write(self.tail or pending)
 
     def forward(self, path, raw, body):
+        self.prefix = self.tail = None
         for attempt in range(2):
             if disconnected(self.connection):
                 return
@@ -607,10 +745,11 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=cancel_on_close, args=(self.connection, conn.sock, done),
                                  daemon=True).start()
                 with conn.getresponse() as reply:
-                    inspect = (body and not attempt and reply.status == 200 and
-                               body.get('n', 1) == 1 and ('loop' in self.server.parts or self.turn))
-                    if inspect:
-                        if self.inspect_reply(reply, body, path):
+                    if self.prefix and (reply.status != 200 or
+                                        'text/event-stream' not in reply.getheader('Content-Type', '')):
+                        return self.wfile.write(self.tail)
+                    if body is not None and reply.status == 200:
+                        if self.inspect_reply(reply, body, path, attempt):
                             raw = json.dumps(body).encode()
                             continue
                     else:
@@ -642,13 +781,16 @@ class Handler(BaseHTTPRequestHandler):
                 body = json.loads(raw)
                 if not isinstance(body, dict):
                     return self.send_error(400)
+                self.server.count(requests=1)
                 self.limit = self.server.seconds or float(self.headers.get('x-forkwing-timeout') or
                                                           self.headers.get('x-stainless-timeout') or 0)
                 if self.prepare(path, body):
                     raw = json.dumps(body).encode()
             self.forward(path, raw, body)
         except NETWORK_ERRORS:
-            if not self.started:
+            if getattr(self, 'tail', None):
+                self.wfile.write(self.tail)
+            elif not self.started:
                 self.send_error(502)
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             if not self.started:
@@ -657,13 +799,7 @@ class Handler(BaseHTTPRequestHandler):
     do_POST = do_GET
 
 
-def run(server, host, model, args):
-    if __package__:
-        from .local_hosts import launch
-    else:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from local_hosts import launch
-    command, env = launch(host, server.url, model, args)
+def run(server, command, env):
     threading.Thread(target=server.serve_forever, args=(.1,), daemon=True).start()
     try:
         child = subprocess.Popen(command, env=env)
@@ -692,6 +828,8 @@ def main(argv):
         sub.add_argument('--upstream', required=mode == 'serve')
         sub.add_argument('--port', type=int, default=0)
         sub.add_argument('--model')
+        sub.add_argument('--think', type=limits, default=DEFAULT_THINK, metavar='FIRST,LATER',
+                         help='Thinking tokens before and after tools (default 1024,256), or none')
         sub.add_argument('--project', type=Path, default=Path.cwd())
         sub.add_argument('--timeout', type=float, default=os.getenv('FORKWING_LOCAL_TIMEOUT', '0'),
                          help='Known time limit per turn in seconds')
@@ -701,20 +839,28 @@ def main(argv):
     without = set(filter(None, options.without.split(',')))
     if without - PARTS or not 0 <= options.port <= 65535 or not options.project.is_dir():
         parser.error('Check --without, --port and --project.')
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    for sig in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(sig, lambda *_: sys.exit(0))
     try:
         model = options.model
+        url = options.upstream
         if options.mode == 'run':
-            upstream, model = discover(options.upstream, model)
-        else:
-            upstream = address(options.upstream)
-        with Relay(upstream, options.port, model, options.project, without, options.timeout) as server:
+            if __package__:
+                from .local_hosts import discover, launch
+            else:
+                sys.path.insert(0, str(Path(__file__).resolve().parent))
+                from local_hosts import discover, launch
+            url, model = discover(url, model)
+        with Relay(address(url), options.port, model, options.project, without, options.timeout, options.think) as server:
             if options.mode == 'run':
-                return run(server, options.host, model, argv[split+1:])
+                return run(server, *launch(options.host, server.url, model, argv[split+1:]))
             print(json.dumps(dict(url=server.url, pid=os.getpid())), flush=True)
             server.timeout = .25
-            while os.getppid() == parent:
-                server.handle_request()
+            try:
+                while os.getppid() == parent:
+                    server.handle_request()
+            finally:
+                print(json.dumps(server.counts), flush=True)
     except ValueError as error:
         parser.error(str(error))
     except ImportError:

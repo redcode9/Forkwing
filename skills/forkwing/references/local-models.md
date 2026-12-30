@@ -32,6 +32,41 @@ personal settings and chat history may be missing in this session.
 | [Claude Code](https://code.claude.com/docs/en/env-vars) | Skips title generation and auto memory. Keeps file tools, Bash and Skill. Caps replies at 4,096 tokens. |
 | [Codex](https://developers.openai.com/codex/config-reference/) | Turns off web search, image generation and multiple agents. |
 
+## Compare settings
+
+Put relay options before the agent arguments. For example, to try a smaller
+thinking budget in Pi, run `npx forkwing --local pi --think 384,64`.
+
+The default is `--think 1024,256`. The first number limits thinking tokens
+on the initial answer. The second applies after a tool result or reminder.
+The relay asks llama.cpp for these limits. Other servers may only let it
+lower the effort or turn thinking off. Check stderr for a warning.
+`--think none` leaves the budget to the host and server.
+
+Use `--without` to skip one or more steps, for example `--without loop,finish`.
+
+| Step | What it does |
+|---|---|
+| `think` | Sets the thinking budget when the server supports it. |
+| `loop` | Retries once if the model repeats itself or only thinks. It can still ask for thinking off with `--think none`. Once text reaches the agent, the relay keeps it. |
+| `slim` | Removes unused tools such as the browser unless instructions or earlier calls mention them. |
+| `start` | Adds a short file list, excerpts from named files and a test command when it finds one. |
+| `finish` | After a change request, reminds the model once about a missing edit, a missing test or a failed test. It skips questions, plans, refusals and requests to stop. |
+
+For a comparison, start the relay from a checkout. Point your client at the
+URL on the first line. Set `--timeout` to the turn limit in seconds so reminders
+stop at 80% of that time.
+
+```sh
+python3 skills/forkwing/scripts/local.py serve --upstream http://127.0.0.1:8080 --project . --think 1024,256
+```
+
+Send SIGTERM to the printed PID. The last line is JSON. `requests` counts
+client POSTs, excluding internal retries. `tool_answers_kept` counts replies
+with tool calls, including retries. `loops_stopped` and `finishes` count retries
+and reminders respectively. `tools_removed` counts definitions removed across
+requests. `characters_added` counts project facts and reminder or retry text.
+
 ## If you are the local model
 
 1. Do all tasks yourself, one after the other. One computer serves one agent well and two badly.

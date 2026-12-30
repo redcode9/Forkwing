@@ -16,7 +16,7 @@ const targets = new Map([
 const help = `Forkwing v${version}
 Usage: forkwing [install] [--agent codex|claude-code|opencode|pi] [--gate|--no-gate] [--hint] [--remove]
        forkwing add-helpers [--agent codex|claude-code|opencode|pi]
-       forkwing --local pi|opencode|claude|codex [--upstream URL] [--model NAME] [-- host arguments]
+       forkwing --local pi|opencode|claude|codex [--upstream URL] [--model NAME] [--think FIRST,LATER|none] [-- host arguments]
        forkwing --version
 
 Run in the target project. The default agent is Codex.
