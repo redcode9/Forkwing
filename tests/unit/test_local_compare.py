@@ -118,7 +118,8 @@ class LocalCompare(unittest.TestCase):
         with patch.object(bench, 'endpoint', return_value=True) as endpoint, \
                 patch.object(local_driver, 'request', fake), patch.object(bench.isolated, 'child', local_driver.child), \
                 patch.object(bench.hosted_check, 'failures', score):
-            row = bench.trial(2, 'case', 1, 'driver', (prompt, initial, dirty, hidden), 'sample', Mock(poll=lambda: None))
+            row = bench.trial(2, 'case', 1, 'driver', (prompt, initial, dirty, hidden), 'sample',
+                              Mock(poll=lambda: None), self.root)
         endpoint.assert_called_once_with(2, '/slots/0?action=erase', 'POST')
         self.assertTrue(row['solved'])
         self.assertEqual(row['new'], 10)
@@ -136,6 +137,22 @@ class LocalCompare(unittest.TestCase):
             grade.assert_not_called()
             process.poll.return_value = None
             self.assertFalse(bench.trial(2, 'case', 1, 'alone', case, None, process)['solved'])
+
+    def test_bad_envelopes_do_not_break_logging_or_scoring(self):
+        case = ('Set value to two', {'value.py': 'x=1'}, {}, {'hidden': 'private'})
+        valid = [dict(target='value.py', code='x=2'), dict(p1='from value import x\nassert x == 2')]
+        answers = [dict(choices=[None], timings={'predicted_n': 'bad'}), ['invalid']]
+        answers += [dict(choices=[dict(finish_reason='stop', message=dict(content=json.dumps(r)))]) for r in valid]
+        with patch.object(bench, 'endpoint', return_value=True), patch.object(local_driver, 'request', side_effect=answers), \
+                patch.object(bench.isolated, 'child', local_driver.child), patch.object(bench.hosted_check, 'failures', return_value=[]):
+            row = bench.trial(2, 'case', 1, 'driver', case, 'sample', Mock(poll=lambda: None), self.root)
+        self.assertTrue(row['solved'])
+        self.assertEqual(row['uncounted'], 4)
+        self.assertEqual(row['calls'], 4)
+        log = (self.root / row['detail']['trace']).read_text()
+        self.assertEqual([json.loads(line)['reply'] for line in log.splitlines()], answers)
+        self.assertNotIn('private', log)
+        self.assertNotIn('x=2', json.dumps(row))
 
     def test_not_proven_file_survives_cleanup_and_is_scored_separately(self):
         case = ('Set value to two', {'value.py': 'x=1'}, {}, {'hidden': 'from value import x\nassert x == 2'})
@@ -181,18 +198,35 @@ class LocalCompare(unittest.TestCase):
                 bench.check_server(1)
             bench.check_server(1)
 
+    def test_preflight_saves_and_replays_both_success_and_bad_replies(self):
+        fix = dict(target='scale.py:triple', code='def triple(n): return 3 * n')
+        check = dict(p1='from scale import triple\nassert triple(0) == 0')
+        for i, sequence in enumerate(([fix, check], [fix, {}, {}], [{}, {}, {}])):
+            folder = self.root / str(i)
+            folder.mkdir()
+            answers = [dict(choices=[dict(finish_reason='stop', message=dict(content=json.dumps(r)))])
+                       for r in sequence]
+            with patch.object(local_driver, 'request', side_effect=answers) as server, \
+                    patch.object(bench.isolated, 'child', local_driver.child), patch('builtins.print') as report:
+                bench.rehearse(1, folder)
+            self.assertEqual(server.call_count, len(answers))
+            self.assertEqual(report.call_args.args[-1], i == 0)
+            trace, = folder.iterdir()
+            self.assertEqual([json.loads(s)['reply'] for s in trace.read_text().splitlines()], answers)
+
     def test_confirmation_needs_a_win_and_freezes_both_model_names(self):
-        dev = self.root / 'development' / bench.MODEL / 'full'
+        dev = self.root / bench.SERIES / 'development' / bench.MODEL / 'full'
         dev.mkdir(parents=True)
-        (self.root / 'holdout').mkdir()
+        (self.root / bench.SERIES / 'holdout').mkdir()
         models = ('first', 'second')
         with patch.object(bench, 'OUT', self.root):
             with self.assertRaisesRegex(ValueError, 'win'):
                 bench.confirm({}, models)
-            for i, row in enumerate(rows({}, {bench.TASKS[0]: 2})):
-                (dev / f'run-{i}.json').write_text(json.dumps(row))
             code = bench.file_hash(Path(local_driver.__file__))
-            (dev / 'plan.json').write_text(json.dumps(dict(code=['runner', code])))
+            plan = dict(series=bench.SERIES, tasks=sorted(bench.TASKS), code=['runner', code])
+            (dev / 'plan.json').write_text(json.dumps(plan))
+            for i, row in enumerate(rows({}, {bench.TASKS[0]: 2})):
+                (dev / f'run-{i:02}.json').write_text(json.dumps(dict(row, plan=bench.digest(plan))))
             bench.confirm({}, models)
             bench.confirm({}, reversed(models))
             with self.assertRaisesRegex(ValueError, 'changed'):
@@ -215,7 +249,7 @@ class LocalCompare(unittest.TestCase):
                                  Path('model'), time.monotonic() + seconds)
 
         with patch.object(bench, 'engine', side_effect=lambda *a: contextlib.nullcontext((1, None))), \
-                patch.object(bench, 'check_server'), \
+                patch.object(bench, 'check_server'), patch.object(bench, 'rehearse'), \
                 patch.object(bench, 'file_hash', return_value='digest'), patch.object(bench, 'ready', return_value=True), \
                 patch.object(bench.isolated, 'evaluate', return_value='passed'), patch.object(bench, 'trial', fake_trial), \
                 patch('builtins.print'):
@@ -229,6 +263,27 @@ class LocalCompare(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'plan changed'):
                     run()
 
+    def test_old_rows_cannot_enter_new_series_even_with_matching_schedule(self):
+        plan = dict(series=bench.SERIES, tasks=sorted(bench.TASKS))
+        first = rows({}, {})[0]
+        for name in ('active.json', 'run-00.json'):
+            folder = self.root / name[:-5]
+            folder.mkdir()
+            path = folder / name
+            path.write_text(json.dumps(first))
+            with self.assertRaisesRegex(ValueError, 'without a plan'):
+                bench.freeze(folder, plan)
+            (folder / 'plan.json').write_text(json.dumps(plan))
+            for old in (first, dict(first, plan='earlier')):
+                path.write_text(json.dumps(old))
+                with self.assertRaisesRegex(ValueError, 'cannot mix'):
+                    bench.freeze(folder, plan)
+                self.assertEqual(json.loads(path.read_text()), old)
+            current = dict(first, plan=bench.digest(plan))
+            path.write_text(json.dumps(current))
+            self.assertEqual(bench.freeze(folder, plan), [current])
+            self.assertEqual(bench.freeze(folder, plan), [current])
+
     def test_full_length_runs_stop_and_resume_mid_round(self):
         clock = [0]
         def finish(port, task, rep, way, *args):
@@ -236,7 +291,8 @@ class LocalCompare(unittest.TestCase):
             return dict(task=task, rep=rep, way=way, solved=False, calls=1, uncounted=0)
 
         with patch.object(bench, 'engine', side_effect=lambda *a: contextlib.nullcontext((1, None))), \
-                patch.object(bench, 'check_server'), patch.object(bench, 'file_hash', return_value='digest'), \
+                patch.object(bench, 'check_server'), patch.object(bench, 'rehearse'), \
+                patch.object(bench, 'file_hash', return_value='digest'), \
                 patch.object(bench, 'ready', return_value=True), patch.object(bench.isolated, 'evaluate', return_value='passed'), \
                 patch.object(bench, 'trial', finish), patch.object(time, 'monotonic', lambda: clock[0]), patch('builtins.print'):
             for invocation in range(3):

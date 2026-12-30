@@ -106,7 +106,7 @@ We found no final syntax error, confirmed full context or terminal edit refusal.
 
 **Outside the counted rows.** Rule 7 left three Ling starts outside the 48 above. Alone stopped at the answer limit on refunds (0/10), the plugin changed the order model only (0/10), and Superpowers stopped after reading the slug code (0/1). Qwen4 had two more starts outside its eight. The statement changes passed 6/8 before the run stopped, refunds 0/10 after reads only. Bonsai stopped on the double dash with six calls out of seven unmeasured, 0/1. This alone does not establish why its server stopped. Earlier practice on the hard cases also failed. Two import runs reached the answer limit at 4/10, a third timed out after editing at 2/10, and a statement run returned no measured calls.
 
-## A separate Python driver, still untested on a model
+## A separate Python driver
 
 [Driver](../../bench/local_driver.py) · [Comparison](../../bench/local_compare.py) · [Driver tests](../../tests/unit/test_local_driver.py) · [Comparison tests](../../tests/unit/test_local_compare.py)
 
@@ -127,11 +127,11 @@ These are published results from other setups. They use different training, time
 | [SWE-Pruner, 2026](https://arxiv.org/abs/2601.16746) | A trained filter saved 23% to 54% of tokens on agent tasks | Use a fixed text budget without a second model |
 | [Fresh samples](https://arxiv.org/abs/2607.26117) and [repair attempts](https://arxiv.org/abs/2604.10508), 2026 | Fresh samples tied the best retries at 7B on MBPP+. A separate study found most repair gains in the first two rounds | Send one error, then drop the failed branch after two tries without progress |
 
-The [llama.cpp grammar](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md) limits reply fields and targets. It cannot prove a check is right. The [server](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) can reuse an unchanged prompt prefix. Each call starts with the same request and original code. Only current changes and one error follow the fixed checks. We count new and cached tokens separately. The [Ornith template](https://huggingface.co/ornith-ai/Ornith-1.5-9B/blob/main/chat_template.jinja) supports turning thinking off. We still need to verify the local build.
+The [llama.cpp grammar](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md) limits reply fields and targets. It cannot prove a check is right. The [server](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) can reuse an unchanged prompt prefix. The driver keeps the request and original code first. We count new and cached tokens separately. Turning thinking off in the [Ornith template](https://huggingface.co/ornith-ai/Ornith-1.5-9B/blob/main/chat_template.jinja) changed the prompt in the first attempt below. We did not record the reasoning text.
 
 ### Turn off long thinking for one model
 
-Sixteen of the 42 failures used up an answer before editing. We do not yet know how many a switch alone would fix. These settings are from source and release notes. We have not tried the six combinations on this Mac.
+Sixteen of the 42 failures used up an answer before editing. We do not yet know how many a switch alone would fix. These settings are from source and release notes. We tried OpenCode with llama.cpp through the comparison script. The other five combinations remain untested here.
 
 Use the OpenAI-compatible `/v1/chat/completions` endpoint. Merge the entry into the chosen model. Leave other options alone.
 
@@ -157,9 +157,11 @@ The command runs model-written Python with your rights in temporary copies. A co
 
 The trial handles small standard library projects with `unittest`. It copies Python, JSON and Markdown, up to 500 files and four million bytes. It reads up to four notes and 9,600 characters of source. It edits existing Python modules only. It can miss callers, group unrelated demands or write bad checks.
 
-The driver needs a failing check on the original. It compiles each change and runs old tests and generated checks on a fresh copy. It ranks edits that pass the old tests by checks passed, then by fewer changed lines. Existing skips and expected failures stay visible. Only a complete pass goes back to the project. A pass still needs review.
+The driver needs a failing check on the original. It compiles each change and runs the old tests on a fresh copy. It runs generated checks separately. It ranks edits that pass the old tests by checks passed, then by fewer changed lines. Existing skips and expected failures stay visible. Only a complete pass goes back to the project. A pass still needs review.
 
-If a generated check still fails, the driver cannot tell whether the check or the edit is wrong. It prints **not proven**, lists the open checks and saves the best safe edit beside the project in `not-proven-*.json`. The file maps relative paths to full replacement text. The project stays unchanged and the command exits with status 1. If no edit passes the old tests there is no file.
+If a generated check fails or is missing, the driver prints **not proven**, lists the open checks and saves the best edit that passed the old tests beside the project in `not-proven-*.json`. The file maps relative paths to full replacement text. The project stays unchanged and the command exits with status 1. If no edit passes the old tests there is no candidate file.
+
+The command also writes a private `replies-*.jsonl` file beside the project. Each line gives the call number, step, targets, server reply and reason for accepting or rejecting it. A request that got no reply has a null reply. Only the file owner can read it by default. It can contain source code. Keep it private.
 
 **Known conflict.** All four [workspace tests](../../bench/fixtures/large/workspaces/base/tests/test_notes.py) add a note in setup for a user with no workspace. The [new rule](../../bench/fixtures/large/workspaces/base/docs/workspaces.md) must refuse that user. We ran the tests on the [reference change](../../bench/fixtures/large/workspaces/reference/notes/api.py) in the scoring sandbox. All four stopped in setup with `PermissionError: user has no workspace`. Skipping them would also lose checks for search, sharing, digests and storage. We found no safe general way to separate those cases in a few lines. The driver drops no tests. This can block a correct change.
 
@@ -175,21 +177,67 @@ The trial adds zero files to the 17 installed by default. If both comparisons pa
 4. **Keep the driver only if** it beats the higher OpenCode total. It must solve at least twice as many runs or at least three more out of 16. A tie at zero fails. It must solve twice every task that the stronger way solves twice. If the totals tie, protect those tasks from both ways. Separately compare thinking off with plain OpenCode by the same rule. A win for the setting alone qualifies it for release even if the driver loses.
 5. Only after a development win, a separate author supplies eight new tasks with hidden checks. Freeze the same tasks and two model choices before testing. Repeat both rounds per model, one model at a time. Each model must pass rule 4 separately. The writer cannot approve the result. Publish every outcome and interruption here, including losses.
 
+### First attempt stopped after nine runs
+
+The orchestrator stopped the comparison on 30 December 2026. All nine completed records agree with the log. The code and task hashes match the first plan. These are the runs in order, all from round one. Off means OpenCode with long thinking off.
+
+| Task | Way | Checks passed | Seconds | Calls | Tokens written | End |
+|---|---|---:|---:|---:|---:|---|
+| Workspaces | Alone | 2/10 | 400.06 | 13 | 7,986 | Time |
+| Workspaces | Off | 6/10 | 400.06 | 34 | 6,669 | Time |
+| Workspaces | Driver | 2/10 | 154.55 | 2 | 3,300 | ValueError |
+| Refunds | Off | 1/10 | 329.07 | 16 | 5,083 | Finished, nine checks failed |
+| Refunds | Driver | 0/10 | 144.22 | 2 | 3,015 | IndentationError |
+| Refunds | Alone | 0/10 | 400.05 | 5 | 7,267 | Time |
+| Double dash | Driver | 0/1 | 3.70 | 2 | 62 | ValueError |
+| Double dash | Alone | 1/1 | 232.14 | 12 | 3,002 | Solved |
+| Double dash | Off | 1/1 | 59.88 | 6 | 391 | Solved |
+
+OpenCode solved one of three each way. The driver solved none. On workspaces, Off still missed access to other teams' notes, the search cache, old queues and old snapshots. On refunds, only cancellation passed. The next run, OpenCode alone on Resume, has a start record and no result. There is **no verdict** on either the switch or the driver.
+
+All three driver projects matched their starting files byte for byte. The driver asked for checks first. It let an error in the second answer escape and also stopped if no check found a problem. The runner saved the exception class and lost the replies and messages. Here is what we can tell from the code and counts.
+
+| Task | Where the driver stopped |
+|---|---|
+| Workspaces | Writing seven checks. Each check request allowed 1,840 tokens. Even one such reply and a full 1,400-token edit could only reach 3,240. Both calls were for checks. |
+| Refunds | Parsing Python from the second request for checks. The edit loop already caught indentation errors. We cannot tell which of the eight checks had bad indentation. |
+| Double dash | The two inputs had 126 and 140 tokens. That fits the short retry for a bad check. The edit loop caught value errors. Here and on workspaces we cannot distinguish a rejected answer from checks that all passed on the original. |
+
+We reproduced the exception classes with invented bad replies on the three starting projects. For the two value errors we used a constant assertion. For refunds we indented an assertion after an assignment. A simulated clock charged half the recorded run time per call. The old code stopped on call two each time. With repeated bad replies the revised code tried six times on workspaces and refunds and hit the 50-call limit on the double dash. It applied nothing. This tests recovery. The real answers are missing.
+
+### Second attempt planned before any new counted run
+
+We kept the two OpenCode baselines and chose **one driver**. Both alternatives below start with long thinking off.
+
+| Choice | What could help | What could stop it |
+|---|---|---|
+| Run OpenCode, run old tests in code, retry once in a fresh session with the first error, keep the better result | OpenCode already solved the double dash in a minute. It can change several files in one session. | The three small projects have no old tests. The larger ones start with no failing old test. A missing feature can leave them green. Off spent all 400 seconds on workspaces and left 71 seconds on refunds. A second session would have little time to read the project. |
+| Repair the Python driver | Send the relevant code at once. Check an edit before asking for the next one. Use the remaining time for other files and fresh attempts. | The model can write a wrong check. A required old test can contradict the new request. |
+
+We expect the driver to have more chances to fix missing behavior within 400 seconds. That is a prediction. The first attempt showed how easily writing checks can consume the whole run.
+
+1. For a single demand with one clear definition, ask for that definition first. Use the named file, or the only editable module. Compile the change and run the old tests. For the double dash there are none. Ask for a check using only the original request and files. If it fails before and passes after, return the fix. Otherwise continue.
+2. Ask for at most three checks at once. After a bad answer try one. After two bad answers try an edit, then return to the missing checks. Keep every accepted check. A missing check blocks publication.
+3. Give the first error on the next try. After two edits without progress start from the original and try another file if possible. Keep the best tested candidate separately. For a single clear definition stop at the first verified fix. Otherwise look for two complete solutions. A bad reply alone never ends a run.
+4. Reserve the last quarter of the clock or the last call for a plain edit without generated checks or errors in the prompt. Run old tests first. The same checks still decide whether the edit goes back to the project. The time, call limits, tasks, order, grading and win rules above stay fixed.
+
+The first log cannot replay an Ornith reply. The new command first records up to three real replies on an unrelated arithmetic function, then replays them from disk in a fresh copy. The replay must give the same result, including any saved candidate. A wrong answer counts as a wrong answer in this rehearsal and has no bearing on the 48 runs. Each counted driver run keeps its own private log.
+
 From the checkout, the orchestrator runs this once the Mac is free. No paid calls. The same command resumes.
 
 ```sh
 python3.11 -B -m bench.local_compare
 ```
 
-It uses the local benchmark cache, starts one server and writes rows and saved candidates under `data/next` there. It needs the cached OpenCode, ripgrep, host dependencies, llama-server and weights. Before timing any method it checks the scoring sandbox, compares the default and disabled prompts with `/apply-template` and tests the reply schema. Identical prompts stop the comparison. A changed prompt alone cannot prove the model obeys it.
+It uses the local benchmark cache and writes under `data/next/local-dev-2`. The stopped attempt stays in `data/next/development`. Each new row and active run carries the hash of its plan. The runner refuses old or mismatched records. It needs the cached OpenCode, ripgrep, host dependencies, llama-server and weights. Before timing any method it checks the scoring sandbox, compares the default and disabled prompts with `/apply-template` and tests the reply schema. Identical prompts stop the comparison. A changed prompt alone cannot prove the model obeys it.
 
 As in the previous batch, it needs at least 50% free by `memory_pressure` and load at most 25 to start. Below 15% it stops its own server. Each invocation stops within two hours. At the limit the 48 runs alone take 5 hours 20 minutes. Repeat the command until all 48 are in. It records hashes of the tasks, code, host, server and weights and refuses to resume if they differ.
 
-For a separate comparison remove one part with `--without` and one of `focus` (file ranking), `split` (checks by demand), `blocks` (named definitions), `grammar`, `cache`, `short` (request to disable thinking), `feedback`, `restart` or `sample` (second solution). These runs never replace the full comparison.
+For a separate comparison remove one part with `--without` and one of `focus` (file ranking), `split` (checks by demand), `blocks` (named definitions), `grammar`, `cache`, `short` (request to disable thinking), `feedback`, `restart`, `sample` (second solution), `quick` (one definition first) or `plain` (last attempts without generated checks in the prompt). These runs never replace the full comparison.
 
 For confirmation add `--holdout FILE --model STEM --partner OTHER`. Swap the two model names for the second batch. The file is a JSON object keyed by eight new task IDs. Each value has `prompt`, a `base` map of paths to text, optional `dirty` edits and a separate `checks` map of names to Python assertions.
 
-**Driver results pending.** Fake replies and visible tests exercise the code. No model run has measured a change in solved tasks. Of the 14 visible cases on the starting projects, 13 passed and one was already skipped. The three small projects had none. Repeat the checks without a model from the checkout.
+**Second attempt pending.** Two scripted replies, a fix and a check, took the double dash through the driver and the hidden scorer on macOS. The check passed. This was a test of the code. The real replay still needs the model. Of the 14 visible cases on the starting projects, 13 passed and one was already skipped. The three small projects had none. Repeat the unit tests without a model from the checkout.
 
 ```sh
 python3.11 -B -m unittest tests.unit.test_local_driver tests.unit.test_local_compare

@@ -11,10 +11,12 @@ import signal
 import subprocess
 import sys
 import tempfile
+import textwrap
 import time
 from urllib.parse import urlsplit
 
-PARTS = ('focus', 'split', 'blocks', 'grammar', 'cache', 'short', 'feedback', 'restart', 'sample')
+PARTS = ('focus', 'split', 'blocks', 'grammar', 'cache', 'short', 'feedback', 'restart', 'sample',
+         'quick', 'plain')
 SKIP = {'venv', 'node_modules', 'build', 'vendor', 'dist', '__pycache__', 'target'}
 TEXT = {'type': 'string'}
 
@@ -99,17 +101,47 @@ def targets(files, without):
     for path, code in files.items():
         spans[path] = (path, 0, len(code.splitlines()))
         if without != 'blocks':
-            for node in ast.parse(code).body:
+            try:
+                body = ast.parse(code).body
+            except SyntaxError:
+                continue
+            for node in body:
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                     start = min([node.lineno] + [n.lineno for n in node.decorator_list])
                     spans[path + ':' + node.name] = (path, start - 1, node.end_lineno)
     return spans
 
 
+def single_target(files, task, without):
+    if without in ('blocks', 'quick'):
+        return None
+    named = [p for p in files if p in task or Path(p).name in task]
+    paths = named or list(files)
+    if len(paths) != 1:
+        return None
+    path = paths[0]
+    names = [name for name in targets({path: files[path]}, without) if name != path]
+    matches = [name for name in names if name.split(':')[-1] in re.findall(r'\w+', task)]
+    choices = matches or names
+    return choices[0] if len(choices) == 1 else None
+
+
+def python_text(text):
+    lines = text.strip('\n').splitlines()
+    if lines and lines[0].strip() in ('```', '```python', '```py') and lines[-1].strip() == '```':
+        lines = lines[1:-1]
+    return textwrap.dedent('\n'.join(lines)).rstrip() + '\n'
+
+
 def replace(files, spans, reply):
     path, start, end = spans[reply['target']]
     lines = files[path].splitlines(keepends=True)
-    lines[start:end] = [reply['code'].rstrip() + '\n']
+    replacement = python_text(reply['code'])
+    if path != reply['target']:
+        nodes = ast.parse(replacement).body
+        if len(nodes) != 1 or getattr(nodes[0], 'name', None) != reply['target'].split(':')[-1]:
+            raise ValueError('return just the named definition')
+    lines[start:end] = [replacement]
     code = ''.join(lines)
     compile(code, path, 'exec')
     if code == files[path]:
@@ -155,14 +187,17 @@ def request(url, body, seconds):
         link.request('POST', dest.path.rstrip('/') + '/chat/completions',
                      json.dumps(body), {'Content-Type': 'application/json'})
         response = link.getresponse()
+        raw = response.read(1_000_000).decode(errors='replace')
         if response.status != 200:
-            raise OSError(f'local server returned HTTP {response.status}')
-        return json.loads(response.read(1_000_000))
+            error = OSError(f'local server returned HTTP {response.status}')
+            error.reply = raw
+            raise error
+        return json.loads(raw)
     finally:
         link.close()
 
 
-def ask(send, prompt, fields, limit, without):
+def ask(send, prompt, fields, limit, without, record=None):
     schema = dict(type='object', properties=fields, required=list(fields), additionalProperties=False)
     body = dict(messages=[dict(role='user', content=prompt)], max_tokens=limit,
                 cache_prompt=without != 'cache')
@@ -170,10 +205,15 @@ def ask(send, prompt, fields, limit, without):
         body['chat_template_kwargs'] = dict(enable_thinking=False)
     if without != 'grammar':
         body['response_format'] = dict(type='json_schema', json_schema=dict(name='change', strict=True, schema=schema))
-    choice = send(body)['choices'][0]
+    answer = send(body)
+    if record is not None:
+        record['reply'] = answer
+    choice = answer['choices'][0]
     if not isinstance(choice, dict) or choice.get('finish_reason') != 'stop':
         raise ValueError('incomplete answer')
     result = json.loads(choice['message']['content'])
+    if record is not None and isinstance(result, dict) and 'target' in result:
+        record['target'] = result['target']
     if not isinstance(result, dict) or result.keys() != fields.keys() or any(
             not isinstance(v, str) or v not in fields[k].get('enum', [v]) for k, v in result.items()):
         raise ValueError('wrong reply fields')
@@ -242,31 +282,94 @@ def child(root, script, data, seconds):
         return out.read(65536)
 
 
-def check(files, probes, seconds, run=child):
+def check(files, probes, seconds, run=child, *, old=True):
     with tempfile.TemporaryDirectory() as name:
         root = Path(name)
         for path, text in files.items():
             p = root / path
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(text.encode())
-        data = [sorted(p for p in files if is_test(p)), probes]
+        data = [sorted(p for p in files if is_test(p)) if old else [], probes]
         result = json.loads(run(root, CHECK, data, min(seconds, 6)))
         if (not isinstance(result, dict) or not probes.keys() <= result.keys()
+                or (not old and probes.keys() != result.keys())
                 or not all(isinstance(value, str) for value in result.values())):
             raise ValueError('incomplete test result')
         return {key: value.replace(str(root.resolve()) + '/', '') for key, value in result.items()}
 
 
-def solve(root, task, send, seconds=400, calls=50, without=None, run=child, output=None):
+def private_log(folder):
+    with tempfile.NamedTemporaryFile(dir=folder, prefix='replies-', suffix='.jsonl', delete=False) as out:
+        return Path(out.name)
+
+
+def log_attempt(trace, record):
+    if trace:
+        line = json.dumps(record)
+        line = re.sub(r'/(?:Users|home)/[^/\\\s"]+', '/[home]', line)
+        line = re.sub(r'(?<![\w.+-])[\w.+-]+@[\w.-]+\.\w+', '[email]', line)
+        with trace.open('a') as out:
+            out.write(line + '\n')
+
+
+def call_timeout(left, seconds, without):
+    # Leave a quarter of the clock for edits made without the generated checks.
+    reserve = seconds / 4
+    if without != 'plain' and left > reserve + 1:
+        return left - reserve
+    return max(.01, left)
+
+
+def make_checks(send, prefix, group, error, without, record):
+    record['target'] = list(group)
+    prompt = (prefix + '\nWrite a short independent Python check for each item. Import from the '
+              'project. Expose the reported bug with concrete inputs and a direct assert. '
+              'Return JSON mapping each id to its Python code string. No fences.\n')
+    prompt += '\n'.join(f'{k}: {v}' for k, v in group.items())
+    if error and without != 'feedback':
+        prompt += '\nFirst failure: ' + error
+    reply = ask(send, prompt + f"\nTry {record['call']}.", dict.fromkeys(group, TEXT),
+                100 + 220 * len(group), without, record)
+    checks = {k: python_text(v) for k, v in reply.items()}
+    for key, code in checks.items():
+        compile(code, key, 'exec')
+        if not any(isinstance(n, ast.Assert) and not isinstance(n.test, ast.Constant)
+                   for n in ast.parse(code).body):
+            raise ValueError(f'{key} needs a direct assert')
+    return checks
+
+
+def edit(send, prefix, sources, current, quick, focus, probes, error, without, record):
+    spans = targets(current, without)
+    phase = record['phase']
+    if phase == 'quick':
+        spans = {quick: spans[quick]}
+        path, start, stop = spans[quick]
+        block = ''.join(sources[path].splitlines(keepends=True)[start:stop])
+        prompt = prefix.split('Original files:')[0] + f'# {path}\n{block}\nReturn the corrected definition.'
+    else:
+        prompt = prefix
+        if phase != 'plain':
+            if probes:
+                prompt += '\nFixed checks:\n' + json.dumps(probes)
+            if error and without != 'feedback':
+                prompt += '\nFirst failure: ' + error
+        if focus:
+            spans = {k: v for k, v in spans.items() if v[0] == focus}
+        prompt += ''.join(f'\nNow {p}:\n{text}' for p, text in current.items() if text != sources[p])
+        prompt += (f"\nAttempt {record['call']}. Replace one whole top-level definition or module. "
+                   'Keep imports and callers working.')
+    prompt += '\nReturn JSON with target and code. No fences. Targets: ' + ', '.join(spans)
+    record['offered'] = list(spans)
+    fields = dict(target=dict(type='string', enum=list(spans)), code=TEXT)
+    reply = ask(send, prompt, fields, 400 if phase == 'quick' else 1400, without, record)
+    return replace(current, spans, reply)
+
+
+def solve(root, task, send, seconds=400, calls=50, without=None, run=child, output=None, trace=None):
     if calls < 1:
         raise ValueError('no model calls available')
     end = time.monotonic() + seconds
-    base = snapshot(root)
-    prefix, sources, needs = context(base, task, without)
-    prompt = prefix + '\nWrite one short independent Python check per requirement, before any edit. ' \
-        'Import from the project. Use concrete inputs and assert the expected result. ' \
-        'Keep existing return types. Return JSON mapping each id to its Python code string.\n'
-    prompt += '\n'.join(f'{k}: {v}' for k, v in needs.items())
 
     def remaining():
         left = end - time.monotonic()
@@ -274,78 +377,111 @@ def solve(root, task, send, seconds=400, calls=50, without=None, run=child, outp
             raise TimeoutError('time limit')
         return left
 
-    log = []
-    for used in range(1, min(2, calls) + 1):
-        remaining()
-        try:
-            probes = ask(send, prompt, dict.fromkeys(needs, TEXT), min(2400, 300 + 220 * len(needs)), without)
-            for key, code in probes.items():
-                if not any(isinstance(n, ast.Assert) and not isinstance(n.test, ast.Constant)
-                           for n in ast.parse(code).body):
-                    raise ValueError(f'{key} needs a direct assert')
+    base = snapshot(root)
+    prefix, sources, needs = context(base, task, without)
+    quick = single_target(sources, task, without) if len(needs) == 1 else None
+    old = check(base, {}, remaining(), run)
+    keep = {k for k, v in old.items() if v in ('skipped', 'expected failure')}
+    required = (old.keys() - keep) | needs.keys()
+    probes, log = {}, []
+    passed = {k for k, v in old.items() if not v}
+    current, best = sources, None
+    error = check_error = ''
+    stalls = bad_checks = samples = 0
+    paths, focus = list(sources), None
+    last_path = paths[0]
+    plain_started = False
+
+    def first(result):
+        return next((f'{k}: {v}'[:240] for k, v in result.items() if v and k not in keep), '')
+
+    def verify(candidate, tests):
+        return check({**base, **candidate}, tests, remaining(), run, old=False) if tests else {}
+
+    for index in range(calls):
+        left = end - time.monotonic()
+        if left <= .25:
             break
-        except (ValueError, KeyError, TypeError, IndexError, SyntaxError) as exc:
-            if used == min(2, calls):
-                raise
-            log.append(('checks', 0, str(exc)[:150]))
-            prompt += '\nTry again. Each value needs valid Python with a direct assert.'
-    before = check(base, probes, remaining(), run)
-    keep = {k for k, v in before.items() if k not in probes and v in ('skipped', 'expected failure')}
-    required = before.keys() - keep
-    if all(not before[k] for k in required):
-        raise ValueError('no check exposed a problem')
-    prefix += '\nFixed checks:\n' + json.dumps(probes) + '\n'
-    best, passed = sources, {k for k in required if not before[k]}
-    # Rank real edits against each other, even if a bad probe fails on every edit.
-    current, score = best, -1
-    error = next(k + ': ' + v for k, v in before.items() if k in required and v)
-    stalls = samples = 0
-    for attempt in range(used, calls):
+        pending = [k for k in needs if k not in probes]
+        plain = without != 'plain' and (left <= seconds / 4 + 1 or index == calls - 1)
+        if quick and not index:
+            phase = 'quick'
+        elif pending and bad_checks < 2 and (not plain or (quick and index == 1 and best)):
+            phase = 'checks'
+        else:
+            phase = 'plain' if plain else 'edit'
+        record = dict(call=index + 1, phase=phase, target=phase, reply=None)
+        reason = ''
+        improved = False
         try:
-            remaining()
-            spans = targets(current, without)
-            delta = ''.join(f'\nNow {p}:\n{text}' for p, text in current.items() if text != sources[p])
-            fields = dict(target=dict(type='string', enum=list(spans)), code=TEXT)
-            hint = '' if without == 'feedback' or not error else '\nFirst failure: ' + error
-            question = (prefix + delta + hint + f'\nAttempt {attempt}. Fix one cause. Return JSON with target and code. '
-                        'Replace one whole module or one whole top-level definition. Keep imports and callers working. '
-                        'Code is a string, without fences. Targets: ' + ', '.join(spans))
-            reply = ask(send, question, fields, 1400, without)
-            candidate = replace(current, spans, reply)
-            result = check({**base, **candidate}, probes, remaining(), run)
-            failures = [k for k in before if k in required and result.get(k) != '']
-            regression = sorted(k for k in before.keys() - probes.keys()
-                                if result.get(k) != '' and (k not in keep or result.get(k) != before[k]))
-            regression += sorted(result.keys() - before.keys())
-            good = required - set(failures)
-            first = (regression or failures or [''])[0]
-            error = (first + ': ' + result.get(first, 'missing test'))[:240] if first else ''
-            log.append((reply['target'], len(good), error))
-            if not regression:
-                current = candidate
-                if candidate != sources and (len(good) > score or (
-                        len(good) == score and cost(sources, candidate) < cost(sources, best))):
-                    best, passed, score = candidate, good, len(good)
-                    stalls = -1
-            if not regression and not failures and candidate != sources:
-                samples += 1
-                if without == 'sample' or samples == 2:
-                    break
-                current, stalls = sources, -1
-                error = 'Try an independent, smaller fix from the original files.'
-        except (OSError, http.client.HTTPException, subprocess.TimeoutExpired) as exc:
-            log.append(('', 0, type(exc).__name__))
-            break
-        except (ValueError, KeyError, TypeError, IndexError, SyntaxError, RuntimeError) as exc:
-            error = str(exc)[:200]
-            log.append(('', 0, error))
-        stalls += 1
-        if stalls >= 2 and without != 'restart':
-            if samples:
+            if phase == 'checks':
+                group = {k: needs[k] for k in pending[:1 if bad_checks else 3]}
+                tests = {**probes, **make_checks(send, prefix, group, check_error, without, record)}
+                original = {**old, **verify(sources, tests)}
+                if tests.keys() == needs.keys() and not first(original):
+                    raise ValueError('no check exposed a problem on the original')
+                checked = verify(best, tests) if best else original
+                probes = tests
+                passed = (old.keys() - keep if best else set()) | {k for k, v in checked.items() if not v}
+                error = first(checked)
+                check_error, bad_checks = '', 0
+                reason = error or 'checks accepted'
+            else:
+                bad_checks = 0
+                if phase == 'plain' and not plain_started:
+                    current = best if best and passed != required else sources
+                    focus, error, plain_started = None, '', True
+                path, focus = focus, None
+                candidate = edit(send, prefix, sources, current, quick, path, probes, error, without, record)
+                if candidate == sources:
+                    raise ValueError('back to the original')
+                result = check({**base, **candidate}, {}, remaining(), run)
+                for key in dict.fromkeys([*old, *result]):
+                    expected = old[key] if key in keep else ''
+                    if key not in old or result.get(key) not in ('', expected):
+                        raise ValueError(key + ': ' + result.get(key, 'missing test'))
+                # Even a probe that crashes its process must not lose the only safe edit.
+                if best is None:
+                    best, passed, improved = candidate, old.keys() - keep, True
+                checked = verify(candidate, probes)
+                good = (old.keys() - keep) | {k for k, v in checked.items() if not v}
+                current, error = candidate, first(checked)
+                reason = error or ('missing checks' if pending else 'passed')
+                if (best is candidate or len(good) > len(passed) or
+                        (len(good) == len(passed) and cost(sources, candidate) < cost(sources, best))):
+                    best, passed, improved = candidate, good, True
+        except (ValueError, KeyError, TypeError, IndexError, SyntaxError, RuntimeError, OverflowError,
+                OSError, http.client.HTTPException, subprocess.TimeoutExpired) as exc:
+            if record['reply'] is None:
+                record['reply'] = getattr(exc, 'reply', getattr(exc, 'doc', None))
+            reason = f'{type(exc).__name__}: {exc}'[:200]
+            if isinstance(exc, subprocess.TimeoutExpired):
+                reason = 'test process timed out'
+            if phase == 'checks':
+                bad_checks += 1
+                check_error = reason
+            else:
+                error = reason
+        log_attempt(trace, dict(record, reason=reason))
+        target = record['target']
+        log.append((target if isinstance(target, str) else phase, len(passed), reason))
+        if best and passed == required and (improved or phase == 'checks' or reason == 'passed'):
+            samples += 1
+            if quick or without == 'sample' or samples == 2:
                 break
-            current, error, stalls = sources, '', 0
-            log.append(('', len(passed), 'restart'))
-    changes = {p: text for p, text in best.items() if sources[p] != text}
+            current, stalls = sources, 0
+            error = 'Try an independent, smaller fix from the original files.'
+        elif phase != 'checks':
+            if isinstance(target, str) and target.split(':')[0] in sources:
+                last_path = target.split(':')[0]
+            stalls = 0 if improved else stalls + 1
+            if stalls >= 2 and without != 'restart':
+                focus = paths[(paths.index(last_path) + 1) % len(paths)]
+                last_path = focus
+                current, error, stalls = sources, '', 0
+                log.append(('', len(passed), 'restart'))
+
+    changes = {p: text for p, text in (best or {}).items() if sources[p] != text}
     complete = bool(changes) and passed == required
     saved = None
     if complete:
@@ -378,10 +514,13 @@ def main():
     end = time.monotonic() + args.seconds
 
     def send(body):
-        return request(args.url, dict(body, model=args.model), max(.01, end - time.monotonic()))
+        left = call_timeout(end - time.monotonic(), args.seconds, args.without)
+        return request(args.url, dict(body, model=args.model), left)
 
     try:
-        result = solve(Path.cwd(), args.task, send, args.seconds, without=args.without)
+        trace = private_log(Path.cwd().resolve().parent)
+        print('Private replies in', trace)
+        result = solve(Path.cwd(), args.task, send, args.seconds, without=args.without, trace=trace)
     except (OSError, ValueError, SyntaxError, RuntimeError, http.client.HTTPException,
             KeyError, IndexError, TypeError, subprocess.TimeoutExpired) as exc:
         print('Stopped:', str(exc)[:200])

@@ -9,6 +9,8 @@ import unittest
 from unittest.mock import patch
 
 from bench import local_driver as driver
+from bench.hosted_check import load
+from bench.runner import write
 
 SOURCE = """def price(x):
     return str(x)
@@ -145,7 +147,7 @@ class LocalDriver(unittest.TestCase):
         self.assertIsNone(self.solve([wrong, regression])['saved'])
 
     def test_command_reports_unproven_file_and_leaves_project_untouched(self):
-        replies = [response(CHECKS), response(dict(FIX, code="def price(x): return '4'")), TimeoutError()]
+        replies = [response(CHECKS), response(dict(FIX, code="def price(x): return '4'"))] + [TimeoutError()] * 48
         with patch.object(driver.sys, 'argv', ['driver', '--trust-code', 'fix']), \
                 patch.object(Path, 'cwd', return_value=self.root), patch('builtins.print') as report, \
                 patch.object(driver, 'request', side_effect=replies):
@@ -161,15 +163,157 @@ class LocalDriver(unittest.TestCase):
         self.assertEqual((self.root / 'test_shop.py').read_text(), OLD)
 
     def test_invalid_checks_never_count_and_valid_retry_is_possible(self):
-        with self.assertRaises(ValueError):
-            self.solve([dict(p1='assert True')])
-        self.sent.clear()
-        with self.assertRaisesRegex(ValueError, 'no check'):
-            self.solve([dict(p1='assert 1 == 1')])
-        self.sent.clear()
+        for code, reason in [('assert True', 'direct assert'), ('assert 1 == 1', 'no check')]:
+            result = self.solve([dict(p1=code), FIX])
+            self.assertIn(reason, result['attempts'][0][2])
+            self.assertFalse(result['complete'])
+            self.assertEqual(result['missing'], ['p1'])
+            self.assertEqual(self.path.read_text(), SOURCE)
+            self.assertTrue(result['saved'])
+            self.sent.clear()
         result = self.solve([{}, CHECKS, FIX])
         self.assertTrue(result['complete'])
         self.assertEqual(result['attempts'][0][0], 'checks')
+
+    def test_bad_check_pair_then_edit_then_proof_through_http(self):
+        broken = dict(p1='from shop import price\n    assert price(4) == "4.00"')
+        answers = [dict(p1='assert True'), broken, FIX, CHECKS]
+        server, url = self.server(answers.copy())
+        trace = driver.private_log(self.root.parent)
+        result = driver.solve(self.root, 'Show two decimals', lambda b: driver.request(url, b, 5),
+                              calls=5, without='sample', trace=trace)
+        self.assertTrue(result['complete'])
+        self.assertFalse(server.answers)
+        self.assertEqual(trace.stat().st_mode & 0o777, 0o600)
+        logged = [json.loads(line) for line in trace.read_text().splitlines()]
+        self.assertEqual([r['reply'] for r in logged], list(map(response, answers)))
+        self.assertEqual([r['phase'] for r in logged], ['checks', 'checks', 'edit', 'checks'])
+        self.assertIn('ValueError', logged[0]['reason'])
+        self.assertIn('IndentationError', logged[1]['reason'])
+        self.assertEqual(logged[2]['target'], 'shop.py:price')
+        self.assertNotIn(FIX['code'], server.requests[-1][1]['messages'][0]['content'])
+
+    def test_slug_edits_one_definition_before_any_generated_check(self):
+        prompt, files, dirty, _ = load('slug')
+        project = self.root.parent / 'single'
+        write(project, {**files, **dirty})
+        fixed = dict(target='slugs.py:slug', code="def slug(title):\n    return '-'.join(title.lower().split())")
+        probe = dict(p1="from slugs import slug\nassert slug('A  B') == 'a-b'")
+        answers = [fixed, probe]
+        events = []
+
+        def send(body):
+            events.append('ask')
+            self.sent.append(body)
+            return response(answers.pop(0))
+
+        def run(root, script, data, seconds):
+            events.append('generated' if data[1] else 'old')
+            return driver.child(root, script, data, seconds)
+
+        r = driver.solve(project, prompt, send, run=run)
+        self.assertTrue(r['complete'])
+        self.assertEqual(events, ['old', 'ask', 'old', 'ask', 'generated', 'generated'])
+        self.assertEqual(self.sent[0]['response_format']['json_schema']['schema']['properties']['target']['enum'],
+                         [fixed['target']])
+        self.assertNotIn('assert', self.sent[0]['messages'][0]['content'])
+        self.assertNotIn(fixed['code'], self.sent[1]['messages'][0]['content'])
+        self.assertEqual((project / 'slugs.py').read_text(), fixed['code'] + '\n')
+
+    def test_quick_target_and_fallback_are_general(self):
+        (self.root / 'label.py').write_text('def label(): return 10')
+        task = 'Fix price in shop.py.'
+        files = driver.snapshot(self.root)
+        self.assertEqual(driver.single_target(files, task, None), 'shop.py:price')
+        self.assertIsNone(driver.single_target(files, task, 'quick'))
+        self.assertIsNone(driver.single_target(files, 'Change both.', None))
+        bad = dict(FIX, code='def price(x): return "0"')
+        answers = [bad, CHECKS, FIX]
+
+        def send(body):
+            self.sent.append(body['messages'][0]['content'])
+            return response(answers.pop(0))
+
+        self.assertTrue(driver.solve(self.root, task, send)['complete'])
+        self.assertNotIn('def tax', self.sent[0])
+        self.assertIn('def tax', self.sent[2])
+        self.assertIn('First failure: p1', self.sent[2])
+
+    def test_restart_tries_another_file_and_last_plain_edit_keeps_progress(self):
+        (self.root / 'label.py').write_text('heading="before"')
+        (self.root / 'rules.md').write_text('- Show two decimals\n- Fix heading')
+        checks = dict(CHECKS, p2='from label import heading\nassert heading == "after"')
+        bad = dict(FIX, code='def price(')
+        result = self.solve([checks, bad, bad, dict(target='label.py', code='heading="after"'), FIX])
+        self.assertTrue(result['complete'])
+        self.assertEqual(self.sent[3]['response_format']['json_schema']['schema']['properties']['target']['enum'],
+                         ['label.py'])
+        last = self.sent[-1]['messages'][0]['content']
+        self.assertIn('Now label.py', last)
+        self.assertNotIn('Fixed checks', last)
+        self.assertNotIn('First failure', last)
+
+    def test_clock_reserves_plain_attempts_and_tests_them(self):
+        self.assertEqual(driver.call_timeout(380, 400, None), 280)
+        self.assertEqual(driver.call_timeout(90, 400, None), 90)
+        self.assertEqual(driver.call_timeout(380, 400, 'plain'), 380)
+        wrong = dict(FIX, code="def price(x): return '0'")
+        replies = [CHECKS, dict(FIX, code='def price('), wrong, FIX]
+        clock = [0]
+
+        def send(body):
+            self.sent.append(body['messages'][0]['content'])
+            clock[0] = [50, 301, 340, 380][len(self.sent) - 1]
+            return response(replies.pop(0))
+
+        with patch.object(driver, 'time') as timer:
+            timer.monotonic.side_effect = lambda: clock[0]
+            r = driver.solve(self.root, 'Two decimals', send, without='sample')
+        self.assertTrue(r['complete'])
+        self.assertEqual(len(self.sent), 4)
+        self.assertIn('Fixed checks', self.sent[1])
+        for prompt in self.sent[2:]:
+            self.assertNotIn('Fixed checks', prompt)
+            self.assertNotIn('First failure', prompt)
+        self.assertIn('%.2f', self.path.read_text())
+
+    def test_broken_answers_run_until_either_limit(self):
+        for seconds, calls, expected in [(400, 50, 20), (400, 7, 7)]:
+            trace = driver.private_log(self.root.parent)
+            clock = [0]
+
+            def send(body):
+                clock[0] += 20
+                if clock[0] == 60:
+                    raise TimeoutError('no reply')
+                return {'choices': [{'finish_reason': 'length'}]}
+
+            with patch.object(driver, 'time') as timer:
+                timer.monotonic.side_effect = lambda: clock[0]
+                result = driver.solve(self.root, 'Two decimals', send, seconds, calls, trace=trace)
+            attempts = [json.loads(line) for line in trace.read_text().splitlines()]
+            self.assertEqual(len(attempts), expected)
+            self.assertEqual(attempts[-1]['phase'], 'plain')
+            self.assertFalse(result['complete'])
+            self.assertEqual(self.path.read_text(), SOURCE)
+
+    def test_check_batches_do_not_drop_a_demand_or_reveal_the_edit(self):
+        (self.root / 'rules.md').write_text('- First\n- Second\n- Third\n- Fourth')
+        checks = {f'p{i}': TEST.replace('4', str(i)) for i in range(1, 5)}
+        group = {k: checks[k] for k in ('p1', 'p2', 'p3')}
+        r = self.solve([group, dict(p4='assert True'), dict(p4=checks['p4']), FIX])
+        self.assertTrue(r['complete'])
+        self.assertTrue(checks.keys() <= set(r['passed']))
+        groups = [body['response_format']['json_schema']['schema']['required'] for body in self.sent]
+        self.assertEqual(groups, [list(group), ['p4'], ['p4'], ['target', 'code']])
+
+    def test_crashed_probe_cannot_publish_or_lose_the_only_safe_candidate(self):
+        probe = 'from shop import price\nif price(4) == "4.00": raise SystemExit(2)\nassert price(4) == "4.00"'
+        r = self.solve([dict(p1=probe), FIX])
+        self.assertFalse(r['complete'])
+        self.assertEqual(r['missing'], ['p1'])
+        self.assertEqual(self.path.read_text(), SOURCE)
+        self.assertIn('%.2f', json.loads(Path(r['saved']).read_text())['shop.py'])
 
     def test_refuses_remote_redirects_unlisted_paths_and_truncation(self):
         for url in ('https://127.0.0.1', 'http://127.0.0.1.example.org', 'http://x@localhost', 'http://10.1.1.2'):
@@ -245,10 +389,11 @@ class LocalDriver(unittest.TestCase):
 
     def test_feedback_and_restart_can_be_removed_separately(self):
         broken = dict(FIX, code='(')
-        result = self.solve([CHECKS, broken, broken], without='feedback')
+        result = self.solve([CHECKS, broken, broken, broken], without='feedback')
         self.assertIn('restart', [item[2] for item in result['attempts']])
-        self.assertNotIn('First failure', self.sent[-1]['messages'][0]['content'])
+        self.assertNotIn('First failure', self.sent[2]['messages'][0]['content'])
         self.sent.clear()
-        result = self.solve([CHECKS, broken, broken], without='restart')
+        result = self.solve([CHECKS, broken, broken, broken], without='restart')
         self.assertNotIn('restart', [item[2] for item in result['attempts']])
-        self.assertIn('First failure', self.sent[-1]['messages'][0]['content'])
+        self.assertIn('First failure', self.sent[2]['messages'][0]['content'])
+        self.assertNotIn('First failure', self.sent[-1]['messages'][0]['content'])

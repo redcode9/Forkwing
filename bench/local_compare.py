@@ -23,6 +23,7 @@ from bench.runner import digest, write
 CACHE = Path.home() / '.cache/forkwing-bench'
 LOCAL = CACHE / 'local'
 OUT = CACHE / 'data/next'
+SERIES = 'local-dev-2'
 MODEL = 'Ornith-1.5-9B-Q4_K_M'
 TASKS = ('slug', 'currency', 'delete', 'crash', 'vague', 'refunds', 'resume', 'workspaces')
 WAYS = ('alone', 'off', 'driver')
@@ -117,6 +118,35 @@ def check_server(port):
     local_driver.ask(send, 'Reply with the number 1.', fields, 64, None)
 
 
+def rehearse(port, folder):
+    """Record a short, unscored task and replay the actual replies without the server."""
+    trace = local_driver.private_log(folder)
+
+    def send(body):
+        fixed = dict(body, model='local', seed=2317, temperature=TEMP, **local_tasks.SAMPLING)
+        return local_driver.request(f'http://127.0.0.1:{port}/v1', fixed, 15)
+
+    def exercise(reply, log=None):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name) / 'project'
+            write(root, {'scale.py': 'def triple(n): return n + 3\n'})
+            result = local_driver.solve(root, 'Fix triple in scale.py. Multiply the input by three.',
+                                        reply, calls=3, run=isolated.child, trace=log)
+            saved = Path(result['saved']).read_text() if result['saved'] else None
+            return (result['complete'], result['passed'], result['missing'], len(result['attempts']),
+                    digest(hosted_check.sources(root)), saved)
+
+    live = exercise(send, trace)
+    records = [json.loads(line) for line in trace.read_text().splitlines()]
+    if not any(r['reply'] is not None for r in records):
+        raise RuntimeError('no model answer to replay')
+    replies = [r['reply'] for r in records]
+    replay = exercise(lambda body: replies.pop(0))
+    if replies or replay != live:
+        raise RuntimeError('recorded replies gave a different result')
+    print('Unscored replay', trace.name, len(records), 'calls, complete', live[0], flush=True)
+
+
 @contextlib.contextmanager
 def engine(binary, weights, deadline):
     with socket.socket() as sock:
@@ -178,7 +208,8 @@ def plain(port, seed, prompt, files, thinking_off=False):
 
 
 def direct(port, seed, prompt, files, without, output):
-    calls, detail = [], {}
+    trace = local_driver.private_log(output)
+    calls, detail = [], dict(trace=trace.name)
     url = f'http://127.0.0.1:{port}/v1'
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
@@ -193,20 +224,28 @@ def direct(port, seed, prompt, files, without, output):
             calls.append(call)
             fixed = dict(body, model='local', seed=seed, temperature=TEMP, timings_per_token=True,
                          **local_tasks.SAMPLING)
-            answer = local_driver.request(url, fixed, left)
-            call.update(status=200, body=json.dumps(answer).encode())
+            timeout = local_driver.call_timeout(left, SECONDS - .5, without)
+            answer = local_driver.request(url, fixed, timeout)
+            # Driver replies have no host tools. Keep malformed choices out of the host parser.
+            timing = answer.get('timings') if isinstance(answer, dict) else None
+            if isinstance(timing, dict):
+                counts = {k: timing.get(k) for k in ('prompt_n', 'predicted_n', 'prompt_ms', 'predicted_ms')}
+                counts['cache_n'] = timing.get('cache_n', 0)
+                if all(type(n) in (int, float) and 0 <= n < float('inf') for n in counts.values()):
+                    call.update(status=200, body=json.dumps(dict(timings=counts)).encode())
             return answer
 
         try:
-            result = local_driver.solve(root, prompt, send, SECONDS - .5, CALLS, without, isolated.child, output)
+            result = local_driver.solve(root, prompt, send, SECONDS - .5, CALLS, without, isolated.child, output, trace)
             code = 0 if result['complete'] else 1
-            detail = dict(passed=result['passed'], missing=result['missing'], skipped=result['skipped'],
-                          attempts=[(path, score, reason.split(':')[0][:60]) for path, score, reason in result['attempts']])
+            detail.update(passed=result['passed'], missing=result['missing'], skipped=result['skipped'],
+                          attempts=len(result['attempts']))
             if result['saved']:
                 detail.update(status='not proven', saved=Path(result['saved']).name)
         except (OSError, ValueError, SyntaxError, KeyError, TypeError, IndexError, RuntimeError,
                 http.client.HTTPException, subprocess.TimeoutExpired) as exc:
             code = type(exc).__name__
+            local_driver.log_attempt(trace, dict(phase='stop', reason=f'{code}: {exc}'[:200]))
         elapsed = time.monotonic() - start
         return dict(exit='timeout' if elapsed > SECONDS else code, seconds=round(elapsed, 2),
                     calls=calls, leftovers=0, result=hosted_check.sources(root), detail=detail)
@@ -250,14 +289,15 @@ def file_hash(path):
 
 def confirm(tasks, models):
     """Keep both confirmation models on the same unseen tasks and driver."""
-    development = OUT / 'development' / MODEL / 'full'
-    rows = [json.loads(p.read_text()) for p in development.glob('run-*.json')]
-    if not grade(rows)['keep']:
+    development = OUT / SERIES / 'development' / MODEL / 'full'
+    if not (development / 'plan.json').exists():
         raise ValueError('confirmation requires a development win')
     original = json.loads((development / 'plan.json').read_text())
+    if not grade(records(development, original))['keep']:
+        raise ValueError('confirmation requires a development win')
     if original['code'][1] != file_hash(Path(local_driver.__file__)):
         raise ValueError('driver changed since development')
-    plan = OUT / 'holdout' / 'pair.json'
+    plan = OUT / SERIES / 'holdout' / 'pair.json'
     pair = dict(models=sorted(models), fixtures=digest(tasks))
     if plan.exists():
         if json.loads(plan.read_text()) != pair:
@@ -266,32 +306,54 @@ def confirm(tasks, models):
         plan.write_text(json.dumps(pair, indent=2))
 
 
+def records(folder, plan):
+    jobs = list(schedule(plan['tasks']))
+    rows = []
+    stamp = digest(plan)
+    for path in sorted(folder.glob('run-*.json')):
+        row = json.loads(path.read_text())
+        if (row.get('plan') != stamp or path.name != f'run-{len(rows):02}.json'
+                or len(rows) >= len(jobs) or (row['task'], row['rep'], row['way']) != jobs[len(rows)]):
+            raise ValueError('wrong plan or run order, cannot mix runs')
+        rows.append(row)
+    grade(rows, plan['tasks'])
+    return rows
+
+
 def freeze(folder, plan):
     path = folder / 'plan.json'
     if path.exists():
         if json.loads(path.read_text()) != plan:
             raise ValueError('plan changed, cannot mix runs')
+    elif any(folder.iterdir()):
+        raise ValueError('records without a plan, cannot mix runs')
     else:
         path.write_text(json.dumps(plan, indent=2))
+    rows = records(folder, plan)
     marker = folder / 'active.json'
     if marker.exists():
         try:
             row = json.loads(marker.read_text())
         except ValueError:
             row = {}
+        if row and row.get('plan') != digest(plan):
+            raise ValueError('active record from another plan, cannot mix runs')
         if 'solved' in row:
             key = row['task'], row['rep'], row['way']
             i = list(schedule(plan['tasks'])).index(key)
+            if i != len(rows):
+                raise ValueError('unexpected active run')
+            grade(rows + [row], plan['tasks'])
             marker.replace(folder / f'run-{i:02}.json')
+            rows.append(row)
         else:
             marker.rename(folder / f'interrupted-{time.time_ns()}.json')
-    rows = [json.loads(p.read_text()) for p in sorted(folder.glob('run-*.json'))]
-    grade(rows, plan['tasks'])
     return rows
 
 
 def compare(folder, tasks, without, binary, weights, deadline):
-    plan = dict(tasks=sorted(tasks), ways=list(WAYS), fixtures=digest(tasks), model=weights.name, weights=file_hash(weights),
+    plan = dict(series=SERIES, tasks=sorted(tasks), ways=list(WAYS), fixtures=digest(tasks),
+                model=weights.name, weights=file_hash(weights),
                 server=file_hash(binary), host=file_hash(LOCAL / 'bin/opencode/package/bin/opencode'),
                 without=without, seconds=SECONDS, calls=CALLS, answer=ANSWER, context=CONTEXT,
                 temperature=TEMP, sampling=local_tasks.SAMPLING, python=sys.version.split()[0],
@@ -308,6 +370,8 @@ def compare(folder, tasks, without, binary, weights, deadline):
         raise RuntimeError('scorer unavailable')
     with engine(binary, weights, deadline) as (port, proc):
         check_server(port)
+        if not rows and not without and set(tasks) == set(TASKS):
+            rehearse(port, folder)
         for i, key in enumerate(schedule(tasks)):
             if key in done:
                 continue
@@ -316,7 +380,7 @@ def compare(folder, tasks, without, binary, weights, deadline):
             if time.monotonic() + SECONDS + 30 + 20 * len(tasks[task][3]) >= deadline:
                 break
             print(task, rep, way, flush=True)
-            entry = dict(task=task, rep=rep, way=way)
+            entry = dict(task=task, rep=rep, way=way, plan=digest(plan))
             marker = folder / 'active.json'
             marker.write_text(json.dumps(entry))
             row = trial(port, task, rep, way, tasks[task], without, proc, folder)
@@ -324,6 +388,7 @@ def compare(folder, tasks, without, binary, weights, deadline):
                 marker.rename(folder / f'interrupted-{time.time_ns()}.json')
                 print('server stopped. Resume this run later')
                 break
+            row['plan'] = entry['plan']
             marker.write_text(json.dumps(row))
             marker.replace(folder / f'run-{i:02}.json')
             rows.append(row)
@@ -352,7 +417,7 @@ def main():
     if args.holdout and (args.partner == args.model or not re.fullmatch(r'[\w][\w.-]*', args.partner or '')):
         parser.error('name the second confirmation model with --partner')
     tasks = cases(args.holdout)
-    folder = OUT / ('holdout' if args.holdout else 'development') / args.model / (args.without or 'full')
+    folder = OUT / SERIES / ('holdout' if args.holdout else 'development') / args.model / (args.without or 'full')
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (OUT / 'model.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
