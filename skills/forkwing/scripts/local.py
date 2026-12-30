@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import select
+import shlex
 import signal
 import socket
 import subprocess
@@ -127,82 +128,113 @@ def results(item):
         return [item.get('tool_call_id')]
     if item.get('type', '').endswith('_call_output'):
         return [item.get('call_id')]
-    blocks = objects(item.get('content'))
-    if blocks and all(b.get('type') == 'tool_result' for b in blocks):
-        return [b.get('tool_use_id') for b in blocks]
-    return []
+    return [b.get('tool_use_id') for b in objects(item.get('content')) if b.get('type') == 'tool_result']
 
 
 def tool_name(tool):
     return tool.get('function', tool).get('name', tool.get('type', '')).lower()
 
 
-def can_edit(body):
-    names = {tool_name(t) for t in body['tools']}
-    if not names & EDIT or names & {'exitplanmode', 'exit_plan_mode', 'plan_exit'}:
-        return False
+def planning(body, names):
+    if names & {'exitplanmode', 'exit_plan_mode', 'plan_exit'}:
+        return True
     for opts in (body, body.get('metadata') or {}):
         if any(opts.get(k) for k in ('plan_mode', 'planMode', 'read_only', 'readOnly')):
-            return False
+            return True
         modes = ('mode', 'permission_mode', 'permissionMode', 'agent', 'approvalMode', 'approval_mode')
         if any(opts.get(k) in ('plan', 'read_only', 'read-only') for k in modes):
-            return False
+            return True
+
+
+def can_edit(body, names):
     choice = body.get('tool_choice', 'auto')
     if isinstance(choice, dict):
         choice = tool_name(choice)
-    return choice in ('auto', 'any', 'required') or choice in names & EDIT
+    edits = names & EDIT
+    return bool(edits) and (choice in ('auto', 'any', 'required') or choice in edits)
 
 
-TEST = re.compile(r'(?:^|[;&|]\s*|\n)\s*(?:[\w./-]+/)?((?:python[\d.]*\s+-m\s+)?'
-                  r'(?:pytest|unittest|(?:npm|yarn|pnpm|bun)(?: run)? test|node --test|'
-                  r'(?:(?:npx|pnpm exec) )?(?:vitest|jest)|(?:cargo|go|swift|deno|dotnet|'
-                  r'gradlew?|mvn|mix) test|make (?:check|test)|rspec|phpunit))\b')
+CHAR = r'''(?:[^;&|\s'"\\]|'[^']*'|"(?:[^"\\]|\\.)*"|\\.)'''
+TEST = re.compile(
+    rf'(?:^|[;&|\n])\s*((?:cd +{CHAR}+ *&& *)?(?:(?:[a-zA-Z_]\w*={CHAR}*|'
+    r'(?:env|npx|bunx|(?:uv|poetry|pipenv) run|(?:pnpm|npm|bundle) exec)(?: +-[^\s;&|]+)*) +)*'
+    r'(?:[\w./-]+/)?(?:python[\d.]*[ \t]+-m[ \t]+)?'
+    r'(?:pytest|unittest|(?:npm|yarn|pnpm|bun)(?: run)? test|node --test|'
+    r'vitest|jest|(?:cargo|go|swift|deno|dotnet|gradlew?|mvn|mix) test|make (?:check|test)|rspec|phpunit)'
+    rf'(?=\s|$|[;&|<>])(?:[<>]&\d+|[ \t]|{CHAR})*)(?=$|[;&|\n])')
 FAILED = re.compile(r'(?im)^\s*(?:FAILED\b|FAIL\b|error:|[1-9]\d* failed\b)|'
                     r'\b(?:exit(?:ed with)? (?:code|status)|process exited with code)'
                     r'[: =]+[1-9]|\b[1-9]\d* (?:tests? )?failed\b|(?:failures|errors)=[1-9]|'
                     r"""(?:exit_code|exitCode|returncode)["']?\s*:\s*[1-9]""")
 EDIT = {'edit', 'write', 'multiedit', 'apply_patch', 'write_file', 'edit_file', 'notebookedit'}
+SHELL = {'bash', 'shell', 'shell_command', 'exec_command', 'terminal'}
+RUNNING = re.compile(r'(?:^Process running with session ID |"session_id":\s*)(\d+)', re.I | re.M)
+EXIT = re.compile(r'(?:^Process exited with code |^exit code:\s*|"exit_code":\s*)(-?\d+)', re.I | re.M)
+
+
+def record(turn, part, changed, name, cmd):
+    result = text(part.get('output', part.get('content')))
+    failed = bool(part.get('is_error') or FAILED.search(result))
+    if name == 'write_stdin':
+        if cmd != turn.running:
+            return
+    else:
+        if changed and (name in SHELL or not failed):
+            turn.edited = True
+            if name in EDIT:
+                turn.failed = turn.running = None
+        if not cmd:
+            return
+        turn.command = cmd
+    status = result.partition('\nOutput:')[0]
+    if code := EXIT.search(status):
+        turn.running, turn.failed = None, code[1] != '0'
+    elif run := RUNNING.search(status):
+        turn.running, turn.failed = run[1], None
+    elif name != 'write_stdin':
+        turn.running, turn.failed = None, failed
 
 
 def checks(turn, items, changed):
-    calls = {}
     for item in items:
         for part in [item] + objects(item.get('tool_calls')) + objects(item.get('content')):
             key = part.get('tool_call_id') or part.get('tool_use_id') or part.get('call_id')
-            if key in calls:
-                result = text(part.get('output', part.get('content')))
-                failed = bool(part.get('is_error') or FAILED.search(result))
-                if cmd := calls.pop(key):
-                    turn.command, turn.failed = cmd, failed
-                elif not failed:
-                    turn.failed = None
+            if key in turn.pending:
+                record(turn, part, changed, *turn.pending.pop(key))
                 continue
             name = tool_name(part)
             key = key or part.get('id')
-            if changed and name in EDIT:
-                calls[key] = ''
-            if name not in ('bash', 'shell', 'shell_command', 'exec_command', 'terminal'):
+            if not key:
+                continue
+            if name in EDIT:
+                turn.pending[key] = name, ''
+            if name not in SHELL and name != 'write_stdin':
                 continue
             call = part.get('function', part)
             args = call.get('arguments', call.get('input'))
             try:
                 if isinstance(args, str):
                     args = json.loads(args)
-                cmd = args.get('command', args.get('cmd', ''))
-                if match := TEST.search(' '.join(cmd) if isinstance(cmd, list) else cmd):
-                    calls[key] = match[1]
+                if name == 'write_stdin':
+                    turn.pending[key] = name, str(args['session_id'])
+                else:
+                    cmd = args.get('command', args.get('cmd', ''))
+                    if isinstance(cmd, list):
+                        cmd = shlex.join(cmd)
+                    tests = TEST.findall(cmd)
+                    turn.pending[key] = name, tests[-1].strip() if tests else ''
             except BAD_DATA:
                 continue
 
 
-def events(reply):
+def events(reply, second=False):
     frame = bytearray()
     for line in reply:
         frame.extend(line)
         if line in (b'\r\n', b'\n'):
             yield bytes(frame)
             frame.clear()
-    if frame:
+    if frame and not second:
         yield bytes(frame)
 
 
@@ -239,7 +271,6 @@ class Answer:
         elif path == MESSAGES:
             self.complete |= kind == 'message_stop'
             delta = event.get('delta') or {}
-            self.stop(event.get('stop_reason') or delta.get('stop_reason'))
             for part in [delta, event.get('content_block') or {}] + objects(event.get('content')):
                 kind = part.get('type')
                 self.tool |= kind in ('tool_use', 'server_tool_use', 'input_json_delta')
@@ -247,6 +278,7 @@ class Answer:
                     self.calls.add(part['id'])
                 self.thought += part.get('thinking') or ''
                 self.said += part.get('text') or ''
+            self.stop(event.get('stop_reason') or delta.get('stop_reason'))
         else:
             self.responses(event, kind)
 
@@ -284,8 +316,7 @@ class Answer:
         called = reason in ('tool_calls', 'function_call', 'tool_use')
         self.end |= called or reason in ('stop', 'end_turn', 'completed')
         self.cut |= reason in ('length', 'max_tokens', 'incomplete')
-        self.tool |= called
-        self.blocked |= reason in ('refusal', 'content_filter')
+        self.blocked |= (called and not self.tool) or reason in ('refusal', 'content_filter')
 
     def append(self, event):
         kind = event.get('type', '')
@@ -322,15 +353,18 @@ class Answer:
             end = self.append(dict(type='content_block_stop', index=-1)) + end
         return end + self.append(dict(type='message_stop'))
 
-    def stuck(self):
+    def empty(self):
         value = self.said.strip()
+        return not value or (value.startswith('<think>') and not value.partition('</think>')[2].strip())
+
+    def stuck(self):
         if self.end or self.cut:
-            if not value or (value.startswith('<think>') and not value.partition('</think>')[2].strip()):
+            if self.empty():
                 return True
         elif len(self.thought) < self.checked + 96:
             return False
         self.checked = len(self.thought)
-        tail = (value or self.thought)[-2500:].rstrip()
+        tail = (self.said.strip() or self.thought)[-2500:].rstrip()
         return any(tail[-n:] * 4 == tail[-4*n:] for n in range(8, len(tail) // 4 + 1))
 
 
@@ -434,29 +468,40 @@ def slim(body):
 
 
 class Turn:
-    reminded = changed = False
+    reminded = changed = edited = False
     seen = 0
     command = ''
-    failed = None
+    failed = running = None
 
-    def __init__(self, key, root, task, parts):
+    def __init__(self, key, root, task, parts, prior=()):
         self.key = key
         self.began = time.monotonic()
         self.calls = set()
+        self.pending = {}
+        if prior and 'finish' in parts:
+            checks(self, prior, False)
+            self.pending.clear()
+            self.failed = self.running = None
         self.files = snapshot(root)
         self.info = facts(root, self.files, task) if 'start' in parts else ''
 
     def observe(self, files, history=None):
         changed = files != self.files
         if changed:
-            self.files, self.changed, self.failed = files, True, None
+            self.files, self.changed = files, True
+            if not self.running:
+                self.edited, self.failed = False, None
         if history is not None:
             checks(self, history[self.seen:], changed)
             self.seen = len(history)
 
     def note(self, root, said, eligible):
+        if self.running:
+            return
         if self.changed:
-            cmd = test_command(root, self.files) or self.command
+            if not self.edited:
+                return
+            cmd = self.command or test_command(root, self.files)
             if cmd and self.failed is not False:
                 why = 'the last test failed' if self.failed else 'no test ran since then'
                 return (NOTE + f'Files changed, but {why}. Test command: `{cmd}`. '
@@ -543,7 +588,9 @@ class Handler(BaseHTTPRequestHandler):
         index = users[-1]
         content = items[index].get('content', '')
         task = text(content).strip()
-        self.eligible = can_edit(body) and (len(users) == 1 or len(task) >= 40)
+        names = {tool_name(t) for t in body['tools']}
+        self.plan = planning(body, names)
+        self.eligible = can_edit(body, names) and (len(users) == 1 or len(task) >= 40)
         headers = ('session_id', 'x-session-id', 'x-claude-code-session-id', 'x-opencode-session')
         session = next((self.headers[h] for h in headers if self.headers.get(h)),
                        (body.get('metadata') or {}).get('session_id'))
@@ -558,8 +605,10 @@ class Handler(BaseHTTPRequestHandler):
                 server.turns.remove(turn)
                 if 'finish' in parts and not turn.reminded:
                     turn.observe(snapshot(server.root), history)
+            elif ids and not session:
+                return  # No matching turn for an anonymous tool result.
             else:
-                turn = Turn(key, server.root, task, parts)
+                turn = Turn(key, server.root, task, parts, items[:index])
                 turn.observe(turn.files, history)
             server.turns.append(turn)
             self.turn = turn
@@ -575,7 +624,7 @@ class Handler(BaseHTTPRequestHandler):
     def remind(self, body, path, said):
         turn, server = self.turn, self.server
         with server.lock:
-            if turn.reminded:
+            if self.plan or turn.reminded:
                 return
             turn.observe(snapshot(server.root))
             note = turn.note(server.root, said, self.eligible)
@@ -600,7 +649,7 @@ class Handler(BaseHTTPRequestHandler):
         loop = 'loop' in server.parts
         finish = 'finish' in server.parts and self.turn
         retry = (loop or finish) and body.get('n', 1) == 1
-        for frame in events(reply) if stream else [reply.read()]:
+        for frame in events(reply, second) if stream else [reply.read()]:
             before = len(answer.said)
             try:
                 event = payload(frame) if stream else json.loads(frame)
@@ -628,7 +677,8 @@ class Handler(BaseHTTPRequestHandler):
                 if answer.stuck():
                     pending.extend(answer.close(path))
                     break
-        if second and (reply.length or not answer.end or (stream and not answer.complete)):
+        if second and (reply.length or answer.cut or not answer.end or (stream and not answer.complete)
+                       or (not answer.tool and answer.empty())):
             return
         self.tail = pending
         if answer.tool:
@@ -795,4 +845,3 @@ def main(argv):
 
 if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))
-
