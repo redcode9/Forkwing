@@ -12,6 +12,14 @@ PARTS = ('think', 'loop', 'slim', 'start', 'finish')
 DEV = ('spelling', 'list', 'caller', 'resume', 'wish', 'crash', 'refunds', 'vague')
 
 
+def budget(plan):
+    """Slots per server, seconds per session and seconds per machine."""
+    split = plan['model'] == 'qwen'
+    if plan['suite'] == 'relay-dev':
+        return 2, 340 if split else 300, 7200
+    return (2, 320, 21600) if split else (1, 330, 21600)
+
+
 def tasks(plan):
     if plan['suite'] == 'relay-final':
         return plan['tasks']
@@ -118,6 +126,24 @@ def reason(row):
     return 'wrong change' if row.get('tested') else 'wrong change, test not run'
 
 
+def secondary(plan, rows):
+    yield ''
+    yield '| Host | Task | Way | Result | Hidden pass | All pass | Changed | Tested |'
+    yield '|---' * 8 + '|'
+    for r in rows:
+        failed, broken = r.get('failed'), r.get('broken')
+        passed = None if failed is None or broken is None else not (failed or broken)
+        hidden, tested = r.get('hidden'), r.get('tested')
+        if 'hidden' not in r and plan['suite'] == 'relay-dev' and failed is not None:
+            hidden = not failed  # All old tests in development passed at the start.
+        if 'invalid receipt' in r.get('errors', []) and not tested:
+            tested = None
+        states = [hidden, passed, r.get('changed'), tested]
+        cells = [r['host'], r['task'], r['way'], reason(r) or 'solved']
+        cells.extend('?' if v is None else 'yes' if v else 'no' for v in states)
+        yield '| ' + ' | '.join(cells) + ' |'
+
+
 def report(plan, rows, retries):
     from . import failed_host
     pairs = {}
@@ -188,6 +214,10 @@ def report(plan, rows, retries):
             seconds = row.get('seconds')
             cells.extend([reason(row) or 'solved', '?' if seconds is None else str(seconds)])
         lines.append('| ' + ' | '.join(cells) + ' |')
+    plain = [pair['plain'] for pair in pairs.values()]
+    ended = sum(r['exit'] == 0 and not r.get('errors') for r in plain)
+    lines += ['', f'{ended}/{len(plain)} plain sessions finished normally. The target is at least 75%.',
+              '', 'Secondary results at exit or timeout', *secondary(plan, rows)]
     complete = (len(pairs) == len(tasks(plan)) * len(HOSTS) and not retries
                 and not any(map(failed_host, rows)) and ratio is not None)
     verdict = 'incomplete'

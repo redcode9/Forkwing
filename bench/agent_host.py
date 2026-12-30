@@ -502,6 +502,11 @@ def receipt(host, model, text, top, local=False):
         for name, args, success in tools:
             cmd = args.get('command', '')
             path = args.get('file_path') or args.get('filePath') or args.get('path', '')
+            # Claude can reject a bad tool argument and finish with a later call.
+            if not isinstance(cmd, str):
+                cmd = ''
+            if not isinstance(path, str):
+                path = ''
             loaded |= success and (name.lower() == 'skill' and (args.get('skill') or args.get('name')) == 'forkwing'
                        or name.lower() == 'read' and 'forkwing/SKILL.md' in path
                        or 'forkwing/SKILL.md' in cmd and bool(re.search(r'\b(cat|head|tail|sed|less|read)\b', cmd)))

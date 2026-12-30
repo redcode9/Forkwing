@@ -117,7 +117,7 @@ def command(host, prompt, limits, model=None, plugin=None, approve=False, settin
 
 
 def events(text):
-    for line in text.splitlines():
+    for line in text.split('\n'):
         try:
             item = json.loads(line)
         except ValueError:

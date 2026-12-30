@@ -8,6 +8,19 @@ from bench.cloud import comparisons, failed_host, hosts, machine, pack, restore
 
 READ, WRITE, MAC_SECONDS = 89495, 36775, 2098.2
 
+def warm_slots(engines, width, save):
+    """Require two full passes together. A slow slot resets the count for all."""
+    previous = False
+    for attempt in range(1, 6):
+        samples = machine.measure(engines, width, fixture, 12288)
+        ready = all(r['read'] >= 150 and r['write'] >= 8 and r['elapsed'] <= 100 for r in samples)
+        save(warmup=attempt, samples=samples, ready=ready)
+        if ready and previous:
+            return samples
+        previous = ready
+    raise RuntimeError('slots did not warm up')
+
+
 def calibrate(samples, seconds, servers, size):
     eligible = {n: rows for n, rows in samples.items()
                 if (n % size == 0 or n == 1 and servers == size)
@@ -148,8 +161,9 @@ def run(plan, prior, target, slug, cases=None):
     smoke, weak = plan['suite'] == 'smoke', plan['suite'] == 'weak'
     paired = plan['suite'].startswith('relay-')
     limit = 900 if smoke else 11 * 3600
-    if plan['suite'] == 'relay-dev':
-        limit = 3600 if plan['model'] == 'qwen' else 2700
+    if paired:
+        from . import relay
+        width, seconds, limit = relay.budget(plan)
     deadline = time.monotonic() + limit
     signal.signal(signal.SIGALRM, lambda *_: os._exit(124))
     signal.alarm(limit)
@@ -183,22 +197,23 @@ def run(plan, prior, target, slug, cases=None):
         print(protection, flush=True)
         hosts.verify(weak)
         if paired:
-            from . import relay
             output = relay.prepare(plan, cases)
         save(judges='passed', network=protection, cards=cards, fixture_alone_s=fixture())
         machine.weights(plan['model'])
-        loads = (1, 2, 3, 4) if weak else (1, 2, 4)
+        loads = (width,) if paired else (1, 2, 3, 4) if weak else (1, 2, 4)
         for capacity in reversed(loads):
             try:
                 engines = stack.enter_context(machine.servers(plan['model'], capacity, len(cards)))
                 break
             except RuntimeError as exc:
                 save(unavailable=capacity, reason=str(exc))
-                if capacity == 1:
+                if paired or capacity == 1:
                     raise
         samples = {}
         for n in loads:
-            if n <= capacity:
+            if paired:
+                samples[n] = warm_slots(engines, n, save)
+            elif n <= capacity:
                 samples[n] = machine.measure(engines, n, fixture)
                 save(load=n, samples=samples[n])
         if weak:
@@ -206,18 +221,14 @@ def run(plan, prior, target, slug, cases=None):
         else:
             suite = every_agent
         clock = calibrate(samples, suite.SECONDS, len(engines), 1 if paired else 3 if weak else 2)
+        if paired:
+            clock['seconds'] = seconds
         waves = schedule(plan, rows, clock, machine_id)
         for port, _ in engines:
             if paired:
                 machine.check_wire(port, clock['width'] - 1)
             else:
                 (suite.check_server if weak else machine.check_wire)(port)
-        if paired:
-            clock['seconds'] = 300
-            if plan['suite'] == 'relay-dev':
-                clock['seconds'] = min(210, int((deadline - time.monotonic() - 60) / (2 * len(waves))) - 10)
-                if clock['seconds'] < 1:
-                    raise TimeoutError('no development time left')
         if weak:
             suite.rehearse(engines[0][0], output)
         if smoke:

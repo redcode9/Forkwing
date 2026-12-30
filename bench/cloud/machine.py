@@ -157,22 +157,22 @@ def servers(model, width, cards):
                 raise RuntimeError('short context')
         yield [(p, proc) for p, proc, *_ in engines]
 
-def measure(engines, width, fixture):
+def measure(engines, width, fixture, tokens=312):
     slots = [(p, i) for p, _ in engines for i in range(width)]
     ready = threading.Barrier(2 * len(slots))
 
     def probe(pair):
         port, i = pair
-        body = dict(prompt=f'{width} {i}' + ' test' * 312, id_slot=i, n_predict=128, temperature=0,
+        body = dict(prompt=f'{width} {i}' + ' test' * tokens, id_slot=i, n_predict=128, temperature=0,
                     ignore_eos=True, cache_prompt=False)
         ready.wait(timeout=10)
         then = time.monotonic()
-        result = request(port, '/completion', body)
+        result = request(port, '/completion', body, timeout=480 if tokens > 312 else 180)
         t = result['timings']
-        if result['id_slot'] != i or t['predicted_n'] != 128 or t['prompt_n'] < 300:
+        if result['id_slot'] != i or t['predicted_n'] != 128 or t['prompt_n'] < tokens - 12:
             raise RuntimeError('incomplete calibration')
         return dict(elapsed=time.monotonic() - then, read=t['prompt_per_second'],
-                    write=t['predicted_per_second'], port=port, slot=i)
+                    write=t['predicted_per_second'], port=port, slot=i, prompt_n=t['prompt_n'])
 
     with ThreadPoolExecutor(ready.parties) as pool:
         tests = [pool.submit(fixture, ready) for _ in slots]

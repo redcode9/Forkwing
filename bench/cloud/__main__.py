@@ -154,9 +154,9 @@ def export(folder, plan):
             print('Pass-through only. No relay results.')
         print(*summary.pop('table'), sep='\n')
         print(json.dumps(summary))
-        for r in rows:
-            if scored[r['order']]['index'] != r['index']:
-                print('First attempt', r['index'], r['host'], r['task'], r['way'], relay.reason(r) or 'solved')
+        earlier = [r for r in rows if scored[r['order']]['index'] != r['index']]
+        if earlier:
+            print('First attempts replaced after interruption', *relay.secondary(plan, earlier), sep='\n')
         return seen, rows
     waves = [sorted({job['rep'] for job in e['start']}) for e in seen if 'start' in e]
     for i, rounds in enumerate(waves, 1):

@@ -256,7 +256,7 @@ def legacy(top, env, url, prompt):
 def tested(text):
     """Validate every event, even after spotting a test command."""
     found = False
-    for line in text.splitlines():
+    for line in text.split('\n'):
         if not line.strip():
             continue
         event = json.loads(line)
@@ -264,13 +264,14 @@ def tested(text):
             raise ValueError('invalid event')
         part = event.get('part') or {}
         args = [event.get('item'), event.get('args'), (part.get('state') or {}).get('input')]
-        for block in (event.get('message') or {}).get('content') or []:
+        message = event.get('message') if event['type'] == 'assistant' else None
+        for block in (message or {}).get('content') or []:
             if isinstance(block, dict) and block.get('type') == 'tool_use':
                 args.append(block.get('input'))
         for data in args:
-            if isinstance(data, dict) and re.search(
+            if isinstance(data, dict) and isinstance(data.get('command'), str) and re.search(
                     r'\b(?:pytest|unittest|npm test|node --test|(?:python[\d.]*|node)\s+\S*test\S*|assert)\b',
-                    str(data.get('command', ''))):
+                    data['command']):
                 found = True
     return found
 
@@ -300,16 +301,24 @@ def relay_trial(job, port, case):
                 elapsed = time.monotonic() - start
         finally:
             leftovers()
-        ran_test = False
+        ran_test = None
         try:
+            if code == 'timeout' and output and not output.endswith(b'\n'):
+                # The kill can split the last event, even inside a UTF-8 character.
+                complete, _, tail = output.rpartition(b'\n')
+                try:
+                    json.loads(tail)
+                except ValueError:
+                    output = complete
             text = output.decode()
             ran_test = tested(text)
             receipt = agent_host.receipt(name, 'local', text, top, True)
             errors = [e for e in receipt['errors'] if e not in ('missing tokens', 'missing worker usage')]
             if receipt['loaded']:
                 errors.append('unexpected skill')
-        except (ValueError, KeyError, TypeError, AttributeError, OSError, IndexError, RecursionError, OverflowError):
-            errors = ['invalid receipt']
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, IndexError, RecursionError, OverflowError) as exc:
+            stage = 'events' if ran_test is None else 'receipt'
+            errors = ['invalid receipt', stage + ' ' + type(exc).__name__]
 
         def read(path):
             try:
@@ -331,5 +340,6 @@ def relay_trial(job, port, case):
             grade = dict(failed=None, broken=None)
         return dict(exit=code, seconds=round(elapsed, 6), prompt=digest(prompt), errors=errors,
                     changed=files != {**case['base'], **case['dirty']}, tested=ran_test,
+                    hidden=None if grade['failed'] is None else case['checks'].keys().isdisjoint(grade['failed']),
                     solved=code == 0 and not errors and not any(grade.values()),
                     parts=SESSION.parts, **grade)

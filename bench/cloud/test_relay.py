@@ -24,6 +24,43 @@ def records(plan=FINAL):
 
 
 class Relay(unittest.TestCase):
+    def test_time_budget(self):
+        for plan, servers, setup in [(DEV, 2, 850), (FINAL, 2, 850),
+                                     (dict(DEV, model='qwen'), 1, 1500),
+                                     (dict(FINAL, model='qwen'), 1, 1500)]:
+            width, seconds, limit = relay.budget(plan)
+            self.assertLessEqual(width, 2)
+            self.assertGreater(seconds, 210)
+            waves = kernel.schedule(plan, [], dict(width=width, servers=servers), 'gpu')
+            self.assertLess(setup + len(waves) * 2 * (seconds + 10), limit)
+            self.assertEqual(limit, 7200 if plan['suite'] == 'relay-dev' else 21600)
+
+    def test_cold_slots(self):
+        engines = [(11, None), (12, None)]
+        warm = [dict(read=400, write=24, elapsed=36, port=p, slot=i)
+                for p, _ in engines for i in range(2)]
+        cold = warm[:-1] + [dict(warm[-1], read=4, elapsed=165)]
+        save = Mock()
+        with patch.object(machine, 'measure', side_effect=[cold, warm, cold, warm, warm]) as measure:
+            self.assertEqual(kernel.warm_slots(engines, 2, save), warm)
+        self.assertEqual(measure.call_count, 5)
+        measure.assert_called_with(engines, 2, kernel.fixture, 12288)
+        self.assertEqual([c.kwargs['samples'] for c in save.call_args_list], [cold, warm, cold, warm, warm])
+        with patch.object(machine, 'measure', return_value=cold), self.assertRaises(RuntimeError):
+            kernel.warm_slots(engines, 2, save)
+
+    def test_long_prompt(self):
+        def request(port, path, body, timeout):
+            self.assertEqual(path, '/completion')
+            self.assertFalse(body['cache_prompt'])
+            self.assertGreater(timeout, 260)
+            self.assertEqual(body['prompt'].count(' test'), 12288)
+            return dict(id_slot=body['id_slot'], timings=dict(predicted_n=128, prompt_n=12290,
+                        prompt_per_second=410, predicted_per_second=23))
+        with patch.object(machine, 'request', request):
+            samples = machine.measure([(14, None)], 2, lambda ready: ready.wait(2), 12288)
+        self.assertEqual([(r['slot'], r['prompt_n']) for r in samples], [(0, 12290), (1, 12290)])
+
     def test_selected_sources(self):
         # Exercise the archive check before these files have a commit.
         def git(command, cwd):
@@ -213,6 +250,56 @@ class Relay(unittest.TestCase):
         self.assertIn('| pi | case00 | solved | 100 | time | 82.4 |', table)
         self.assertIn('| opencode | case00 | solved | 100 | error | ? |', table)
         self.assertIn('| pi | case01 | solved | 100 | solved | 82.4 |', table)
+
+    def test_secondary(self):
+        rows = records(DEV)[:2]
+        rows[0].update(changed=True, tested=False, exit='timeout', solved=False)
+        rows[1].update(changed=True, tested=True, hidden=True, failed=['old'], solved=False)
+        result = relay.report(DEV, rows, [])
+        self.assertIn('| pi | spelling | plain | time | yes | yes | yes | no |', result['table'])
+        self.assertIn('| pi | spelling | relay | wrong change | yes | no | yes | yes |', result['table'])
+        self.assertEqual(result['relay_only'], 0)
+        self.assertIsNone(result['median_ratio'])
+        rows[0].update(failed=None, broken=None, exit='interrupted')
+        self.assertIn('| pi | spelling | plain | error | ? | ? | yes | no |', relay.report(DEV, rows, [])['table'])
+
+    def test_replaced_attempts(self):
+        first = records(DEV)[:2]
+        first[0].update(solved=False, exit='interrupted', failed=None, broken=None)
+        again = [dict(r, index=r['index'] + 2) for r in records(DEV)[:2]]
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(cli, 'events', return_value=[]), \
+                patch.object(cli, 'restore', return_value=first + again), patch('sys.stdout', out):
+            cli.export(Path(tmp), DEV)
+        self.assertIn('1/1 plain sessions finished normally', out.getvalue())
+        self.assertIn('| pi | spelling | plain | error | ? | ? | ? | ? |', out.getvalue())
+
+    def test_claude_events(self):
+        # Shortened Claude Code 2.1.358 stream. A rejected tool can be followed by a good call.
+        text = '''{"type":"system","subtype":"init"}
+{"type":"system","subtype":"thinking_tokens","estimated_tokens":5}
+{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"Check."}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Bash","input":{"command":null}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"a","is_error":true}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"b","name":"Bash","input":{"command":"python3 -m unittest"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"b"}]}}
+{"type":"result","subtype":"success","is_error":false,"modelUsage":{"local":{"inputTokens":7}}}
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            top = Path(tmp)
+            (top / 'shell').touch()
+            self.assertTrue(hosts.tested(text))
+            self.assertEqual(hosts.agent_host.receipt('claude', 'local', text, top, True)['errors'], [])
+            with self.assertRaises(ValueError):
+                hosts.tested(text + '{"type":')
+
+    def test_event_boundaries(self):
+        # A status string is not an assistant message. Only LF separates JSON records.
+        text = '{"type":"system","message":"line\u2028break"}\n{"type":"agent_end"}'
+        self.assertFalse(hosts.tested(text))
+        self.assertEqual(len(list(hosts.hosted_check.events(text))), 2)
+        with self.assertRaises(ValueError):
+            hosts.tested(text + '\n{"type":"error"')
 
     def test_external_cases(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -422,6 +509,14 @@ class Relay(unittest.TestCase):
             self.assertEqual(comparisons(DEV, [row, records(DEV)[1]])[1], [])
             run.side_effect = None
             run.return_value.stdout = b'{"type":"agent_end","part":"bad"}'
+            self.assertIn('invalid receipt', hosts.relay_trial(job, 99, case)['errors'])
+            partial = b'{"type":"tool","args":{"command":"pytest"}}\n{"type":"msg","text":"\xe2'
+            run.side_effect = hosts.subprocess.TimeoutExpired('host', 1, output=partial)
+            row = hosts.relay_trial(job, 99, case)
+            self.assertTrue(row['tested'])
+            self.assertFalse(row['solved'])
+            self.assertNotIn('invalid receipt', row['errors'])
+            run.side_effect = hosts.subprocess.TimeoutExpired('host', 1, output=partial + b'\n')
             self.assertIn('invalid receipt', hosts.relay_trial(job, 99, case)['errors'])
 
     def test_old_test_path_conflicts(self):
