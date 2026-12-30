@@ -83,9 +83,9 @@ class Cloud(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'GPU 1 .*80%'):
                 start('ornith', 2, 10, 3)
             start('ornith', 2, 4, 4)
-            start('qwen', 2, 3, 5)
+            start('qwen', 2, 1, 3)  # only the first file belongs on the cards
             with self.assertRaisesRegex(ValueError, 'GPU 0,1 .*80%'):
-                start('qwen', 2, 3, 4)
+                start('qwen', 2, 1, 2)
             with self.assertRaisesRegex(ValueError, 'nvidia-smi'):
                 start('ornith', 2, 4, 'N/A')
 
