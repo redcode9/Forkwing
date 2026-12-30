@@ -10,7 +10,7 @@
 
 **How we assign tasks.** Workers use your session's model unless you ask for low cost. Then a small model starts every task. The lead takes over after two failed repairs and fixes new failures in the combined check. With the earlier formula, the first run solved 20 for $5.68 and the rerun solved 19 for $1.77.
 
-**Half the price of Claude Code alone on [20 known Ansible tickets](docs/tests/public-check.md).** Asked to keep costs low, Forkwing solved 20 for $2.08 and left all 20 clean. Haiku started each ticket and Sonnet checked the changes. Claude Code alone solved 19 for $5.52. We ran each list once.
+**Half the price of Claude Code alone on [20 known Ansible tickets](docs/tests/public-check.md).** With the low-cost request, Forkwing solved 20 for $2.08. The ticket tests found no new failures. Haiku started each ticket and Sonnet checked the changes. Claude Code alone solved 19 for $5.52. We ran each list once per configuration.
 
 **Run Qwen or another local model.** Start a model that can use tools. Run `npx forkwing --local pi` or [replace `pi`](docs/install.md#run-with-a-local-model) with `opencode` (OpenCode 1 or 2), `claude` or `codex`. The relay supplies a file list and any test command it finds. It asks the server to limit thinking, retries a looping reply once and can remind the agent once about a missing edit or test. The relay uses only local connections and leaves your settings unchanged. Servers, plugins and commands can still go online.
 

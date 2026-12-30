@@ -10,15 +10,15 @@
 
 ### Half the price of Claude Code alone on 20 known Ansible tickets
 
-Asked to keep costs low, Forkwing solved [**20 for $2.08**](docs/tests/public-check.md). No other tests broke. Claude Code alone solved 19 for $5.52. We ran each list once.
+With the low-cost request, Forkwing solved [**20 for $2.08**](docs/tests/public-check.md). The ticket tests found no new failures. Claude Code alone solved 19 for $5.52. We ran each list once per configuration.
 
-<p align="center"><a href="docs/assets/public.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/0000000000000000000000000000000000000000000000000000000000000000/docs/assets/public.svg" width="640" alt="20 known Ansible tickets. Forkwing asked for low cost $2.08 with 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing without that wish $6.04 with 19. mattpocock/skills $9.08 with 20."></a></p>
+<p align="center"><a href="docs/assets/public.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/0000000000000000000000000000000000000000000000000000000000000000/docs/assets/public.svg" width="640" alt="20 known Ansible tickets. Forkwing (low-cost request) $2.08 with 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing (default settings) $6.04 with 19. mattpocock/skills $9.08 with 20."></a></p>
 
-To start each task with a small model, add this line.
+Add this line to start each task with a small model.
 
 > Keep the cost of this work as low as you can, but the results must not get worse.
 
-Your lead checks and repairs their work. Otherwise workers use your model.
+Your main agent checks and fixes the work. By default, workers use your model.
 
 ### The price looks right. The cart breaks.
 
@@ -30,33 +30,35 @@ After a fix, a typo selects zero tests. Python says `Ran 0 tests` and `OK`. Fork
 
 Forkwing follows callers in Python and JavaScript. In [our shop examples](docs/tests/check-patches.md) it caught **20 of 30 broken changes** with 0 false alarms on 30 clean ones. It missed eight of ten Go faults.
 
-### A whole program from a request
+### Build a whole program
 
-Tell your agent who needs the program. It tries their task. Does “no onion” reach the kitchen?
+Your agent tries the program as a user would. Does “no onion” reach the kitchen?
 
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/wishes-still.webp"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/wishes.webp" width="830" alt="Three requests and the programs they produced. A family tree identifies a cousin. Built in 7:17 for $1.28. A bakery planner leaves five shifts open when nobody fits. Built in 4:44 for $0.84. A café order arrives in the kitchen without onion. Built in 5:41 for $0.97."></picture></p>
 
-In a blind test, two AI testers preferred Forkwing’s programs to Claude Code’s **17 times out of 24** on [12 requests](docs/tests/new-programs.md#third-try-passed). We tested [today’s guide](docs/tests/whole-wish.md) only against the guide used there. We haven’t compared it with Claude Code alone.
+In a blind test on [12 requests](docs/tests/new-programs.md#third-try-passed), two AI testers preferred Forkwing’s programs to Claude Code’s **17 times out of 24**. We’ve compared [today’s guide](docs/tests/whole-wish.md) only with that earlier guide, never with Claude Code alone.
 
-## See the page at phone size
+## Check the phone layout
 
-At phone size, a family tree showed `[object HTMLLabelElement]` instead of a question.
+At phone width, a family tree showed `[object HTMLLabelElement]` instead of a question.
 
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/look-still.webp"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/look.webp" width="830" alt="The family tree on desktop and phone. A repair replaces object HTMLLabelElement with the missing question."></picture></p>
 
 [Watch the repair](docs/assets/replay.md#the-films). Browser checks require a working sandbox.
 
-## One reminder for a missing, failed or stale check
+## One reminder before your agent finishes
 
-A passing command can clear reminders for failing tasks. Run `--all` and check every task number.
+Forkwing can remind your agent to test all changes together if it skipped that step, the tests failed or the code changed afterward.
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/a01fc8af67dad2ee9731dd7c228aef70e35c53dd34a08e77c70eb217f91c6721/docs/assets/gate.svg" width="640" alt="An agent tries to finish. The gate asks for a joint check. It opens after the tests pass."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/a01fc8af67dad2ee9731dd7c228aef70e35c53dd34a08e77c70eb217f91c6721/docs/assets/gate.svg" width="640" alt="Forkwing asks the agent to test all changes together. The tests pass and the agent finishes."></p>
 
-Claude Code includes the [reminder](docs/install.md#ask-once-for-the-last-check). Disable with `--no-gate`. Elsewhere, use `--gate`.
+Claude Code includes the [reminder](docs/install.md#ask-once-for-the-last-check). Install with `--no-gate` to disable it. Elsewhere, install with `--gate` to enable it.
+
+One passing command can silence reminders for failed tasks. Have your agent run `check.py --all` and verify each task number and result.
 
 ## Run Qwen or another local model
 
-Start a model that can use tools. Run `npx forkwing --local pi`. [Other hosts](docs/install.md#run-with-a-local-model) accept `opencode`, `claude` or `codex` in place of `pi`.
+Start a model that can use tools. Run `npx forkwing --local pi` or [replace `pi`](docs/install.md#run-with-a-local-model) with `opencode`, `claude` or `codex`.
 
 The relay shares file names and test commands, requests a thinking limit and retries a looping reply once. It can flag missing edits or tests.
 
@@ -70,18 +72,19 @@ We are measuring how much it helps.
 
 ## When you will not notice a difference
 
-- **One small change with a strong model?** Just ask your agent.
-- Results vary between runs. We knew these 20 tickets while improving Forkwing. Earlier low-cost runs solved 20 for $5.68 and 19 for $1.77 with different assignments. With an unreleased checker, Forkwing solved 19 for $2.72.
-- Without the low-cost request, Forkwing [cost 9% more](docs/tests/public-check.md) than Claude Code alone. Both solved 19 of 20 tickets.
+- For one small change with a strong model, just ask your agent.
+- Without the low-cost request, Forkwing [cost 9% more](docs/tests/public-check.md) than Claude Code alone and both solved 19 of 20.
+- [Other low-cost setups](docs/tests/public-check.md#result) on the same tickets ranged from $1.77 with 19 solved to $5.68 with 20 solved.
+- We’d seen all 20 tickets before this test.
 - On [the first five programs](docs/tests/showcase.md) and [the repeat](docs/tests/five-again.md), testers preferred Claude Code alone more often.
-- Our [small local model test](docs/tests/local-hardware.md) found no gain. It didn’t test this relay.
-- In an [Ansible replay](docs/tests/check-patches.md#last-linux-replay), a modified checker without the 40-file limit caught 6/7 faults, skipped tests and raised no alarms on seven clean patches.
+- Our [small local model test](docs/tests/local-hardware.md) found no gain and didn’t include this relay.
+- In large projects, Forkwing can [skip related tests](docs/how-it-works.md#which-tests-can-it-miss) even when the check passes.
 
 ## Install
 
 Use [Node.js](https://nodejs.org/en/download) 20+ in your project.
 
-| Agent | Command | Where you find it |
+| Agent | Command | Installed file |
 |---|---|---|
 | Claude Code | `npx forkwing@latest --agent claude-code` | `.claude/skills/forkwing/SKILL.md` |
 | Codex | `npx forkwing@latest` | `.agents/skills/forkwing/SKILL.md` |

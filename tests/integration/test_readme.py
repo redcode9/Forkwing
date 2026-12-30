@@ -195,10 +195,19 @@ class Page(unittest.TestCase):
         for run in runs:
             key = run["commit"][:7] if run["mode"] == "low-now" else run["mode"]
             batches.setdefault(key, []).append(run)
+            self.assertEqual(run["left"].keys(), run["tickets"].keys())
+            for ticket, outcome in run["left"].items():
+                self.assertIsInstance(run["tickets"][ticket], bool)
+                self.assertEqual(set(outcome), {"broken", "gone", "unloadable", "failing_new"}, ticket)
+                for count in outcome.values():
+                    self.assertIs(type(count), int)
+                    self.assertGreaterEqual(count, 0)
             self.assertEqual(run["solved"], sum(run["tickets"].values()))
             self.assertEqual(run["clean"], sum(not any(item.values()) for item in run["left"].values()))
-        names = {"b16fa77": "Forkwing asked for low cost", "superpowers": "Superpowers", "alone": "Claude Code alone",
-                 "forkwing": "Forkwing without that wish", "mattpocock-skills": "mattpocock/skills"}
+            # Each model cost is rounded to four decimal places in the records.
+            self.assertAlmostEqual(sum(run["by_model"].values()), run["usd"], delta=0.00005 * len(run["by_model"]))
+        names = {"b16fa77": "Forkwing (low-cost request)", "superpowers": "Superpowers", "alone": "Claude Code alone",
+                 "forkwing": "Forkwing (default settings)", "mattpocock-skills": "mattpocock/skills"}
         self.assertEqual(set(batches), {*names, "low", "low-again", "8bc4dbb", "11facc3"})
         for key, mine in batches.items():
             mine.sort(key=lambda r: r["group"])
@@ -221,20 +230,27 @@ class Page(unittest.TestCase):
                 self.assertIn(f"{price}, {solved} of 20 solved", chart)
             if mode.startswith("low"):
                 self.assertTrue(any(row.endswith(f"| {solved} | {clean} | {price} |") for row in rows), mode)
-                self.assertIn(f"{solved} for {price}", README)
+            if mode in ("low", "low-again"):
+                self.assertIn(f"{price} with {solved} solved", README)
             if mode == "low-now":
-                self.assertTrue(any(key in row for row in rows))
+                self.assertTrue(any(key in row and row.endswith(f"| {solved} | {clean} | {price} |") for row in rows))
                 self.assertGreaterEqual(solved, 18)
                 self.assertLessEqual(total, 2.76)
                 self.assertIn("Half the price", README)
             if key == "b16fa77":
+                self.assertIn(f"{solved} for {price}", README)
                 self.assertGreater(total, 1.98)
                 self.assertNotIn("a third", README.lower())
                 for run in mine:
                     self.assertEqual(run["exit"], 0)
                     costs = run["by_model"]
+                    self.assertEqual(set(costs), {"claude-haiku-5-5", "claude-sonnet-5-6"})
                     self.assertIn(f"| {run['group']} | {run['solved']} | {run['clean']} | ${costs['claude-haiku-5-5']:.4f} "
                                   f"| ${costs['claude-sonnet-5-6']:.4f} | ${run['usd']:.2f} |", page)
+                haiku = sum(run["by_model"]["claude-haiku-5-5"] for run in mine)
+                sonnet = sum(run["by_model"]["claude-sonnet-5-6"] for run in mine)
+                self.assertIn(f"| Both | {solved} | {clean} | ${haiku:.4f} | ${sonnet:.4f} | **{price}** |", page)
+                self.assertIn(f"Haiku cost ${haiku:.2f} ({haiku / total:.0%}) and Sonnet ${sonnet:.2f} ({sonnet / total:.0%})", page)
 
     def test_local_picture_is_an_illustration(self):
         svg = ElementTree.parse(ASSETS / "local.svg")

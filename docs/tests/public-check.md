@@ -6,7 +6,7 @@ We did not write these tickets and we do not judge them. They are real bugs and 
 
 **Half the price of Claude Code alone on these 20 tickets.** Asked to keep costs low, Forkwing 1.12.0 solved 20 for $2.08. Claude Code alone solved 19 for $5.52 in the original comparison. Without the low-cost request, Forkwing solved 19 for $6.04.
 
-Results vary between runs. We knew these tickets while improving Forkwing. We used the same two lists of ten Ansible tickets each time.
+We ran each list of ten Ansible tickets once per configuration. We had seen both lists during development.
 
 | Forkwing with the low-cost request | Solved | Clean | Price |
 |---|---:|---:|---:|
@@ -26,6 +26,11 @@ On 30 December 2026 we tested a fixed assignment. Haiku 5.5 started every ticket
 **Failed start (`11facc3`).** The account hit its usage limit. The sessions exited with status 1 after 7.2 and 7.0 seconds. Neither used any tokens or started a worker. Both records show zero cost. We repeated both lists under rule 9.
 
 **Shipped checker (`b16fa77`).** We fixed the script (`price3.py`) and the price rule before this run. Both lists ran at once on one Mac, so we draw no conclusion about speed.
+
+**What “clean” covers.** The [benchmark](../../bench/backlog_check.py) found no new failures in the test files selected for each ticket or changed by the agent. It did not run the full Ansible suite. Forkwing also ran wider checks during the work.
+
+- On list 1, the final check ran 96 related files and skipped 79.
+- On list 2, the combined check ran 75 related files, skipped 35 and ran out of time on 107. A wider check returned three `UNKNOWN` results because pytest rejected `-n 8`. On retry without that option, two commands still returned `UNKNOWN`. Tests failed before and after the changes with different error messages. The retry skipped 661 related files.
 
 | List | Solved | Clean | Haiku | Sonnet | Price |
 |---|---:|---:|---:|---:|---:|
@@ -103,4 +108,14 @@ You need a clone of Ansible, a Python environment for it, the public tickets and
 
 Group the six `low-now` records by `commit` and `group`. The run names repeat. The two rows at `11facc3` record the failed start. Their `tokens` field is null and their clean counts describe untouched projects.
 
-To repeat the release run, check out `b16fa77`. For the unreleased checker use `8bc4dbb`. Install with `installed()` from `bench/public_check.py`. Start one `trial()` per manifest group at the same time with the installed skill, Sonnet 5.6 and `REQUEST + PLAN['low']`. Sum `usd` for the total and `by_model` for each model's share. The ten original sessions and the two `low-again` sessions used the formula. Running the full schedule with today's skill will not reproduce that choice.
+To repeat the release run, check out `b16fa77`. For the unreleased checker use `8bc4dbb`. Call `skill = installed(folder)` from `bench/public_check.py` with an empty folder. Start both manifest groups at the same time. For each group, pass its ticket IDs and a unique run name to [`trial()`](../../bench/backlog_check.py).
+
+```python
+row = trial(ids, mode='previous', source=skill, tasks=tasks, clones=clones,
+            venvs=venvs, private=private, name=name, hide=hide,
+            model=PLAN['model'], request=REQUEST + PLAN['low'])
+row.update(mode='low-now', group=group, commit=commit,
+           by_model=by_model((private / f'{name}.out').read_text(errors='replace')))
+```
+
+Use `low-now` only as the label when saving the record. Passing it as `mode` runs without Forkwing. Sum `usd` for the total and `by_model` for each model's share. The ten original sessions and the two `low-again` sessions used the formula. Running the full schedule with today's skill will not reproduce that choice.
