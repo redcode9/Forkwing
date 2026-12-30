@@ -1,6 +1,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -750,6 +751,144 @@ FAILED (errors=1)
         self.assertNotIn('test_c', out)  # it does not use the changed file
         self.assertIn('Result: 1 NEW FAIL', out)
 
+    def test_related_reason_changes(self):
+        code, out = self.related(test_b=self.USER.replace('m.one()', '1 + (0 if m.one() == 1 else None)').format(3))
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+        self.assertIn('TypeError', out)
+        self.assertIn('AssertionError', out)
+
+    def test_related_counts(self):
+        self.related('--task', 'shop', UNITTEST + ' test_a', test_b=self.USER.format(1))
+        code, out = self.check('--all', '--model', 'small')
+        self.assertEqual(code, 1, out)
+        counts = self.repo / '.git/forkwing-models.json'
+        self.assertEqual(json.loads(counts.read_text()), {'small': [0, 1]})
+        self.write('m.py', 'def one(): return 1')
+        self.check('--all', '--model', 'small')
+        self.assertEqual(json.loads(counts.read_text()), {'small': [0, 1]})
+
+    def test_shared_caller_failure_counts_once(self):
+        self.related('--task', 'shop', UNITTEST + ' test_a', test_b=self.USER.format(1))
+        self.check('--task', 'tax', UNITTEST + ' test_a')
+        code, out = self.check('--serial', '--all', '--model', 'small')
+        self.assertIn('NEW FAIL [related]', out)
+        self.assertEqual(code, 1)
+        counts = self.repo / '.git/forkwing-models.json'
+        self.assertEqual(json.loads(counts.read_text()), {'small': [0, 1]})
+
+    def test_unknown_command_counts_neither_way(self):
+        self.commit()
+        self.check('--task', 'shop', 'false')
+        code, out = self.check('--all', '--model', 'small')
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+        self.assertFalse((self.repo / '.git/forkwing-models.json').exists())
+
+    def test_unknown_counts_neither_way(self):
+        self.related('--task', 'shop', UNITTEST + ' test_a', test_b=self.USER.format(3))
+        code, out = self.check('--all', '--model', 'small')
+        self.assertEqual(code, 1, out)
+        self.assertFalse((self.repo / '.git/forkwing-models.json').exists())
+
+    def test_declared_runner(self):
+        self.write('Makefile', 'test:\n\t@' + UNITTEST + ' test_a\n')
+        self.related('--task', 'shop', '--runner', 'unittest', 'make test', test_b=self.USER.format(1))
+        code, out = self.check('--all')
+        self.assertEqual(code, 1, out)
+        self.assertIn('new: test_a (test_b.T', out)
+        self.assertEqual(self.check('--runner', 'unittest; touch BAD', 'make test')[0], 2)
+        self.assertFalse((self.repo / 'BAD').exists())
+
+    def test_missing_go(self):
+        self.commit()
+        self.write('shop.go', 'package shop')
+        (self.tmp / 'git').symlink_to(shutil.which('git'))
+        with patch.dict(os.environ, PATH=str(self.tmp)):
+            code, out = self.check('go test -json ./...')
+            self.assertIn('Go not checked', self.check('--alone', 'go test .')[1])
+        self.assertIn('Go not checked', out)
+        self.assertNotEqual(code, 0)
+
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_callers(self):
+        self.write('go.mod', 'module shop.test\n\ngo 1.20\n')
+        self.write('fee/rate.go', 'package fee\nconst Rate = 1')
+        self.write('fee/rate_test.go', 'package fee\nimport "testing"\nfunc TestValid(t *testing.T) {}')
+        self.write('cart/total.go', 'package cart\nimport "shop.test/fee"\nconst Total = fee.Rate + 1')
+        self.write('bill/bill_test.go', 'package bill_test\nimport ("testing"; "shop.test/cart")\n'
+                   'func TestTotal(t *testing.T) { if cart.Total != 2 { t.Fatal("wrong") } }')
+        self.write('integration/x_test.go', 'package integration\nimport ("testing"; "shop.test/fee")\n'
+                   'func TestLive(t *testing.T) { t.Fatal(fee.Rate) }')
+        self.commit()
+        self.write('fee/rate.go', 'package fee\nconst Rate = 2')
+        code, out = self.check('cd fee && go test .')
+        self.assertEqual(code, 1, out)
+        self.assertIn('new: shop.test/bill TestTotal', out)
+        self.assertNotIn('TestLive', out)
+        self.assertIn('integration', out)
+        self.write('fee/rate.go', 'package fee\nconst Rate = Missing')
+        code, out = self.check('--runner', 'go', 'true')
+        self.assertIn('NEW FAIL [related]', out)
+        self.assertIn('undefined: Missing', out)
+
+    def test_go_incomplete_build_or_package(self):
+        events = [dict(ImportPath='dep', Action='build-output', Output='file.go:5: undefined: Amount'),
+                  dict(ImportPath='dep', Action='build-fail'), dict(Package='p', Action='start'),
+                  dict(Package='p', Action='fail', FailedBuild='dep')]
+        text = '\n'.join(map(json.dumps, events))
+        for log, code, expected in [(text, 0, ['p']), (text, 1, ['p', 'q']), (text + '\n{}', 1, ['p']),
+                                    (text.split('\n', 1)[1], 1, ['p']), ('not json', 0, [])]:
+            self.assertTrue(CHECK.read(log, 'go test -json', code, expected)['invalid'])
+        self.assertEqual(CHECK.read(text, 'go test -json', 1)['failed'], {'p': events[0]['Output']})
+
+    def test_go_stream(self):
+        def read(*events):
+            data = [dict(Package='p', Action='start')]
+            for event in events:
+                action, _, name = event.partition(' ')
+                if action == 'output':
+                    data.append(dict(Package='p', Action=action, Test='TestA', Output=name))
+                else:
+                    data.append(dict(Package='p', Action=action, Test=name))
+            return CHECK.read('\n'.join(map(json.dumps, data)), 'go test -json')
+        self.assertEqual(read('run TestA', 'pass TestA', 'pass')['ran'], 1)
+        panic = read('run TestA', 'output panic: missing amount', 'fail')
+        self.assertEqual(panic['failed'], {'p TestA': 'panic: missing amount'})
+        failed = read('run TestA', 'run TestA/sub', 'fail TestA/sub', 'fail TestA', 'fail')
+        self.assertEqual(list(failed['failed']), ['p TestA/sub'])
+        for events in [('run TestA', 'pass TestA'), ('run TestA', 'pass'), ('fail',), ('pass TestA', 'pass'),
+                       ('run TestA', 'output signal: killed', 'fail TestA', 'fail'),
+                       ('run TestA', 'output panic: test timed out after 1s', 'fail TestA', 'fail')]:
+            self.assertTrue(read(*events)['invalid'], events)
+
+    def test_cached_go_results_need_test_events(self):
+        start = dict(Package='p', Action='start')
+        cache = dict(Package='p', Action='output', Output='ok  p  (cached)')
+        end = dict(Package='p', Action='pass')
+        for tests in ([], [dict(Package='p', Test='TestA', Action=a) for a in ('run', 'pass')]):
+            report = '\n'.join(map(json.dumps, [start, *tests, cache, end]))
+            self.assertEqual(CHECK.read(report, 'go test -json', 0)['ran'], int(bool(tests)))
+
+    def test_saved_broken_file_names(self):
+        """Check reporting only. The published file has no patches or runner logs."""
+        records = SCRIPT.parents[3] / 'docs/tests/broken-results.jsonl'
+        for row in map(json.loads, records.read_text().splitlines()):
+            if not row.get('broken'):
+                continue
+            names = row['broken']
+            lines = ['=== short test summary info ===']
+            for name in names:
+                file = next(f for f in row['files'] if name.startswith(f[:-3].replace('/', '.')))
+                lines.append('FAILED ' + file + name[len(file) - 3:].replace('.', '::'))
+            lines.append(f'{len(names)} failed in 1.0s')
+            report = dict(CHECK.read('\n'.join(lines), 'pytest'), status=1, links=[], missing=set())
+            base = dict(CHECK.read('1 passed in 1.0s', 'pytest'), status=0, missing=set())
+            verdict, details = CHECK.judge(report, base, lambda name: False)
+            self.assertEqual(verdict, 'NEW FAIL')
+            for path in row['check']['named']:
+                self.assertIn('new: ' + path, '\n'.join(details))
+
     def test_related_tests_that_pass_or_failed_before_take_one_line(self):
         code, out = self.related(test_b=self.USER.format(2).replace('m.one()', 'max(2, m.one())'), test_c=self.USER.format(3).replace('m.one()', 'min(0, m.one())'))
         self.assertEqual(code, 0, out)
@@ -970,11 +1109,11 @@ FAILED (errors=1)
         self.assertTrue(plan.covers(self.repo / 'a/src/x.test.ts'))
         plan = CHECK.Plan(dict(command='cd a && npx vitest run src/x.test.ts', folder=str(self.repo)))
         self.assertFalse(plan.runs(self.repo / 'a/src/y.test.ts', ['a/e2e/src/y.test.ts']))  # the path is a pattern
-        for command in ('cd a && pytest tests', 'cd a && npm test', 'pytest', 'cd a && npx jest src', 'make test', 'python3 -m unittest discover',
+        for command in ('cd a && pytest tests', 'cd a && npm test', 'pytest', 'cd a && npx jest src', 'python3 -m unittest discover',
                         'python3 -m unittest discover -s a/tests -v', 'cd a && jest --color src'):
             plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
             self.assertTrue(plan.covers(self.repo / ('a/src/y.test.ts' if re.search('jest|npm', command) else 'a/tests/test_y.py')), command)
-        for command in ('ls .', 'export X=1 && cd a && pytest', 'sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py',
+        for command in ('make test', 'ls .', 'export X=1 && cd a && pytest', 'sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py',
                         'python3 -m unittest discover -s a/tests -k test_a', 'ruff check .', 'python3 -m compileall a/tests', 'make -C web test',
                         'uv run --directory b python3 -m pytest', "bash -c 'cd web && make test'", 'pytest --unknown=1', 'cd a && pytest tests; true',
                         "PYTEST_ADDOPTS='-k test_a' python3 -m pytest", 'npx jest'):

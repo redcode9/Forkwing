@@ -32,18 +32,46 @@ The Codex gate is opt-in. Each user must trust the hook in `/hooks`. In our [tes
 
 The gate looks for task reports and the last joint check in this checkout from the past twelve hours. With no shared work it says nothing. It also stays quiet without Python or Git. It runs no tests. It gives the lead the reason to keep working or explain what failed. If the lead tries to finish again in the same turn, the host lets it finish.
 
-**Limits of the gate.** Another session in the same checkout can get the reminder. Work in a different checkout is invisible. New files outside Python and JavaScript can trigger a reminder even if a wider test covered them. Pi needs an extension to share work between agents. [What we tested](compatibility.md#one-more-turn)
+**Limits of the gate.** Another session in the same checkout can get the reminder. Work in a different checkout is invisible. New files outside Python, JavaScript and Go can trigger a reminder even if a wider test covered them. Pi needs an extension to share work between agents. [What we tested](compatibility.md#one-more-turn)
+
+## Tests behind a wrapper
+
+If `make test` runs only part of the suite, tell Forkwing how to run other tests.
+For example, if they run with `python3 -m unittest`, use this command.
+
+```sh
+python3 check.py --runner unittest "make test"
+```
+
+The wrapper runs as given. Forkwing calls the named runner directly for related files.
+It does not copy options from the wrapper. Set any needed variables with `--env`.
+With `--task`, the choice stays with that task for `--all`.
+Use `--help` for the list of runners. If you do not know which works, leave it out.
+
+## Go
+
+Run `check.py "go test -json ./cart"` inside the changed module.
+For a wrapper, use `check.py --runner go ".bench/test ./cart"`.
+Forkwing uses `go list` to find changed packages and their callers, including imports
+in tests. It runs up to 40 more packages per module with `go test -json -count=1`.
+These extra commands use the installed SDK and local dependencies.
+Packages in folders such as `integration` stay on the list of tests to run by hand.
+
+A complete cached report can show which tests ran. A package summary alone cannot.
+A crash, a time limit or an incomplete report leaves the result open.
+Without Go, Forkwing says what it could not check.
 
 ## Which model does the work?
 
-Your own model, unless you ask for low cost. Then `check.py --pick` names the one to start with. It compares price and time, and how many tasks each model finished at the first check **in your project**. A small model starts as long as that pays, and your strong model reads and repairs its work. If the small one fails too often in your project, the choice moves to a stronger one. The counts stay in your `.git` folder. [The formula and its limits](tests/model-choice.md)
+Your session's model starts unless you ask for low cost. Then the host's small model
+starts each task. After two failed repairs in a row the lead takes over.
+The lead checks all changes together, reads the diff and repairs what fails.
 
-```text
-$ check.py --pick haiku opus
-haiku: 1 of 8 tasks passed the first complete check here
-opus: no result in this project yet
-Start with opus.
-```
+For a local record, `check.py --all --model small` counts first checks in
+`.git/forkwing-models.json`. Use `--missed 3` if review found task 3 incomplete.
+If only a caller breaks, the model gets one failure and no passes. With several tasks,
+the check cannot tell which one broke the caller. Uncertain results and later repairs
+count neither way.
 
 ## What it does not do
 

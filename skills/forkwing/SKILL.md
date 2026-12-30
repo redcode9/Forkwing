@@ -63,10 +63,8 @@ model, or without agents, do them yourself in turn.
    > Task [number]: [path of the task, or its exact words]. Change only [paths].
    > Test command that works here: [command]
 
-   If the user wants low cost, `check.py --pick haiku [this session's model]`, with the
-   names of your host, says which model starts all tasks. Do on this session's model only
-   what is not done. Add `--model [name]` to step 3, and `--missed [task]` if your review
-   finds one incomplete.
+   For low cost, start all tasks on the host's small model. You check all changes
+   together and repair what fails. Take over after two failed repairs in a row.
 
    In the background they wake you: no timer, no polling, no check before all report.
 3. Make this your next call after the reports, with ten minutes. Do not test by hand
@@ -79,9 +77,9 @@ model, or without agents, do them yourself in turn.
    for missing tasks. Without agents, give the test commands instead of `--all`.
 4. If nothing new fails and nothing is missing, report and test no more. Only report old
    failures and related tests that did not run. For UNKNOWN, NOT RUN or a request for a
-   test command, follow the reason and repeat that command. Send new failures, with
-   output, to the agent that made the change, all at once. After this one round check
-   again, fix small leftovers and report the rest.
+   test command, follow the reason and repeat that command. Unless working at low cost,
+   send new failures with output to their agents in one round. Check repairs together,
+   fix small leftovers and report the rest.
 
 ## Unclear request
 

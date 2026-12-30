@@ -12,7 +12,7 @@ A model on the user's own computer costs nothing per token. It costs time, mostl
 
 ## If a cloud model leads
 
-Give a local model only clear tasks with a test that decides, one at a time, and check its work like that of any agent. Count its results with `check.py --all --model [name]`; `check.py --pick` then uses them. If it fails often in this project, do not use it here.
+Give the local model one clear task with a test. Check all changes together. Take over after two failed repairs in a row.
 
 If the user wants that nothing leaves the computer, never hand a task to a hosted model, also not after a failure. An address on this computer proves nothing, because it may pass everything on. Say so if you cannot be sure.
 

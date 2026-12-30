@@ -8,7 +8,7 @@
 
 **Free and open source.** Forkwing now has the [Apache License 2.0](LICENSE). You may use, change and share it, also at work.
 
-**A third of the price, also with Sonnet.** If you ask for low cost, Forkwing chooses who starts by price, time and how often each model got it right in your own project. On [twenty public tickets](docs/tests/public-check.md) Haiku worked and Sonnet checked for $1.77. Claude Code with Sonnet alone took $5.52, and both solved 19. This was the second round: after the first one we repaired a mistake in how the model is chosen. New tickets still have to confirm the result. [The formula and its limits](docs/tests/model-choice.md)
+**A third of the price, also with Sonnet.** If you ask for low cost, Forkwing chooses who starts by price, time and how often each model got it right in your own project. On [twenty public tickets](docs/tests/public-check.md) Haiku worked and Sonnet checked for $1.77. Claude Code with Sonnet alone took $5.52, and both solved 19. This was the second round: after the first one we repaired a mistake in how the model is chosen. New tickets still have to confirm the result.
 
 **Compared in public, also where we do not win.** Without the wish for low cost, Forkwing was neither better nor clearly faster than Claude Code alone, Superpowers and mattpocock/skills on these tickets, and it cost 9% more than Claude Code alone.
 
