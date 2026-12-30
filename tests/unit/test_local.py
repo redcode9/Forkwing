@@ -52,6 +52,11 @@ STOP = {
     MESSAGES: {'type': 'message_delta', 'delta': {'stop_reason': 'end_turn'}},
     RESPONSES: {'type': 'response.completed', 'response': {'status': 'completed'}},
 }
+PLAIN_END = {
+    CHAT: dict(choices=[dict(message=dict(content='Done'), finish_reason='stop')]),
+    MESSAGES: dict(content=[dict(type='text', text='Done')], stop_reason='end_turn'),
+    RESPONSES: dict(status='completed', output=[dict(type='message', content=[dict(type='output_text', text='Done')])]),
+}
 
 
 def stream(path, events):
@@ -64,8 +69,10 @@ def stream(path, events):
 
 
 def request(path=CHAT, task='Fix a.py', extra=()):
-    tool = dict(name='read', description='Read a file')
-    body = dict(model='small', tools=[{'type': 'function', 'function': tool}] if path == CHAT else [tool])
+    tools = [dict(name='read'), dict(name='edit')]
+    if path == CHAT:
+        tools = [dict(type='function', function=t) for t in tools]
+    body = dict(model='small', tools=tools)
     body['input' if path == RESPONSES else 'messages'] = [dict(role='user', content=task), *extra]
     return body
 
@@ -89,12 +96,12 @@ def thought_frame(path, value):
 THOUGHT = {path: thought_frame(path, 'still thinking') for path in WIRES}
 
 
-def result(path):
+def result(path, key='a'):
     if path == MESSAGES:
-        return dict(role='user', content=[dict(type='tool_result', tool_use_id='a', content='ok')])
+        return dict(role='user', content=[dict(type='tool_result', tool_use_id=key, content='ok')])
     if path == RESPONSES:
-        return dict(type='function_call_output', call_id='a', output='ok')
-    return dict(role='tool', tool_call_id='a', content='ok')
+        return dict(type='function_call_output', call_id=key, output='ok')
+    return dict(role='tool', tool_call_id=key, content='ok')
 
 
 def frames(data):
@@ -153,6 +160,86 @@ class Local(unittest.TestCase):
 
     def last(self, n=-1):
         return json.loads(self.fake.calls[n][2])
+
+    def unchanged(self, path, body, data):
+        self.fake.calls.clear()
+        self.fake.answer = lambda *_: (200, data)
+        self.assertEqual(self.send(path, body), (200, data))
+        self.assertEqual(len(self.fake.calls), 1)
+
+    def test_loop_needs_a_current_change_request(self):
+        self.relay.parts = {'loop'}
+        for path in WIRES:
+            for task in ('Stop', 'Wait.', 'How do I fix this?', 'Review this. Fix a.py is the example.',
+                         'Fix a.py. Stop before making changes.', ''):
+                with self.subTest(path=path, task=task):
+                    body = request(path, extra=[result(path), dict(role='user', content=task)])
+                    self.unchanged(path, body, stream(path, [THOUGHT[path], STOP[path]]))
+            if path == MESSAGES:
+                mixed = result(path)
+                mixed['content'].append(dict(type='text', text='Stop'))
+                self.unchanged(path, request(path, extra=[mixed]), stream(path, [THOUGHT[path], STOP[path]]))
+            self.fake.calls.clear()
+            second = stream(path, TOOLS[path])
+            data = iter([stream(path, [THOUGHT[path], STOP[path]]), second])
+            self.fake.answer = lambda *_: (200, next(data))
+            self.assertEqual(self.send(path, request(path)), (200, second))
+            self.assertEqual(len(self.fake.calls), 2)
+
+    def test_restrictions_block_both_retries(self):
+        for path in WIRES:
+            read = request(path)['tools'][:1]
+            cases = [request(path, 'Fix a.py. Wait for my go-ahead.'),
+                     request(path, 'Fix a.py. Ask before editing.'),
+                     request(path, extra=[dict(role='developer', content='Do not edit files.')]),
+                     dict(request(path), system=[dict(type='text', text='This project is read-only.')]),
+                     dict(request(path), instructions='Wait for my go-ahead.'),
+                     dict(request(path), metadata=dict(mode='plan')),
+                     dict(request(path), permission_mode='plan'),
+                     dict(request(path), tools=read),
+                     dict(request(path), tool_choice='none'),
+                     dict(request(path), tool_choice=dict(type='none')),
+                     dict(request(path), tool_choice=read[0])]
+            for i, body in enumerate(cases):
+                for event in (visible(path, 'Done'), THOUGHT[path]):
+                    with self.subTest(path=path, case=i, event=event):
+                        self.unchanged(path, body, stream(path, [event, STOP[path]]))
+
+    def test_refusals_and_blockers_end_the_turn(self):
+        repeated = 'I am not going to make that change. ' * 6
+        plain = {CHAT: dict(choices=[dict(message=dict(content=repeated), finish_reason='stop')]),
+                 MESSAGES: dict(content=[dict(type='text', text=repeated)], stop_reason='end_turn'),
+                 RESPONSES: dict(status='completed', output=[dict(type='message', content=[
+                     dict(type='output_text', text=repeated)])])}
+        for path in WIRES:
+            for answer in ('I am not going to make that change.', 'I’m not going to edit a.py.',
+                           'I decided not to make that change.', 'Blocked by a missing dependency.',
+                           'The file was not found.', 'Permission denied.', 'Done. Which one? ' + 'x' * 310,
+                           'Done reading. I am not going to make that change.', 'I ran into an obstacle.'):
+                with self.subTest(path=path, answer=answer):
+                    self.unchanged(path, request(path), stream(path, [visible(path, answer), STOP[path]]))
+            self.unchanged(path, request(path), json.dumps(plain[path]).encode())
+        plain[RESPONSES]['output'].insert(0, PLAIN_END[RESPONSES]['output'][0])
+        self.unchanged(RESPONSES, request(RESPONSES), json.dumps(plain[RESPONSES]).encode())
+
+    def test_summary_after_editing_is_an_ordinary_request(self):
+        (self.root / 'a.py').write_text('pass')
+        for path in WIRES:
+            for field in ('task', 'instructions', 'title'):
+                with self.subTest(path=path, field=field):
+                    self.fake.calls.clear()
+                    summary = 'After editing, provide a short summary of the changes.'
+                    body = request(path, 'Fix a.py. ' + summary) if field == 'task' else dict(
+                        request(path), instructions=summary)
+                    if field == 'title':
+                        body['instructions'] = 'Generate a short session title.'
+                    done = stream(path, [visible(path, 'Done'), STOP[path]])
+                    self.fake.answer = lambda *_: (200, done)
+                    self.send(path, body)
+                    self.assertEqual(len(self.fake.calls), 2)
+                    first = self.last(0)
+                    self.assertIn('Project files', local.messages(first)[0]['content'])
+                    self.assertEqual(first.get('extra_params', first)['thinking_budget_tokens'], 1024)
 
     def test_finish_respects_questions_plans_refusals_and_later_users(self):
         for path in WIRES:
@@ -236,20 +323,22 @@ class Local(unittest.TestCase):
         self.relay.engine = local.engine(self.fake.server_address)
         with patch('sys.stderr', new_callable=io.StringIO) as errors:
             for path in WIRES:
-                body = dict(request(path), instructions='Generate a short session title.')
                 data = stream(path, [THOUGHT[path], STOP[path]])
-                self.fake.answer = lambda *_: (200, data)
-                self.assertEqual(self.send(path, body), (200, data))
-                self.assertEqual(self.last(), body)
-                del body['tools'], body['instructions']
-                self.send(path, body)
-                self.assertEqual(self.last(), body)
-            self.assertEqual(len(self.fake.calls), 6)
+                for prompt in ('Generate a short session title.', 'Summarize this conversation.',
+                               'Compact this session.', ''):
+                    body = request(path)
+                    del body['tools']
+                    if prompt:
+                        body['instructions'] = prompt
+                    self.unchanged(path, body, data)
+                    self.assertEqual(self.last(), body)
             self.assertEqual(errors.getvalue(), '')
+            self.fake.calls.clear()
             for path in WIRES:
                 data = stream(path, [thought_frame(path, 'x' * 3889), *TOOLS[path]])
+                self.fake.answer = lambda *_: (200, data)
                 self.assertEqual(self.send(path, request(path)), (200, data))
-            self.assertEqual(len(self.fake.calls), 9)
+            self.assertEqual(len(self.fake.calls), 3)
             self.assertEqual(len(errors.getvalue().splitlines()), 1)
             self.assertIn('limit', errors.getvalue())
 
@@ -273,14 +362,93 @@ class Local(unittest.TestCase):
             self.assertEqual(self.send(path, request(path, extra=[result(path)])), (200, done))
             self.assertEqual(len(self.fake.calls), 3)
 
-    def test_failed_continuation_keeps_original_end(self):
+    def test_anonymous_turn_matches_any_call_and_any_result(self):
         for path in WIRES:
+            for streaming in (False, True):
+                for key in ('a', 'b'):
+                    with self.subTest(path=path, streaming=streaming, key=key):
+                        self.fake.calls.clear()
+                        self.relay.turns.clear()
+                        events = json.loads(json.dumps(TOOLS[path]))
+                        plain = json.loads(json.dumps(PLAIN[path]))
+                        if path == CHAT:
+                            calls = plain['choices'][0]['message']['tool_calls']
+                            calls.append(dict(calls[0], id='b'))
+                            events.insert(2, dict(choices=[dict(delta=dict(tool_calls=[dict(calls[1], index=1)]))]))
+                        elif path == MESSAGES:
+                            block = dict(plain['content'][0], id='b')
+                            plain['content'].append(block)
+                            events.insert(3, dict(events[1], index=1, content_block=block))
+                        else:
+                            item = dict(plain['output'][0], call_id='b')
+                            plain['output'].append(item)
+                            events.insert(3, dict(events[1], output_index=1, item=item))
+                        done = stream(path, [STOP[path]]) if streaming else json.dumps(PLAIN_END[path]).encode()
+                        tool = stream(path, events) if streaming else json.dumps(plain).encode()
+                        data = iter([done, tool, done, done])
+                        self.fake.answer = lambda *_: (200, next(data))
+                        self.assertEqual(self.send(path, request(path)), (200, tool))
+                        extra = [result(path, key), result(path, 'unknown')]
+                        if path == MESSAGES:
+                            extra[1]['content'] += extra[0]['content']
+                            extra = extra[1:]
+                        self.assertEqual(self.send(path, request(path, extra=extra)), (200, done))
+                        self.assertEqual(len(self.fake.calls), 3)
+
+    def test_failed_retry_restores_first_reply(self):
+        for path in WIRES:
+            for events in ([STOP[path]], [THOUGHT[path], STOP[path]], [visible(path, 'Done'), STOP[path]]):
+                first = stream(path, events + ([dict(type='message_stop')] if path == MESSAGES else []))
+                for failure in [(503, b'{"error":"offline"}'), (200, stream(path, [dict(type='error')])),
+                                (200, stream(path, [TOOLS[path][0]])), (200, b'{"error":"busy"}'), None]:
+                    with self.subTest(path=path, events=events, failure=failure):
+                        self.fake.calls.clear()
+                        data = iter([(200, first), failure])
+                        self.fake.answer = lambda *_: next(data)
+                        self.assertEqual(self.send(path, request(path)), (200, first))
+                        self.assertEqual(len(self.fake.calls), 2)
             self.fake.calls.clear()
-            done = stream(path, [visible(path, 'Done'), STOP[path]])
-            data = iter([(200, done), (503, b'{"error":"offline"}')])
+            plain = json.dumps(PLAIN_END[path]).encode()
+            data = iter([(200, plain), (503, b'{"error":"offline"}')])
             self.fake.answer = lambda *_: next(data)
-            self.assertEqual(self.send(path, request(path)), (200, done))
+            self.assertEqual(self.send(path, request(path)), (200, plain))
             self.assertEqual(len(self.fake.calls), 2)
+
+    def test_failed_retry_during_live_repetition_closes_each_stream(self):
+        for path in WIRES:
+            with self.subTest(path=path):
+                self.fake.calls.clear()
+                phrase = 'I should check the file before I change it. ' * 8
+                first = [TOOLS[path][0], thought_frame(path, phrase)]
+                if path == MESSAGES:
+                    first.insert(1, dict(type='content_block_start', index=0,
+                                         content_block=dict(type='thinking', thinking='')))
+                data = stream(path, first).removesuffix(b'data: [DONE]\n\n')
+                def live(handler, body):
+                    if len(self.fake.calls) > 1:
+                        return 503, b'{"error":"offline"}'
+                    handler.send_response(200)
+                    handler.send_header('Content-Type', 'text/event-stream')
+                    handler.end_headers()
+                    handler.wfile.write(data)
+                    handler.connection.settimeout(3)
+                    handler.connection.recv(1)
+                self.fake.answer = live
+                status, reply = self.send(path, request(path))
+                self.assertEqual(status, 200)
+                self.assertEqual(len(self.fake.calls), 2)
+                self.assertTrue(reply.startswith(data))
+                self.assertNotIn(b'offline', reply)
+                end = frames(reply[len(data):])
+                if path == CHAT:
+                    self.assertEqual(end[0]['choices'][0]['finish_reason'], 'stop')
+                    self.assertTrue(reply.endswith(b'data: [DONE]\n\n'))
+                elif path == MESSAGES:
+                    self.assertEqual([e['type'] for e in end], ['content_block_stop', 'message_delta', 'message_stop'])
+                    self.assertEqual(end[0]['index'], 0)
+                    self.assertEqual(end[1]['delta']['stop_reason'], 'end_turn')
+                else:
+                    self.assertEqual(end[-1]['type'], 'response.completed')
 
     def test_terminal_frame_with_text_is_never_lost(self):
         final = dict(choices=[dict(delta=dict(content=' later.'), finish_reason='stop')])
@@ -457,7 +625,7 @@ class Local(unittest.TestCase):
                 first = self.last(0)
                 self.assertEqual('thinking_budget_tokens' in first, disabled != 'think')
                 self.assertEqual('Project files' in first['messages'][0]['content'], disabled != 'start')
-                self.assertEqual(len(first['tools']), 2 if disabled == 'slim' else 1)
+                self.assertEqual(len(first['tools']), 3 if disabled == 'slim' else 2)
                 self.assertEqual(len(self.fake.calls), 1 if disabled == 'finish' else 2)
                 if disabled == 'loop':
                     self.assertIn('No project file', self.last()['messages'][-1]['content'])
@@ -599,6 +767,7 @@ class Local(unittest.TestCase):
 
     def test_retry_before_end_of_stream(self):
         released = threading.Event()
+        done = stream(CHAT, [visible(CHAT, 'Done'), STOP[CHAT]])
         def answer(handler, body):
             if len(self.fake.calls) == 1:
                 handler.send_response(200)
@@ -611,9 +780,9 @@ class Local(unittest.TestCase):
                 if not handler.connection.recv(1):
                     released.set()
             else:
-                return 200, self.done
+                return 200, done
         self.fake.answer = answer
-        self.assertEqual(self.send(CHAT, request()), (200, self.done))
+        self.assertEqual(self.send(CHAT, request()), (200, done))
         self.assertTrue(released.wait(1))
         self.assertEqual(len(self.fake.calls), 2)
 
@@ -762,10 +931,11 @@ class Local(unittest.TestCase):
         self.relay.engine = {}
         thought = {'choices': [{'delta': {'reasoning_content': 'x' * 2400}}]}
         unfinished = stream(CHAT, [thought])
-        replies = iter([unfinished, stream(CHAT, [thought, STOP[CHAT]]), self.done])
+        done = stream(CHAT, [visible(CHAT, 'Done'), STOP[CHAT]])
+        replies = iter([unfinished, stream(CHAT, [thought, STOP[CHAT]]), done])
         self.fake.answer = lambda *_: (200, next(replies))
         self.assertEqual(self.send(CHAT, request()), (200, unfinished))
-        self.assertEqual(self.send(CHAT, request()), (200, self.done))
+        self.assertEqual(self.send(CHAT, request()), (200, done))
         self.assertNotIn('chat_template_kwargs', self.last())
         self.assertIn('directly', self.last()['messages'][-1]['content'])
         catalog = {'small': {'allowed_options': ['low', 'off'], 'default': 'high'}}

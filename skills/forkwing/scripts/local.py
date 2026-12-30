@@ -1,6 +1,6 @@
 """Relay a coding session to a model server on this computer."""
 import argparse
-from collections import OrderedDict
+from collections import deque
 import hashlib
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -138,39 +138,53 @@ def context(body, items):
                      [text(m.get('content')) for m in items if m.get('role') in ('system', 'developer')])
 
 
-AUX = re.compile(r'(?i)\b(?:title (?:generator|agent)|(?:generate|write|create|return|provide|suggest)\b'
-                 r'.{0,45}\b(?:title|summary)|summari[sz]e (?:the |this )?(?:conversation|session|chat))\b')
-PAUSE = re.compile(r"(?i)\b(?:stop(?:ped|ping)?|cancel(?:led|ed)?|abort|plan(?:ning)?|"
-                   r"approval|approve|permission|confirmation|confirm|ask (?:me|first)|"
-                   r"read.only|cannot|can['’]t|won['’]t|will not|unable|refus\w*|decline\w*|"
-                   r"i(?:['’]ll| will| need to| would| intend to|['’]m going to)|let me|before i|"
-                   r"not (?:allowed|able|permitted)|(?:don['’]t|do not) have access|"
-                   r"please (?:clarify|specify)|awaiting|sorry)\b")
-MODE = re.compile(r'(?i)\b(?:(?:plan|approval|read.only)[ _-]mode|plan only|planning only|'
-                  r'(?:wait|ask) for approval|approval required)\b')
+PAUSE = re.compile(r"(?i)\b(?:stop\w*|cancel\w*|abort|wait\w*|hold off|ask|plan(?:ning)?|"
+                   r"approv\w*|permission|confirm\w*|read[ _-]?only|no edits?|no changes?|"
+                   r"(?:do not|don['’]t|never|no|without)\s+(?:make|writ|edit|chang|"
+                   r"modif|touch|fix|implement|run|test|proceed|continue)\w*)\b")
+BLOCKED = re.compile(r"(?i)[?？]|\b(?:no|not|cannot|can['’]t|won['’]t|couldn['’]t|unable|"
+                     r"refus\w*|decline\w*|block\w*|missing|denied|need|sorry|awaiting|"
+                     r"i(?:['’]ll| will| would| intend to|['’]m going to)|let me)\b")
+DONE = re.compile(r"(?i)(?:i(?:['’]ve| have)? )?(?:done|all set|completed?|finished|fixed|"
+                  r"updated|implemented|added|changed|edited|removed)\b")
 
 
-def tool_results(item):
-    return [b for b in objects(item.get('content')) if b.get('type') == 'tool_result']
+def results(item):
+    if item.get('role') == 'tool':
+        return [item.get('tool_call_id')]
+    if item.get('type', '').endswith('_call_output'):
+        return [item.get('call_id')]
+    blocks = objects(item.get('content'))
+    if blocks and all(b.get('type') == 'tool_result' for b in blocks):
+        return [b.get('tool_use_id') for b in blocks]
+    return []
 
 
-def can_finish(task, history, instructions, body):
-    mode = body.get('mode') or body.get('permission_mode') or (body.get('metadata') or {}).get('mode')
-    if PAUSE.search(task) or body.get('plan_mode') or body.get('approval_mode'):
+def can_retry(task, instructions, body):
+    choice = body.get('tool_choice', 'auto')
+    if isinstance(choice, dict):
+        choice = choice.get('type')
+    if choice != 'auto' or PAUSE.search(task) or PAUSE.search(instructions):
         return False
-    if MODE.search(f'{instructions}\n{mode} mode'):
-        return False
-    return all(m.get('role') != 'user' or tool_results(m) for m in history)
+    for opts in (body, body.get('metadata') or {}):
+        flags = ('plan_mode', 'approval_mode', 'read_only', 'planMode', 'approvalMode', 'readOnly')
+        if any(opts.get(k) for k in flags):
+            return False
+        modes = ('mode', 'permission_mode', 'permissionMode')
+        if any(PAUSE.search(str(opts.get(k)).replace('_', ' ')) for k in modes):
+            return False
+    return any(tool_name(t).lower() in EDIT for t in body['tools'])
+
+
+def tool_name(tool):
+    return tool.get('function', tool).get('name', tool.get('type', ''))
 
 
 def wants_change(task):
     plain = re.sub(r'<system-reminder>.*?</system-reminder>', '', task, flags=re.S).strip().lower()
-    if ('?' in plain or re.search(r"\b(?:do not|don't|never|no|without)\s+(?:make|write|edit|"
-                                  r"chang\w*|modif\w*|touch|fix|implement|run|test)", plain)):
+    if re.search('[?？]', plain):
         return False
-    if re.match(r'(?:what|when|where|why|how|can|could|would|should|is|does|explain|review|describe)\b', plain):
-        return False
-    return bool(re.search(r'(?:^|[.!:\n]\s*)(?:please\s+)?(?:fix|implement|add|make|write|create|build|change|'
+    return bool(re.match(r'(?:please\s+)?(?:fix|implement|add|make|write|create|build|change|'
                           r'update|edit|repair|replace|remove|delete|modify|refactor|rename|'
                           r'correct|support|extend|introduce|allow|prevent|resolve|handle|'
                           r'improve|complete|finish|patch|move|convert|adjust|ensure)\b', plain))
@@ -271,7 +285,8 @@ class Answer:
         self.tool = self.end = self.cut = self.blocked = False
         self.thought = self.said = ''
         self.checked = self.offset = self.sequence = 0
-        self.id = self.call = None
+        self.id = None
+        self.calls = set()
         self.output = []
 
     def add(self, event):
@@ -287,7 +302,8 @@ class Answer:
             self.blocked |= bool(part.get('refusal'))
             self.tool |= bool(part.get('tool_calls') or part.get('function_call'))
             for call in objects(part.get('tool_calls')):
-                self.call = self.call or call.get('id')
+                if call.get('id'):
+                    self.calls.add(call['id'])
             self.thought += part.get('reasoning_content') or part.get('reasoning') or ''
             self.said += text(part.get('content'))
             self.stop(choice.get('finish_reason'))
@@ -309,11 +325,12 @@ class Answer:
             for item in [event.get('item') or {}] + objects(result.get('output')):
                 if item.get('type') == 'reasoning' and not self.thought:
                     self.thought = text(item.get('content') or item.get('summary'))
-                if item.get('type') == 'message' and not self.said:
-                    self.said = text(item.get('content'))
+                if item.get('type') == 'message' and (not kind or not self.said):
+                    self.said += text(item.get('content'))
                 self.blocked |= any(b.get('type') == 'refusal' for b in objects(item.get('content')))
                 self.tool |= 'call' in item.get('type', '')
-                self.call = self.call or item.get('call_id')
+                if item.get('call_id'):
+                    self.calls.add(item['call_id'])
             self.tool |= 'call' in kind
             self.blocked |= 'refusal' in kind
         else:
@@ -321,8 +338,8 @@ class Answer:
             self.stop(event.get('stop_reason') or delta.get('stop_reason'))
             for part in [delta, event.get('content_block') or {}] + objects(event.get('content')):
                 self.tool |= part.get('type') in ('tool_use', 'server_tool_use', 'input_json_delta')
-                if part.get('type') == 'tool_use':
-                    self.call = part.get('id')
+                if part.get('type') == 'tool_use' and part.get('id'):
+                    self.calls.add(part['id'])
                 self.thought += part.get('thinking') or ''
                 self.said += part.get('text') or ''
 
@@ -359,6 +376,20 @@ class Answer:
                 result['output'] = self.output + (result.get('output') or [])
         prefix = 'event: ' + kind + '\n' if kind else ''
         return (prefix + 'data: ' + json.dumps(event) + '\n\n').encode()
+
+    def close(self, path):
+        """Close a live reasoning stream cut short by a repeated phrase."""
+        self.cut = True
+        if path == CHAT:
+            end = dict(choices=[dict(index=0, delta={}, finish_reason='stop')])
+            return self.append(end, path) + b'data: [DONE]\n\n'
+        if path == RESPONSES:
+            return self.append(dict(type='response.completed', sequence_number=0,
+                                    response=dict(status='completed', output=[])), path)
+        end = self.append(dict(type='message_delta', delta=dict(stop_reason='end_turn')), path)
+        if self.offset:
+            end = self.append(dict(type='content_block_stop', index=-1), path) + end
+        return end + self.append(dict(type='message_stop'), path)
 
     def stuck(self):
         if self.end or self.cut:
@@ -501,7 +532,7 @@ def slim(body, items, instructions):
         return changed
     tools = []
     for tool in body['tools']:
-        name = tool.get('function', tool).get('name', tool.get('type', ''))
+        name = tool_name(tool)
         if name.lower() not in optional or name in keep or name.lower() in prompt:
             tools.append(tool)
     if tools and len(tools) < len(body['tools']):
@@ -511,11 +542,13 @@ def slim(body, items, instructions):
 
 
 class Turn:
-    def __init__(self, root, task, parts, baseline):
+    def __init__(self, key, root, task, parts, baseline):
+        self.key = key
         self.began = time.monotonic()
         self.baseline = baseline
         self.reminded = False
-        self.files = snapshot(root) if parts & {'start', 'finish'} else {}
+        self.calls = set()
+        self.files = snapshot(root)
         self.info = facts(root, self.files, task) if 'start' in parts else ''
 
 
@@ -534,7 +567,7 @@ class Relay(ThreadingHTTPServer):
         self.counts = dict(requests=0, tool_answers_kept=0, loops_stopped=0, finishes=0,
                            tools_removed=0, characters_added=0)
         self.seconds = seconds
-        self.turns = OrderedDict()
+        self.turns = deque(maxlen=32)
         self.lock = threading.Lock()
         self.engine = engine(upstream) if self.parts & {'think', 'loop'} else ''
         super().__init__(('127.0.0.1', port), Handler)
@@ -560,12 +593,6 @@ class Relay(ThreadingHTTPServer):
                     print('Forkwing cannot enforce a thinking token limit on this server.', file=sys.stderr)
                     self.warned = True
         return thinking(body, path, self.engine, self.think[later])
-
-    def remember(self, key, turn):
-        self.turns[key] = turn
-        self.turns.move_to_end(key)
-        if len(self.turns) > 32:
-            self.turns.popitem(last=False)
 
 
 def disconnected(client):
@@ -602,29 +629,30 @@ class Handler(BaseHTTPRequestHandler):
             changed = True
         items = messages(body)
         self.turn = self.anonymous = None
-        instructions = context(body, items)
-        last = items[-1] if items else {}
-        self.aux = not body.get('tools') or AUX.search(instructions) or AUX.search(user_text(last))
-        if self.aux:
+        self.retry = False
+        if not body.get('tools') or not items:
             return changed
         parts = server.parts
-        outputs = tool_results(last)
-        after_tool = last.get('role') == 'tool' or last.get('type', '').endswith('_call_output') or bool(outputs)
-        changed |= server.limit(body, path, after_tool)
-        if not parts & {'finish', 'start', 'slim'}:
-            return changed
+        changed |= server.limit(body, path, bool(results(items[-1])))
+        ids = set()
         for index in reversed(range(len(items))):
-            task = user_text(items[index])
-            if task:
+            item = items[index]
+            if calls := results(item):
+                ids.update(calls)
+            elif item.get('role') == 'user':
+                task = user_text(item)
                 break
         else:
             return changed
         if not wants_change(task):
             return changed
+        instructions = context(body, items)
         if 'slim' in parts:
             size = len(body['tools'])
             changed |= slim(body, items, instructions)
             server.count(tools_removed=size - len(body['tools']))
+        if parts & {'loop', 'finish'} and body.get('n', 1) == 1:
+            self.retry = can_retry(task, instructions, body)
         if not parts & {'start', 'finish'}:
             return changed
         session = (self.headers.get('session_id') or self.headers.get('x-session-id') or
@@ -632,17 +660,18 @@ class Handler(BaseHTTPRequestHandler):
                    self.headers.get('x-opencode-session') or (body.get('metadata') or {}).get('session_id'))
         key = hashlib.sha256(json.dumps([path, session, body.get('model'), index, task]).encode()).digest()
         self.history = items[index+1:]
-        # Without a session ID only a tool result can link two requests.
-        call = last.get('tool_call_id') or last.get('call_id') or (outputs and outputs[0].get('tool_use_id'))
         with server.lock:
-            turn = server.turns.get(key if session else (key, call or None))
-            if not turn:
-                turn = Turn(server.root, task, parts, not self.history)
-            if session:
-                server.remember(key, turn)
+            # Only a returned call ID can link anonymous requests.
+            turn = next((t for t in reversed(server.turns)
+                         if t.key == key and (session or not ids.isdisjoint(t.calls))), None)
+            if turn:
+                server.turns.remove(turn)
             else:
-                self.anonymous = key, turn
-        if 'finish' in parts and not turn.reminded and can_finish(task, self.history, instructions, body):
+                turn = Turn(key, server.root, task, parts, not self.history)
+            server.turns.append(turn)
+            if not session:
+                self.anonymous = turn
+        if 'finish' in parts and not turn.reminded:
             self.turn = turn
         add_facts(items[index], turn.info)
         if turn.info:
@@ -652,7 +681,7 @@ class Handler(BaseHTTPRequestHandler):
         return changed or bool(turn.info)
 
     def remind(self, said):
-        if not self.turn or re.search('[?？]', said.rstrip()[-300:]) or PAUSE.search(said):
+        if not self.turn or (said.strip() and not DONE.match(said.strip())):
             return
         note = fault(self.history, self.turn, self.server.root)
         if not note:
@@ -665,26 +694,19 @@ class Handler(BaseHTTPRequestHandler):
             return note
 
     def send(self, reply):
-        if self.started:
-            return
         self.started = True
         self.send_response(reply.status)
         self.send_header('Content-Type', reply.getheader('Content-Type', 'application/json'))
         self.send_header('Connection', 'close')
         self.end_headers()
 
-    def inspect_reply(self, reply, body, path, attempt):
-        streaming = 'text/event-stream' in reply.getheader('Content-Type', '')
-        if streaming:
-            self.send(reply)
+    def inspect_reply(self, reply, body, path, streaming):
         answer = Answer()
         pending = bytearray()
         visible = counted = False
-        retry = not attempt and not self.aux and body.get('n', 1) == 1
-        loop = retry and 'loop' in self.server.parts
+        retry = self.retry and self.tail is None
         for frame in events(reply):
             before = len(answer.said)
-            event = None
             try:
                 event = payload(frame)
                 answer.add(event)
@@ -695,43 +717,51 @@ class Handler(BaseHTTPRequestHandler):
             if answer.tool and not counted:
                 self.server.count(tool_answers_kept=1)
                 counted = True
-                if self.anonymous and answer.call:
-                    key, turn = self.anonymous
-                    with self.server.lock:
-                        self.server.remember((key, answer.call), turn)
-            if self.prefix:
-                if frame and event:
-                    self.tail = None
-                self.wfile.write(frame)
-                continue
+            if self.anonymous and answer.calls:
+                with self.server.lock:
+                    self.anonymous.calls.update(answer.calls)
+                answer.calls.clear()
             pending.extend(frame)
-            # A final frame that also carries text must go out intact.
-            combined = streaming and answer.end and len(answer.said) > before
-            if combined or answer.tool or answer.blocked or len(pending) > 2_000_000:
-                self.send(reply)
-                self.wfile.write(pending)
-                return
-            if streaming and (not retry or (answer.said and not answer.end)):
+            # Keep the first ending until the retry has something to send.
+            if self.tail is not None:
+                if answer.blocked or (len(pending) > 2_000_000 and not answer.tool):
+                    return
+                if not (answer.said or answer.tool or answer.end or answer.cut):
+                    continue
+                self.tail = None
+            if (answer.tool or answer.blocked or len(pending) > 2_000_000 or
+                    (streaming and answer.end and len(answer.said) > before)):
+                retry = False
+            if not retry or (streaming and answer.said and not answer.end):
                 visible = bool(answer.said)
                 self.wfile.write(pending)
                 pending.clear()
-            if loop and not visible and answer.stuck():
-                self.server.count(loops_stopped=1)
-                if not thinking(body, path, self.server.engine, 0):
-                    note = 'Answer directly without further reasoning.'
-                    follow_up(body, path, note)
-                    self.server.count(characters_added=len(note))
-                return 'retry'
-        if retry and answer.end and (note := self.remind(answer.said)):
+            if (retry and not visible and streaming and reply.length is None and not answer.end
+                    and not answer.cut and 'loop' in self.server.parts and answer.stuck()):
+                pending.extend(answer.close(path))
+                break
+        if not retry:
+            return
+        if BLOCKED.search(answer.said) or PAUSE.search(answer.said):
+            self.wfile.write(pending)
+            return
+        if not visible and 'loop' in self.server.parts and answer.stuck():
+            self.server.count(loops_stopped=1)
+            if not thinking(body, path, self.server.engine, 0):
+                note = 'Answer directly without further reasoning.'
+                follow_up(body, path, note)
+                self.server.count(characters_added=len(note))
+        elif answer.end and (note := self.remind(answer.said)):
             self.server.count(finishes=1, characters_added=len(note))
             if visible:
                 self.prefix = answer
-                self.tail = pending
             follow_up(body, path, note, answer.said if visible else '')
             self.server.limit(body, path, True)
-            return 'retry'
-        self.send(reply)
-        self.wfile.write(self.tail or pending)
+        else:
+            self.wfile.write(pending)
+            return
+        self.tail = pending
+        return True
 
     def forward(self, path, raw, body):
         self.prefix = self.tail = None
@@ -745,21 +775,25 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=cancel_on_close, args=(self.connection, conn.sock, done),
                                  daemon=True).start()
                 with conn.getresponse() as reply:
-                    if self.prefix and (reply.status != 200 or
-                                        'text/event-stream' not in reply.getheader('Content-Type', '')):
-                        return self.wfile.write(self.tail)
+                    stream = 'text/event-stream' in reply.getheader('Content-Type', '')
+                    if not attempt:
+                        self.send(reply)
+                        streaming = stream
+                    elif reply.status != 200 or stream != streaming:
+                        break
                     if body is not None and reply.status == 200:
-                        if self.inspect_reply(reply, body, path, attempt):
+                        if self.inspect_reply(reply, body, path, streaming):
                             raw = json.dumps(body).encode()
                             continue
-                    else:
-                        self.send(reply)
+                        break
                     while data := reply.read1(65536):
                         self.wfile.write(data)
                     return
             finally:
                 done.set()
                 conn.close()
+        if self.tail is not None:
+            self.wfile.write(self.tail)
 
     def do_GET(self):
         self.started = False
