@@ -24,18 +24,23 @@ No agent or model runs. The names show the split that the skill asks for. The re
 
 The same script also replays what is not in the pictures: two agents that save the same file (`same_file`, one edit is lost) and a test that was already red (`two_red`, reported as OLD FAIL, not as new).
 
-## The old test
+## The old test and the empty run
 
 [Animation](cart.svg) · Run `python3.11 -m bench.demo.tickets` and read `old_test`
 
-The script makes one prepared edit to `prices.py` and to its test, then runs [check.py](../../skills/forkwing/scripts/check.py) with that one test. `cart.py` uses `prices.py`, so the check also runs `test_cart.py`.
+The script changes `price()` to return text and updates its test. That test passes.
+[Forkwing](../../skills/forkwing/scripts/check.py) also runs `test_cart.py` because
+`cart.py` calls `price()`. The cart tries to add text to a number.
 
-| Step | `test_prices` | `test_cart.py`, not named in the command |
+| Step | Command given to the checker | Result |
 |---|---|---|
-| Price format changed | OK | NEW FAIL, TypeError |
-| Cart repaired | OK | Nothing new fails |
+| Price format changed | `python3 -m unittest test_prices` | NEW FAIL in `test_cart.py`, TypeError |
+| Cart repaired, filter misspelled | `--alone "python3 -m unittest -k test_totla test_cart"` | INCOMPLETE, NOT RUN, exit 1 |
+| Full check after the film ends | `python3 -m unittest test_prices` | Both tests pass |
 
-No agent or model runs. [What the check found in real results, and its limits](../tests/result-quality.md#old-tests-that-no-agent-ran)
+The filter misses `test_total`. Python prints `Ran 0 tests` and `OK`.
+The film ends here. “Cannot tell” explains why Forkwing reports `INCOMPLETE`.
+No model runs. [Which changes the checker missed](../tests/check-patches.md)
 
 ## The gate
 

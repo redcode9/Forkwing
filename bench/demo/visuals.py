@@ -18,7 +18,8 @@ NAMES = {"guide": "Forkwing", "named": "Forkwing", "installed": "Forkwing", "wit
 QUOTES = {
     "hero.svg": ("In one message start one agent per group", "Put tasks together if they share a file",
                  "Otherwise send them with output to their agents once."),
-    "cart.svg": ("runs other tests that use the changed files and names what fails only now",),
+    "cart.svg": ("runs other tests that use the changed files and names what fails only now",
+                 "For INCOMPLETE, UNKNOWN or NOT RUN, read the reason."),
     "receipts.svg": ("For low cost use the host's small model for all workers.", "At low cost the lead repairs all new failures."),
     "look.webp": ("It uses computer and phone size", "Repair the worst in one go, look again"),
     "clumsy.webp": ("Leaves something half done, goes elsewhere and comes back.",),
@@ -205,56 +206,61 @@ def tape():
     return card
 
 
-def forgotten():
-    """One changed file, the test that the agent ran and the old test that only the check runs."""
+def cart():
+    """Follow a price into the cart, then read the test count on the receipt."""
     run = old_test()
-    broken, repaired = run["broken"]["output"], run["repaired"]["output"]
-    if not re.search(r"^OK .*test_prices$", broken, re.M) or not re.search(r"^NEW FAIL .*test_cart\.py$", broken, re.M) \
-            or "nothing new fails" not in repaired:
-        raise SystemExit("The replay changed. Draw it again.")
-    error = re.search(r"new: (\w+) .* - (\w+):", broken)[2]
-    before, after, total = "4.5", re.search(r"4\.50 EUR", str(SHOW_EUR))[0], re.search(r"6\.49 EUR", PRICES["test_cart.py"])[0]
-    card = Scene("The old test that nobody ran",
-                 f"Scripted replay. An agent changes prices.py, so a price reads {after} and not {before}. Its own test passes. A thread leads from "
-                 f"prices.py to cart.py. The lead bird flies along it and runs the old test of the cart, which breaks with a {error}. "
-                 "The cart is repaired and nothing new fails.", 760, 380, 13, 2, ("print",))
-    live, still = card.live, card.still
-    changed, own, bird_goes, fails, mended = 1.6, 3.0, 4.6, 6.6, 9.4
-    slack, tight = "M286 150C360 250 410 250 474 150", "M286 150C360 150 410 150 474 150"
-    thread = f'<path d="{tight}" fill="none" stroke="{RED}" stroke-width="3">'
-    live.append(thread + card.track("d", [(changed, slack), (changed + .3, tight), (changed + .8, slack), (bird_goes, slack), (bird_goes + .8, tight)]) + "</path>")
-    still.append(thread + "</path>")
+    broken, missed = (run[name]["output"] for name in ("broken", "missed"))
+    if not re.search(r"^OK .*test_prices$", broken, re.M) or not re.search(r"^NEW FAIL .*test_cart\.py$", broken, re.M) or not (
+            missed.startswith("INCOMPLETE") and "NOT RUN" in missed and "Ran 0 tests" in missed and run["missed"]["status"] == 1):
+        raise SystemExit("The cart replay changed. Draw it again.")
+    error = re.search(r"new: test_total .* - (\w+):", broken)[1]
+    price = re.search(r"4\.50 EUR", str(SHOW_EUR))[0]
+    total = re.search(r"6\.49 EUR", PRICES["test_cart.py"])[0]
+    card = Scene("Did the cart pass?",
+                 f"The new price {price} passes its test. The cart cannot add text. Forkwing finds a {error} in test_cart.py. "
+                 "After a repair the test filter matches nothing. The runner says OK, but Forkwing says INCOMPLETE.",
+                 640, 396, 16, 2, ("print",))
+    change, passed, follow, fail, retry, count = 1.6, 3, 5, 7, 10, 12.5
 
-    def paper(x, name, value, size=44, color=INK, edge=EDGE):
-        return sheet(x, 60, 250, 180, edge=edge) + text(x + 24, 98, name, 24, PENCIL) + f'<path d="M{x + 24} 114h202" stroke="{CREASE}" stroke-width="2"/>' \
-            + text(x + 24, 176, value, size, color)
+    def slip(x, name, value, color=INK):
+        return (sheet(x, 76, 232, 136) + text(x + 20, 118, name, 28, PENCIL)
+                + f'<path d="M{x + 20} 134h192" stroke="{CREASE}" stroke-width="2"/>'
+                + text(x + 20, 186, value, 36, color))
 
-    def flips(front, back, moment, middle):
-        """The paper turns over at `moment` and shows its new side."""
-        turn = lambda markup, keys: f'<g transform="translate(0 {middle})">' + card.moved(f'<g transform="translate(0 {-middle})">{markup}</g>', "scale", keys) + "</g>"
-        return (card.show(turn(front, [(moment - .25, "1 1"), (moment, "1 0")]), (0, moment), fade=0)
-                + card.show(turn(back, [(moment, "1 0"), (moment + .25, "1 1")]), (moment, None), fade=0))
+    def turn(front, back, at):
+        def side(body, start, a, b):
+            return '<g transform="translate(0 144)">' + card.moved(
+                f'<g transform="translate(0 -144)">{body}</g>', "scale", [(start, a), (start + .25, b)]) + "</g>"
+        return (card.show(side(front, at - .25, "1 1", "1 0"), (0, at), fade=0)
+                + card.show(side(back, at, "1 0", "1 1"), (at, None), fade=0))
 
-    left, right = paper(36, "prices.py", after), paper(474, "cart.py", total)
-    live.append(flips(paper(36, "prices.py", before), left, changed, 150))
-    wrong = paper(474, "cart.py", error, 38, RED, RED)
-    live.append(card.show(flips(right, wrong, fails, 150), (0, mended), fade=0) + card.show(flips(wrong, right, mended, 150), (mended - .3, None), fade=0))
-    still += [left, right]
-    good = sticker(286, 60, 21)
-    live.append(card.show(good, (own, None)) + card.show(sticker(724, 60, 21, False), (fails + .3, mended)) + card.show(sticker(724, 60, 21), (mended + .4, None)))
-    still += [good, sticker(724, 60, 21)]
-    path = [(0, "-90 150"), (bird_goes - 1.2, "-90 150"), (bird_goes, "330 118"), (bird_goes + 1.2, "400 112"), (fails - .4, "600 52"), (13, "600 52")]
-    live.append(card.moved(f'<g>{flying("lime", .95, .8, high=44, phase=.5, until=26)}</g>', "translate", path))
-    still.append(f'<g transform="translate(600 52)">{bird("lime", .95, 20)}</g>')
-    for layer in (live, still):  # room for the wings above the papers
-        layer[:] = ['<g transform="translate(0 26)">' + "".join(layer) + "</g>"]
-    says = [("An agent changes how prices look", 0, own, PAPER), ("Its own test passes. Done?", own, bird_goes, PAPER),
-            ("Forkwing asks: who else uses this file?", bird_goes, fails, PAPER), ("The cart did. Its old test fails", fails, mended, PAPER),
-            ("Repaired. Nothing new fails", mended, None, LIME)]
-    for words, start, end, fill in says:
-        strip = sheet(36, 300, 696, 60, fill, LIME_EDGE if fill == LIME else EDGE) + text(60, 339, words, 27, RED if start == fails else INK)
-        live.append(card.show(strip, (start, end), fade=0))
-    still.append(strip)
+    left, right = slip(24, "prices.py", price), slip(384, "cart.py", error, RED)
+    thread = f'<path d="M256 144Q320 224 384 144" fill="none" stroke="{RED}" stroke-width="4"/>'
+    good, bad = sticker(236, 76, 21), sticker(596, 76, 21, False)
+    card.live += [turn(slip(24, "prices.py", "4.5"), left, change), card.show(good, (passed, None)),
+                  card.show(turn(slip(384, "cart.py", total), right, fail), (0, retry), fade=0),
+                  card.show(bad, (fail + .3, retry)), card.show(thread, (follow, retry)),
+                  card.show(turn(slip(384, "test_cart.py", "OK"), slip(384, "test_cart.py", "0 tests", RED), count),
+                            (retry, None), fade=0)]
+    flight = [(0, "140 66"), (follow - .5, "140 66"), (follow + .6, "320 138"), (fail, "492 66")]
+    card.live.append(card.moved(flying("lime", .85, .8, high=44, phase=.5, until=32), "translate", flight))
+    card.still += [left, right, thread, good, bad, f'<g transform="translate(492 66)">{bird("lime", .85, 20)}</g>']
+
+    def receipt(first, second, color=INK):
+        return (sheet(24, 240, 592, 136) + text(48, 292, first, 30, color)
+                + f'<path d="M48 308h544" stroke="{EDGE}" stroke-dasharray="6 8" stroke-width="2"/>'
+                + text(48, 354, second, 29))
+
+    for start, end, one, two in [
+        (0, passed, "Show prices in euros", "The number becomes text"),
+        (passed, follow, "The price test passes", "Who else uses prices.py?"),
+        (follow, fail, "The cart adds up prices", "Forkwing runs its old test"),
+        (fail, retry, "NEW FAIL   test_cart.py", "The cart cannot add text"),
+        (retry, count, "After a fix, try again", "The test runner says OK"),
+        (count, None, "INCOMPLETE   NOT RUN", "Cart fixed? Forkwing cannot tell"),
+    ]:
+        card.live.append(card.show(receipt(one, two, RED if start in (fail, count) else INK), (start, end), fade=0))
+    card.still.append(receipt("NEW FAIL   test_cart.py", "Retest ran 0 tests. Cannot tell", RED))
     return card
 
 
@@ -296,7 +302,7 @@ def gate():
     return card
 
 
-VISUALS = {"gate.svg": gate, "public.svg": public, "hero.svg": hero, "twelve.svg": twelve, "five.svg": five, "receipts.svg": receipts, "tape.svg": tape, "cart.svg": forgotten}
+VISUALS = {"gate.svg": gate, "public.svg": public, "hero.svg": hero, "twelve.svg": twelve, "five.svg": five, "receipts.svg": receipts, "tape.svg": tape, "cart.svg": cart}
 
 if __name__ == "__main__":
     for name, draw in VISUALS.items():

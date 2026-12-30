@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.12.0 · 2026-12-30
+
+**Check Go callers too.** Change a Go package and Forkwing looks for packages that import it, even in tests. Use `go test -json` so it can see which tests ran. In [small examples we wrote](docs/tests/check-patches.md), the check caught 27 of 30 broken changes. The old check caught 20. All seven extra catches were in Go. Both passed all 30 clean changes.
+
+<!-- REPLAY -->
+**The second [Ansible replay](docs/tests/check-patches.md#replay-of-saved-work) failed our rule.** Forkwing caught six of seven broken changes. All seven clean checks ended incomplete or uncertain. Each counted as a false alarm.
+
+**Did the test run?** A command can say OK after running zero tests. Forkwing reports `NOT RUN` in that case. If it cannot tell whether a failure is new, it says `UNKNOWN`. Neither result passes. When a large check reaches the file or time limit, review the skipped files. Forkwing prints [one command](docs/how-it-works.md#when-a-check-is-incomplete) to rerun all eligible tests without those limits.
+
+**Install and remove.** The [installer](docs/install.md) tells you how to start in Claude Code, Codex, OpenCode or Pi. Add `--no-gate` to skip the reminder in Claude Code. In Codex, `--hint` adds one line to `AGENTS.md`. Run `npx forkwing --remove` with the same agent option to remove unchanged files. Your edits stay.
+
+**The browser keeps its sandbox.** If the browser fails to start, Forkwing no longer tries again without the sandbox. It keeps existing pictures and accepts confirmation prompts only with `--test-data`.
+
+**We removed the price formula.** Workers use your session's model. Ask for low cost and the host's small model starts each task. The lead checks the combined changes and repairs new failures. It takes over a task after two failed repairs in a row. The [earlier cost result](docs/tests/public-check.md) came from a second try on the same tickets.
+
+**We left out the [second reader](docs/tests/second-reader.md#can-the-reader-show-a-failure).** It found at most one of nine faulty results and raised 26 false alarms on 94 good ones.
+
 ## v1.11.0 · 2026-12-29
 
 **Programs with fewer faults.** Before it builds, your agent now looks at your wish once more as your adviser and asks where its plan gives you less than you expect. Its browser check notices typed text that gets lost and shows printed pages as they come out of the printer. In [our test](docs/tests/whole-wish.md) twelve new programs had 17 faults instead of 29, and AI testers who did not know which was which preferred them 15 of 24 times.

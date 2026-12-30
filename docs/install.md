@@ -8,24 +8,26 @@ to your model provider. [Local files and private reports](../SECURITY.md)
 
 ## Pin a release and install offline
 
-Download [forkwing-1.11.0.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.11.0/forkwing-1.11.0.tgz).
-In its folder check the [recorded SHA-256](older/experiments.md#distribution-1110).
+The checksum below covers the [local build](older/experiments.md#distribution-1120).
+Once the tag build is verified, download
+[forkwing-1.12.0.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.12.0/forkwing-1.12.0.tgz).
+In its folder check the SHA-256.
 On Linux you can use `sha256sum -c -` in place of `shasum -a 256 -c -`.
 Stop if the check fails.
 
 ```sh
-echo "947e8ebdfcd9fa90d285e3bfd9f5493d7daaa535b7a8b46899e75d693b705f01  forkwing-1.11.0.tgz" | shasum -a 256 -c -
+echo "a7a516d1d299255a19a516151bb8dc3787370d4b90256be7f4277f0e8448ca79  forkwing-1.12.0.tgz" | shasum -a 256 -c -
 ```
 
 Take that file to the offline machine. From the project root run
 
 ```sh
-npx --offline --yes --ignore-scripts --package=/path/to/forkwing-1.11.0.tgz -- forkwing install
+npx --offline --yes --ignore-scripts --package=/path/to/forkwing-1.12.0.tgz -- forkwing install
 ```
 
-This installs 1.11.0. That release uses the default path for Pi. The new flags below,
-including `--agent pi`, apply to this checkout. Until release, replace `npx forkwing`
-with `node /path/to/Forkwing/bin/forkwing.mjs`. This also works offline.
+This installs Forkwing 1.12.0 for Codex. For another host, add the same
+`--agent` option as below after `install`. To remove it offline, replace
+`install` with `--remove` and keep the agent option.
 
 ## Install with npm
 
@@ -103,8 +105,8 @@ Omit `-a codex` to choose agents interactively. To use a checkout instead of fet
 
 ## Upgrade or remove
 
-Run `npx forkwing --remove` with the same options, for example
-`npx forkwing --remove --agent pi --gate`. The installer uses `installed.json` in
+Run `npx forkwing --remove` with the same agent option, for example
+`npx forkwing --remove --agent pi`. The installer uses `installed.json` in
 the skill directory to remove unchanged files, including helpers and the gate.
 It restores an unchanged `AGENTS.md` to its previous state. If you edited the file,
 it keeps it and tells you. Remove the hint yourself in that case.

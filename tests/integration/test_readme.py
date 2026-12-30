@@ -67,6 +67,11 @@ class Walkthrough(unittest.TestCase):
         self.assertRegex(broken["output"], r"(?m)^OK .*test_prices$")
         self.assertRegex(broken["output"], r"(?m)^NEW FAIL \[related\] .*test_cart\.py$")
         self.assertIn("TypeError", broken["output"])
+        missed = run["missed"]
+        self.assertEqual(missed["status"], 1)
+        self.assertTrue(missed["output"].startswith("INCOMPLETE"))
+        self.assertRegex(missed["output"], r"(?m)^NOT RUN .*test_totla test_cart$")
+        self.assertRegex(missed["output"], r"Ran 0 tests .*\s+OK\b")
         self.assertIn("ran 1 more test file(s) that use the changed code, nothing new fails", repaired["output"])
 
     def test_the_gate_stops_unfinished_work_once(self):
