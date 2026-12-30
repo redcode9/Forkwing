@@ -30,3 +30,12 @@ By rule 8 the plugin stays out of Forkwing. Its [code](../../bench/local_plugin.
 8. We publish all three ways, whatever comes out. If the plugin is not better than OpenCode alone, it stays out of the release.
 
 **Known before.** We built the plugin while we watched this model on the first four tasks, so it fits them better than new ones. In those trials every way failed the import task. We have never run the last four tasks with this model to the end.
+
+## Second round: stronger models, rules fixed before the first counted run
+
+Ling failed every larger task, so its test could not show if a guide helps a model that is nearly good enough. We now look for the strongest model for coding that runs on the same Mac.
+
+1. **Three models,** each in a form that its makers offer for this size: Qwen4-35B-A3B in the form QUASAR IQ1_S (8.9 GB in graphics memory, a table of 11.5 GB stays on the disk), Ternary Bonsai 2.5 27B in the form Q2_0 (7.7 GB) and Ornith 1.5 9B in the form Q4_K_M (5.8 GB).
+2. **Which model.** Each one does the same eight tasks once with OpenCode alone. A run may take 15 minutes instead of five, because these models are slower, and 50 calls as before. Sampling values are those that the makers recommend. The best model has the most solved tasks, then the most passed checks, then the least time. A model that the computer cannot hold drops out, and we say so.
+3. **Which way of working.** The best model then does all eight tasks twice more in each of the three ways of the first round, with the same plugin, unchanged. The runs of rule 2 do not count here.
+4. Rules 5 to 8 of the first round stay as they are: what better means, repeated runs, and that we publish everything. If the plugin is better than OpenCode alone with this model, it does not come back by itself: it has to win again with new tasks first.
