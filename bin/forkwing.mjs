@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { chmodSync, cpSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -167,6 +168,12 @@ function addHelpers(agent) {
 
 // Staging stays outside skills/, where hosts look for skills.
 function install(agent, withGate) {
+  if (withGate && agent === 'codex') {
+    const git = spawnSync('git', ['rev-parse', '--show-toplevel'], {encoding: 'utf8'});
+    if (git.status !== 0 || git.stdout !== process.cwd() + '\n') {
+      throw new Error('Run Codex --gate from the Git checkout root so the hook can find check.py. Git must be installed.');
+    }
+  }
   const parent = folder(agent, true);
   const dest = join(parent, 'forkwing');
   if (lstatSync(dest, { throwIfNoEntry: false })) {

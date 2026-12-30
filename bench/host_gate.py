@@ -125,7 +125,12 @@ def probe(args, cases):
             record(args, **versions, cases=cases, fresh_home=True)
             if args.review:
                 args.stage = 'review'
-                print('Review the temporary project and its Stop hook in /hooks. Exit without sending a prompt.', flush=True)
+                print('''Codex will open a temporary Git project named "test project".
+Review the project before trusting it. Type /hooks and press Enter.
+Find the Stop hook from .codex/hooks.json. Check that it verifies the Git root
+and runs .agents/skills/forkwing/scripts/check.py --gate with Python.
+Approve it only if you trust the command. Do not send a prompt.
+Type /quit and press Enter. Four checks will run automatically with a local fake model.''', flush=True)
                 start = [binary, '--no-daemon', '--no-alt-screen']
                 if profile:
                     start = ['/usr/bin/sandbox-exec', '-p', profile, *start]
@@ -168,9 +173,12 @@ def probe(args, cases):
                       and marker.exists() == (case != 'empty') and (missing not in ('git', 'python3') or quiet))
                 record(args, case=case, exit=code, reminders=notes, consumed=consumed, marker=marker.exists(),
                        stdout_bytes=len(out), stderr_bytes=len(err), diagnostics=alerts, output_sha256=digest, passed=ok)
+                if args.review:
+                    print(f"{case} {'passed' if ok else 'failed'}", flush=True)
                 if not ok:
                     failed.append(case)
             if failed:
+                args.stage = 'case checks'
                 raise RuntimeError('unexpected gate result in ' + ', '.join(failed))
 
 
@@ -208,5 +216,9 @@ if __name__ == '__main__':
         probe(args, cases)
     except BaseException as exc:
         record(args, completed=False, stage=args.stage, error=type(exc).__name__)
+        if args.review:
+            raise SystemExit(f'Codex review failed during {args.stage}. {exc if isinstance(exc, RuntimeError) else type(exc).__name__}') from None
         raise
     record(args, completed=True)
+    if args.review:
+        print('Codex passed all four checks.')

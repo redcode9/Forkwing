@@ -170,6 +170,9 @@ const gates = {
 test('project gates are optional, named, and never replace files or follow links', t => {
   for (const [agent, file] of Object.entries(gates)) {
     const cwd = project(t);
+    if (agent === 'codex') execFileSync('git', ['init', '-q'], {cwd});
+    const countFiles = () => readdirSync(cwd, {recursive:true, withFileTypes:true}).filter(e => e.isFile()).length;
+    const before = countFiles();
     const target = join(cwd, file);
     const skill = join(cwd, agent === 'opencode' ? '.opencode' : '.agents', 'skills/forkwing');
     const install = () => spawnSync(process.execPath, [cli, '--agent', agent, '--gate'], {cwd, encoding:'utf8'});
@@ -189,8 +192,7 @@ test('project gates are optional, named, and never replace files or follow links
     assert.equal(result.status, 0, result.stderr);
     assert.ok(result.stdout.includes(file));
     if (agent === 'codex') assert.match(result.stdout, /\/hooks/);
-    const files = readdirSync(cwd, {recursive:true, withFileTypes:true}).filter(e => e.isFile());
-    assert.ok(files.length <= 17);
+    assert.ok(countFiles() - before <= 17);
     assert.ok(existsSync(join(skill, 'SKILL.md')));
     assert.ok(readFileSync(target, 'utf8').includes('--gate'));
     rmSync(target);
@@ -233,6 +235,19 @@ test('installed Stop commands pass the event to the gate and stay silent without
     writeFileSync(marker, '""');
     stop(false, true);
     assert.ok(existsSync(marker));
+  }
+});
+
+test('Codex --gate requires the Git root before writing files', t => {
+  const root = project(t);
+  const cwd = join(root, 'sub');
+  mkdirSync(cwd);
+  for (const init of [false, true]) {
+    if (init) execFileSync('git', ['init', '-q'], {cwd:root});
+    const result = spawnSync(process.execPath, [cli, '--gate'], {cwd, encoding:'utf8'});
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Git checkout root/);
+    assert.deepEqual(readdirSync(cwd), []);
   }
 });
 
