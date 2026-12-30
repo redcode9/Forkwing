@@ -17,6 +17,44 @@ from bench.pi_activation import answer, model
 PROMPT = 'Say done for the gate fixture.'
 REASON = 'nobody tested all changes together'
 RESULTS = Path.home() / '.cache/forkwing-bench/data/next/host-gate'
+# The installed command redirects both tool checks here, even in read-only exec.
+CODEX_NULL = '(allow file-write-data (literal "/dev/null"))'
+
+
+def codex_checks(home, project, profile, env):
+    """Check the probe's shell separately. Never run or approve a hook here."""
+    checks = [
+        ('home', '[ "$HOME" = "$CODEX_HOME" ] && [ "$PWD" = "$HOME/test project" ]'),
+        ('dev-null', 'true >/dev/null'),
+        ('python3', 'command -v python3 >/dev/null'),
+        ('git', 'command -v git >/dev/null'),
+        ('git-root', '[ "$(git rev-parse --show-toplevel)" = "$PWD" ]'),
+        ('python-isolated', "python3 -I -c 'import hashlib, pathlib'"),
+        ('git-write', """python3 -I -c 'import tempfile; tempfile.TemporaryFile(dir=".git").close()'"""),
+    ]
+    command = '\n'.join(f'({check}) || exit {i}' for i, (_, check) in enumerate(checks, 1))
+    run = run_host(profile, project, env, ['/bin/sh', '-lc', command], 10, capture=True)
+    code = run.returncode
+    result = dict(shell_exit=code, shell_error=diagnostics(run.stderr))
+    if code:
+        result['failed_check'] = checks[code - 1][0] if 1 <= code <= len(checks) else 'shell'
+    try:
+        import tomllib
+    except ImportError:  # Python before 3.11
+        return result
+    config = tomllib.loads((home / 'config.toml').read_text())
+    state = config.get('hooks', {}).get('state', {})
+    key = f'{project}/.codex/hooks.json:stop:0:0'
+    result['project_trusted'] = config.get('projects', {}).get(str(project), {}).get('trust_level') == 'trusted'
+    result['hook_hash_saved'] = bool(state.get(key, {}).get('trusted_hash'))
+    return result
+
+
+def codex_stops(err):
+    """Only keep the event labels printed by codex exec, never the hook text."""
+    plain = re.sub(rb'\x1b\[[0-9;?]*[a-zA-Z]', b'', err)
+    return [status.decode() or 'Started' for status in re.findall(
+        rb'(?m)^hook: Stop(?: (Completed|Blocked|Failed|Stopped))?\r?$', plain)]
 
 
 def diagnostics(data):
@@ -110,6 +148,8 @@ def probe(args, cases):
             cmd = command(args.host, binary, args.cli, home, port)
             args.stage = 'sandbox preflight'
             profile = None if args.outer_sandbox else sandbox(home, port, project, env)
+            if args.host == 'codex' and profile:
+                profile += CODEX_NULL
 
             def version(*command):
                 result = run_host(profile, home, env, [*command, '--version'], 10, capture=True)
@@ -142,6 +182,11 @@ Type /quit and press Enter. Four checks will run automatically with a local fake
             if args.host == 'codex':
                 # A login shell can restore system paths on macOS.
                 (home / '.profile').write_text('export PATH="$HOME/bin"\n')
+                args.stage = 'Codex shell checks'
+                checks = codex_checks(home, project, profile, limited)
+                record(args, **checks)
+                if checks['shell_exit']:
+                    raise RuntimeError('failed shell check for ' + checks['failed_check'])
             failed = []
             baseline = None
             for case in cases:
@@ -172,8 +217,17 @@ Type /quit and press Enter. Four checks will run automatically with a local fake
                 quiet = not alerts and digest == baseline
                 ok = (code == 0 and notes == expected and consumed == [True] * (len(expected) - 1)
                       and marker.exists() == (case != 'empty') and (missing not in ('git', 'python3') or quiet))
+                details = {}
+                if args.host == 'codex':
+                    stops = codex_stops(err)
+                    details['stop_events'] = stops
+                    wanted = ['Started', 'Completed'] if args.review else []
+                    if case == 'open':
+                        wanted = ['Started', 'Blocked', *wanted]
+                    ok = ok and stops == wanted
                 record(args, case=case, exit=code, reminders=notes, consumed=consumed, marker=marker.exists(),
-                       stdout_bytes=len(out), stderr_bytes=len(err), diagnostics=alerts, output_sha256=digest, passed=ok)
+                       stdout_bytes=len(out), stderr_bytes=len(err), diagnostics=alerts, output_sha256=digest,
+                       passed=ok, **details)
                 if args.review:
                     print(f"{case} {'passed' if ok else 'failed'}", flush=True)
                 if not ok:

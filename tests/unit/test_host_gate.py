@@ -1,0 +1,69 @@
+"""Checks for the Codex probe. No model or trust decision is needed."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from bench.host_gate import CODEX_NULL, REASON, ROOT, codex_checks, codex_stops, model, sandbox
+
+
+class HostGate(unittest.TestCase):
+    def test_only_stop_events_survive(self):
+        self.assertEqual(codex_stops(b'hook: SessionStart\nno hook: Stop\n'), [])
+        data = (b'\033[1mhook:\033[0m Stop\nhook: Stop Blocked\nprivate text\n'
+                b'hook: Stop\nhook: Stop Completed\n')
+        self.assertEqual(codex_stops(data), ['Started', 'Blocked', 'Started', 'Completed'])
+        self.assertEqual(codex_stops(b'hook: Stop Failed\n'), ['Failed'])
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'macOS sandbox')
+    def test_probe_allows_the_installed_command_to_redirect_to_dev_null(self):
+        with tempfile.TemporaryDirectory() as name:
+            home = Path(name).resolve()
+            project = home / 'test project'
+            project.mkdir()
+            env = dict(HOME=str(home), CODEX_HOME=str(home), PATH='/usr/bin:/bin', GIT_CONFIG_NOSYSTEM='1')
+            (home / 'config.toml').touch()
+            subprocess.run(['git', 'init', '-q'], cwd=project, env=env, check=True)
+            subprocess.run(['node', ROOT / 'bin/forkwing.mjs', '--gate'], cwd=project, check=True, capture_output=True)
+            hook = json.loads((project / '.codex/hooks.json').read_text())['hooks']['Stop'][0]['hooks'][0]['command']
+            path = home / 'bin'
+            path.mkdir()
+            for tool in ('git', 'python3'):
+                (path / tool).symlink_to('/usr/bin/' + tool)
+            (home / '.profile').write_text('export PATH="$HOME/bin"\n')
+            env['PATH'] = str(path)
+            marker = project / '.git/forkwing/01.open'
+            marker.parent.mkdir()
+            with model([], None) as port:
+                original = sandbox(home, port, project, env)
+
+            def stop(profile, active=False):
+                return subprocess.run(['/usr/bin/sandbox-exec', '-p', profile, '/bin/sh', '-lc', hook],
+                                      cwd=project, env=env, input=json.dumps(dict(cwd=str(project), stop_hook_active=active)),
+                                      text=True, capture_output=True, timeout=10)
+
+            def quiet(run):
+                self.assertEqual((run.returncode, run.stdout, run.stderr), (0, '', ''))
+
+            fixed = original + CODEX_NULL
+            quiet(stop(fixed))
+            marker.write_text('""')
+            self.assertEqual(codex_checks(home, project, original, env)['failed_check'], 'dev-null')
+            denied = stop(original)
+            self.assertEqual(denied.returncode, 0)
+            self.assertIn('/dev/null', denied.stderr)
+            self.assertTrue(marker.exists())
+            self.assertEqual(codex_checks(home, project, fixed, env)['shell_exit'], 0)
+            allowed = stop(fixed)
+            self.assertEqual(allowed.returncode, 2)
+            self.assertIn(REASON, allowed.stderr)
+            self.assertFalse(marker.exists())
+            marker.write_text('""')
+            quiet(stop(fixed, active=True))
+            for tool in ('git', 'python3'):
+                (path / tool).unlink()
+                quiet(stop(fixed))
+                (path / tool).symlink_to('/usr/bin/' + tool)
+            self.assertTrue(marker.exists())
