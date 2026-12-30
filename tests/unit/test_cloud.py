@@ -43,6 +43,52 @@ RATE = dict(width=2, servers=1, seconds=100, write=32)
 
 
 class Cloud(unittest.TestCase):
+    def test_gpu_startup(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(machine.os.environ, PATH=tmp), \
+                patch.object(machine, 'subprocess', wraps=machine.subprocess) as commands, \
+                patch.object(machine, 'request') as request:
+            root = Path(tmp)
+            for name, script in {
+                'llama-server': 'test "$1" = --list-devices && echo "devices $CUDA_VISIBLE_DEVICES"',
+                'nvidia-smi': 'test "$*" = "--query-gpu=memory.used --format=csv,noheader,nounits -i $4" || exit 1\n'
+                              'case "$4" in 0) echo "$FIRST";; 1) echo "$SECOND";; *) exit 1;; esac',
+            }.items():
+                exe = root / name
+                exe.write_text('#!/bin/sh\n' + script)
+                exe.chmod(0o700)
+            commands.SubprocessError = cli.subprocess.SubprocessError
+            commands.STDOUT = cli.subprocess.STDOUT
+            proc = commands.Popen.return_value = Mock()
+            proc.poll.return_value = None
+
+            def start(model, cards, first, second=0):
+                files = [root / Path(name).name for name, _ in machine.MODELS[model][1]]
+                for file in files:
+                    with file.open('wb') as out:
+                        out.truncate(5 * 2**20)
+                def reply(port, path, timeout=None):
+                    machine.os.environ.update(FIRST=str(first + 10), SECOND=str(second))
+                    return {'status': 'ok'} if path == '/health' else [{'n_ctx': 32768}]
+                request.side_effect = reply
+                machine.os.environ.update(FIRST='10', SECOND='0')
+                with patch.object(machine, 'Path', side_effect=lambda name: root / Path(name).name), \
+                        machine.servers(model, 1, cards) as engines:
+                    self.assertEqual(len(engines), 1 if model == 'qwen' else cards)
+
+            with self.assertRaisesRegex(ValueError, 'GPU 0 .*80%'):
+                start('ornith', 1, 0)
+            proc.kill.assert_called_once()
+            proc.wait.assert_called_once()
+            start('ornith', 1, 4)
+            with self.assertRaisesRegex(ValueError, 'GPU 1 .*80%'):
+                start('ornith', 2, 10, 3)
+            start('ornith', 2, 4, 4)
+            start('qwen', 2, 3, 5)
+            with self.assertRaisesRegex(ValueError, 'GPU 0,1 .*80%'):
+                start('qwen', 2, 3, 4)
+            with self.assertRaisesRegex(ValueError, 'nvidia-smi'):
+                start('ornith', 2, 4, 'N/A')
+
     def test_clients(self):
         def invoke(action, target='colab', *args):
             with patch('sys.argv', ['cloud', action, '--suite', 'matrix', '--on', target, *args]):

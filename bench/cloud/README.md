@@ -28,6 +28,8 @@ The judge drops privileges and blocks sockets. Before counting it checks all fiv
 
 Ornith and Small use one server per card. Qwen4 needs one server across both Kaggle cards. Its two files total 26.61 GB. Fit still needs a live test.
 
+The launcher prints the devices each server can see. It checks GPU memory with `nvidia-smi` before launch and once the server reports ready. If the increase is below 80% of the model file size or the reading fails, the run stops before calibration. For Qwen4 the check sums both cards and both files.
+
 ## Rules before counting
 
 1. Measure 1, 2 and 4 requests per server (also 3 for triples), each writing 128 tokens. Keep all samples and failed capacities. Require 32,768 tokens per slot and **at least 8 output tokens/s on every request**. Among loads that fit whole groups, choose the largest sum of output rates. Ties take the smaller load. Stop if none fits.

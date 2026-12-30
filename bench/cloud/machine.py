@@ -90,26 +90,39 @@ def request(port, path, body=None, timeout=180):
     with urllib.request.urlopen(req, timeout=timeout) as response:
         return json.load(response)
 
+def gpu_memory(cards):
+    try:
+        return sum(int(subprocess.check_output(
+            ['nvidia-smi', '--query-gpu=memory.used', '--format=csv,noheader,nounits', '-i', card],
+            text=True, timeout=10)) for card in cards.split(','))
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        raise ValueError(f'nvidia-smi could not measure GPU {cards}') from exc
+
 @contextmanager
 def servers(model, width, cards):
+    files = [Path(Path(name).name) for name, _ in MODELS[model][1]]
+    size = sum(file.stat().st_size for file in files)
     with ExitStack() as stack:
         engines = []
         for gpu in (['0,1'] if model == 'qwen' else map(str, range(cards))):
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1', 0))
                 port = sock.getsockname()[1]
-            cmd = ['llama-server', '-m', Path(MODELS[model][1][0][0]).name, '--alias', 'local',
+            cmd = ['llama-server', '-m', files[0].name, '--alias', 'local',
                    '--port', str(port), '--host', '127.0.0.1', '--offline', '--no-webui', '--jinja',
                    '--slots', '--slot-save-path', stack.enter_context(tempfile.TemporaryDirectory()),
                    '--cache-ram', '0', '-c', str(32768 * width), '-np', str(width), '-ngl', '99',
                    '-fa', 'on', '-ctk', 'q8_0', '-ctv', 'q8_0']
             log = stack.enter_context(tempfile.TemporaryFile())
-            proc = subprocess.Popen(cmd, env=dict(os.environ, CUDA_VISIBLE_DEVICES=gpu),
-                                    stdout=log, stderr=subprocess.STDOUT)
+            env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu)
+            subprocess.run(['llama-server', '--list-devices'], env=env, check=True, timeout=30,
+                           stderr=subprocess.STDOUT)
+            before = gpu_memory(gpu)
+            proc = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT)
             stack.callback(proc.wait)
             stack.callback(proc.kill)
-            engines.append((port, proc, log))
-        for port, proc, log in engines:
+            engines.append((port, proc, log, gpu, before))
+        for port, proc, log, gpu, before in engines:
             for _ in range(240):
                 if proc.poll() is not None:
                     log.seek(max(0, log.tell() - 1500))
@@ -122,10 +135,15 @@ def servers(model, width, cards):
                 time.sleep(1)
             else:
                 raise TimeoutError('server startup')
+            used = gpu_memory(gpu) - before
+            print(f'GPU {gpu} added {used} MiB for {size} model bytes', flush=True)
+            if used * 2**20 * 5 < size * 4:
+                # Capacity retries catch RuntimeError. A CPU fallback must stop the run.
+                raise ValueError(f'GPU {gpu} added {used} MiB, below 80% of model size. Check CUDA.')
             slots = request(port, '/slots')
             if len(slots) != width or any(s['n_ctx'] < 32768 for s in slots):
                 raise RuntimeError('short context')
-        yield [(p, proc) for p, proc, _ in engines]
+        yield [(p, proc) for p, proc, *_ in engines]
 
 def measure(engines, width, fixture):
     slots = [(p, i) for p, _ in engines for i in range(width)]
