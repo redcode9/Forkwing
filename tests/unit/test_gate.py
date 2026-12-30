@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 CHECK = Path(__file__).resolve().parents[2] / 'skills/forkwing/scripts/check.py'
@@ -139,6 +140,16 @@ class Gate(unittest.TestCase):
         self.write('a.py', 'def a(): return 1\n')
         self.assertEqual(self.check(self.test), 0)
         self.assertEqual(self.gate(), '')
+
+    def test_failed_commands_keep_test_paths_and_hide_other_home_folders(self):
+        folder = self.root / '.git/forkwing'
+        folder.mkdir()
+        self.env['HOME'] = '/Users/other'
+        command = f'pytest tests/unit {self.root}/tests/api "/Users/other-user/spec" /home/other.user'
+        (folder / 'last.json').write_text(json.dumps(dict(time=time.time(), bad='1 NEW FAIL', failed=[command])))
+        said = self.gate()
+        self.assertIn('pytest tests/unit tests/api "~/spec" ~.', said)
+        self.assertNotIn('other', said)
 
     def test_a_new_task_does_not_hide_a_failure(self):
         self.write('a.py', 'def a(): return 2\n')

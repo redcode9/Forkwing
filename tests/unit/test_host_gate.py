@@ -7,24 +7,26 @@ import sys
 import tempfile
 import unittest
 
-from bench.host_gate import LOCAL_SERVER, NULL_DEVICE, REASON, ROOT, codex_checks, codex_stops, model, review_terminal, sandbox
+from bench.host_gate import (LOCAL_SERVER, NULL_DEVICE, REASON, ROOT, check_network, codex_checks,
+                             codex_stops, model, review_terminal, sandbox)
 
 
 class HostGate(unittest.TestCase):
     @unittest.skipUnless(sys.platform == 'darwin', 'macOS sandbox')
-    @unittest.skipUnless(sys.platform == 'darwin', 'macOS sandbox')
-    def test_the_local_server_opens_no_way_out(self):
-        check = """import errno, socket
-with socket.socket() as server, socket.socket() as own, socket.socket() as out:
+    def test_opencode_can_reach_other_local_servers_but_not_the_internet(self):
+        check = """import socket
+with socket.socket() as server, socket.socket() as own:
     server.bind(('127.0.0.1', 0)); server.listen()
-    own.connect(server.getsockname()); server.accept()
-    out.settimeout(2)
-    print(out.connect_ex(('192.0.2.1', 9)) == errno.EPERM)"""
-        profile = '(version 1)(allow default)(deny network*)' + LOCAL_SERVER
-        run = subprocess.run(['/usr/bin/sandbox-exec', '-p', profile, sys.executable, '-c', check],
-                             capture_output=True, text=True)
-        self.assertEqual((run.stdout, run.stderr), ('True\n', ''))
+    own.connect(server.getsockname()); server.accept()"""
+        with tempfile.TemporaryDirectory() as name, model([], None) as port:
+            home = Path(name).resolve()
+            env = dict(HOME=str(home), PATH='/usr/bin:/bin')
+            profile = sandbox(home, port, home, env) + NULL_DEVICE + LOCAL_SERVER
+            check_network(profile, home, env)
+            subprocess.run(['/usr/bin/sandbox-exec', '-p', profile, '/usr/bin/python3', '-I', '-c', check],
+                           cwd=home, env=env, check=True, timeout=5)
 
+    @unittest.skipUnless(sys.platform == 'darwin', 'macOS sandbox')
     def test_review_cannot_write_to_or_control_another_terminal(self):
         def terminal():
             master, slave = os.openpty()

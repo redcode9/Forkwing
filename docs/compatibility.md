@@ -55,11 +55,11 @@ On 30 December 2026 we ran [the installer with the gate](install.md#ask-once-for
 | Codex 0.180.0, trusted project and hook | 2 requests, reminder in the second | 1 | 1 | 1 |
 | Codex Stop command alone | Exit 2 once, then 0 | Silent | Silent | Silent |
 
-The probe ran the installed `check.py --task 01 true` to leave work open. Before replying a second time it checked that the gate had consumed the report and wrote another. OpenCode and Pi left that report alone. With either tool missing from PATH the first report stayed in place. Both output streams matched the empty case exactly, with no gate errors.
+The probe ran the installed `check.py --task 01 true` to leave work open. Before replying a second time it checked that the gate had consumed the report and wrote another. OpenCode and Pi left that report alone. With either tool missing from PATH the first report stayed in place. Both output streams matched the empty case, with no gate errors. For Codex we masked the session ID before comparing them.
 
 **Without approval.** We started OpenCode with a fresh home, an unfinished list, closed standard input and no trust settings. `run --standalone` loaded the project plugin without asking. The second of two requests carried the reminder. Pi with `--no-approve` and Codex in an untrusted project each made one request and left the report alone. We did not test the OpenCode interactive interface.
 
-**Final runs.** All three used the same gate and the probe's own macOS sandbox (`outer_sandbox: false`). Pi ran before the last changes to the probe.
+**Final runs.** All three used the same gate and the probe's own macOS sandbox (`outer_sandbox: false`). Pi used an earlier probe than OpenCode and Codex. All three runs predate the change to hide other users' home folders and the new network check below.
 
 | Host | Cases passed | Record |
 |---|---|---|
@@ -75,13 +75,15 @@ The [installer tests](../tests/npm/installer.test.mjs) sent Stop input directly 
 
 **Failures and limits.** The first probes saved no records. The first interactive Codex launch failed to start its daemon. The next stopped at the folder trust prompt. The review command now uses `--no-daemon`. Two later attempts at 10:42:23 and 10:42:43 UTC recorded `CalledProcessError` during review. Neither reached the cases.
 
-At 11:01 UTC both OpenCode and Pi failed the version check. During retries through 11:04 UTC the probe sandbox blocked writes to `/dev/null` and OpenCode's localhost server, and the same cases failed with the older gate.
+At 11:01 UTC both OpenCode and Pi failed the version check. Retries through 11:04 UTC also failed with the older gate. The sandbox may have blocked writes to `/dev/null` or kept OpenCode from reaching its own server. The records do not establish the cause.
 
 In the earlier 08:55 to 08:58 UTC series, macOS refused a nested sandbox during the network check. We used `--outer-sandbox` for the repeats inside the existing sandbox with temporary homes, dummy credentials and a loopback provider. We could not verify network isolation for those repeats.
 
 On the repeat, the version check first missed the `v` in OpenCode's `v2.7.0`. We fixed the parser. Two Pi runs failed all four approved cases because the temporary package lacked its loader, `jiti`. Both untrusted cases passed. We added the declared `jiti@2.7.0` and repeated all cases. The repeats started at 08:58:21 UTC for OpenCode, 08:58:31 for Pi and 08:58:38 for Codex 0.179.0. These checks say nothing about Linux, live model behavior or repair quality.
 
 ### Repeat the host checks
+
+The probe uses a temporary home and a fake model. Its macOS sandbox blocks internet access. Before starting the host, the probe checks that the final rules deny a connection to an external test address. Codex and Pi can connect only to the fake model. **OpenCode can reach other local servers** because it starts its own server on a random port and the probe allows every localhost port.
 
 The macOS sandbox cannot read under `/Users`. Copy the native Codex and [OpenCode 2.7.0](https://github.com/anomalyco/opencode/releases/tag/v2.7.0) binaries, Node and the full Pi package with its dependencies (including `jiti`) outside `/Users`. The probe can copy individual binaries for you, but you must copy the Pi package yourself. Use the paths to those copies below. Run one command at a time.
 

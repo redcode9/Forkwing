@@ -19,9 +19,20 @@ REASON = 'nobody tested all changes together'
 RESULTS = Path.home() / '.cache/forkwing-bench/data/next/host-gate'
 # Hosts and the installed command write here, even in read-only mode.
 NULL_DEVICE = '(allow file-write-data (literal "/dev/null"))'
-# OpenCode 2.7 talks to its own server on this Mac. The internet stays closed.
+# OpenCode picks a random port. This also lets it reach other local servers.
+# Use a temporary home and a fake model. Check that the internet stays blocked.
 LOCAL_SERVER = ('(allow network-bind network-inbound (local ip "localhost:*"))'
                 '(allow network-outbound (remote ip "localhost:*"))')
+
+
+def check_network(profile, project, env):
+    """Require a sandbox denial, not a timeout or a missing route."""
+    check = """import errno, socket, sys
+with socket.socket() as out:
+    out.settimeout(2)
+    sys.exit(out.connect_ex(('192.0.2.1', 9)) != errno.EPERM)"""
+    if run_host(profile, project, env, ['/usr/bin/python3', '-I', '-c', check], 5):
+        raise RuntimeError('could not verify internet denial')
 
 
 def review_terminal(fd):
@@ -163,6 +174,7 @@ def probe(args, cases):
                 profile += NULL_DEVICE
                 if args.host == 'opencode':
                     profile += LOCAL_SERVER
+            check_network(profile, project, env)
 
             def version(*command):
                 result = run_host(profile, home, env, [*command, '--version'], 10, capture=True)
