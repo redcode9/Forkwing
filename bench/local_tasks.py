@@ -42,11 +42,13 @@ def stream(port, body):
     return answer.status, answer.getheader('Content-Type'), lines()
 
 
-def forward(port, seed, output, temperature=.6):
+def forward(port, seed, output, temperature=.6, *, thinking_off=False):
     """Fix the sampling, so that only the way of working differs."""
     def send(request):
         fixed = dict(request, model='local', seed=seed, max_tokens=output, cache_prompt=True,
                      timings_per_token=True, temperature=temperature, **SAMPLING)
+        if thinking_off:
+            fixed['chat_template_kwargs'] = dict(request.get('chat_template_kwargs') or {}, enable_thinking=False)
         if fixed.get('stream'):
             fixed['stream_options'] = {'include_usage': True}
             return stream(port, json.dumps(fixed))

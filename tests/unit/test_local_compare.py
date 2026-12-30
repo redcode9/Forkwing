@@ -10,8 +10,8 @@ from bench import local_compare as bench
 from bench import local_driver
 
 
-def rows(alone, driver):
-    wins = {'alone': alone, 'driver': driver}
+def rows(alone, driver, off=None):
+    wins = {'alone': alone, 'driver': driver, 'off': off or {}}
     return [dict(task=t, rep=r, way=w, solved=r <= wins[w].get(t, 0))
             for t, r, w in bench.schedule(bench.TASKS)]
 
@@ -34,19 +34,53 @@ class LocalCompare(unittest.TestCase):
         with self.assertRaises(ValueError):
             bench.grade(data + data[:1])
 
-    def test_all_pairs_have_reverse_order_and_identical_limits(self):
+    def test_stronger_baseline_and_independent_setting_result(self):
+        a, b, c, d = bench.TASKS[:4]
+        plain, off = {a: 2}, {a: 2, b: 2}
+        verdict = bench.grade(rows(plain, {a: 2, b: 2, c: 2}, off))
+        self.assertTrue(verdict['ship_off'])
+        self.assertEqual(verdict['baseline'], ['off'])
+        self.assertFalse(verdict['keep'])
+        self.assertTrue(bench.grade(rows(plain, {**off, c: 2, d: 1}, off))['keep'])
+        verdict = bench.grade(rows(plain, {b: 2, c: 2}, {b: 2}))
+        self.assertEqual(verdict['baseline'], ['alone', 'off'])
+        self.assertEqual(verdict['lost'], [a])
+        self.assertFalse(verdict['keep'])
+        verdict = bench.grade(rows(plain, {b: 2, c: 2, d: 2}, {b: 2, c: 2}))
+        self.assertFalse(verdict['ship_off'])
+        self.assertEqual(verdict['off_lost'], [a])
+        self.assertIsNone(bench.grade(rows(plain, off)[:-1])['ship_off'])
+
+    def test_all_triples_rotate_across_tasks_and_rounds(self):
         jobs = list(bench.schedule(bench.TASKS))
-        self.assertEqual(len(set(jobs)), 32)
-        for i in range(0, 16, 2):
-            self.assertEqual(jobs[i][0], jobs[i + 16][0])
-            self.assertEqual(jobs[i][2], jobs[i + 17][2])
-            self.assertNotEqual(jobs[i][2], jobs[i + 1][2])
-        self.assertLess(32 * bench.SECONDS, 7200)
-        with patch.object(bench.common_host, 'run') as host:
-            bench.plain(1234, 33, 'test', {})
-            self.assertEqual(host.call_args.kwargs['limit'], bench.CALLS)
-            self.assertEqual(host.call_args.kwargs['timeout'], bench.SECONDS)
-            self.assertFalse(host.call_args.kwargs['init_git'])
+        self.assertEqual(len(set(jobs)), 48)
+        self.assertEqual([r for t, r, w in jobs], [1] * 24 + [2] * 24)
+        for i in range(0, 24, 3):
+            task = jobs[i][0]
+            ways = [w for t, r, w in jobs[i:i + 3]]
+            self.assertCountEqual(ways, ['alone', 'off', 'driver'])
+            self.assertEqual(jobs[i + 24:i + 27], [(task, 2, w) for w in ways[1:] + ways[:1]])
+            if i < 21:
+                self.assertEqual(jobs[i + 3][2], ways[1])
+
+    def test_off_changes_only_template_on_every_host_call(self):
+        with patch.object(bench.common_host, 'run') as host, patch.object(bench.local_tasks, 'stream') as stream:
+            for off in (False, True):
+                bench.plain(1234, 33, 'test', {}, thinking_off=off)
+                config = host.call_args.kwargs
+                self.assertEqual(config['limit'], 50)
+                self.assertEqual(config['timeout'], 400)
+                self.assertFalse(config['init_git'])
+                config['forward'](dict(stream=True, messages=[], chat_template_kwargs=dict(other=True)))
+                body = json.loads(stream.call_args.args[1])
+                if not off:
+                    original = body
+                else:
+                    self.assertIs(body['chat_template_kwargs'].pop('enable_thinking'), False)
+                    self.assertEqual(body, original)
+            with patch.object(bench.local_tasks, 'ask') as ask:
+                config['forward'](dict(messages=[]))
+                self.assertEqual(json.loads(ask.call_args.args[3])['chat_template_kwargs'], {'enable_thinking': False})
 
     def test_untouched_old_tests_in_all_eight_projects(self):
         tasks = bench.cases(None)
@@ -103,6 +137,27 @@ class LocalCompare(unittest.TestCase):
             process.poll.return_value = None
             self.assertFalse(bench.trial(2, 'case', 1, 'alone', case, None, process)['solved'])
 
+    def test_not_proven_file_survives_cleanup_and_is_scored_separately(self):
+        case = ('Set value to two', {'value.py': 'x=1'}, {}, {'hidden': 'from value import x\nassert x == 2'})
+        replies = [dict(p1='from value import x\nassert x == 3'), dict(target='value.py', code='x=2')]
+
+        def fake(url, body, left):
+            if not replies:
+                raise TimeoutError()
+            return dict(choices=[dict(finish_reason='stop', message=dict(content=json.dumps(replies.pop(0))))])
+
+        def score(files, checks):
+            return [] if files['value.py'] == 'x=2\n' else ['hidden']
+
+        with patch.object(bench, 'endpoint', return_value=True), patch.object(local_driver, 'request', fake), \
+                patch.object(bench.isolated, 'child', local_driver.child), patch.object(bench.hosted_check, 'failures', score):
+            row = bench.trial(2, 'case', 1, 'driver', case, None, Mock(poll=lambda: None), self.root)
+        self.assertFalse(row['solved'])
+        self.assertEqual(row['failed'], ['hidden'])
+        self.assertEqual(row['detail']['status'], 'not proven')
+        self.assertEqual(row['detail']['candidate_failed'], [])
+        self.assertEqual(json.loads((self.root / row['detail']['saved']).read_text()), {'value.py': 'x=2\n'})
+
     def test_memory_and_load(self):
         with patch.object(bench, 'spare', side_effect=[49, 50, 50]), \
                 patch.object(bench.os, 'getloadavg', side_effect=[(26,), (25,)]):
@@ -113,7 +168,15 @@ class LocalCompare(unittest.TestCase):
     def test_server_must_honor_the_schema(self):
         def answer(content):
             return dict(choices=[dict(finish_reason='stop', message=dict(content=content))])
-        with patch.object(local_driver, 'request', side_effect=[answer('1'), answer('{"probe":"ready"}')]):
+        def template(port, method, path, body):
+            self.assertEqual(path, '/apply-template')
+            off = json.loads(body).get('chat_template_kwargs') == {'enable_thinking': False}
+            return 200, '', json.dumps(dict(prompt='short' if off else 'long'))
+        with patch.object(bench.local_tasks, 'ask', return_value=(200, '', '{"prompt":"same"}')):
+            with self.assertRaisesRegex(RuntimeError, 'thinking off'):
+                bench.check_server(1)
+        with patch.object(bench.local_tasks, 'ask', template), \
+                patch.object(local_driver, 'request', side_effect=[answer('1'), answer('{"probe":"ready"}')]):
             with self.assertRaises(ValueError):
                 bench.check_server(1)
             bench.check_server(1)
@@ -147,19 +210,41 @@ class LocalCompare(unittest.TestCase):
             saved[key] = dict(task=t, rep=rep, way=w, solved=False, calls=1, uncounted=0)
             return saved[key]
 
-        def run():
-            return bench.compare(self.root, dict.fromkeys(bench.TASKS), None, Path('fake'),
-                                 Path('model'), time.monotonic() + 1000)
+        def run(seconds=1000):
+            return bench.compare(self.root, bench.cases(None), None, Path('fake'),
+                                 Path('model'), time.monotonic() + seconds)
 
         with patch.object(bench, 'engine', side_effect=lambda *a: contextlib.nullcontext((1, None))), \
                 patch.object(bench, 'check_server'), \
                 patch.object(bench, 'file_hash', return_value='digest'), patch.object(bench, 'ready', return_value=True), \
                 patch.object(bench.isolated, 'evaluate', return_value='passed'), patch.object(bench, 'trial', fake_trial), \
                 patch('builtins.print'):
+            self.assertEqual(len(run(400)), 0)
             self.assertEqual(len(run()), 1)
-            self.assertEqual(len(run()), 32)
-            self.assertEqual(len(run()), 32)
+            self.assertEqual(len(run()), 48)
+            self.assertEqual(len(run()), 48)
+            self.assertEqual(list(saved), list(bench.schedule(bench.TASKS)))
             self.assertEqual(len(list(self.root.glob('interrupted-*'))), 1)
             with patch.object(bench, 'SECONDS', 100):
                 with self.assertRaisesRegex(ValueError, 'plan changed'):
                     run()
+
+    def test_full_length_runs_stop_and_resume_mid_round(self):
+        clock = [0]
+        def finish(port, task, rep, way, *args):
+            clock[0] += 400
+            return dict(task=task, rep=rep, way=way, solved=False, calls=1, uncounted=0)
+
+        with patch.object(bench, 'engine', side_effect=lambda *a: contextlib.nullcontext((1, None))), \
+                patch.object(bench, 'check_server'), patch.object(bench, 'file_hash', return_value='digest'), \
+                patch.object(bench, 'ready', return_value=True), patch.object(bench.isolated, 'evaluate', return_value='passed'), \
+                patch.object(bench, 'trial', finish), patch.object(time, 'monotonic', lambda: clock[0]), patch('builtins.print'):
+            for invocation in range(3):
+                start = clock[0]
+                result = bench.compare(self.root, bench.cases(None), None, Path('fake'), Path('model'), start + 7170)
+                self.assertLess(clock[0] - start, 7200)
+                self.assertEqual([(r['task'], r['rep'], r['way']) for r in result],
+                                 list(bench.schedule(bench.TASKS))[:len(result)])
+                if invocation < 2:
+                    self.assertIsNone(bench.grade(result)['keep'])
+            self.assertEqual(len(result), 48)

@@ -53,7 +53,8 @@ class LocalDriver(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name) / 'project'
+        self.root.mkdir()
         self.path = self.root / 'shop.py'
         self.path.write_text(SOURCE)
         (self.root / 'test_shop.py').write_text(OLD)
@@ -115,7 +116,7 @@ class LocalDriver(unittest.TestCase):
         self.assertNotIn('First failure', self.sent[3]['messages'][0]['content'])
         self.assertIn('return x * 2', self.path.read_text())
 
-    def test_partial_kept_in_report_only(self):
+    def test_partial_saved_beside_project(self):
         (self.root / 'rules.md').write_text('- Show two decimals\n- Triple tax')
         checks = dict(CHECKS, p2='from shop import tax\nassert tax(2)==6')
         original = driver.snapshot(self.root)
@@ -124,7 +125,34 @@ class LocalDriver(unittest.TestCase):
         self.assertIn('p1', r['passed'])
         self.assertEqual(['p2'], r['missing'])
         self.assertEqual(original, driver.snapshot(self.root))
+        saved = Path(r['saved'])
+        self.assertEqual(saved.parent.resolve(), self.root.parent.resolve())
+        self.assertEqual(json.loads(saved.read_text()), {'shop.py': SOURCE.replace('return str(x)', "return '%.2f' % x")})
         self.assertIn('Now shop.py', self.sent[2]['messages'][0]['content'])
+
+    def test_wrong_probe_saves_smallest_safe_edit_even_when_score_never_improves(self):
+        wrong = dict(p1=TEST.replace('4.00', 'wrong'))
+        larger = dict(FIX, code=FIX['code'].replace('return', 'y = 1\n    return'))
+        regression = dict(target='shop.py', code="def price(x): return 'wrong'\ndef tax(x): return 0")
+        r = self.solve([wrong, larger, FIX, regression])
+        self.assertFalse(r['complete'])
+        self.assertEqual(r['changed'], [])
+        self.assertEqual(self.path.read_text(), SOURCE)
+        self.assertEqual(r['missing'], ['p1'])
+        self.assertEqual(json.loads(Path(r['saved']).read_text())['shop.py'],
+                         SOURCE.replace('return str(x)', "return '%.2f' % x"))
+        self.sent.clear()
+        self.assertIsNone(self.solve([wrong, regression])['saved'])
+
+    def test_command_reports_unproven_file_and_leaves_project_untouched(self):
+        replies = [response(CHECKS), response(dict(FIX, code="def price(x): return '4'")), TimeoutError()]
+        with patch.object(driver.sys, 'argv', ['driver', '--trust-code', 'fix']), \
+                patch.object(Path, 'cwd', return_value=self.root), patch('builtins.print') as report, \
+                patch.object(driver, 'request', side_effect=replies):
+            self.assertEqual(driver.main(), 1)
+        saved, = self.root.parent.glob('not-proven-*.json')
+        report.assert_any_call('not proven. Saved candidate in', str(saved.resolve()))
+        self.assertEqual(self.path.read_text(), SOURCE)
 
     def test_fresh_script_does_not_change_tests_or_project(self):
         check = TEST.replace('assert', 'open("test_shop.py","w").close()\nassert')

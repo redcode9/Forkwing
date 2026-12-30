@@ -129,28 +129,50 @@ These are published results from other setups. They use different training, time
 
 The [llama.cpp grammar](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md) limits reply fields and targets. It cannot prove a check is right. The [server](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) can reuse an unchanged prompt prefix. Each call starts with the same request and original code. Only current changes and one error follow the fixed checks. We count new and cached tokens separately. The [Ornith template](https://huggingface.co/ornith-ai/Ornith-1.5-9B/blob/main/chat_template.jinja) supports turning thinking off. We still need to verify the local build.
 
-### Try it from any host
+### Turn off long thinking for one model
+
+Sixteen of the 42 failures used up an answer before editing. We do not yet know how many a switch alone would fix. These settings are from source and release notes. We have not tried the six combinations on this Mac.
+
+Use the OpenAI-compatible `/v1/chat/completions` endpoint. Merge the entry into the chosen model. Leave other options alone.
+
+| Server | OpenCode 1.19.6, in `opencode.json` | Pi 1.11.0, in `models.json` |
+|---|---|---|
+| [llama.cpp b13747](https://github.com/ggml-org/llama.cpp/blob/b13747/tools/server/server-common.cpp) | `"options":{"chat_template_kwargs":{"enable_thinking":false}}` | `"samplingParams":{"chat_template_kwargs":{"enable_thinking":false}}` |
+| [Ollama 0.18.0](https://github.com/ollama/ollama/blob/v0.18.0/openai/openai.go) | `"options":{"reasoningEffort":"none"}` | `"samplingParams":{"reasoning_effort":"none"}` |
+| [LM Studio 0.4.31](https://lmstudio.ai/changelog/lmstudio/lmstudio-v0.4.31) | `"options":{"reasoningEffort":"none"}` | `"samplingParams":{"reasoning_effort":"none"}` |
+
+[OpenCode](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/session/llm/request.ts#L82) reads `provider.<provider>.models.<model>.options`. Its [OpenAI-compatible adapter 2.0.41](https://unpkg.com/@ai-sdk/openai-compatible@2.0.41/dist/index.mjs) sends `reasoningEffort` as `reasoning_effort`. [Pi](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/models.md) reads the model in `providers.<provider>.models` with `api` set to `openai-completions`. It [copies the fields](https://github.com/earendil-works/pi/blob/v1.11.0/packages/ai/src/api/openai-completions.ts) into each request. These are fixed model defaults. Remove conflicting agent, variant or thinking level overrides.
+
+For either host, [llama-server](https://github.com/ggml-org/llama.cpp/blob/b13747/tools/server/README.md) also accepts `--reasoning off` at startup. The template must support it. For Ollama the native chat API uses [`"think":false`](https://docs.ollama.com/capabilities/thinking). Some models always think. In LM Studio look for `off` in [the model's allowed options](https://lmstudio.ai/docs/developer/rest/list). Its [chat completions endpoint](https://lmstudio.ai/changelog/lmstudio/lmstudio-v0.4.8) takes [`none`](https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/2195). Check a sample reply and token count. [Reasoning can still appear in the answer](https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/2750).
+
+### Try the driver from any host
 
 Keep simple work on the ordinary path. The driver runs only when called. In an isolated, trusted Python project, with a local server you control, point at the script in this checkout.
 
 ```sh
-python3 -I /path/to/bench/local_driver.py --trust-code --url http://127.0.0.1:8080/v1 --model local --seconds 200 "Follow docs/change.md"
+python3 -I /path/to/bench/local_driver.py --trust-code --url http://127.0.0.1:8080/v1 --model local --seconds 400 "Follow docs/change.md"
 ```
 
 The command runs model-written Python with your rights in temporary copies. A copy cannot protect the rest of the computer. A loopback server can forward inputs elsewhere. Use no secrets. The comparison below runs generated tests inside a read-only macOS sandbox.
 
-The trial handles small standard library projects with `unittest`. It copies Python, JSON and Markdown, up to 500 files and four million bytes. It reads up to four notes and 9,600 characters of source. It edits existing Python modules only. It can miss callers, group unrelated demands or write bad checks. The old workspace tests use a user without a workspace. The new rule must refuse that user. We leave both checks in place even though this can block a correct change.
+The trial handles small standard library projects with `unittest`. It copies Python, JSON and Markdown, up to 500 files and four million bytes. It reads up to four notes and 9,600 characters of source. It edits existing Python modules only. It can miss callers, group unrelated demands or write bad checks.
 
-The driver tests the original first. It needs a failing check. It compiles each change and reruns the old tests and its own checks on a fresh copy. A skipped old test stays visible in the report. It keeps the best result that lost no passing old test. Only a complete pass goes back to the project. On failure it reports which checks passed on the best copy. A pass here still needs review.
+The driver needs a failing check on the original. It compiles each change and runs old tests and generated checks on a fresh copy. It ranks edits that pass the old tests by checks passed, then by fewer changed lines. Existing skips and expected failures stay visible. Only a complete pass goes back to the project. A pass still needs review.
+
+If a generated check still fails, the driver cannot tell whether the check or the edit is wrong. It prints **not proven**, lists the open checks and saves the best safe edit beside the project in `not-proven-*.json`. The file maps relative paths to full replacement text. The project stays unchanged and the command exits with status 1. If no edit passes the old tests there is no file.
+
+**Known conflict.** All four [workspace tests](../../bench/fixtures/large/workspaces/base/tests/test_notes.py) add a note in setup for a user with no workspace. The [new rule](../../bench/fixtures/large/workspaces/base/docs/workspaces.md) must refuse that user. We ran the tests on the [reference change](../../bench/fixtures/large/workspaces/reference/notes/api.py) in the scoring sandbox. All four stopped in setup with `PermissionError: user has no workspace`. Skipping them would also lose checks for search, sharing, digests and storage. We found no safe general way to separate those cases in a few lines. The driver drops no tests. This can block a correct change.
 
 The trial adds zero files to the 17 installed by default. If both comparisons pass and a separate reviewer agrees, replace `references/local-models.md` with `scripts/local_driver.py` and change its one pointer in the skill. No extra guide.
 
 ### Rules for the driver, fixed before the first counted run
 
-1. On the same Mac, use Ornith-1.5-9B-Q4_K_M and the eight tasks above for development. OpenCode alone and the driver each do two rounds. Use the same starting files, including uncommitted content, with no Git history. Reverse the order within each pair in round two. Every task goes to both methods, even a small one.
-2. Allow 200 seconds and 50 calls per run. That reserves 6,400 seconds for 32 runs and 800 for setup, grading and cleanup. Time starts when the host or driver starts. Use one llama.cpp slot, 32,768 context, an empty cache per run, temperature 1, top-p 0.95, top-k 20, min-p 0 and the same task and round seed. The ceiling is 8,192 tokens per reply. The driver asks for less and requests thinking off.
-3. Score only the final files with the original hidden checks after the host stops. All checks and a clean exit within time are required. Count timeouts, bad answers and unfinished work as failures. Keep seconds, checks, calls and missing token counts. Save interrupted starts separately. If the server dies during a run, repeat it under rule 7. A partial set gets no verdict.
-4. **Keep only if** the driver solves at least twice as many runs as alone or at least three more out of 16. A tie at zero fails. For each task that alone solves twice, the driver must also solve it twice.
+**Change before the first run.** The orchestrator replaced the two-way plan of 32 runs at 200 seconds each. Ornith took 337 seconds to solve the double dash. We now allow 400 seconds and add OpenCode with long thinking off to see what the switch alone buys. No driver comparison had started.
+
+1. On the same Mac, use Ornith-1.5-9B-Q4_K_M and the eight tasks above. Each task goes to plain OpenCode, OpenCode with only `chat_template_kwargs.enable_thinking=false` added to every request, and the driver. Use the same files, including unfinished work, without Git history. Shuffle the sorted tasks with seed 2317. Rotate the three ways one place per task and one more in round two. Finish all 24 runs of round one before round two. That makes 48 runs.
+2. Allow 400 seconds and 50 calls per run, starting when the host or driver starts. Use one llama.cpp slot, 32,768 context, an empty cache per run, temperature 1, top-p 0.95, top-k 20, min-p 0 and the same task and round seed. The ceiling is 8,192 tokens per reply. The driver asks for less and requests thinking off.
+3. Score the final project with the original hidden checks after the host stops. All checks and a clean exit within time are required. A saved candidate gets a separate list of failed checks in `detail.candidate_failed`. It earns no credit in the score. Count timeouts, bad answers and unfinished work as failures. Keep seconds, checks, calls and missing token counts. Save interrupted starts separately. If the server dies during a run, repeat it under rule 7. A partial set gets no verdict.
+4. **Keep the driver only if** it beats the higher OpenCode total. It must solve at least twice as many runs or at least three more out of 16. A tie at zero fails. It must solve twice every task that the stronger way solves twice. If the totals tie, protect those tasks from both ways. Separately compare thinking off with plain OpenCode by the same rule. A win for the setting alone qualifies it for release even if the driver loses.
 5. Only after a development win, a separate author supplies eight new tasks with hidden checks. Freeze the same tasks and two model choices before testing. Repeat both rounds per model, one model at a time. Each model must pass rule 4 separately. The writer cannot approve the result. Publish every outcome and interruption here, including losses.
 
 From the checkout, the orchestrator runs this once the Mac is free. No paid calls. The same command resumes.
@@ -159,7 +181,9 @@ From the checkout, the orchestrator runs this once the Mac is free. No paid call
 python3.11 -B -m bench.local_compare
 ```
 
-It uses the local benchmark cache, starts one server and writes under `data/next` there. It needs the cached OpenCode, ripgrep, host dependencies, llama-server and weights. Before timing either method it checks the scoring sandbox and sends one short request to check that the server enforces the schema. As in the previous batch, it needs at least 50% free by `memory_pressure` and load at most 25 to start. Below 15% it stops its own server. Each invocation stops within two hours. It records hashes of the tasks, code, host, server and weights and refuses to resume if they differ.
+It uses the local benchmark cache, starts one server and writes rows and saved candidates under `data/next` there. It needs the cached OpenCode, ripgrep, host dependencies, llama-server and weights. Before timing any method it checks the scoring sandbox, compares the default and disabled prompts with `/apply-template` and tests the reply schema. Identical prompts stop the comparison. A changed prompt alone cannot prove the model obeys it.
+
+As in the previous batch, it needs at least 50% free by `memory_pressure` and load at most 25 to start. Below 15% it stops its own server. Each invocation stops within two hours. At the limit the 48 runs alone take 5 hours 20 minutes. Repeat the command until all 48 are in. It records hashes of the tasks, code, host, server and weights and refuses to resume if they differ.
 
 For a separate comparison remove one part with `--without` and one of `focus` (file ranking), `split` (checks by demand), `blocks` (named definitions), `grammar`, `cache`, `short` (request to disable thinking), `feedback`, `restart` or `sample` (second solution). These runs never replace the full comparison.
 

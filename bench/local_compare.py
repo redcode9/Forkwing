@@ -1,4 +1,4 @@
-"""One local model, two workflows, two rounds. Only the orchestrator starts this."""
+"""One local model, three workflows, two rounds. Only the orchestrator starts this."""
 import argparse
 import contextlib
 import fcntl
@@ -25,7 +25,8 @@ LOCAL = CACHE / 'local'
 OUT = CACHE / 'data/next'
 MODEL = 'Ornith-1.5-9B-Q4_K_M'
 TASKS = ('slug', 'currency', 'delete', 'crash', 'vague', 'refunds', 'resume', 'workspaces')
-SECONDS, CALLS, CONTEXT, ANSWER = 200, 50, 32768, 8192
+WAYS = ('alone', 'off', 'driver')
+SECONDS, CALLS, CONTEXT, ANSWER = 400, 50, 32768, 8192
 TEMP = 1.0
 
 
@@ -50,26 +51,33 @@ def schedule(tasks):
     random.Random(2317).shuffle(order)
     for rep in (1, 2):
         for i, task in enumerate(order):
-            ways = ('alone', 'driver')
-            for way in ways if (i + rep) % 2 else reversed(ways):
+            start = (i + rep - 1) % len(WAYS)
+            for way in WAYS[start:] + WAYS[:start]:
                 yield task, rep, way
 
 
 def grade(rows, tasks=TASKS):
     matrix = {(r['task'], r['rep'], r['way']): r['solved'] for r in rows}
-    if len(matrix) != len(rows) or not matrix.keys() <= set(schedule(tasks)):
+    jobs = set(schedule(tasks))
+    if (len(matrix) != len(rows) or not matrix.keys() <= jobs
+            or any(type(value) is not bool for value in matrix.values())):
         raise ValueError('duplicate or unknown run')
-    if len(rows) != 32:
-        return dict(counted=len(rows), left=32 - len(rows), keep=None)
+    if len(rows) != len(jobs):
+        return dict(counted=len(rows), left=len(jobs) - len(rows), keep=None, ship_off=None)
 
-    def scores(way):
-        return {t: sum(matrix[t, r, way] for r in (1, 2)) for t in tasks}
+    scores = {w: {t: sum(matrix[t, r, w] for r in (1, 2)) for t in tasks} for w in WAYS}
+    totals = {w: sum(score.values()) for w, score in scores.items()}
+    best = [w for w in ('alone', 'off') if totals[w] == max(totals['alone'], totals['off'])]
 
-    a, d = scores('alone'), scores('driver')
-    alone, driver = sum(a.values()), sum(d.values())
-    lost = [t for t in tasks if a[t] == 2 and d[t] < 2]
-    win = (driver > alone and driver >= 2 * alone) or driver >= alone + 3
-    return dict(alone=alone, driver=driver, lost=lost, keep=win and not lost)
+    def verdict(way, baselines):
+        lost = sorted(t for t in tasks if scores[way][t] < 2 and any(scores[w][t] == 2 for w in baselines))
+        target, actual = totals[baselines[0]], totals[way]
+        win = actual > target and (actual >= 2 * target or actual >= target + 3)
+        return win and not lost, lost
+
+    keep, lost = verdict('driver', best)
+    ship, off_lost = verdict('off', ['alone'])
+    return dict(**totals, baseline=best, lost=lost, keep=keep, off_lost=off_lost, ship_off=ship)
 
 
 def spare():
@@ -91,7 +99,17 @@ def endpoint(port, path, method='GET'):
 
 
 def check_server(port):
-    """Make sure this server honors the schema before either method starts."""
+    """Reject a template that ignores the switch or already defaults to off."""
+    def render(**options):
+        body = dict(messages=[dict(role='user', content='Hello')], **options)
+        status, _, data = local_tasks.ask(port, 'POST', '/apply-template', json.dumps(body))
+        if status != 200:
+            raise RuntimeError('cannot check the thinking switch')
+        return json.loads(data)['prompt']
+
+    if render() == render(chat_template_kwargs=dict(enable_thinking=False)):
+        raise RuntimeError('thinking off did not change the default prompt')
+
     def send(body):
         return local_driver.request(f'http://127.0.0.1:{port}/v1', dict(body, model='local'), 30)
 
@@ -148,18 +166,18 @@ def engine(binary, weights, deadline):
                 proc.wait()
 
 
-def plain(port, seed, prompt, files):
+def plain(port, seed, prompt, files, thinking_off=False):
     def prepare(project):
         (project.parent / 'bin/python3').symlink_to(sys.executable)
 
     return common_host.run('A', prompt, files=files, sources={}, binary=LOCAL / 'bin/opencode/package/bin/opencode',
                            rg=LOCAL / 'bin/rg/rg', host_deps=LOCAL / 'bin/hostdeps', init_git=False,
                            model=dict(limit=dict(context=CONTEXT, output=ANSWER)), customize=prepare,
-                           forward=local_tasks.forward(port, seed, ANSWER, TEMP),
+                           forward=local_tasks.forward(port, seed, ANSWER, TEMP, thinking_off=thinking_off),
                            limit=CALLS, timeout=SECONDS, inspect=hosted_check.sources)
 
 
-def direct(port, seed, prompt, files, without):
+def direct(port, seed, prompt, files, without, output):
     calls, detail = [], {}
     url = f'http://127.0.0.1:{port}/v1'
     with tempfile.TemporaryDirectory() as folder:
@@ -180,10 +198,12 @@ def direct(port, seed, prompt, files, without):
             return answer
 
         try:
-            result = local_driver.solve(root, prompt, send, SECONDS - .5, CALLS, without, isolated.child)
+            result = local_driver.solve(root, prompt, send, SECONDS - .5, CALLS, without, isolated.child, output)
             code = 0 if result['complete'] else 1
             detail = dict(passed=result['passed'], missing=result['missing'], skipped=result['skipped'],
                           attempts=[(path, score, reason.split(':')[0][:60]) for path, score, reason in result['attempts']])
+            if result['saved']:
+                detail.update(status='not proven', saved=Path(result['saved']).name)
         except (OSError, ValueError, SyntaxError, KeyError, TypeError, IndexError, RuntimeError,
                 http.client.HTTPException, subprocess.TimeoutExpired) as exc:
             code = type(exc).__name__
@@ -192,19 +212,26 @@ def direct(port, seed, prompt, files, without):
                     calls=calls, leftovers=0, result=hosted_check.sources(root), detail=detail)
 
 
-def trial(port, task, rep, way, case, without, proc):
+def trial(port, task, rep, way, case, without, proc, output=OUT):
     prompt, base, dirty, checks = case
     files = {**base, **dirty}
     seed = int(hashlib.sha256(f'{task}:{rep}'.encode()).hexdigest()[:8], 16) % 2**31
     if not endpoint(port, '/slots/0?action=erase', 'POST'):
         raise RuntimeError('could not empty the prompt cache')
-    row = plain(port, seed, prompt, files) if way == 'alone' else direct(port, seed, prompt, files, without)
+    if way == 'driver':
+        row = direct(port, seed, prompt, files, without, output)
+    else:
+        row = plain(port, seed, prompt, files, thinking_off=way == 'off')
     if proc.poll() is not None:
         return None
-    # No hidden check is in the working tree or sent to either method.
+    # No hidden check is in the working tree or sent to any method.
     result = row['result']
     result.pop('opencode.json', None)
     failed = hosted_check.failures(result, checks)
+    detail = row.get('detail') or {}
+    if detail.get('saved'):
+        changes = json.loads((output / detail['saved']).read_text())
+        detail['candidate_failed'] = hosted_check.failures({**files, **changes}, checks)
     if row['seconds'] > SECONDS:
         row['exit'] = 'timeout'
     if not row['calls'] and row['exit'] == 0:
@@ -264,7 +291,7 @@ def freeze(folder, plan):
 
 
 def compare(folder, tasks, without, binary, weights, deadline):
-    plan = dict(tasks=sorted(tasks), fixtures=digest(tasks), model=weights.name, weights=file_hash(weights),
+    plan = dict(tasks=sorted(tasks), ways=list(WAYS), fixtures=digest(tasks), model=weights.name, weights=file_hash(weights),
                 server=file_hash(binary), host=file_hash(LOCAL / 'bin/opencode/package/bin/opencode'),
                 without=without, seconds=SECONDS, calls=CALLS, answer=ANSWER, context=CONTEXT,
                 temperature=TEMP, sampling=local_tasks.SAMPLING, python=sys.version.split()[0],
@@ -273,7 +300,7 @@ def compare(folder, tasks, without, binary, weights, deadline):
                        hosted_check.__file__, isolated.__file__)])
     rows = freeze(folder, plan)
     done = {(r['task'], r['rep'], r['way']) for r in rows}
-    if len(done) == 32:
+    if len(done) == len(tasks) * len(WAYS) * 2:
         return rows
     if not ready():
         raise RuntimeError('low memory or high load. Resume later')
@@ -284,14 +311,15 @@ def compare(folder, tasks, without, binary, weights, deadline):
         for i, key in enumerate(schedule(tasks)):
             if key in done:
                 continue
-            if time.monotonic() + SECONDS + 30 >= deadline:
-                break
             task, rep, way = key
+            # The sandbox can spend ten seconds per check, twice with a saved candidate.
+            if time.monotonic() + SECONDS + 30 + 20 * len(tasks[task][3]) >= deadline:
+                break
             print(task, rep, way, flush=True)
             entry = dict(task=task, rep=rep, way=way)
             marker = folder / 'active.json'
             marker.write_text(json.dumps(entry))
-            row = trial(port, task, rep, way, tasks[task], without, proc)
+            row = trial(port, task, rep, way, tasks[task], without, proc, folder)
             if row is None:
                 marker.rename(folder / f'interrupted-{time.time_ns()}.json')
                 print('server stopped. Resume this run later')
@@ -307,6 +335,9 @@ def compare(folder, tasks, without, binary, weights, deadline):
 
 
 def main():
+    deadline = time.monotonic() + 7170
+    signal.signal(signal.SIGALRM, lambda *_: sys.exit('two hours reached, resume later'))
+    signal.alarm(7180)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--without', choices=local_driver.PARTS)
     parser.add_argument('--holdout', type=Path)
@@ -323,7 +354,6 @@ def main():
     tasks = cases(args.holdout)
     folder = OUT / ('holdout' if args.holdout else 'development') / args.model / (args.without or 'full')
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-    deadline = time.monotonic() + 7170
     with (OUT / 'model.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if args.holdout:
@@ -338,8 +368,6 @@ def main():
             parser.error('specify one local --server')
         weights = LOCAL / 'models' / (args.model + '.gguf')
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
-        signal.signal(signal.SIGALRM, lambda *_: sys.exit('two hours reached, resume later'))
-        signal.alarm(7190)
         rows = compare(folder, tasks, args.without, binaries[0].resolve(), weights, deadline)
         signal.alarm(0)
         print(json.dumps(grade(rows, tasks)))

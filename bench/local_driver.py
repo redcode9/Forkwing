@@ -257,7 +257,7 @@ def check(files, probes, seconds, run=child):
         return {key: value.replace(str(root.resolve()) + '/', '') for key, value in result.items()}
 
 
-def solve(root, task, send, seconds=180, calls=50, without=None, run=child):
+def solve(root, task, send, seconds=400, calls=50, without=None, run=child, output=None):
     if calls < 1:
         raise ValueError('no model calls available')
     end = time.monotonic() + seconds
@@ -296,7 +296,8 @@ def solve(root, task, send, seconds=180, calls=50, without=None, run=child):
         raise ValueError('no check exposed a problem')
     prefix += '\nFixed checks:\n' + json.dumps(probes) + '\n'
     best, passed = sources, {k for k in required if not before[k]}
-    current, score = best, len(passed)
+    # Rank real edits against each other, even if a bad probe fails on every edit.
+    current, score = best, -1
     error = next(k + ': ' + v for k, v in before.items() if k in required and v)
     stalls = samples = 0
     for attempt in range(used, calls):
@@ -313,18 +314,20 @@ def solve(root, task, send, seconds=180, calls=50, without=None, run=child):
             candidate = replace(current, spans, reply)
             result = check({**base, **candidate}, probes, remaining(), run)
             failures = [k for k in before if k in required and result.get(k) != '']
-            failures += sorted(result.keys() - before.keys())
+            regression = sorted(k for k in before.keys() - probes.keys()
+                                if result.get(k) != '' and (k not in keep or result.get(k) != before[k]))
+            regression += sorted(result.keys() - before.keys())
             good = required - set(failures)
-            regression = [k for k in failures if k not in probes and not before.get(k)]
             first = (regression or failures or [''])[0]
             error = (first + ': ' + result.get(first, 'missing test'))[:240] if first else ''
             log.append((reply['target'], len(good), error))
             if not regression:
                 current = candidate
-                if len(good) > score or (len(good) == score and cost(sources, candidate) < cost(sources, best)):
+                if candidate != sources and (len(good) > score or (
+                        len(good) == score and cost(sources, candidate) < cost(sources, best))):
                     best, passed, score = candidate, good, len(good)
                     stalls = -1
-            if not failures:
+            if not regression and not failures and candidate != sources:
                 samples += 1
                 if without == 'sample' or samples == 2:
                     break
@@ -341,12 +344,18 @@ def solve(root, task, send, seconds=180, calls=50, without=None, run=child):
             if samples:
                 break
             current, error, stalls = sources, '', 0
-            log.append(('', score, 'restart'))
+            log.append(('', len(passed), 'restart'))
     changes = {p: text for p, text in best.items() if sources[p] != text}
     complete = bool(changes) and passed == required
+    saved = None
     if complete:
         publish(root, base, changes)
-    return dict(complete=complete, changed=sorted(changes) if complete else [],
+    elif changes:
+        with tempfile.NamedTemporaryFile('w', dir=output or root.resolve().parent, prefix='not-proven-',
+                                         suffix='.json', delete=False) as out:
+            json.dump(changes, out, indent=2)
+            saved = out.name
+    return dict(complete=complete, saved=saved, changed=sorted(changes) if complete else [],
                 passed=sorted(passed), missing=sorted(required - passed), skipped=sorted(keep),
                 requirements=needs, attempts=log)
 
@@ -361,7 +370,7 @@ def main():
     parser.add_argument('task')
     parser.add_argument('--url', default='http://127.0.0.1:8080/v1')
     parser.add_argument('--model', default='local')
-    parser.add_argument('--seconds', default=180, type=int)
+    parser.add_argument('--seconds', default=400, type=int)
     parser.add_argument('--without', choices=PARTS)
     parser.add_argument('--trust-code', required=True, action='store_true',
                         help='run generated Python with your rights. Use an isolated host.')
@@ -378,6 +387,8 @@ def main():
         print('Stopped:', str(exc)[:200])
         return 1
     print('Changed ' + ', '.join(result['changed']) if result['complete'] else 'Incomplete. No edits applied.')
+    if result['saved']:
+        print('not proven. Saved candidate in', result['saved'])
     for key, need in result['requirements'].items():
         print('Passed' if key in result['passed'] else 'Open', key, need)
     for group in ('passed', 'missing', 'skipped'):
