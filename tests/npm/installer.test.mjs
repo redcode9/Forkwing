@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -216,8 +216,14 @@ test('installed Stop commands pass the event to the gate and stay silent without
         env:{...process.env, CLAUDE_PROJECT_DIR:root, PATH}});
       assert.equal(run.status, blocked ? 2 : 0, run.stderr);
       assert.equal(run.stdout, '');
-      if (blocked) assert.match(run.stderr, /nobody tested all changes together/);
-      else assert.equal(run.stderr, '');
+      if (blocked) {
+        assert.match(run.stderr, /nobody tested all changes together/);
+        assert.ok(!run.stderr.includes(homedir()) && !run.stderr.includes(root));
+        const folder = agent === 'codex' ? '.agents' : '.claude';
+        const script = `../${folder}/skills/forkwing/scripts/check.py`;
+        assert.ok(run.stderr.includes(`python3 ${script} --all`));
+        assert.ok(existsSync(join(cwd, script)));
+      } else assert.equal(run.stderr, '');
     };
     stop(false);
     const dir = join(root, '.git/forkwing');

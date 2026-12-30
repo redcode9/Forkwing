@@ -52,22 +52,24 @@ On 30 December 2026 we ran [the installer with the gate](install.md#ask-once-for
 | OpenCode 2.7.0, standalone | 2 requests, reason in the second | 1 | 1 | 1 |
 | Pi 1.11.0, Node 24.14.0 | 2 requests, reason in the second | 1 | 1 | 1 |
 | Codex 0.179.0 and 0.180.0, untrusted project | 1 request, report left in place | Untested | Untested | Untested |
-| Codex 0.180.0, trusted repeat | 2 requests, reminder in the second | 1 | 1 | 1 |
+| Codex 0.180.0, trusted repeat at `1b650a9` | 2 requests, reminder in the second | 1 | 1 | 1 |
 | Codex Stop command alone | Exit 2 once, then 0 | Silent | Silent | Silent |
 
 The probe ran the installed `check.py --task 01 true` to leave work open. Before replying a second time it checked that the gate had consumed the report and wrote another. OpenCode and Pi left that report alone. With either tool missing from PATH the first report stayed in place. Both output streams matched the empty case exactly, with no gate errors.
 
 **Without approval.** We started OpenCode with a fresh home, an unfinished list, closed standard input and no trust settings. `run --standalone` loaded the project plugin without asking. The second of two requests carried the reminder. Pi with `--no-approve` and Codex in an untrusted project each made one request and left the report alone. We did not test the OpenCode interactive interface.
 
-**Codex 0.180.0.** The gate is opt-in. Each user must trust the hook in `/hooks`. For the repeat, the owner approved the hook in the temporary project. The orchestrator matched the full command against the reviewed installer output and trusted it in `/hooks`.
+**Codex 0.180.0.** The gate is opt-in. Each user must trust the hook in `/hooks`. The 4 of 4 result belongs to commit `1b650a9`. We changed the reminder and narrowed terminal access since then. The orchestrator still needs to review and trust the hook in a fresh project and repeat all four cases.
 
-On one Mac with a local fake model, all four cases passed at 10:51 UTC. With an unfinished list, Codex logged `Started, Blocked, Started, Completed`. The gate consumed the marker and the second request carried the reminder. With no shared list, no Python or no Git, Codex logged `Started, Completed` and sent no reminder.
+At 10:51 UTC all four cases passed on one Mac with the local fake model and the probe's own sandbox (`outer_sandbox: false`). The temporary home saved project trust and a hook hash. The record cannot tell us who approved the hook or whether they compared the full command. With an unfinished list, Codex logged `Started, Blocked, Started, Completed`. The gate consumed the marker and the second request carried the reminder. With no shared list, no Python or no Git, Codex logged `Started, Completed` and sent no reminder.
 
-The earlier trusted run passed those three cases but missed the unfinished list because [our probe sandbox](../tests/unit/test_host_gate.py) blocked writes to `/dev/null`.
+At 10:43 UTC three cases passed. The unfinished list failed. Codex sent one request and left the report in place. That run recorded neither trust nor Stop events. A [separate test](../tests/unit/test_host_gate.py) reproduced a likely explanation. The old sandbox blocked writes to `/dev/null`, so the shell skipped the gate. Allowing that redirect let the command stop once.
 
 The [installer tests](../tests/npm/installer.test.mjs) sent Stop input directly to the Codex and Claude Code commands, including a second stop with `stop_hook_active` set and fresh work waiting. The old Codex command could start a different script in a nested Git repository. The tests now cover that case, a redirected script and a Stop event from another root. [Gate tests](../tests/unit/test_gate.py) cover failed and stale checks.
 
-**Failures and limits.** The first probes saved no records. The first interactive Codex launch failed to start its daemon. The next stopped at the folder trust prompt. The review command now uses `--no-daemon`. The network preflight failed again on the repeat because macOS refused a nested sandbox. We used `--outer-sandbox` inside the existing sandbox with temporary homes, dummy credentials and a loopback provider. Network isolation remains unverified.
+**Failures and limits.** The first probes saved no records. The first interactive Codex launch failed to start its daemon. The next stopped at the folder trust prompt. The review command now uses `--no-daemon`. Two later attempts at 10:42:23 and 10:42:43 UTC recorded `CalledProcessError` during review. Neither reached the cases.
+
+In the earlier 08:55 to 08:58 UTC series, macOS refused a nested sandbox during the network check. We used `--outer-sandbox` for the repeats inside the existing sandbox with temporary homes, dummy credentials and a loopback provider. We could not verify network isolation for those repeats.
 
 On the repeat, the version check first missed the `v` in OpenCode's `v2.7.0`. We fixed the parser. Two Pi runs failed all four approved cases because the temporary package lacked its loader, `jiti`. Both untrusted cases passed. We added the declared `jiti@2.7.0` and repeated all cases. The repeats started at 08:58:21 UTC for OpenCode, 08:58:31 for Pi and 08:58:38 for Codex 0.179.0. These checks say nothing about Linux, live model behavior or repair quality.
 

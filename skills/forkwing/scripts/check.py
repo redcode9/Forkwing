@@ -876,7 +876,10 @@ def gate():
         kept = round_to_judge(root)
         ready = [p for p in sorted(kept.glob('*.open')) if time.time() - p.stat().st_mtime < 12 * 3600]
         last = stored(kept / 'last.json', {})
-        script = f'python3 {shlex.quote(str(Path(__file__).resolve()))}'
+        path = Path(__file__).resolve()
+        script = "the skill's check.py"
+        if path.is_relative_to(root):
+            script = 'python3 ' + shlex.quote(os.path.relpath(path, folder))
         fresh = last and time.time() - last['time'] < 12 * 3600
         why = []
         if ready:
@@ -885,7 +888,8 @@ def gate():
             command = f'{script} --base {base[:12]} with their test commands' if moved_on else f'{script} --all'
             why.append(f'{some([p.stem for p in ready])}: tested alone, but nobody tested all changes together. When all agents are done run: {command}.')
         if fresh and last['bad']:
-            again = f". Not passed since then: {some(last['failed'])}" if last['failed'] else ''
+            failed = [c if '/' not in c else '[command with a path]' for c in last['failed']]
+            again = f". Not passed since then: {some(failed)}" if failed else ''
             why.append(f"The last complete check did not pass ({last['bad']}){again}. Repair it and check again, or tell the user plainly what fails.")
         elif fresh and not ready and code_now(root, last['base']) != last['code']:
             why.append(f'Code changed after the last complete check. Check it again with the test commands: {script}')

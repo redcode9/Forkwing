@@ -1,15 +1,44 @@
 """Checks for the Codex probe. No model or trust decision is needed."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
 
-from bench.host_gate import CODEX_NULL, REASON, ROOT, codex_checks, codex_stops, model, sandbox
+from bench.host_gate import CODEX_NULL, REASON, ROOT, codex_checks, codex_stops, model, review_terminal, sandbox
 
 
 class HostGate(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == 'darwin', 'macOS sandbox')
+    def test_review_cannot_write_to_or_control_another_terminal(self):
+        def terminal():
+            master, slave = os.openpty()
+            self.addCleanup(os.close, master)
+            self.addCleanup(os.close, slave)
+            return slave
+
+        current, other = terminal(), terminal()
+        profile = '(version 1)(allow default)(deny file-write*)' + CODEX_NULL + review_terminal(current)
+        check = """import errno, os, sys, termios
+fd = os.open(sys.argv[1], os.O_RDONLY | os.O_NOCTTY)
+for action in (lambda: os.open(sys.argv[1], os.O_WRONLY | os.O_NOCTTY),
+               lambda: termios.tcsetattr(fd, termios.TCSANOW, termios.tcgetattr(fd))):
+    try:
+        action()
+        print('allowed')
+    except (OSError, termios.error) as error:
+        if error.args[0] != errno.EPERM:
+            raise
+        print('denied')
+"""
+        for fd, result in ((current, b'allowed'), (other, b'denied')):
+            run = subprocess.run(['/usr/bin/sandbox-exec', '-p', profile, '/usr/bin/python3', '-c',
+                                  check, os.ttyname(fd)], capture_output=True, timeout=5)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(run.stdout.splitlines(), [result, result])
+
     def test_only_stop_events_survive(self):
         self.assertEqual(codex_stops(b'hook: SessionStart\nno hook: Stop\n'), [])
         data = (b'\033[1mhook:\033[0m Stop\nhook: Stop Blocked\nprivate text\n'
