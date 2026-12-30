@@ -135,7 +135,7 @@ def tool_name(tool):
     return tool.get('function', tool).get('name', tool.get('type', '')).lower()
 
 
-def planning(body, names):
+def planning(body, names, items):
     if names & {'exitplanmode', 'exit_plan_mode', 'plan_exit'}:
         return True
     for opts in (body, body.get('metadata') or {}):
@@ -144,14 +144,18 @@ def planning(body, names):
         modes = ('mode', 'permission_mode', 'permissionMode', 'agent', 'approvalMode', 'approval_mode')
         if any(opts.get(k) in ('plan', 'read_only', 'read-only') for k in modes):
             return True
+    dev = '\n'.join(text(m.get('content')) for m in items if m.get('role') == 'developer')
+    mode = re.findall(r'(?m)^<collaboration_mode># (?:Collaboration Mode: )?(\w+)', dev)
+    access = re.findall(r'(?m)^<permissions instructions>[^<]*?`sandbox_mode` is `([^`]+)`', dev)
+    return access[-1:] == ['read-only'] or mode[-1:] == ['Plan']
 
 
 def can_edit(body, names):
     choice = body.get('tool_choice', 'auto')
     if isinstance(choice, dict):
         choice = tool_name(choice)
-    edits = names & EDIT
-    return bool(edits) and (choice in ('auto', 'any', 'required') or choice in edits)
+    edits = names & (EDIT | SHELL)
+    return bool(edits) and choice in edits | {'auto', 'any', 'required'}
 
 
 CHAR = r'''(?:[^;&|\s'"\\]|'[^']*'|"(?:[^"\\]|\\.)*"|\\.)'''
@@ -578,7 +582,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         parts = server.parts
         server.limit(body, path, bool(results(items[-1])))
-        users = [i for i, m in enumerate(items) if m.get('role') == 'user' and not results(m)]
+        context = r'(?s)(?:# AGENTS\.md instructions.*\n)?<environment_context>.*</environment_context>\s*'
+        users = [i for i, m in enumerate(items) if m.get('role') == 'user' and not results(m)
+                 and not (path == RESPONSES and re.fullmatch(context, text(m.get('content'))))]
         if 'slim' in parts:
             size = len(body['tools'])
             slim(body)
@@ -589,9 +595,9 @@ class Handler(BaseHTTPRequestHandler):
         content = items[index].get('content', '')
         task = text(content).strip()
         names = {tool_name(t) for t in body['tools']}
-        self.plan = planning(body, names)
+        self.plan = planning(body, names, items)
         self.eligible = can_edit(body, names) and (len(users) == 1 or len(task) >= 40)
-        headers = ('session_id', 'x-session-id', 'x-claude-code-session-id', 'x-opencode-session')
+        headers = ('session-id', 'session_id', 'x-session-id', 'x-claude-code-session-id', 'x-opencode-session')
         session = next((self.headers[h] for h in headers if self.headers.get(h)),
                        (body.get('metadata') or {}).get('session_id'))
         key = path, session, body.get('model'), index, hash(task)

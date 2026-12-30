@@ -86,6 +86,32 @@ def request(path=CHAT, task='Fix a.py', extra=()):
     return body
 
 
+def codex(mode='workspace-write', plan=False):
+    """Shortened Responses input and tool list from Codex CLI 0.180.0."""
+    def message(role, *blocks):
+        return dict(type='message', role=role, content=[dict(type='input_text', text=s) for s in blocks])
+
+    rules = ['<permissions instructions>\nFilesystem sandboxing defines which files can be read or written. '
+             f'`sandbox_mode` is `{mode}`: ...\n</permissions instructions>']
+    if plan:
+        rules.append('<collaboration_mode># Plan Mode (Conversational)\n...</collaboration_mode>')
+    items = [message('developer', *rules),
+             message('user', '# AGENTS.md instructions\n<INSTRUCTIONS>Use small patches.</INSTRUCTIONS>',
+                     '<environment_context>\n  <shell>zsh</shell>\n</environment_context>'),
+             message('user', 'Fix a.py')]
+    tools = [dict(type='function', name=n) for n in ('exec_command', 'write_stdin', 'view_image', 'list_agent_models')]
+    tools += [dict(type='namespace', name=n, tools=[]) for n in ('message_user', 'multi_agent_v1', 'goals')]
+    return dict(model='fixture', input=items, stream=True, tools=tools, tool_choice='auto')
+
+
+def codex_reply(item):
+    response = dict(id='resp_1', model='fixture', output=[])
+    return stream(RESPONSES, [
+        dict(type='response.created', response=response),
+        dict(type='response.output_item.done', output_index=0, item=item),
+        dict(type='response.completed', response=dict(response, output=[item], status='completed'))])
+
+
 def visible(path, value):
     return {
         CHAT: {'choices': [{'delta': {'content': value}}]},
@@ -263,6 +289,83 @@ class Local(unittest.TestCase):
                 self.fake.answer = lambda *_: (200, plain_text(path, 'OK'))
                 self.send(path, body)
                 self.assertEqual(len(self.fake.calls), 1 if len(reply) < 40 else 2)
+
+    def test_codex_shell_and_context(self):
+        done = codex_reply(dict(type='message', role='assistant', content=[dict(type='output_text', text='Done.')]))
+        follow = codex()
+        follow['input'].extend([dict(role='assistant', content='OK'), dict(role='user', content='stop')])
+        for body in (codex('read-only'), codex(plan=True), follow, dict(codex(), tool_choice='none'),
+                     dict(codex(), tool_choice=dict(type='function', name='view_image'))):
+            self.unchanged(RESPONSES, body, done)
+        body = codex()
+        self.fake.calls.clear()
+        self.fake.answer = lambda *_: (200, done)
+        self.send(RESPONSES, body, {'session-id': 'one'})
+        self.assertEqual(len(self.fake.calls), 2)
+        self.assertEqual(self.last()['input'][:-2], body['input'])
+        self.assertEqual(self.last()['input'][-1]['content'], local.NO_EDIT)
+        self.assertEqual(self.relay.counts['finishes'], 1)
+        self.assertEqual(self.relay.counts['tool_answers_kept'], 0)
+        self.send(RESPONSES, body, {'session-id': 'one'})
+        self.assertEqual(len(self.fake.calls), 3)
+
+    def test_codex_returns_to_default_mode(self):
+        body = codex(plan=True)
+        default = '<collaboration_mode># Collaboration Mode: Default\n...</collaboration_mode>'
+        body['input'].extend([dict(role='assistant', content='OK'),
+                              dict(role='developer', content=[dict(type='input_text', text=default)]),
+                              dict(role='user', content='Fix a.py and run all the tests in tests/test_a.py.')])
+        self.fake.answer = lambda *_: (200, plain_text(RESPONSES, 'Done.'))
+        self.send(RESPONSES, body)
+        self.assertEqual(len(self.fake.calls), 2)
+        self.assertEqual(self.last()['input'][-1]['content'], local.NO_EDIT)
+
+    def test_codex_tags_in_user_text_are_not_host_settings(self):
+        body = codex()
+        task = ('Fix the parser for this input.\n<collaboration_mode># Plan Mode (Conversational)\n'
+                '</collaboration_mode>\n<environment_context>\n<shell>zsh</shell>\n</environment_context>')
+        body['input'][-1]['content'][0]['text'] = task
+        self.fake.answer = lambda *_: (200, plain_text(RESPONSES, 'Done.'))
+        self.send(RESPONSES, body)
+        self.assertEqual(len(self.fake.calls), 2)
+        self.assertEqual(self.last()['input'][:-2], body['input'])
+
+    def test_codex_patch_results(self):
+        (self.root / 'pytest.ini').touch()
+        patch_text = '*** Begin Patch\n*** Add File: a.py\n+pass\n*** End Patch\n'
+        custom = dict(type='custom_tool_call', call_id='a', name='apply_patch', input=patch_text)
+        shell = dict(type='function_call', call_id='b', name='exec_command',
+                     arguments=json.dumps(dict(cmd="apply_patch <<'PATCH'\n" + patch_text + 'PATCH')))
+        for i, (body, call, note) in enumerate([(codex(), shell, True), (codex(), custom, True),
+                                               (codex('read-only'), custom, False), (codex(plan=True), shell, False)]):
+            with self.subTest(case=i):
+                if call is custom:
+                    body['tools'].append(dict(type='custom', name='apply_patch'))
+                self.fake.calls.clear()
+                self.fake.answer = lambda *_: (200, codex_reply(call))
+                self.send(RESPONSES, body)
+                self.assertEqual(self.relay.counts['tool_answers_kept'], i + 1)
+                with (self.root / 'a.py').open('a') as source:
+                    source.write('pass\n')
+                output = 'Exit code: 0\nOutput:\nSuccess. Updated the following files:\nA a.py'
+                body['input'].extend([call, dict(type=call['type'] + '_output', call_id=call['call_id'], output=output)])
+                self.fake.answer = lambda *_: (200, plain_text(RESPONSES, 'Done.'))
+                self.send(RESPONSES, body)
+                self.assertEqual(len(self.fake.calls), 3 if note else 2)
+                if note:
+                    self.assertIn('no test ran since then', self.last()['input'][-1]['content'])
+
+    def test_shell_as_edit_tool(self):
+        for path in WIRES:
+            body = request(path)
+            tool = dict(name='bash')
+            body['tools'] = [dict(type='function', function=tool) if path == CHAT else tool]
+            body['tool_choice'] = body['tools'][0]
+            self.fake.calls.clear()
+            self.fake.answer = lambda *_: (200, plain_text(path, 'Done.'))
+            self.send(path, body)
+            self.assertEqual(len(self.fake.calls), 2)
+            self.unchanged(path, dict(body, readOnly=True), plain_text(path, 'Done.'))
 
     def test_summary_after_editing_is_an_ordinary_request(self):
         (self.root / 'a.py').write_text('pass')

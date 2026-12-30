@@ -61,7 +61,8 @@ If there is none, the relay uses a command it finds in the project.
 Without a known command it stays quiet.
 
 If no file changed, the relay can send a note when the agent offers an edit
-tool outside plan mode. The answer must be under 400 characters and must
+tool or a shell that can write files. It skips plan and read-only modes.
+The answer must be under 400 characters and must
 not end in a question mark. It skips follow-up requests under 40 characters.
 The relay cannot tell whether you asked the model to wait. The note tells
 the model to leave files alone in that case. Use `--without finish` to skip it.
@@ -80,7 +81,8 @@ python3 skills/forkwing/scripts/local.py serve --upstream http://127.0.0.1:8080 
 
 Send SIGTERM to the printed PID. The last line is JSON. `requests` counts
 client POSTs, excluding internal retries. `tool_answers_kept` counts replies
-with tool calls, including retries. `loops_stopped` and `finishes` count retries
+with tool calls, including retries. A reply of “Done.” counts as zero even
+when the agent offers tools. `loops_stopped` and `finishes` count retries
 and reminders respectively. `tools_removed` counts definitions removed across
 requests. `characters_added` counts project facts and reminder or retry text.
 
