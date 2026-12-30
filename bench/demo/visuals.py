@@ -99,14 +99,14 @@ def five():
 
 def public():
     """The price of twenty public tickets for each way of working. A bird pulls a ribbon as long as the price."""
-    ways = {"low-again": "Forkwing, low cost", "superpowers": "Superpowers", "alone": "Claude Code alone", "forkwing": "Forkwing", "mattpocock-skills": "mattpocock/skills"}
+    ways = {"low-now": "Forkwing, low cost", "superpowers": "Superpowers", "alone": "Claude Code alone", "forkwing": "Forkwing", "mattpocock-skills": "mattpocock/skills"}
     runs = records("public-check.jsonl")
     found = {}
     for mode in ways:
         mine = [run for run in runs if run["mode"] == mode]
         found[mode] = dict(usd=sum(run["usd"] for run in mine), solved=sum(run["solved"] for run in mine), tickets=sum(len(run["tickets"]) for run in mine))
-    cheap, alone = found["low-again"], found["alone"]
-    if sorted(found, key=lambda mode: found[mode]["usd"]) != list(ways) or cheap["solved"] < alone["solved"] or cheap["usd"] > .34 * alone["usd"]:
+    cheap, alone = found["low-now"], found["alone"]
+    if sorted(found, key=lambda mode: found[mode]["usd"]) != list(ways) or cheap["solved"] != alone["solved"] or cheap["usd"] > 2.76:
         raise SystemExit("The records changed. Draw it again.")
     about = ". ".join(f"{ways[mode]}: ${way['usd']:.2f}, {way['solved']} of {way['tickets']} solved" for mode, way in found.items())
     rows, longest = len(found), max(way["usd"] for way in found.values())
@@ -115,11 +115,11 @@ def public():
     card.defs.append("".join(f'<g id="{name}">{flying(tone, .7, .5, phase=.5, until=6.5)}</g><g id="{name}0">{bird(tone, .7, 50)}</g>'
                              for name, tone in (("a", "lime"), ("b", "kraft"))))
     for i, (mode, way) in enumerate(found.items()):
-        y, ours, width = 28 + 104 * i, "Forkwing" in ways[mode], 450 * way["usd"] / longest
+        y, ours, width = 28 + 104 * i, "Forkwing" in ways[mode], 384 * way["usd"] / longest
         kind, stop = "a" if ours else "b", .4 + 4 * way["usd"] / longest
         label = sheet(36, y, len(ways[mode]) * 12.5 + 28, 34) + text(50, y + 25, ways[mode], 23)
         band = ribbon(y + 38, width, 44, ours) + text(26 + width, y + 69, f"${way['usd']:.2f}", 25, anchor="end")
-        solved = sheet(560, y, 172, 34, LIME if ours else PAPER, LIME_EDGE if ours else EDGE) + text(646, y + 25, f"{way['solved']} of {way['tickets']} solved", 21, anchor="middle")
+        solved = sheet(540, y, 192, 34, LIME if ours else PAPER, LIME_EDGE if ours else EDGE) + text(636, y + 25, f"{way['solved']} of {way['tickets']} solved", 24, anchor="middle")
         card.defs.append(f'<clipPath id="c{i}"><path d="M0 {y + 34}H{n(46 + width)}v54H0z">'
                          + card.track("", [(.4, f"{20 - width:.0f} 0"), (stop, "0 0")], "translate", "0 0 1 1") + "</path></clipPath>")
         fly = [(.4, f"122 {y + 56}"), (stop, f"{n(36 + width + 58)} {y + 56}")]
@@ -128,7 +128,7 @@ def public():
         card.still.append(band + f'<use href="#{kind}0" x="{n(36 + width + 58)}" y="{y + 56}"/>' + label + solved)
     y = 104 * rows + 36
     before = sheet(36, y, 696, 52) + text(60, y + 35, "Twenty public tickets. The ribbon is the price", 24)
-    after = sheet(36, y, 696, 52, LIME, LIME_EDGE) + text(60, y + 35, f"Low cost: ${cheap['usd']:.2f} instead of ${alone['usd']:.2f}, as many solved", 24)
+    after = sheet(36, y, 696, 52, LIME, LIME_EDGE) + text(60, y + 35, f"{cheap['solved']} solved each. Forkwing ${cheap['usd']:.2f}, Claude Code alone ${alone['usd']:.2f}", 24)
     card.live.append(card.show(before, (0, 5.4), fade=0) + card.show(after, (5.4, None), fade=0))
     card.still.append(after)
     return card
@@ -264,6 +264,39 @@ def cart():
     return card
 
 
+def local():
+    """Illustrate a possible exchange. No model session is replayed here."""
+    card = Scene("Fix the cart total", "Illustration. The same agent and local model try the same task. "
+                 "On the left the model thinks and stops without an edit. On the right the relay supplies "
+                 "a file and a test command. The agent edits cart.py and runs the test.", 640, 380, 10, 1, ("print",))
+    page = (sheet(16, 12, 608, 56) + text(36, 50, "Fix the cart total", 32)
+            + text(604, 49, "Illustration", 26, PENCIL, anchor="end"))
+    for x, label in ((16, "Agent alone"), (328, "With relay")):
+        page += (sheet(x, 84, 296, 276) + text(x + 148, 126, label, 30, anchor="middle")
+                 + f'<path d="M{x + 20} 144h256" stroke="{EDGE}" stroke-width="2"/>')
+    page += (f'<path d="M104 212a60 20 0 1 1 120 0a60 20 0 1 1-120 0M384 212h184" '
+             f'fill="none" stroke="{PENCIL}" stroke-width="2" stroke-dasharray="5 8"/>')
+    card.live.append(page)
+    card.still.append(page)
+
+    def line(x, y, words, color=INK):
+        return text(x, y, words, 29, color, anchor="middle")
+
+    loop = ["104 212", "122 198", "164 192", "206 198", "224 212", "206 226", "164 232", "122 226", "104 212"]
+    for path in ([(i * .4, point) for i, point in enumerate(loop)] + [(4, "164 212")],
+                 [(0, "396 212"), (1.6, "396 212"), (3.2, "476 212"), (5.6, "552 212")]):
+        flight = flying("lime", .64, .8, until=path[-1][0], low=-8, high=24, phase=.5)
+        card.live.append(card.moved(flight, "translate", path, "0 0 1 1"))
+        card.still.append(f'<g transform="translate({path[-1][1]})">{bird("lime", .64, 24)}</g>')
+    stopped = line(164, 292, "Stopped") + line(164, 336, "No change", RED)
+    edit, ran = line(476, 292, "Edited cart.py"), line(476, 336, "Test ran")
+    card.live += [card.show(line(164, 292, "Thinking..."), (0, 4), fade=0), card.show(stopped, (4, None), fade=0),
+                  card.show(line(476, 292, "cart.py", PENCIL), (0, 3.2), fade=0), card.show(edit, (3.2, None), fade=0),
+                  card.show(line(476, 336, "make test", PENCIL), (0, 5.6), fade=0), card.show(ran, (5.6, None), fade=0)]
+    card.still += [stopped, edit, ran]
+    return card
+
+
 def gate():
     """A bird that wants to leave with work that nobody tested as a whole."""
     run = stopped()
@@ -302,7 +335,8 @@ def gate():
     return card
 
 
-VISUALS = {"gate.svg": gate, "public.svg": public, "hero.svg": hero, "twelve.svg": twelve, "five.svg": five, "receipts.svg": receipts, "tape.svg": tape, "cart.svg": cart}
+VISUALS = {"gate.svg": gate, "public.svg": public, "hero.svg": hero, "twelve.svg": twelve, "five.svg": five,
+           "receipts.svg": receipts, "tape.svg": tape, "cart.svg": cart, "local.svg": local}
 
 if __name__ == "__main__":
     for name, draw in VISUALS.items():

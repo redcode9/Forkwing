@@ -107,11 +107,17 @@ class Walkthrough(unittest.TestCase):
 
 
 class Page(unittest.TestCase):
+    def check_picture(self, name):
+        self.assertEqual((ASSETS / name).read_text(encoding="utf-8"), VISUALS[name]().svg())
+        ElementTree.parse(ASSETS / name)
+
+    def test_cart_matches_the_replay(self):
+        self.check_picture("cart.svg")
+
     def test_animations_match_the_replay(self):
-        for name, draw in VISUALS.items():
+        for name in VISUALS.keys() - {"cart.svg"}:
             with self.subTest(name):
-                self.assertEqual((ASSETS / name).read_text(encoding="utf-8"), draw().svg())
-                ElementTree.parse(ASSETS / name)
+                self.check_picture(name)
 
     def test_pictures_show_what_the_skill_says(self):
         texts = [(ROOT / "skills/forkwing" / name).read_text(encoding="utf-8") for name in ("SKILL.md", "references/new-program.md")]
@@ -127,7 +133,7 @@ class Page(unittest.TestCase):
         self.assertEqual(len(images), PICTURES.count("<img "))
         self.assertLessEqual(README.count("<img "), 7)
         self.assertEqual(re.findall(rf'<img src="{SOURCE}([^"]+)"', README),
-                         ["hero.svg", "public.svg", "cart.svg", "wishes.webp", "look.webp", "gate.svg"])
+                         ["hero.svg", "public.svg", "cart.svg", "wishes.webp", "look.webp", "gate.svg", "local.svg"])
         self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS, *FILMS})
         for source, alt in images:
             # A full commit id, so that npm and old releases keep showing the same picture.
@@ -180,18 +186,37 @@ class Page(unittest.TestCase):
 
     def test_public_tickets_are_the_recorded_ones(self):
         runs = [json.loads(line) for line in (ROOT / "docs/tests/public-check.jsonl").read_text(encoding="utf-8").splitlines()]
-        self.assertEqual(len(runs), 12)
+        self.assertEqual(len(runs), 14)
+        groups = json.loads((ROOT / "bench/manifests/public-check.json").read_text())["groups"]
         alt = re.search(r'/public\.svg" width="\d+" alt="([^"]+)"', README)[1]
         page = (ROOT / "docs/tests/public-check.md").read_text(encoding="utf-8")
-        for mode, name in {"low-again": "Forkwing asked for low cost", "superpowers": "Superpowers", "alone": "Claude Code alone",
-                           "forkwing": "Forkwing without that wish", "mattpocock-skills": "mattpocock/skills", "low": ""}.items():
-            mine = [run for run in runs if run["mode"] == mode]
+        for mode, name in {"low-now": "Forkwing asked for low cost", "superpowers": "Superpowers", "alone": "Claude Code alone",
+                           "forkwing": "Forkwing without that wish", "mattpocock-skills": "mattpocock/skills", "low": "", "low-again": ""}.items():
+            mine = sorted((run for run in runs if run["mode"] == mode), key=lambda r: r["group"])
+            self.assertEqual([list(run["tickets"]) for run in mine], groups)
             price, solved = f"${sum(run['usd'] for run in mine):.2f}", sum(run["solved"] for run in mine)
-            row = next(line for line in page.splitlines() if line.startswith("|") and price in line)
+            row = next(line for line in page.splitlines() if line.startswith("|") and price in line
+                       and (mode == "low-now" or line.count("|") == 7))
             cells = [cell.strip(" *") for cell in row.split("|")[2:5]]
-            self.assertEqual(cells, [str(solved), str(sum(run["clean"] for run in mine)), f"{sum(run['seconds'] for run in mine) / 60:.1f}"], mode)
+            third = price if mode == "low-now" else f"{sum(run['seconds'] for run in mine) / 60:.1f}"
+            self.assertEqual(cells, [str(solved), str(sum(run["clean"] for run in mine)), third], mode)
             if name:
                 self.assertIn(f"{name} {price} with {solved}", alt)
+            if mode.startswith("low"):
+                self.assertIn(f"{solved} for {price}", README)
+            if mode == "low-now":
+                self.assertGreaterEqual(solved, 18)
+                self.assertLessEqual(sum(run["usd"] for run in mine), 2.76)
+                self.assertIn("Half the price", README)
+
+    def test_local_picture_is_an_illustration(self):
+        svg = ElementTree.parse(ASSETS / "local.svg")
+        for layer in ("live", "still"):
+            labels = svg.findall(f".//{{*}}g[@class='{layer}']//{{*}}text")
+            words = " ".join(node.text for node in labels)
+            self.assertIn("Illustration", words)
+            self.assertNotRegex(words, r"\d")
+        self.assertRegex(README, r'/local\.svg" width="\d+" alt="Illustration\.')
 
     def test_each_receipt_is_as_long_as_its_price(self):
         svg = (ASSETS / "receipts.svg").read_text(encoding="utf-8")

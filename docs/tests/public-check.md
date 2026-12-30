@@ -4,9 +4,24 @@ We did not write these tickets and we do not judge them. They are real bugs and 
 
 ## Result
 
-**A third of the price when you ask for low cost, after we repaired a mistake that this test had found. Otherwise no harm, but also no advantage that counts.**
+**Half the price on these 20 known tickets.** Asked to keep costs low, Forkwing solved 19 for $2.72. Claude Code alone solved 19 for $5.52. Without that request, Forkwing solved 19 for $6.04. We are preparing a test on fresh tickets.
 
-### The ten sessions
+### Start each ticket with Haiku
+
+We gave Haiku every ticket. Sonnet checked the changes together and handled repairs. We used the same two lists of ten Ansible tickets as in the original comparison.
+
+| 20 tickets | Solved | Clean | Price |
+|---|---:|---:|---:|
+| Forkwing, low cost, Haiku starts each ticket | 19 | 20 | **$2.72** |
+| Claude Code alone, from the original comparison | 19 | 19 | $5.52 |
+
+List one had 9 solved and 10 clean. List two had 10 solved and 10 clean. Haiku cost $0.71 and Sonnet $2.00. We rounded the total once, before rounding each model's share. [All 14 session records](public-check.jsonl)
+
+**Rule set before this run, 30 December 2026.** Run each list once. Publish both results, whatever they show. With at least 18 solved, we could say “half” up to $2.76 in total and “a third” up to $1.98. Only “half” qualified. The sessions ran side by side on a busy computer. We draw no conclusion about speed.
+
+This rule compares the price with Claude Code alone. It does not change the answer to [rule 7](#rules-fixed-before-the-first-session), which compared the first run with all three alternatives.
+
+### The original ten sessions
 
 | 20 tickets, Sonnet 5.6 | Solved | Clean | Minutes | Price | Load |
 |---|---:|---:|---:|---:|---:|
@@ -22,7 +37,7 @@ We did not write these tickets and we do not judge them. They are real bugs and 
 | Is it at least 25% faster than all others? (rule 6) | **No.** 10% faster than Claude Code alone, 4% faster than Superpowers |
 | Asked for low cost, does it cost at most half? (rule 7) | **No.** It cost more than Superpowers and Claude Code alone |
 
-### The same with the mistake repaired
+### Rerun with the corrected formula
 
 In the low-cost sessions above Haiku did nothing: our formula [chose Sonnet for everything](#rules-fixed-before-the-first-session). With the correction Haiku did all tickets, and Sonnet read and repaired them.
 
@@ -31,11 +46,9 @@ In the low-cost sessions above Haiku did nothing: our formula [chose Sonnet for 
 | Forkwing, asked for low cost, corrected | 19 | **20** | 22.8 | **$1.77** | 8 |
 | Claude Code alone, from the table above | 19 | 19 | 23.0 | $5.52 | 8 |
 
-By the rule that we had set for it the correction stays: cheaper than before and not worse. It costs 32% of Claude Code alone and 36% of Superpowers, the cheapest other way.
+The correction met its own rule. It cost 32% of Claude Code alone and 36% of Superpowers, the cheapest other way. We then replaced the formula with the fixed assignment [above](#start-each-ticket-with-haiku).
 
-**Read this with care.** We made the correction after we had seen the first result and tried it on the same tickets, so rule 7 stays answered with no. New tickets have to confirm it. An [earlier test](small-first.md) with Haiku and Opus also came to a third of the price.
-
-[All rows](public-check.jsonl)
+We chose the correction after seeing the first result and tested it on the same tickets. The [test with Haiku and Opus](small-first.md) used just ten tickets twice.
 
 ### What this says
 
@@ -71,3 +84,5 @@ On twenty separate tickets that Sonnet nearly always solves, no way of working m
 ## Repeat it
 
 You need a clone of Ansible, a Python environment for it, the public tickets and an account for Claude Code. [`bench/backlog_tasks.py`](../../bench/backlog_tasks.py) prepares the tickets, [`bench/public_check.py`](../../bench/public_check.py) runs the sessions and [`bench/manifests/arms.json`](../../bench/manifests/arms.json) has the exact versions of the other tools.
+
+For the two `low-now` records, use the commit in each row (`8bc4dbb0`). Install with `installed()` from `bench/public_check.py`. Call `trial()` once per manifest group with the installed skill, Sonnet 5.6 and `REQUEST + PLAN['low']`. The ten original sessions and the two `low-again` sessions used the formula. Running the full schedule with today's skill will not reproduce that choice.

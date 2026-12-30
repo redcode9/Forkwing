@@ -16,7 +16,7 @@ On Linux you can use `sha256sum -c -` in place of `shasum -a 256 -c -`.
 Stop if the check fails.
 
 ```sh
-echo "336d14a41fd5d41bacd433b68ae6d648c6931abc009130d3e74d0c6ed21bfa63  forkwing-1.12.0.tgz" | shasum -a 256 -c -
+echo "cd0c3bbcec4dc77c4b620d8f254ec1b7619d7665c8c761a0979e1bae57d04f3d  forkwing-1.12.0.tgz" | shasum -a 256 -c -
 ```
 
 Take that file to the offline machine. From the project root run
@@ -54,7 +54,9 @@ the host lists Forkwing. Pi needs project trust. Existing skills and hooks stay 
 Start a model that can call tools. Give it at least 16,384 tokens of context.
 Run one command in your project with Python 3.9+ and your agent on `PATH`.
 You need no provider account. This starts a chat without installing the skill
-or saving provider settings.
+or saving provider settings. The relay passes a short file list and any test
+command it finds to the model. It can retry a looping reply and remind the
+agent once about a missing edit or test.
 
 | Agent | Command |
 |---|---|

@@ -7,7 +7,7 @@ python3.11 -m bench.demo.visuals
 python3.11 -m unittest tests.integration.test_readme -v
 ```
 
-The first command [draws the eight animations](../../bench/demo/visuals.py). The second fails if a replay, a record or a number in the captions changes. The animations stop on the complete result, and with reduced motion they show it at once. The films repeat, and with reduced motion the page shows their last picture. The [paper](../../bench/demo/paper.py) and the birds are drawn by code, the two fonts are [free](../../bench/demo/fonts/OFL.txt).
+The first command [draws the nine animations](../../bench/demo/visuals.py). The second fails if a replay, a record or a number in the captions changes. The animations stop on the complete result, and with reduced motion they show it at once. The films repeat, and with reduced motion the page shows their last picture. The [paper](../../bench/demo/paper.py) and the birds are drawn by code, the two fonts are [free](../../bench/demo/fonts/OFL.txt).
 
 ## The list that becomes a page
 
@@ -55,6 +55,10 @@ The script repairs the prices and the cart in one go, tests only the prices as a
 
 No agent or model runs. In Claude Code the gate stops an agent once. It cannot force it to repair anything.
 
+## The local relay
+
+[Fix the cart total](local.svg) is an illustration. Both sides show the same agent and local model. The relay supplies a file name and a test command. We scripted the edit and the test. This picture contains no measurements. [How to try the relay](../install.md#run-with-a-local-model)
+
 ## The charts
 
 | Picture | Records | Method |
@@ -65,7 +69,7 @@ No agent or model runs. In Claude Code the gate stops an agent once. It cannot f
 | [Twenty public tickets](public.svg) | [public-check.jsonl](../tests/public-check.jsonl) | [Public tickets](../tests/public-check.md) |
 | [Tapes](tape.svg) | [40](../tests/backlog-check-4.jsonl), [12](../tests/shared-check-2.jsonl) and [13](../tests/shared-check.jsonl) tickets | [40](../tests/backlog-check.md), [12](../tests/shared-check-2.md) and [13](../tests/shared-check.md) tickets |
 
-The first ribbon of the public tickets is the way called `low-again`, the second round with the corrected formula. In the twelve-program chart Forkwing is the way called `guide` in the records. The lines on the receipts are decoration, their number follows the price.
+The first ribbon uses the two `low-now` records. Haiku started every ticket and Sonnet checked the work. The other four ribbons use the original comparison. In the twelve-program chart Forkwing is the way called `guide` in the records. The lines on the receipts are decoration, their number follows the price.
 
 ### Twelve programs and five programs
 
