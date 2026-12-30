@@ -327,7 +327,7 @@ def reader(host, text, deadline):
                '-s', 'read-only', '-m', model, '-c', 'approval_policy="never"', '-c', 'web_search="disabled"',
                '-c', 'features.shell_tool=false', '-c', 'features.view_image=false', '-c', 'features.multi_agent=false',
                '-c', 'features.memories=false', '-c', 'project_doc_max_bytes=0', '-c', 'model_reasoning_effort="medium"', '-']
-    env = dict(PATH=os.environ['PATH'], HOME=str(Path.home()), CLAUDE_CODE_DISABLE_AUTO_MEMORY='1',
+    env = dict(PATH=os.environ['PATH'], HOME=str(Path.home()), USER=os.environ['USER'], CLAUDE_CODE_DISABLE_AUTO_MEMORY='1',
                CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC='1')
     with tempfile.TemporaryDirectory(dir='/private/tmp') as empty:
         code, out = execute(cmd, empty, env, text, deadline, stderr=subprocess.DEVNULL)
@@ -521,6 +521,9 @@ def run(rows, folder, manifest, hosts):
                                       usd=None, seconds=0, error='budget stop')
                     else:
                         result = trial(row, folder, host, reader)
+                        if n == 1 and result['usd'] is None:
+                            path.unlink()
+                            raise SystemExit(f'{host} did not start: ' + result.get('error', ''))
                     identify(result)
                     print(json.dumps(result), file=out)
             result = read_result(path, row, host)

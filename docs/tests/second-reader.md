@@ -83,6 +83,8 @@ For the estimate we take the JSON size of the requests and diff plus 2,000 bytes
 
 **Decision of 30 December, before the first paid call.** We run only the Claude reader. By our estimate 16 of 18 Codex readings would break the price rule, so $7.64 would buy a failure we can already foresee. 12 Claude readings may break it too. We still pay about $2 to learn whether a reader that must show a failure finds real faults. Its rules and its price limit stay the same. The Codex reader counts as not tested.
 
+**First start, not counted.** All 18 calls ended after 0.2 seconds at no cost, because our runner started Claude Code without the user name and it was not logged in. No model saw a request. We repaired that, kept the empty records in private and started again with the same sessions. The runner now stops if its first call fails.
+
 ### How to repeat it
 
 Use Python 3.11 on macOS with the private archive under `~/.cache/forkwing-bench/data`, its sibling `repos/ansible` clone and `venvs/ansible`. Use the four studies' `private` folders and `short/private/ten`. The requests and reference patches come from `new/pro.json`, checked against the study manifests and `short/ten.json`. Project code runs only inside the offline macOS sandbox. Its probe must deny both an outside file and a network connection.
