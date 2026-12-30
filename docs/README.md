@@ -21,7 +21,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [How good are the results, beyond the hidden tests?](tests/result-quality.md)
 - [Does it load when you do not name it?](tests/activation-rate.md)
 - [Does it leave fewer broken tests behind?](tests/broken-results.md)
-- [Which changes did the check catch?](tests/check-patches.md) 27 of 30, up from 20. The ten older patches still need a replay
+- [Which changes did the check catch?](tests/check-patches.md) 27 of 30, up from 20. A replay of 14 saved Ansible changes is pending
 - [Does it help an agent to repair what it breaks?](tests/trap-tickets.md) Not in this test
 - [Does the lead run the complete check?](tests/final-check.md) Since 1.8.10 in 36 of 36 sessions
 - [Can a small model do every ticket first?](tests/small-first.md) Same quality as Opus alone for a third of the price, on ten known tickets

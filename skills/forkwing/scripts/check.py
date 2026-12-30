@@ -3,28 +3,18 @@
 
 Examples:
   check.py "cd api && python3 -m pytest -q" "cd web && npm test"
-  Several agents: each one looks at its own work, sees the end of a failing run and leaves
-  its command behind. The lead then checks all of them against the base in one short call:
   check.py --task 03 "cd api && python3 -m pytest -q tests/test_a.py"
   check.py --all --allow api --allow web
-  --all runs what the agents left, with your rights, and forgets it when nothing new fails.
-  For each task that is the last command, and before it the last test that passed.
-  Set a variable without the sign "=", because Claude Code asks for approval if it sees one:
   check.py --env PYTHONPATH lib -- "python3 -m pytest -q tests"
 
-Without --task it also runs test files that use the changed files and that no command named
-(Python, JavaScript and Go), or lists them. For a wrapper, give the runner to use directly
-for related tests, for example --runner unittest "make test".
+Commands run in the shell with your rights. Give one check per command
+(cargo needs --no-fail-fast). --all repeats each task's last test and latest
+command. Without --task, also check related Python, JavaScript and Go tests.
+For a wrapper use e.g. --runner unittest "make test".
 
-  --gate is for the hook that a host calls when the agent wants to stop: it answers with
-  exit status 2 and the reason if the complete check is missing, failed or out of date.
-
-Give one check per command (cargo: add --no-fail-fast). The base commit is written and
-run only for commands that fail now. Commands run through the shell with your own rights,
-so this permits nothing that you could not run yourself. The script writes only below the
-temporary folder, and with --model one file with counts into .git. Ignored files are not listed as changed. Exit status: 0 nothing new
-fails and every command ran, 1 otherwise, 2 wrong use. Read the result also after 0: it says if
-old tests had no command. In doubt the verdict is UNKNOWN. Python 3.9+, Linux or macOS.
+Exit 0 means no new failure. Read the list of skipped tests too. Exit 1 means
+a problem, 2 means wrong use. The stop hook calls --gate and gets 2 when
+the joint check is missing, failed or out of date. Python 3.9+, Linux or macOS.
 """
 import argparse
 import contextlib
@@ -140,7 +130,7 @@ def go_report(text, status, expected):
     """Only trust a complete go test -json stream. A package can fail before its tests start."""
     invalid = dict(failed={}, broken=set(), seen=True, ran=0, stopped=True, unnamed=1, invalid=True)
     running, done, passed, broken, bad = {}, set(), set(), set(), set()
-    errors, builds, used, failed, messages = {}, set(), set(), {}, {}
+    errors, builds, used, failed, messages, counts = {}, set(), set(), {}, {}, {}
     for line in text.splitlines():
         if line == 'FAIL' and bad and not running:
             continue
@@ -165,6 +155,10 @@ def go_report(text, status, expected):
             builds.add(build)
             continue
         name = f'{pkg} {test}'
+        if action == 'run':
+            counts[name] = counts.get(name, 0) + 1
+        if counts.get(name, 0) > 1:
+            name = f'{pkg} [{counts[name]}] {test}'
         if not pkg or pkg in done or cause and (action != 'fail' or test or cause not in builds):
             return invalid
         if action == 'start' and pkg not in running and not test:
@@ -465,7 +459,9 @@ def judge(now, old, new_file, links=(), no_base=None):
     lacks = sorted(old['missing'] - now['missing']) if usable else []
     for name in failed:
         if usable and name in old['failed']:
-            (before if not lacks and failed[name] and plain(failed[name]) == plain(old['failed'][name]) else other).append(name)
+            a, b = failed[name], old['failed'][name]
+            same = a == b if 'packages' in now else plain(a) == plain(b)
+            (before if not lacks and a and same else other).append(name)
         elif 'packages' in now:
             ran = usable and (name in old.get('passed', ()) or name in old.get('packages', set()) - old['broken'])
             (new if ran else unknown).append(name)
@@ -542,14 +538,21 @@ class Plan:
             self.head.append(first[0].strip())
             self.folder = Path(os.path.realpath(self.folder / unquote(first[1])))
             command = command[first.end():]
-        if check.get('runner'):
+        if check.get('runner') and not (check['runner'] == 'go' and re.match(r'go\s+test\b', command)):
             # No flags, paths or shell fragments from a wrapper go into the new command.
             self.head, self.part = ['cd ' + shlex.quote(str(self.folder)) + ' &&'], True
             command = RUNNERS[check['runner']]
         if re.match(r'go\s+test(?:\s|$)', command) and not operators(command):
             self.runner = 'go'
-            args = [w for w in command.split()[2:] if w not in ('-json', '-v', '-count=1')]
-            if not self.part and all(w == '.' or w.startswith('./') for w in args):
+            args, self.part = [], False
+            for word in command.split()[2:]:
+                if word == '.' or word.startswith('./'):
+                    args.append(word)
+                elif re.fullmatch(r'--?(?:test\.)?short(?:=true)?|--?count=[1-9]\d*', word):
+                    self.keep.append(word)
+                elif word not in ('-json', '-v'):
+                    self.part = True
+            if not check.get('runner'):
                 self.paths = [self.folder / w for w in args or ['.']]
             return
         if re.search(r'(^|[\s;&(])(cd|pushd)\s', command):
@@ -615,12 +618,7 @@ class Plan:
         path = Path(os.path.normpath(self.folder / name))
         return (path if path.exists() else None), rest
 
-    def covers_package(self, folder):
-        return self.runner == 'go' and any(folder == p or p.name == '...' and folder.is_relative_to(p.parent) for p in self.paths)
-
     def covers(self, file):
-        if file.suffix == '.go':
-            return self.covers_package(file.parent)
         if self.runner == 'go':
             return False
         python = self.runner in PYTHON
@@ -719,50 +717,66 @@ def affected(root, area, commit, changed):
     return tests + sorted((n for n in found if TEST.search(n) and n not in tests), key=rank)
 
 
-def go_related(root, changed, checks, limit):
-    """Follow imports, including imports in external tests, within each changed module."""
-    modules = {}
+def go_related(root, changed, checks, limit, base):
+    """Follow imports in the module. For a deleted package, also read the old graph."""
+    modules, more, left = {}, [], []
     for _, name in changed:
         if name.endswith('.go'):
-            folder = (root / name).parent
-            while folder != root and not (folder / 'go.mod').is_file():
-                folder = folder.parent
-            modules.setdefault(folder, set()).add((root / name).parent)
-    if not modules:
-        return [], []
-    more, left = [], []
-    plans = [(Plan(c), c) for c in checks]
+            path = (root / name).parent
+            folder = next(p for p in (path, *path.parents) if p == root or (p / 'go.mod').is_file())
+            modules.setdefault(folder, set()).add(path)
     until = time.monotonic() + min(limit, RELATED)
-    for folder, changed_dirs in modules.items():
-        check = next((c for p, c in plans if p.runner == 'go' and p.folder.is_relative_to(folder)), None)
-        settings = dict(check.get('env', ())) if check else {}
-        settings.update(GOPROXY='off', GOTOOLCHAIN='local')
-        env = dict(os.environ, **settings)
-        if not shutil.which('go', path=env.get('PATH')):
-            raise OSError('Go not checked: go is not installed or not on PATH')
-        if not check or not (folder / 'go.mod').is_file():
-            raise OSError('Go not checked: give go test or --runner go inside the changed module')
-        fields = '{{.ImportPath}}\t{{.Dir}}\t{{join .Imports " "}} {{join .TestImports " "}} {{join .XTestImports " "}}'
-        process = start_tracked(['go', 'list', '-e', '-f', fields, './...'], cwd=folder, env=env,
-                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    def go(cwd, *args):
+        process = start_tracked(['go', *args], cwd=cwd, env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, start_new_session=True)
         try:
             status, data = finish(process, max(0, until - time.monotonic()))
         except subprocess.TimeoutExpired:
             kill(process.pid)
             finish(process)
-            raise OSError('Go not checked: go list timed out')
-        paths, callers = {}, {}
-        for line in os.fsdecode(data).splitlines():
+            raise OSError('go ' + args[0] + ' timed out')
+        if status:
+            raise OSError('go ' + args[0] + ' failed')
+        return os.fsdecode(data)
+
+    def graph(cwd):
+        fields = '{{.ImportPath}}\t{{.Dir}}\t{{join .Imports " "}} {{join .TestImports " "}} {{join .XTestImports " "}}'
+        paths = {}
+        for line in go(cwd, 'list', '-e', '-f', fields, './...').splitlines():
             parts = line.split('\t')
-            if len(parts) != 3 or not Path(parts[1]).is_relative_to(folder):
-                raise OSError('Go not checked: unexpected go list output')
+            if len(parts) != 3 or not Path(parts[1]).is_relative_to(cwd):
+                raise OSError('unexpected go list output')
             name, path, imports = parts
-            paths[name] = Path(path)
+            paths[name] = folder / Path(path).relative_to(cwd)
             for dep in imports.split():
                 callers.setdefault(dep, set()).add(name)
-        if status or not changed_dirs <= set(paths.values()):
-            raise OSError('Go not checked: go list could not find every changed package')
-        todo = [n for n in paths if paths[n] in changed_dirs]
+        return paths
+
+    for folder, dirs in modules.items():
+        plans = [(p, c) for c in checks if (p := Plan(c)).runner == 'go' and p.folder.is_relative_to(folder)]
+        settings = dict(plans[0][1]['env'] if plans else (), GOPROXY='off', GOTOOLCHAIN='local')
+        env = dict(os.environ, **settings)
+        if not shutil.which('go', path=env.get('PATH')):
+            raise OSError('go is not installed or not on PATH')
+        if not plans or not (folder / 'go.mod').is_file():
+            raise OSError('give go test or --runner go inside the changed module')
+        plan, check = plans[0]
+        if any(p.part or p.keep != plan.keep or c['env'] != check['env'] for p, c in plans):
+            raise OSError('unsupported or conflicting go test options')
+        flags = env.get('GOFLAGS') or go(folder, 'env', 'GOFLAGS')
+        if any(not re.fullmatch(r'--?(p=\d+|mod=readonly|modcacherw|short|v|count=1)', w) for w in flags.split()):
+            raise OSError('GOFLAGS may filter tests')
+        callers = {}
+        paths = graph(folder)
+        seeds = paths
+        if missing := dirs - set(paths.values()):
+            if any(path.is_file() for path in (root / n for _, n in changed) if path.parent in missing and path.suffix == '.go'):
+                raise OSError('go list missed a changed package')
+            seeds = {**graph(base() / folder.relative_to(root)), **paths}
+            if not dirs <= set(seeds.values()):
+                raise OSError('go list missed a changed package')
+        todo = [n for n in seeds if seeds[n] in dirs]
         seen = set(todo)
         for name in todo:
             extra = callers.get(name, set()) - seen
@@ -770,7 +784,8 @@ def go_related(root, changed, checks, limit):
             seen.update(extra)
         chosen = []
         for name in todo:
-            if any(p.covers_package(paths[name]) for p, _ in plans):
+            if name not in paths or any(paths[name] == p or p.name == '...' and paths[name].is_relative_to(p.parent)
+                                        for task, _ in plans for p in task.paths):
                 continue
             path = str(paths[name].relative_to(root))
             if APART.search(path) or len(chosen) >= MOST:
@@ -778,10 +793,10 @@ def go_related(root, changed, checks, limit):
             else:
                 chosen.append(name)
         if chosen:
-            packages = ['.' if paths[n] == folder else './' + str(paths[n].relative_to(folder)) for n in chosen]
+            packages = ['./' + str(paths[n].relative_to(folder)) for n in chosen]
             more.append(dict(name='related', folder=str(folder), env=list(settings.items()), packages=chosen,
                              files=[str(paths[n].relative_to(root)) for n in chosen],
-                             command=shlex.join(['go', 'test', '-json', '-count=1', *packages])))
+                             command=shlex.join(['go', 'test', '-json', '-count=1', *plan.keep, *packages])))
     return more, left
 
 
@@ -889,18 +904,7 @@ def base_files(root, commit, target, scratch):
 
 
 def remove(folder):
-    """Delete a folder with many files, several parts at a time."""
-    if folder.is_symlink():  # a command replaced the copy
-        return folder.unlink()
-    parts = []
-    with contextlib.suppress(OSError):  # a test may lock a folder
-        for top in folder.iterdir():
-            with contextlib.suppress(OSError):
-                parts += [str(p) for p in top.iterdir()] if top.is_dir() and not top.is_symlink() else [str(top)]
-    with ThreadPoolExecutor(8) as pool:
-        list(pool.map(lambda names: subprocess.run(['rm', '-rf', '--', *names], stderr=subprocess.DEVNULL),
-                      [parts[i:i + 20] for i in range(0, len(parts), 20)]))
-    shutil.rmtree(folder, ignore_errors=True)
+    subprocess.run(['rm', '-rf', '--', str(folder)], stderr=subprocess.DEVNULL)
 
 
 def base_copy(root, commit, target, scratch):
@@ -1287,6 +1291,13 @@ def main():
             return commit and reason_against_base(checks[i]['command'], root, Path(checks[i]['folder']), dict(clean, **dict(checks[i]['env'])))
 
         files_ready = None
+        def base():
+            nonlocal files_ready
+            if not files_ready:
+                files_ready = copier.submit(base_files, root, commit, copy, temp)
+            files_ready.result()
+            return copy
+
         # A copy inside the project would show up in the search, so it has to wait there.
         if commit and not args.task and root not in temp.parents and any(unclear(i) and not blocked(i) for i in range(given)):
             files_ready = copier.submit(base_files, root, commit, copy, temp)  # while the search goes on
@@ -1296,11 +1307,11 @@ def main():
             except OSError as error:
                 more, failed_search = [], f'related tests were not searched: {cut(str(error))}'
             try:
-                go, skipped = go_related(root, changed, checks, args.timeout)
+                go, skipped = go_related(root, changed, checks, args.timeout, base)
                 more += go
                 left += skipped
             except OSError as error:
-                failed_search = ', '.join(filter(None, [failed_search, str(error)]))
+                failed_search = ', '.join(filter(None, [failed_search, f'Go not checked: {error}']))
             checks += more
             until = time.monotonic() + RELATED
             now.update(run_all('now', range(given, len(checks))))
@@ -1313,8 +1324,7 @@ def main():
         failing = [i for i in failing if not no_base[i]]
         if commit and failing:
             try:
-                (files_ready or copier.submit(base_files, root, commit, copy, temp)).result()
-                notes = base_copy(root, commit, copy, temp)
+                notes = base_copy(root, commit, base(), temp)
             except OSError as error:  # no base runs, so nothing is called old or new
                 notes = [f'no base copy: {error}']
                 shutil.rmtree(copy, ignore_errors=True)
@@ -1395,9 +1405,9 @@ def main():
         outside = ['unchecked']
         print('Outside --allow: cannot be checked without Git')
     bad = [v for v in verdicts if v not in ('OK', 'OLD FAIL')]
-    good = f"nothing{' new' * (not args.task)} fails"
     if failed_search:
-        good = 'related tests incomplete'
+        bad.append('NOT RUN')
+    good = f"nothing{' new' * (not args.task)} fails"
     if lost:
         places = some([p if p != '.' else 'the main folder' for p in lost], 4)
         good = (f"these commands show no new failure, but no known test command ran the old tests that use the changed code in {places}. "
@@ -1429,7 +1439,7 @@ def main():
         # After a clean check only the repair of a missed task may follow in the same round.
         store(rounds / 'counted.json', dict(base=commit, names=[*kept_names, *first] if bad or outside else args.missed))
     # Commands without a known test runner say nothing about the changes.
-    if whole and (args.all or any(Plan(c).runner for c in checks[:given]) and (ready or (rounds / 'last.json').exists())):
+    if whole and not failed_search and (args.all or any(Plan(c).runner for c in checks[:given]) and (ready or (rounds / 'last.json').exists())):
         for name in ready:  # tasks that reported during this run wait for the next one
             name.unlink(missing_ok=True)
         finished(rounds, commit, code, verdicts[:given], checks[:given], problem, outside, args.allow, args.all)

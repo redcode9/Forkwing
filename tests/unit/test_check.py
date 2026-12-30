@@ -810,6 +810,78 @@ FAILED (errors=1)
         self.assertIn('Go not checked', out)
         self.assertNotEqual(code, 0)
 
+    def go_shop(self):
+        self.write('go.mod', 'module shop.test\n\ngo 1.20\n')
+        self.write('fee/rate.go', 'package fee\nconst Rate = 1')
+        self.write('cart/cart_test.go', 'package cart\nimport ("testing"; "shop.test/fee")\n'
+                   'func TestSmoke(t *testing.T) {}\n'
+                   'func TestExternal(t *testing.T) { if !testing.Short() && fee.Rate != 1 { t.Fatal("ran external") } }')
+        self.write('ping/ping_test.go', 'package ping\nimport "testing"\nfunc TestSmoke(t *testing.T) {}')
+        self.commit()
+        self.write('fee/rate.go', 'package fee\nconst Rate = 2')
+
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_short(self):
+        self.go_shop()
+        code, out = self.check('go test -json -short ./ping')
+        self.assertEqual(code, 0, out)
+        self.assertIn('Related: ran', out)
+
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_repeat(self):
+        self.write('go.mod', 'module shop.test\n\ngo 1.20\n')
+        source = ('package shop\nimport "testing"\nvar n int\n'
+                  'func TestFee(t *testing.T) { n++; if n == 1 { t.Fatal("first") }; t.Fatal("second") }')
+        self.write('fee_test.go', source)
+        self.commit()
+        self.write('fee_test.go', source.replace('second', 'different'))
+        code, out = self.check('--alone', 'go test -json -count=2 .')
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+        self.assertIn('different', out)
+        self.write('fee_test.go', source)
+        self.assertIn('OLD FAIL', self.check('--alone', 'go test -json -count=2 .')[1])
+
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_filter(self):
+        self.go_shop()
+        with patch.dict(os.environ, GOFLAGS='-p=1 -run=TestSmoke'):
+            code, out = self.check('go test -json ./ping')
+        self.assertIn('Go not checked', out)
+        self.assertIn('GOFLAGS', out)
+        self.assertEqual(code, 1, out)
+        config = self.tmp / 'goenv'
+        config.write_text('GOFLAGS=-skip=TestExternal\n')
+        with patch.dict(os.environ, GOENV=str(config)):
+            os.environ.pop('GOFLAGS', None)
+            self.assertIn('Go not checked', self.check('go test -json ./ping')[1])
+        code, out = self.check('go test -json -skip=TestExternal ./ping')
+        self.assertIn('Go not checked', out)
+        self.assertNotIn('ran external', out)
+
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_deleted_package(self):
+        self.go_shop()
+        (self.repo / 'fee/rate.go').unlink()
+        code, out = self.check('go test -json ./ping')
+        self.assertEqual(code, 1, out)
+        self.assertIn('shop.test/cart', out)
+        self.assertIn('NEW FAIL', out)
+
+    def test_go_incomplete_keeps_round(self):
+        self.commit()
+        self.write('fee.go', 'package fee')
+        self.check('--task', 'fee', '--runner', 'go', 'true')
+        code, out = self.check('--all')
+        self.assertIn('Go not checked', out)
+        again, text = self.check('--all')
+        self.assertIn('[fee]', text)
+        self.assertEqual((code, again), (1, 1))
+        self.assertTrue((self.repo / '.git/forkwing/fee.open').exists())
+        (self.repo / 'fee.go').unlink()
+        self.assertEqual(self.check('--all')[0], 0)
+        self.assertEqual(self.check('--all')[0], 2)
+
     @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
     def test_go_callers(self):
         self.write('go.mod', 'module shop.test\n\ngo 1.20\n')

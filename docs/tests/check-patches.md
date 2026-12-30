@@ -3,9 +3,9 @@
 The old checker caught 20 of 30 broken changes. The new one caught 27.
 All seven extra catches were in Go. Both let all 30 clean changes through.
 
-**The release check is still open.** We could check the names in the ten
-[older Ansible results](broken-results.md). We could not replay the original
-changes from the files available here.
+**The release check is still open.** The ten [older Ansible patches](broken-results.md)
+are gone. We could not replay them. We have [seven other broken changes and
+seven clean ones](#replay-of-saved-work) ready to run.
 
 ## Rules written before the first run
 
@@ -32,6 +32,15 @@ with the old code. We subtracted the old time from the new time for each
 change before taking the median. We ran the old checker first. A warm cache
 and other work on the same computer can affect small differences.
 
+After review we ran all 60 changes again with the repaired checker. Against
+the same old runs, all counts stayed the same. Median extra seconds were
+-0.0015 for Python, -0.021 for JavaScript, +0.698 for Go and +0.009 overall.
+
+Five tests failed before the repair. The checker ran an external test despite
+`-short`, missed a different error on the second run of a test, let `GOFLAGS`
+hide a caller, stopped looking for callers when a package disappeared and
+forgot the tasks after an incomplete search. All five now pass.
+
 The same ten shop rules appear in all three languages. Two tests were on
 the command line. Two more tested the changed code directly. Six tested an
 invoice that called it. Both versions caught freight and deposit in every
@@ -53,6 +62,53 @@ from the [published names](broken-results.jsonl). The summaries assume a
 passing base. This exercises reporting only. The original task lists and
 saved patches for backlog, backlog2 and final were missing. Discovery and
 comparison with the actual base on those changes remain unverified.
+
+## Replay of saved work
+
+**Pending.** We checked that all 14 patches apply to their recorded bases.
+The tests still need to run in the macOS sandbox. This replaces the missing
+replay for the release decision. It cannot tell us how the checker would
+handle the ten lost patches.
+
+We took every ticket marked `clean: false` in the public and small studies
+in `debt.jsonl`. All seven passed their hidden tests. The earlier grades
+counted old tests that failed or went missing in files the agent or the
+reference fix touched. One change lost six tests. A checker that only reads
+failures may miss them. A clean grade says nothing about other files.
+
+For each broken change we take the first unused clean change for the same
+ticket, sorting both lists by ticket, study and run. Five pairs share one
+ticket. These development cases cover three tickets. They tell us little
+about other projects.
+
+| Ansible ticket | Broken runs | Clean runs |
+|---|---|---|
+| `34db57a47f875d11` | small 2-weak | small 2-same |
+| `c616e54a6e23fa56` | public 2-superpowers | public 2-alone |
+| `f8ef34672b961a95` | public 1-alone, 1-forkwing, 1-mattpocock-skills, 1-superpowers and small 1-weak | public 1-low, 1-low-again and small 1-same, 1-small, 1-strong |
+
+The [replay](../../bench/check_replay.py) gives both checkers the unit test
+files the agent changed. Each checker finds related tests and compares
+failures with the base. Each gets a fresh copy, no network and 25 seconds
+including the copy and patch. The old checker is the same one as below.
+
+Rules fixed before running the tests
+
+- A catch needs exit 1 and `NEW FAIL`. Keep every old catch and every
+  failing test name the old checker printed, even if a different test fails.
+- Any nonzero exit on a clean change counts as an alarm. No new alarm,
+  newly reported failure or new failing test name on clean changes is allowed.
+- Keep timeouts, setup errors and uncertain results in the record. Any of
+  them leaves the comparison open.
+
+Run once outside any other sandbox, from the repository root on the Mac
+with the saved studies. No model runs. The command prints the name of a
+new file in `~/.cache/forkwing-bench/data/next` and exits nonzero for a
+loss, a new alarm or an incomplete comparison.
+
+```sh
+python3.11 -m bench.check_replay
+```
 
 ## Repeat the pairs
 

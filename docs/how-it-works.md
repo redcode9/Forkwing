@@ -53,13 +53,17 @@ Use `--help` for the list of runners. If you do not know which works, leave it o
 Run `check.py "go test -json ./cart"` inside the changed module.
 For a wrapper, use `check.py --runner go ".bench/test ./cart"`.
 Forkwing uses `go list` to find changed packages and their callers, including imports
-in tests. It runs up to 40 more packages per module with `go test -json -count=1`.
-These extra commands use the installed SDK and local dependencies.
+in tests. If a package disappears, it looks up its callers on the base commit.
+It runs up to 40 more packages per module with the installed SDK and local
+dependencies. It keeps `-short` and a positive `-count=N` from a direct
+command. The default for extra tests is `-count=1`.
 Packages in folders such as `integration` stay on the list of tests to run by hand.
 
 A complete cached report can show which tests ran. A package summary alone cannot.
-A crash, a time limit or an incomplete report leaves the result open.
-Without Go, Forkwing says what it could not check.
+Forkwing compares each repeat with the same repeat on the base.
+A crash, a time limit or an incomplete report leaves the result open. If Go is
+missing, options conflict or `GOFLAGS` may filter tests, Forkwing says
+`Go not checked`, exits 1 and keeps the tasks for another `--all`.
 
 ## Which model does the work?
 
