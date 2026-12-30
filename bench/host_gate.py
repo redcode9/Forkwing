@@ -19,6 +19,9 @@ REASON = 'nobody tested all changes together'
 RESULTS = Path.home() / '.cache/forkwing-bench/data/next/host-gate'
 # Hosts and the installed command write here, even in read-only mode.
 NULL_DEVICE = '(allow file-write-data (literal "/dev/null"))'
+# OpenCode 2.7 talks to its own server on this Mac. The internet stays closed.
+LOCAL_SERVER = ('(allow network-bind network-inbound (local ip "localhost:*"))'
+                '(allow network-outbound (remote ip "localhost:*"))')
 
 
 def review_terminal(fd):
@@ -158,6 +161,8 @@ def probe(args, cases):
             profile = None if args.outer_sandbox else sandbox(home, port, project, env)
             if profile:
                 profile += NULL_DEVICE
+                if args.host == 'opencode':
+                    profile += LOCAL_SERVER
 
             def version(*command):
                 result = run_host(profile, home, env, [*command, '--version'], 10, capture=True)
