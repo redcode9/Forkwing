@@ -349,10 +349,7 @@ def read(text, command, status=None, expected=()):
         if name in traces:
             continue
         qt = qt_messages(name, lines, failed) if by_qt and index < 500 else None
-        # Summaries can be cut short.
-        body = reasons(name, lines, headers) if index < 500 else ''
-        if qt is not None:
-            body = '\n'.join(qt)
+        body = '\n'.join(qt) if qt is not None else reasons(name, lines, headers) if index < 500 else ''
         if not body or titles[titled(name)] > 1:
             partial.add(name)
         failed[name] = body if body.startswith('E  ') else '\n'.join(filter(None, (body, failed[name])))
@@ -372,7 +369,6 @@ def reasons(name, lines, headers):
             title = lines[i].strip('_').strip()
             if re.sub(r'^ERROR at (setup|teardown) of ', '', title) != titled(name).strip() and title != 'ERROR collecting ' + name:
                 continue
-            # Keep pytest E lines and their continuations.
             error, continuing = [], False
             for line in lines[i + 1:end]:
                 if SECTION.match(line):
@@ -404,8 +400,7 @@ def qt_messages(name, lines, names):
     """[] means ambiguous Qt output."""
     title = titled(name)
     titles = {f' {title}', f' ERROR at setup of {title}', f' ERROR at teardown of {title}'}
-    # Titles omit file names.
-    found, failed, other = [], False, sum(titled(n) == title for n in names) > 1
+    found, other = [], sum(titled(n) == title for n in names) > 1
     for i, line in enumerate(lines):
         if not (line.startswith('_') and line.strip('_') in titles):
             continue
@@ -413,7 +408,6 @@ def qt_messages(name, lines, names):
         if not QT.match(lines[start]):
             other = True
             continue
-        failed = True
         opening = lines[start + 1] if start + 1 < len(lines) else ''
         if not re.match(r'-+ Captured Qt messages -+$', opening):
             return []
@@ -431,7 +425,7 @@ def qt_messages(name, lines, names):
             while block and PROGRESS.fullmatch(block[-1].strip()):
                 block.pop()
         found.append('\n'.join([lines[start], *block]) if block else '')
-    return None if not failed else [] if other else found
+    return None if not found else [] if other else found
 
 
 def run(command, cwd, env, log, limit, root, expected=()):
@@ -484,32 +478,31 @@ def judge(now, old, new_file, links=(), no_base=None):
     if now.get('invalid'):
         return 'UNKNOWN', ['Go not checked: incomplete or inconsistent go test report', *now['tail']]
     if now.get('go_text') and not failed:
-        return 'UNKNOWN', ['Go not checked: use go test -json to see which tests ran', *now['tail']]
+        return 'UNKNOWN', ['Go not checked: use go test -json', *now['tail']]
     if now['seen'] and now['ran'] <= 0 and not failed:
         return 'NOT RUN', ['ran no tests', *now['tail']]
-    usable = bool(old) and not old.get('invalid') and old['status'] is not None and (old['status'] == 0 or bool(old['failed']))
-    why = [f'no base run: {no_base}'] if no_base else [] if usable or not old else [
-        'the base run did not work: ' + (old['why'] or (old['tail'] or ['no output'])[-1])]
+    usable = old and not old.get('invalid') and old['status'] is not None and (old['status'] == 0 or old['failed'])
     if status == 0 and not failed and not now['unnamed']:
         if {';', '||'} & set(links) or '|' in links and not BASH:
-            return 'UNKNOWN', ['the shell reports only the last part of this command: give one plain command per check']
+            return 'UNKNOWN', ['only the last exit code is known. Give one command per check']
         if not now['seen']:
             return 'OK', ['exit 0, test count unknown']
         return 'OK', [f"{now['ran']} test{'s' * (now['ran'] != 1)}"]
+    why = [f'no base run: {no_base}'] if no_base else [] if usable or not old else [
+        'base run failed: ' + (old['why'] or (old['tail'] or ['no output'])[-1])]
     if not failed:
         if usable and old['status'] == 0:
-            return 'NEW FAIL', [f'exit {status}, passed before; no failing test name was read', *now['tail']]
-        return 'UNKNOWN', [f'exit {status}, no failing test name was read, so old and new cannot be told apart',
-                           *why, *now['tail']]
+            return 'NEW FAIL', [f'exit {status}, passed before. No test name', *now['tail']]
+        return 'UNKNOWN', [f'exit {status}, no failing test name', *why, *now['tail']]
     new, unknown, before, other = [], [], [], []
     partial = now.get('partial', set()) | (old or {}).get('partial', set())
-    # A missing dependency can change the base failure.
     lacks = sorted(old['missing'] - now['missing']) if usable else []
     for name in failed:
         if usable and name in old['failed']:
             a, b = failed[name], old['failed'][name]
-            same = name not in partial and plain(a) == plain(b)
-            (before if not lacks and a and same else other).append(name)
+            if not a or not b:
+                partial.add(name)
+            (before if not lacks and name not in partial and plain(a) == plain(b) else other).append(name)
         elif 'packages' in now:
             ran = usable and (name in old.get('passed', ()) or name in old.get('packages', set()) - old['broken'])
             (new if ran else unknown).append(name)
@@ -524,15 +517,14 @@ def judge(now, old, new_file, links=(), no_base=None):
     if unknown:
         detail += [f'unknown whether new ({len(unknown)}): {some(unknown, 4)}', *why]
     for n in other:
-        read_both = n not in partial and failed[n] and old['failed'][n]
-        reason = 'failed before for another reason' if read_both else 'failed before too, but its error was not read'
+        reason = 'failed before too, but its error was not read' if n in partial else 'failed before for another reason'
         detail.append(f"{reason}: {n}")
         for label, message in [('now', failed[n]), ('before', old['failed'][n])]:
             detail.append(f"  {label}: " + (message or '(missing)').replace('\n', '\n      '))
     if other and lacks:
         detail.append(f'only the base run said: {cut(lacks[0])}')
-    if any(n in partial or not failed[n] or not old['failed'][n] for n in other):
-        detail.append('to read such an error, repeat the command with its whole output, without a pipe; for pytest use --tb=short')
+    if partial.intersection(other):
+        detail.append('repeat without a pipe. For pytest use --tb=short')
     if before:
         detail.append(f'failed before too ({len(before)}): {some(before, 3)}')
     if now['unnamed']:
@@ -546,19 +538,23 @@ def judge(now, old, new_file, links=(), no_base=None):
     if now.get('go_text'):
         return 'UNKNOWN', ['Go not checked: use go test -json', *detail]
     if now['stopped'] or now['ran'] <= 0:
-        reason = [now['why']] if now['why'] else []
-        return 'NOT RUN', ['an old failure stops the run before the other tests', *reason, *detail]
+        return 'NOT RUN', ['an old failure stopped the run', *filter(None, [now['why']]), *detail]
     if set(links) - {'|'}:
-        return 'UNKNOWN', ['an old failure may hide another part of this command: give one plain command per check', *detail]
+        return 'UNKNOWN', ['an old failure may hide another command. Give each separately', *detail]
     return 'OLD FAIL', detail
 
 
 def plain(text):
     if text.startswith('E  '):
         text = re.sub(r"""(<\w*Mock\b[^<>\n]* id=)['"]\d+['"]>""", r'\1<id>>', text)
-        text = re.sub(r'(?:<tmp>|/tmp|/private/tmp)/(?:pytest-of-[^/ \n]+/pytest-\d+|tmp[a-z0-9_]{8})/', '<tmp>/', text)
-        text = re.sub(r'(?<=\.py:)\d+(?=:)|(?<=took )\d+(?:\.\d+)?(?=m?s\b)', '<variable>', text)
-    return re.sub(r'(?<= at )0x[0-9a-fA-F]+(?=>)|(?m:^[ \t]*duration_ms: [\d.]+$)', '<variable>', text)
+        text = re.sub(r'(?<=\.py:)\d+(?=:)', '#', text)
+    text = re.sub(r'(?:<tmp>|(?:/private)?/tmp)/(?:pytest-of-[^/ \n]+/pytest-\d+|tmp(?:[a-z0-9_]{8}|\.\w{6,12}))\b', '<tmp>', text)
+    text = re.sub(r'(?i)(\b(?:pid|process id)[:= ]+|(?<![\w.-])(?:localhost|127(?:\.\d{1,3}){3}|\[::1\]):)\d+\b(?!\.\d)', r'\1#', text)
+    text = re.sub(r'(?i)(\b(?:in|took|after) )\d+(?:\.\d+)?(?= ?(?:[mun]?s|seconds?)\b)', r'\1#', text)
+    text = re.sub(r'\b(?:\d{4}[-/]\d\d?[-/]\d\d?|\d\d?/\d\d?/\d{4}|[A-Z][a-z]{2}, \d\d? [A-Z][a-z]{2} \d{4})(?=\b|T\d)', '<date>', text)
+    text = re.sub(r'(?i)(?:(?<![\w.:])|(?<=<date>T))(?:[01]\d|2[0-3]|\d(?=:\d\d[: ](?:\d|[ap]m))):[0-5]\d'
+                  r'(?::[0-5]\d(?:[.,]\d+)?)?(?: [ap]m)?(?: ?(?:Z|UTC|GMT|\(GMT [+-]\d{3,4}\)))?(?: ?[+-]\d\d:?\d\d)?(?!\w)', '<time>', text)
+    return re.sub(r'(?im)(?<= at )0x[\da-f]+\b|^[ \t]*duration_ms: [\d.]+$', '<variable>', text)
 
 
 def operators(command):

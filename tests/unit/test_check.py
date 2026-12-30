@@ -136,6 +136,43 @@ class Check(unittest.TestCase):
         self.assertEqual(CHECK.judge(result(1, timed), result(1, moved), bool)[0], 'OLD FAIL')
         self.assertEqual(CHECK.judge(result(1, timed), result(1, moved.replace('job', 'cart')), bool)[0], 'UNKNOWN')
 
+    def test_run_values_in_failures(self):
+        def result(message):
+            report = ('____ test_version ____\nE   AssertionError: ' + message +
+                      '\n=== short test summary info ===\nFAILED t.py::test_version\n1 failed in 0.1s')
+            return dict(CHECK.read(report, 'pytest', 1), status=1, links=[], missing=set())
+
+        old = "<function match at 0x7f9ec699b240>('ansible 2.11.0.dev0 (detached HEAD e889b1063f) last updated 2026/12/30 16:37:31 (GMT +000)')"
+        now = old.replace('7f9ec699b240', '78df4e773240').replace('16:37:31', '16:42:48')
+        for a, b in (
+                (old, now),
+                ('2026-12-30T16:37:31.009Z', '2027-01-02T18:44:55+02:00'),
+                ('2026-12-30', '2027-01-01'),
+                ('2026/12/30', '2027/01/01'),
+                ('16:37:31 GMT+0100', '17:00:02 GMT+0200'),
+                ('2026/12/30 16:37:31 (GMT +000)', '2027/01/01 13:15:12 (GMT +010)'),
+                ('12/30/2026 9:31 PM', '01/02/2027 7:32 AM'),
+                ('Wed, 30 Dec 2026 16:37:31 GMT', 'Thu, 31 Dec 2026 09:02:15 GMT'),
+                ('16:37:31 UTC', '17:00:02 GMT'),
+                ('in 0.31s', 'in 0.42s'),
+                ('PID 188 pid=34 process id: 20', 'PID 234 pid=95 process id: 42'),
+                ('/tmp/tmp.abc81923/a', '/tmp/tmp.Xy334432/a'),
+                ('<tmp>/tmpabcdefgh', '<tmp>/tmp12345678'),
+                ('http://localhost:41392/a 127.0.0.1:8001 [::1]:90', 'http://localhost:5555/a 127.0.0.1:3122 [::1]:81')):
+            with self.subTest(a=a):
+                self.assertEqual(CHECK.judge(result(b), result(a), bool)[0], 'OLD FAIL')
+        for a, b in (
+                (old, now.replace('2.11', '2.12')), (old, now.replace('e889', 'e890')),
+                ('3 != 4', '3 != 5'), ('price $3.14', 'price $3.15'), ('2026', '2027'),
+                ('in 2026', 'in 2027'),
+                ('id=10', 'id=11'), ('v2.11.0', 'v2.11.1'), ('api:8001', 'api:8002'),
+                ('x.localhost:41', 'x.localhost:42'), ('127.0.0.1:80/1', '127.0.0.1:81/2'),
+                ('file.js:15:23', 'file.js:16:23'), ('expected 1:32 scale', 'expected 1:48 scale'),
+                ('cannot process 3 items', 'cannot process 4 items'),
+                ('/tmp/tmpabcdefgh/a', '/tmp/tmpabcdefgh/b'), ('in 0.31 USD', 'in 0.32 USD')):
+            with self.subTest(a=a):
+                self.assertEqual(CHECK.judge(result(b), result(a), bool)[0], 'UNKNOWN')
+
     def test_pytest_titles_must_identify_the_failure(self):
         body = ('___ test_add ___\nE   assert old\n=== short test summary info ===\n'
                 'FAILED a.py::test_add\nFAILED b.py::test_add\n2 failed in 0.1s')
