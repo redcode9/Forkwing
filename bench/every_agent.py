@@ -68,7 +68,7 @@ def decision(plain, other):
         return 'unknown'
     gain = sum(wins(other, t) - wins(plain, t) for t in TASKS)
     cheaper = any(total(plain, k) and total(other, k) is not None and
-                  4 * total(other, k) <= 3 * total(plain, k) for k in ('usd', 'seconds'))
+                  round(4 * total(other, k) - 3 * total(plain, k), 9) <= 0 for k in ('usd', 'seconds'))
     return 'better' if gain > 0 or gain == 0 and cheaper else 'never worse'
 
 

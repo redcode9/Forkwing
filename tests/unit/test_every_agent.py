@@ -146,6 +146,14 @@ class FixedTasks(unittest.TestCase):
             (folder / 'rollout-child.jsonl').write_text(json.dumps(event))
             self.assertEqual(host.receipt('codex', 'fixture', text, top)['tokens'], 100)
 
+    def test_saving_of_exactly_a_quarter(self):
+        plain, other = rows(), rows()
+        for r in plain:
+            r['usd'] = .096
+        for r in other:
+            r['usd'] = .048 + .024  # the sum of 15 is a little too large in binary
+        self.assertEqual(study.decision(plain, other), 'better')
+
     def test_codex_savings_below_quarter(self):
         from bench.codex_check import PLAN
         with tempfile.TemporaryDirectory() as tmp:
