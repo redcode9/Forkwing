@@ -133,7 +133,10 @@ def grade(task, files, case=None):
         write(work, {**files, **case['old']})
         prefix = guard(top, offline=True)
         for key, code in {**case['checks'], **case['old']}.items():
-            if node:
+            old_js = node and key in case['old']
+            if old_js:
+                cmd = ['node', key]
+            elif node:
                 cmd = ['node', '-e', code + "\nconsole.log('passed')"]
             else:
                 script = "import sys\nsys.path.insert(0, '.')\n"
@@ -145,7 +148,7 @@ def grade(task, files, case=None):
                 cmd = [sys.executable, '-ISB', '-c', script + "\nprint('passed')"]
             try:
                 result = run_host(None, work, env, prefix + cmd, 5, capture=True)
-                ok = result.returncode == 0 and result.stdout.strip().endswith(b'passed')
+                ok = result.returncode == 0 and (old_js or result.stdout.strip().endswith(b'passed'))
             except subprocess.TimeoutExpired:
                 ok = False
             if not ok:

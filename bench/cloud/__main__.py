@@ -38,6 +38,12 @@ def private(data):
     return re.search(rb'/(Users|home)/[\w.-]+/|-----BEGIN .*PRIVATE KEY-----', data)
 
 
+def private_tasks(data):
+    # Allow only the three reserved documentation domains in synthetic addresses.
+    domains = re.findall(rb'[\w.+-]+@([\w.-]+\.\w+)', data)
+    return private(data) or any(d.lower() not in (b'example.com', b'example.net', b'example.org') for d in domains)
+
+
 def archive(ref, suite, preview=False):
     def git(*args):
         return subprocess.check_output(['git', *args], cwd=ROOT)
@@ -273,13 +279,16 @@ def main():
     parser.add_argument('--commit', default='HEAD')
     parser.add_argument('--tasks', type=Path, help='external folder with twelve relay-final JSON tasks')
     parser.add_argument('--without', help='comma-separated relay parts to omit in development')
-    parser.add_argument('--think', default='', help='limits FIRST,LATER of the relay')
+    parser.add_argument('--think', metavar='FIRST,LATER', help='relay token limits before and after tools, or none')
     parser.add_argument('--resume', action='store_true', help='continue the counted queue on this target')
     parser.add_argument('--follow', action='store_true', help=argparse.SUPPRESS)
     a = parser.parse_args()
     testing = a.suite.startswith('relay-')
     if testing and a.on != 'kaggle':
         parser.error('relay comparisons need two T4s')
+    if a.think is not None and (not testing or not re.fullmatch(r'[0-9]+,[0-9]+|none', a.think)):
+        parser.error('use --think FIRST,LATER or --think none with a relay suite')
+    a.think = a.think or ''
     parts = a.without.split(',') if a.without is not None else []
     if parts and (a.suite != 'relay-dev' or set(parts) - set(relay.PARTS) or len(set(parts)) != len(parts)):
         parser.error('use --without with relay-dev and distinct parts from ' + ', '.join(relay.PARTS))
@@ -295,14 +304,14 @@ def main():
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
         data = json.dumps(cases).encode()
-        if private(data) or re.search(rb'[\w.+-]+@[\w.-]+\.\w+', data):
+        if private_tasks(data):
             parser.error('review tasks for private data')
     if a.resume and (a.action != 'push' or a.suite == 'smoke'):
         parser.error('resume applies to counted pushes only')
     if a.suite == 'weak' and a.model != 'ornith' or a.model == 'qwen' and a.on == 'colab':
         parser.error('weak needs Ornith. Qwen4 needs two cards')
     pointer = STORE / f'forkwing-{a.suite}-{a.model}'
-    if without or a.think:
+    if a.suite == 'relay-dev' and (without or a.think):
         pointer = STORE / (pointer.name + '-' + hashlib.sha256((without + a.think).encode()).hexdigest()[:6])
     if a.action in ('push', 'plan'):
         commit, data = archive(a.commit, a.suite, a.action == 'plan')
@@ -313,7 +322,7 @@ def main():
             plan.update(without=without, think=a.think, standin=standin)
             if standin:
                 print('Missing local.py. Development pass-through only.')
-                if a.action == 'push' and (cases or without):
+                if a.action == 'push' and (cases or without or a.think):
                     parser.error('this comparison requires the real relay')
             if cases:
                 from bench.runner import digest

@@ -243,6 +243,7 @@ def tested(text):
 
 
 def relay_trial(job, port, case):
+    from . import relay
     host = job['host']
     name = 'opencode' if host == 'opencode1' else host
     SESSION.uid = FIRST + job['index']
@@ -277,8 +278,7 @@ def relay_trial(job, port, case):
         if not work.is_dir() or work.is_symlink():
             raise RuntimeError('missing checkout')
         files = hosted_check.sources(work, ('.cjs', '.js', '.mjs'))
-        grade = every_task.grade(job['task'], files, case)
-        grade['broken'] += sorted(case['passing'].intersection(grade['failed']))
+        grade = relay.grade(job['task'], files, case)
         return dict(exit=code, seconds=round(elapsed, 6), prompt=digest(prompt), errors=errors,
                     changed=files != {**case['base'], **case['dirty']}, tested=tested(text),
                     solved=code == 0 and not errors and not any(grade.values()),

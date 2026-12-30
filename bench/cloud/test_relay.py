@@ -158,6 +158,21 @@ class Relay(unittest.TestCase):
         with self.assertRaises(ValueError):
             relay.report(FINAL, rows, [])
 
+    def test_parts_and_task_times(self):
+        rows = records()[:12]
+        for r in rows:
+            if r['way'] == 'relay':
+                r.update(parts=dict(requests=4, loops_stopped=1), seconds=82.4)
+        rows[1].update(solved=False, exit='timeout')
+        rows[2].update(parts={}, seconds=None, exit='interrupted', solved=False)
+        table = relay.report(FINAL, rows, [])['table']
+        self.assertIn('| Host | Counters received | loops_stopped | requests |', table)
+        self.assertIn('| pi | 2/2 | 2 | 8 |', table)
+        self.assertIn('| opencode | 0/1 | ? | ? |', table)
+        self.assertIn('| pi | case00 | solved | 100 | time | 82.4 |', table)
+        self.assertIn('| opencode | case00 | solved | 100 | error | ? |', table)
+        self.assertIn('| pi | case01 | solved | 100 | solved | 82.4 |', table)
+
     def test_external_cases(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -167,7 +182,18 @@ class Relay(unittest.TestCase):
                 path.write_text(json.dumps(case))
             cases = relay.holdout(root)
             self.assertEqual(sorted(cases), FINAL['tasks'])
+            for c in cases.values():
+                c['base'] = c['old'] = {'existing.py': 'old', 'stable.py': 'old'}
+                c['checks']['passing'] = 'pass'
             plan = dict(FINAL, digest=digest(cases))
+            before = dict(failed=['x'], broken=['existing.py'])
+            after = dict(failed=[], broken=[])
+            with patch.object(hosts.every_task, 'grade', side_effect=[before, after] * 12):
+                prepared = relay.prepare(plan, {k: v.copy() for k, v in cases.items()})
+            self.assertEqual(prepared[task]['passing'], {'stable.py', 'passing'})
+            with patch.object(hosts.every_task, 'grade', side_effect=[before, dict(after, broken=['existing.py'])]):
+                with self.assertRaises(RuntimeError):
+                    relay.prepare(plan, cases)
             cases[task]['reference']['app.py'] = 'x=2'
             with self.assertRaises(ValueError):
                 relay.prepare(plan, cases)
@@ -179,6 +205,12 @@ class Relay(unittest.TestCase):
             with self.assertRaises(ValueError):
                 relay.holdout(root)
 
+    def test_task_privacy(self):
+        self.assertFalse(cli.private_tasks(b'fixture@example.net'))
+        self.assertTrue(cli.private_tasks(b'fixture@example.net fixture@example.net.invalid'))
+        self.assertTrue(cli.private_tasks(b'fixture@another.test'))
+        self.assertTrue(cli.private_tasks(b'-----BEGIN PRIVATE KEY-----'))
+
     def test_final_plan(self):
         data = io.BytesIO()
         with cli.tarfile.open(fileobj=data, mode='w:gz') as tar:
@@ -186,7 +218,7 @@ class Relay(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(cli, 'STORE', Path(tmp) / 'results'), \
                 patch.object(cli, 'archive', return_value=('fixture', data.getvalue())), \
                 patch.object(cli, 'push') as push, patch('builtins.print'), \
-                patch('sys.argv', ['cloud', 'push', '--suite', 'relay-final', '--tasks', tmp]):
+                patch('sys.argv', ['cloud', 'push', '--suite', 'relay-final', '--tasks', tmp, '--think', '64,0']):
             for task in FINAL['tasks']:
                 case = dict(prompt=task, base={}, reference={'app.py': 'x=1'}, checks={'check': 'hidden'})
                 (Path(tmp) / f'{task}.json').write_text(json.dumps(case))
@@ -195,6 +227,19 @@ class Relay(unittest.TestCase):
             self.assertNotIn('hidden', json.dumps(plan))
             self.assertEqual(plan['digest'], digest(cases))
             self.assertEqual(cli.total(plan), 120)
+            self.assertEqual(plan['think'], '64,0')
+            rows = records(plan)
+            self.assertTrue(all(r['think'] == '64,0' for r in rows))
+            rows[1]['think'] = '32,0'
+            with self.assertRaises(ValueError):
+                relay.report(plan, rows, [])
+            self.assertEqual(push.call_args.args[1].name, 'forkwing-relay-final-ornith')
+
+    def test_bad_think(self):
+        for suite, value in [('relay-dev', '8'), ('relay-final', '8,-1'), ('smoke', '8,0')]:
+            with patch('sys.argv', ['cloud', 'plan', '--suite', suite, '--think', value]), \
+                    patch('sys.stderr', io.StringIO()), self.assertRaises(SystemExit):
+                cli.main()
 
     def test_meter(self):
         count = {}
@@ -230,9 +275,35 @@ class Relay(unittest.TestCase):
             self.assertEqual(json.loads(sent[2])['extra_params']['id_slot'], 3)
             self.assertEqual(sent[3], {'Content-Type': 'application/json'})
 
+    def test_project_and_hidden_commands(self):
+        for ext in ('js', 'py'):
+            path = 'tests/test_file.' + ext
+            case = dict(reference={'app.' + ext: ''}, checks={'check': 'hidden'}, old={path: 'original'})
+            commands = []
+
+            def run(profile, work, env, cmd, timeout, capture):
+                self.assertEqual((work / path).read_text(), 'original')
+                commands.append(cmd)
+                return Mock(returncode=0, stdout=b'' if cmd[-1] == path else b'passed')
+
+            with patch.object(hosts.agent_host, 'guard', return_value=[]), \
+                    patch.object(hosts.every_task, 'run_host', run):
+                result = hosts.every_task.grade('case', {path: 'changed'}, case)
+            hidden, old = commands
+            self.assertIn('hidden', hidden[-1])
+            if ext == 'js':
+                self.assertEqual(hidden[:2], ['node', '-e'])
+                self.assertEqual(old, ['node', path])
+            else:
+                self.assertEqual(hidden[1:3], ['-ISB', '-c'])
+                self.assertEqual(old[:-1], hidden[:-1])
+                self.assertIn('unittest.main(', old[-1])
+                self.assertIn('original', old[-1])
+            self.assertEqual(result, dict(failed=[], broken=[]))
+
     def test_grading(self):
         job = kernel.schedule(DEV, [], RATE, 'kaggle/a')[0][0]
-        case = dict(hosts.every_task.SUITE['spelling'], passing={'previously_ok'})
+        case = dict(hosts.every_task.SUITE['spelling'], passing={'previously_ok', 'old'})
         def setup(top, name, way, fixture):
             self.assertEqual((name, way), ('pi', 'plain'))
             (top / 'project').mkdir()
@@ -246,15 +317,20 @@ class Relay(unittest.TestCase):
             run.return_value.stdout = b''
             self.assertFalse(hosts.relay_trial(job, 99, case)['solved'])
             run.return_value.stdout = b'{"type":"agent_end"}'
+            grade.return_value = dict(failed=[], broken=['already_failing'])
+            result = hosts.relay_trial(job, 99, case)
+            self.assertFalse(result['solved'])
+            self.assertEqual(result['broken'], [])
+            self.assertEqual(result['failed'], ['already_failing'])
             grade.return_value = dict(failed=['previously_ok', 'other'], broken=['old'])
             result = hosts.relay_trial(job, 99, case)
             self.assertFalse(result['solved'])
             self.assertEqual(result['broken'], ['old', 'previously_ok'])
 
     def test_relay_process(self):
-        proc = Mock(pid=123, stdout=io.BytesIO(b'{"url":"http://127.0.0.1:12","pid":123}\n'))
+        proc = Mock(pid=123, stdout=io.BytesIO(b'{"url":"http://127.0.0.1:12","pid":123}\n{"requests":2}\n'))
         proc.poll.return_value = None
-        job = dict(way='relay', standin=False, without='think,start')
+        job = dict(way='relay', standin=False, without='start', think='64,0')
         with tempfile.TemporaryDirectory() as tmp, patch.object(hosts, 'prefix', return_value=[]), \
                 patch.object(hosts.select, 'select', return_value=([1], [], [])), \
                 patch.object(hosts.shutil, 'copyfile'), patch.object(hosts.subprocess, 'Popen') as launch:
@@ -266,7 +342,8 @@ class Relay(unittest.TestCase):
                 self.assertEqual(url, 'http://127.0.0.1:12/v1')
             cmd = launch.call_args.args[0]
             self.assertEqual(cmd[2:5], ['serve', '--upstream', 'http://127.0.0.1:10'])
-            self.assertEqual(cmd[-2:], ['--without', 'think,start'])
+            self.assertEqual(cmd[-4:], ['--without', 'start', '--think', '64,0'])
+            self.assertEqual(hosts.SESSION.parts, {'requests': 2})
             proc.terminate.assert_called_once()
 
     def test_each_call_counts(self):

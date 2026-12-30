@@ -67,7 +67,7 @@ def restore(plan, events):
             old = rows[row['index']]
             if (old['exit'] != 'interrupted' or row['exit'] == 'interrupted' or type(row['solved']) is not bool
                     or event['machine'] != old['machine'] or row['rate'] != clock
-                    or any(row.get(k) != old.get(k) for k in ('model', 'without', 'standin'))
+                    or any(row.get(k) != old.get(k) for k in ('model', 'without', 'think', 'standin'))
                     or 'seed' in old and row.get('seed') != old['seed']
                     or any(row[k] != old[k] for k in ('order', 'task', 'rep', 'host', 'way', 'slot', 'gpu', 'machine', 'rate'))):
                 raise ValueError('foreign or duplicate finish')

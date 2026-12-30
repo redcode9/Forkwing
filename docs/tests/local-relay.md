@@ -1,4 +1,4 @@
-# Does the relay help a local model finish sooner?
+# Does Forkwing help a local model?
 
 These rules precede the first run. There are no results yet.
 Only the twelve new tasks decide the result. Judge each model separately.
@@ -11,7 +11,9 @@ Only the twelve new tasks decide the result. Judge each model separately.
 2. Count new faults on **all** attempts chosen for scoring. A fault is an
    original test file or hidden check that passed at the start and now
    fails. Restore the original tests before grading. Count both the number
-   of broken sessions and the number of faults.
+   of broken sessions and the number of faults. An original test that
+   failed at the start still has to pass for a solve. If it still fails,
+   it adds no new fault.
 3. For each host and task solved both ways, divide relay seconds by
    host-alone seconds. Take the median of those ratios across pairs.
    Compare new input tokens and written tokens on the same pairs. Show
@@ -81,10 +83,13 @@ python3.11 -m bench.cloud push --suite relay-final --model qwen --tasks "$TASKS"
 
 Replace `push` with `plan` for an offline preview. Development accepts
 `--without think,loop` or any subset of think, loop, slim, start and
-finish. Each choice gets its own log. If the commit lacks `local.py`,
-development can only test the wiring with a second pass-through proxy.
-Final runs and part comparisons require the real file. Use `--model small`
-for the pinned 4B model.
+finish. Both suites accept `--think FIRST,LATER` for the thinking token
+limits before and after tools. Omit it for the relay defaults. Each
+development setting gets its own log. Choose the final limits before
+the first run of each model. The plan fixes them for every pair and retry.
+If the commit lacks `local.py`, development can only test the wiring with
+a second pass-through proxy. Final runs, part comparisons and explicit
+limits require the real file. Use `--model small` for the pinned 4B model.
 
 Another author supplies `TASKS`, a folder outside the repository. Keep
 the twelve tasks private until all counted runs end. Use one JSON object
@@ -104,12 +109,14 @@ Use lowercase letters, digits, hyphens and underscores in task IDs.
 Start with a letter or digit and use at most 48 characters. Use synthetic
 data and relative paths. The judge copies files below 60,000 bytes with
 extensions `.py`, `.md`, `.toml`, `.json`, `.js`, `.mjs` or `.cjs`.
-Use Python and unittest, or Node checks when the reference has JavaScript
-and no Python. A separate
-offline judge must see at least one hidden check fail at the start, every
-old test pass there, and every check pass on the reference. Only base,
-dirty and the request go to the host. The private job receives the cases.
-The plan pins their IDs and a digest. A changed set cannot resume a run.
+The offline judge runs each check from the project root. For a reference
+with JavaScript and no Python, it uses `node FILE` for original tests and
+`node -e` for hidden checks. For Python it uses `python -ISB -c` with
+the project on the import path and unittest for original tests.
+At least one hidden check must fail at the start. All checks and original
+tests must pass on the reference. Only base, dirty and the request go to
+the host. The private job receives the cases. The plan pins their IDs and
+a digest. A changed set cannot resume a run.
 
 The seed is the first seven hex digits of SHA-256 of
 `2212/HOST/TASK`, read as an integer. The meter sets it on each call.
@@ -118,15 +125,20 @@ and written tokens from the last [server timings](https://github.com/ggml-org/ll
 for each call. A missing count stays unknown. Turns count generation
 requests to the server.
 
-The table reports solves and faults on all scored sessions. “Both” counts
+The first table reports solves and faults on all scored sessions. “Both” counts
 shared solves. Time, read, written and turns are totals on those pairs.
+The second table sums the relay counters by host, including misses. It
+shows how many scored relay sessions supplied counts. The last table
+shows both times and results for each host and task. A question mark
+means a measurement is missing.
+
 An unchanged checkout, a wrong change, a timeout and an error are separate
 misses. “Test not run” means the host events showed no recognizable test
 command. This can miss a custom test.
 
 Under `~/.cache/forkwing-bench/data/next/kaggle`, keep `records`,
 `plan.json`, `events.jsonl` and `runs.jsonl` in every printed folder.
-Use `pull` with the same suite, model and omitted parts to collect again.
+Use `pull` with the same suite, model and relay options to collect again.
 If work remains, repeat the original push command with `--resume`.
 A lost final reservation count stops the comparison. Recover the complete
 log first. Keep at most two GPU machines active. The launcher checks

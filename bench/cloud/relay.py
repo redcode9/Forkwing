@@ -89,10 +89,21 @@ def prepare(plan, cases):
         start = {**case['base'], **case['dirty']}
         before = every_task.grade(task, start, case)
         after = every_task.grade(task, {**start, **case['reference']}, case)
-        if not before['failed'] or before['broken'] or any(after.values()):
+        if not before['failed'] or any(after.values()):
             raise RuntimeError('invalid start or reference for ' + task)
-        case['passing'] = set(case['checks']).difference(before['failed'])
+        checks = case['checks'].keys() | case['old'].keys()
+        case['passing'] = checks.difference(before['failed'], before['broken'])
     return cases
+
+
+def grade(task, files, case):
+    """A test that already failed still needs a fix. Only new failures count as faults."""
+    from bench import every_task
+    result = every_task.grade(task, files, case)
+    passing = case['passing']
+    failed = result['failed'] + [k for k in result['broken'] if k not in passing]
+    broken = sorted(passing.intersection(result['broken'] + result['failed']))
+    return dict(failed=failed, broken=broken)
 
 
 def reason(row):
@@ -114,6 +125,7 @@ def report(plan, rows, retries):
         key = tuple(row[k] for k in ('host', 'task', 'rep', 'way'))
         if (key != expected or row['order'] != order or row['model'] != plan['model']
                 or row['seed'] != seed(*key[:2]) or row['without'] != plan.get('without', '')
+                or row.get('think', '') != plan.get('think', '')
                 or row['standin'] != plan.get('standin', False)):
             raise ValueError('unexpected relay record')
         if row['solved'] and (row['exit'] != 0 or row['errors'] or row['failed'] or row['broken']):
@@ -137,8 +149,8 @@ def report(plan, rows, retries):
     measured = both and all(type(r.get(k)) in (int, float) and math.isfinite(r[k]) and r[k] > 0
                             for pair in both for r in pair.values() for k in fields)
     ratio = median(pair['relay']['seconds'] / pair['plain']['seconds'] for pair in both) if measured else None
-    lines = ['| Host | Way | Solved | Broken | Faults | Both | Time (s) | Read | Written | Turns | Misses |',
-             '|---' * 11 + '|']
+    lines = ['| Host | Way | Solved | Broken | Faults | Both | Time (s) | Read | Written | Turns |',
+             '|---' * 10 + '|']
     safe = True
     for host in (*HOSTS, 'All'):
         counts = []
@@ -153,14 +165,29 @@ def report(plan, rows, retries):
             counts.append((solved, broken, faults))
             totals = [round(sum(r[k] for r in shared), 3) if shared and all(r.get(k) is not None for r in shared)
                       else None for k in fields]
-            misses = ', '.join(r['task'] + ' (' + reason(r) + ')' for r in side if not r['solved']) if host != 'All' else ''
-            cells = [host, way, f'{solved}/{len(side)}', broken, faults, len(shared), *totals, misses]
+            cells = [host, way, f'{solved}/{len(side)}', broken, faults, len(shared), *totals]
             lines.append('| ' + ' | '.join('?' if v is None else str(v) for v in cells) + ' |')
         a, b = counts
         if host == 'All':
             safe &= None not in (*a, *b) and b[1] <= a[1] and b[2] <= a[2]
         else:
             safe &= b[0] >= a[0] - 1
+    names = sorted({k for pair in pairs.values() for k in pair['relay'].get('parts', {})})
+    lines += ['', '| ' + ' | '.join(['Host', 'Counters received', *names]) + ' |',
+              '|---' * (2 + len(names)) + '|']
+    for host in HOSTS:
+        parts = [pair['relay'].get('parts', {}) for (h, _), pair in pairs.items() if h == host]
+        totals = [str(sum(p.get(k, 0) for p in parts)) if any(parts) else '?' for k in names]
+        cells = [host, f'{sum(map(bool, parts))}/{len(parts)}', *totals]
+        lines.append('| ' + ' | '.join(cells) + ' |')
+    lines += ['', '| Host | Task | Plain | Plain (s) | Relay | Relay (s) |', '|---' * 6 + '|']
+    for (host, task), pair in pairs.items():
+        cells = [host, task]
+        for way in WAYS:
+            row = pair[way]
+            seconds = row.get('seconds')
+            cells.extend([reason(row) or 'solved', '?' if seconds is None else str(seconds)])
+        lines.append('| ' + ' | '.join(cells) + ' |')
     complete = (len(pairs) == len(tasks(plan)) * len(HOSTS) and not retries
                 and not any(map(failed_host, rows)) and ratio is not None)
     verdict = 'incomplete'
