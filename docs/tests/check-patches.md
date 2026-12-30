@@ -56,6 +56,14 @@ Median extra seconds were +2.3215 for Python, +1.431 for JavaScript,
 baseline earlier, so we cannot tell how much of the difference came
 from the checker.
 
+After the repair for deselected tests and wrappers, we ran the 60 changes
+once more. We caught 9 of 10 in each language, missed minutes in each,
+lost no catches and raised no clean alarms. Median extra seconds against
+the saved baseline were +2.372 for Python, +4.4125 for JavaScript,
++13.3015 for Go and +5.379 overall. **Go did not pass the ten second
+rule. Its release result is "not checked".** We ran the baseline earlier.
+We cannot separate the cost of the checker from other work on the machine.
+
 Five tests failed before the first repair. The checker ran an external test despite
 `-short`, missed a different error on the second run of a test, let `GOFLAGS`
 hide a caller, stopped looking for callers when a package disappeared and

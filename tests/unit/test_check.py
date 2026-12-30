@@ -723,7 +723,7 @@ FAILED (errors=1)
         self.assertEqual(code, 3, out)
         self.assertTrue(out.startswith('INCOMPLETE'), out)
         self.assertIn('OLD FAIL', out)
-        self.assertIn('not run (1): a/tests/new_test.py', out)
+        self.assertIn('not run (2): a/tests/new_test.py, a/tests/old_test.py', out)
 
     def test_new_test_file_that_cannot_load_is_new(self):
         self.commit()
@@ -1209,6 +1209,79 @@ FAILED (errors=1)
         self.assertEqual(code, 1, out)
         self.assertIn('new: test_a (invoice_test.T', out)
 
+    def invoice_settings(self, fast=False):
+        self.write('pytest.ini', '[pytest]\naddopts = -m "not slow"\nmarkers = slow\n')
+        invoice = 'import pytest, m\n@pytest.mark.slow\ndef test_total(): assert m.one() == 1\n'
+        if fast:
+            invoice += 'def test_fast(): assert m.one() > 0\n'
+        self.commit(m='def one(): return 1', test_invoice=invoice, test_cart='import m\ndef test_cart(): assert m.one() > 0',
+                    test_start='def test_start(): pass')
+        self.write('m.py', 'def one(): return 2')
+        if shutil.which('pytest'):
+            return 'pytest'
+        # Replay the same reports on machines without pytest.
+        self.write('bin/pytest', """#!/bin/sh
+passed=0
+for f in "$@"; do
+  case "$f" in
+    test_invoice.py) slow='1 deselected'
+      grep -q test_fast "$f" || continue;;
+    test_*.py) ;;
+    *) continue;;
+  esac
+  echo "$f . [100%]"
+  passed=$((passed + 1))
+done
+if [ "$passed" = 0 ]; then echo "$slow in 0.01s"; exit 5; fi
+echo "$passed passed${slow:+, $slow} in 0.01s"
+""")
+        (self.repo / 'bin/pytest').chmod(0o755)
+        return 'bin/pytest'
+
+    def test_coverage_related_deselected_file(self):
+        code, out = self.check(self.invoice_settings() + ' test_start.py')
+        self.assertEqual(code, 3, out)
+        self.assertTrue(out.startswith('INCOMPLETE'), out)
+        self.assertRegex(out, r"test_invoice\.py.*1 .*left out by the project's settings")
+        self.assertIn('Related: ran 1 more', out)
+
+    def test_coverage_named_deselected_file(self):
+        code, out = self.check(self.invoice_settings() + ' test_cart.py test_invoice.py')
+        self.assertEqual(code, 3, out)
+        self.assertTrue(out.startswith('INCOMPLETE'), out)
+        self.assertRegex(out, r"test_invoice\.py.*1 .*left out by the project's settings")
+        self.assertIn('2-now.log', self.logs(out))
+
+    def test_coverage_some_tests_deselected(self):
+        code, out = self.check(self.invoice_settings(True) + ' test_cart.py test_invoice.py')
+        self.assertEqual(code, 0, out)
+        self.assertTrue(out.startswith('CLEAN'), out)
+        self.assertRegex(out, r"Result: .*1 .*left out by the project's settings")
+
+    def test_coverage_empty_named_file(self):
+        self.commit(test_empty='', test_cart=self.USER.format(1), m='def one(): return 1')
+        code, out = self.check(UNITTEST + ' test_cart.py test_empty.py')
+        self.assertEqual(code, 3, out)
+        self.assertRegex(out, r"test_empty\.py.*0 .*left out by the project's settings")
+
+    def test_coverage_wrapper_failfast(self):
+        self.write('test', UNITTEST + ' -f test_shop.py\n')
+        body = 'import m\n' + CASE + '    def test_a(self): self.fail("old")\n    def test_b(self): self.assertTrue(m.ok)\n'
+        self.commit(test_shop=body, m='ok = True')
+        self.write('m.py', 'ok = False')
+        code, out = self.check('--runner', 'unittest', 'sh test')
+        self.assertEqual(code, 1, out)
+        self.assertIn('NEW FAIL [related]', out)
+        self.assertIn('new: test_b (test_shop.T', out)
+
+    def test_coverage_wrapper_reports_an_indirect_caller(self):
+        self.write('test', UNITTEST + ' -f test_shop.py\n')
+        body = CASE + '    def test_a(self): self.fail("old")\n    def test_b(self): self.assertTrue(__import__("m").ok)\n'
+        self.commit(test_shop=body, m='ok = True')
+        self.write('m.py', 'ok = False')
+        code, out = self.check('--runner', 'unittest', 'sh test')
+        self.assertIn('new: test_b (test_shop.T', out)
+
     def test_coverage_failfast_in_the_same_file(self):
         body = 'import m\n' + CASE + '    def test_a(self): self.fail("old")\n    def test_b(self): self.assertTrue(m.ok)\n'
         self.commit(test_shop=body, m='ok = True')
@@ -1564,7 +1637,7 @@ node --test "$@"
         self.assertFalse(plan.runs(self.repo / 'a/tests/e2e/test_e.py', []))
         self.assertFalse(CHECK.Plan(dict(command='python3 -m pytest', folder=str(self.repo))).covers(self.repo / 'a/src/x.test.ts'))
         plan = CHECK.Plan(dict(command='cd a && npx jest --color src/x.test.ts', folder=str(self.repo)))
-        self.assertTrue(plan.covers(self.repo / 'a/src/x.test.ts'))
+        self.assertFalse(plan.covers(self.repo / 'a/src/x.test.ts'))
         plan = CHECK.Plan(dict(command='cd a && npx vitest run src/x.test.ts', folder=str(self.repo)))
         self.assertFalse(plan.runs(self.repo / 'a/src/y.test.ts', ['a/e2e/src/y.test.ts']))  # the path is a pattern
         for command in ('cd a && pytest tests', 'cd a && npm test', 'pytest', 'cd a && npx jest src', 'python3 -m unittest discover',

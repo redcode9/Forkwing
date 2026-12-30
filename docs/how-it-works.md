@@ -78,12 +78,15 @@ tell whether a replacement checks the same thing.
 
 For Python and JavaScript it looks for imports, callers, changed names and
 data file names, including untracked files. It tries the closest matches first.
-A related file counts if a direct test command names it or the runner
-reports the file or a test in it. A folder or a test count alone tells us
-too little. Forkwing runs the other files directly or lists what it missed.
-If a command stops at the first failure, even the failing file may have
-more tests. Forkwing retries related files without that flag. Repeat the
-original command without the flag to finish the whole suite.
+The runner must show that a test ran in each named or related file.
+Forkwing retries files missing from a batch report one at a time.
+If pytest leaves out every test in a file, the check stays `INCOMPLETE`.
+It names the file and gives the count. If some tests ran in each file,
+the result can be `CLEAN`. It still says how many tests the settings left out.
+
+A wrapper or a command that stops early can hide a second failure in
+the same file. Forkwing retries the file directly or reports the gap.
+Repeat the original command without the stop flag to finish the whole suite.
 
 Related tests share 60 seconds on each version by default.
 Use `--related-seconds` to change this.

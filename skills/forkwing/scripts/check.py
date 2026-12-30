@@ -58,8 +58,7 @@ WORD = re.compile(r'''(?:[^\s'"\\]|'[^']*'|"(?:\\.|[^"\\])*"|\\.)+''')
 RUNNER = re.compile(r'(?:^|[\s/])(-m pytest|pytest|py\.test|-m unittest|jest|vitest|mocha|ava|node(?=.*\s--test\b)|bun test)(?=\s|$)')
 RUNNERS = dict(pytest='python3 -m pytest', unittest='python3 -m unittest', node='node --test',
                jest='jest', vitest='vitest run', mocha='mocha', ava='ava', go='go test')
-# A command is only used again for other tests if every word in it is known here. Otherwise an option
-# such as "--junitxml" could take a test file as its value and overwrite it.
+# Unknown options such as --junitxml could overwrite a test file.
 BEFORE = re.compile(r"\w+=.*|env|export|source|\.|&&|\S*activate|(\S*/)?python[\d.]*|-[BEIsSu]+|-m|npx|bunx|pnpm|yarn|bun|npm|"
                     r"uv|poetry|pipenv|pdm|run|exec")
 FLAGS = re.compile(r"-[qvslbi]+|-r\w+|-[nW]\w\S*|--|--(no-header|no-summary|disable-warnings|no-cov|quiet|verbose|showlocals|silent|ci|"
@@ -229,7 +228,8 @@ def read(text, command, status=None, expected=()):
         return go_report(text, status, expected)
     failed, broken = {}, set()  # name: message; names that stand for a whole file or package
     reported, passed_files = set(), set()
-    seen, ran, claimed, skipped, stopped = False, 0, 0, 0, False
+    seen = stopped = False
+    ran = claimed = skipped = deselected = 0
 
     def total(line, *words):
         return sum(int(n) for n, word in re.findall(r'(\d+) (\w+)', line) if word in words)
@@ -247,10 +247,10 @@ def read(text, command, status=None, expected=()):
     vitest = any(re.match(r'\s*Test Files\s', x) for x in lines)
     for i, line in enumerate(lines):
         before, last = last, line.strip() or last
-        # Match runner results, never a command echo or a path in a traceback.
-        if m := re.match(r'^(\S+\.py)(?:::\S+ (?:PASSED|FAILED|XPASS|XFAIL)\b| +[.FExX]+ +\[ *\d+%\])', line):
+        # Ignore command echoes and tracebacks.
+        if m := re.match(r'^(\S+\.py)(?:::.+ (?:PASSED|FAILED|XPASS|XFAIL)\b| +[.FExX]+ +\[ *\d+%\])', line):
             reported.add(m[1])
-        elif m := re.match(r'^(?:FAIL: |ERROR: )?(test\w*) \(([\w.]+)\.\w+\.\1\)(?: \.\.\. \w+|$)', line):
+        elif m := re.match(r'^(?:FAIL: |ERROR: )?(test\w*) \(([\w.]+?)\.\w+(?:\.\1)?\)(?: \.\.\. \w+|$)', line):
             reported.add(m[2].replace('.', '/') + '.py')
         elif m := re.match(r'^\s*(?:PASS\s+|✓ +|ok \d+ - )(\S+\.[cm]?[jt]sx?)(?:\s|$)', line):
             passed_files.add(m[1])
@@ -274,6 +274,7 @@ def read(text, command, status=None, expected=()):
             ran += total(m[1], 'passed', 'failed', 'xfailed', 'xpassed')
             claimed += total(m[1], 'failed', 'error', 'errors')
             skipped += total(m[1], 'skipped')
+            deselected += total(m[1], 'deselected')
         elif line.startswith('!!!'):
             stopped = True
         elif m := re.match(r'(?:FAIL|ERROR): (\S+ \(.*?\)(?: [\[(].*)?)$', line):  # unittest
@@ -351,10 +352,10 @@ def read(text, command, status=None, expected=()):
         if not body:
             partial.add(name)
         failed[name] = '\n'.join(filter(None, (body, failed[name])))
-    # The failure itself can be halfway through a file. Run that file again too.
+    # A failure may stop a file halfway through.
     if status or failed or claimed:
         stopped |= any(FAST.fullmatch(unquote(w)) for w in WORD.findall(command))
-    return dict(reported=passed_files if stopped else reported | passed_files,
+    return dict(reported=passed_files if stopped else reported | passed_files, deselected=deselected,
                 failed=failed, skipped=skipped, partial=partial, broken=broken, seen=seen, ran=ran, unnamed=max(0, claimed - len(failed)),
                 stopped=stopped, go_text=go_text)
 
@@ -559,7 +560,7 @@ def operators(command):
 
 
 class Plan:
-    """Which test files a command covers, and the same command for other test files."""
+    """Match reports and build direct test commands."""
 
     def __init__(self, check, result=None):
         command, self.folder = check['command'].strip(), Path(check['folder'])
@@ -569,9 +570,9 @@ class Plan:
             self.folder = Path(os.path.realpath(self.folder / unquote(first[1])))
             command = command[first.end():]
         self.reported = {self.folder / name for name in (result or {}).get('reported', ())}
-        self.stopped = bool(result and result.get('stopped'))
+        failed = bool(result and result.get('failed'))
         if check.get('runner') and not (check['runner'] == 'go' and re.match(r'go\s+test\b', command)):
-            # No flags, paths or shell fragments from a wrapper go into the new command.
+            self.part = failed  # a wrapper may stop early
             self.head = ['cd ' + shlex.quote(str(self.folder)) + ' &&']
             command = RUNNERS[check['runner']]
         if re.match(r'go\s+test(?:\s|$)', command) and not operators(command):
@@ -597,7 +598,8 @@ class Plan:
         known = RUNNER.search(' '.join(re.sub(r'\s', '_', w) for w in words))
         clear = known and not set(operators(command)) - {'|'} and not re.search(r'[`\n]|\$\(', command) and not any(
             re.search(r'[;|<>()#]|(?<!&)&(?!&)', w) for w in bare)
-        if not clear:  # only the report can tell us what ran
+        if not clear:
+            self.part = failed
             return
         count = len(known.string[:known.end()].split())
         self.keep = words[:count]
@@ -620,7 +622,7 @@ class Plan:
             elif option in FILTERS:  # it selects tests by name
                 self.part = True
                 value = text if '=' in text else rest.pop(0)[1] if rest and option not in ('--lf', '--last-failed') else ''
-                # Without its filter the command could run what somebody left out on purpose.
+                # Keep deliberate exclusions.
                 clear = clear and option not in ('-m', '--ignore', '--deselect') and not re.search(r'\bnot\b|\(\?', value)
             elif text in VALUED.get(name, ()) and rest:
                 self.keep += [word, rest.pop(0)[0]]
@@ -635,6 +637,11 @@ class Plan:
                 clear = False
                 self.part = True
         self.runner = name if clear else None
+        if result and not self.reported and self.single(result, self.paths):
+            self.reported.update(self.paths)
+
+    def single(self, result, paths):
+        return self.runner in ('node', 'unittest') and len(paths) == 1 and result['ran'] > 0 and not result.get('stopped')
 
     def find(self, text, runner):
         name, _, rest = text.partition('::')
@@ -647,15 +654,10 @@ class Plan:
         return (path if path.exists() else None), rest
 
     def covers(self, file):
-        if self.part or self.runner == 'go':
-            return False
-        if file in self.reported:
-            return True
-        return (not self.stopped and self.runner is not None and
-                (self.runner in PYTHON) == (file.suffix == '.py') and file in self.paths)
+        return not self.part and file in self.reported
 
     def runs(self, file, tests):
-        """True if this command can run the file and nothing that may touch real services."""
+        """Avoid tests that may use real services."""
         python = self.runner in PYTHON
         if self.runner in (None, 'go') or self.folder not in file.parents or python != (file.suffix == '.py') or file.suffix == '.go':
             return False
@@ -663,13 +665,14 @@ class Plan:
         if name.startswith('-'):
             return False
         if any(p in file.parents and APART.search(os.path.relpath(p, self.folder)) for path in self.paths for p in (path, path.parent)):
-            return True  # the command already runs tests of this folder
-        # Most JavaScript runners take a path as a pattern, which can match a second file.
+            return True  # already requested
+        # A path pattern may match another file.
         same = [] if python or self.runner in ('node', 'mocha', 'ava') else [t for t in tests if name in t and APART.search(t)]
         return not (APART.search(name) or same or MARKED.search(file.read_text('utf-8', 'replace')))
 
     def swap(self, files):
-        return ' '.join([*self.head, *self.keep, *(shlex.quote(str(f.relative_to(self.folder))) for f in files)])
+        flags = ['-v'] if self.runner == 'unittest' and len(files) > 1 else []
+        return ' '.join([*self.head, *self.keep, *flags, *(shlex.quote(str(f.relative_to(self.folder))) for f in files)])
 
 
 def unquote(word):
@@ -877,9 +880,12 @@ def related(root, commit, changed, checks, limited=at_limit, results=None):
             continue
         inside = [p.folder for p in plans if p.runner != 'go' and p.folder in (root / name).parents and root in p.folder.parents]
         areas.setdefault(max(inside, key=lambda f: len(f.parts), default=root), []).append((status, name))
-    if not areas:
-        return [], [], []
+    named = [f for p in plans if results and p.runner != 'go' for f in p.paths
+             if root in f.parents and TEST.search(f.name) and f.is_file()]
     tests = [n for n in (git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard') or '').split('\0') if TEST.search(n)]
+    for p in plans:
+        if p.part and p.reported:
+            named.extend(root / n for n in tests if root / n in p.reported)
     with ThreadPoolExecutor(4) as pool:
         try:
             found = list(pool.map(lambda area: affected(root, str(area), commit, areas[area]), areas))
@@ -889,8 +895,9 @@ def related(root, commit, changed, checks, limited=at_limit, results=None):
     todo, home, used = [[root / n for n in names] for names in found], {}, {}
     for area, names in zip(areas, todo):
         home.update(dict.fromkeys(names, area))
-    todo = [f for row in zip_longest(*todo) for f in row if f]  # the best of every project first
-    for file in dict.fromkeys(f for f in todo if not any(p.covers(f) for p in plans)):
+    todo = [f for row in zip_longest(*todo) for f in row if f]  # one per project first
+    for file in dict.fromkeys(f for f in todo + named if not any(p.covers(f) for p in plans)):
+        home.setdefault(file, root)
         fit = [n for n, p in enumerate(plans) if p.runs(file, tests)]
         if fit and not limited(used.get(home[file], 0)):
             groups.setdefault(max(fit, key=lambda n: max(
@@ -911,8 +918,8 @@ def related(root, commit, changed, checks, limited=at_limit, results=None):
             lost.append(os.path.relpath(area, root))
     lost = list(dict.fromkeys(lost))
     parts = [[(n, files[i:i + 5]) for i in range(0, len(files), 5)] for n, files in groups.items()]
-    for n, part in [p for row in zip_longest(*parts) for p in row if p]:  # a slow file usually costs only its own group
-        more.append(dict(checks[n], name='related', command=plans[n].swap(part), files=[str(f.relative_to(root)) for f in part]))
+    for n, part in [p for row in zip_longest(*parts) for p in row if p]:  # alternate projects
+        more.append(dict(checks[n], name='related', plan=plans[n], command=plans[n].swap(part), files=[str(f.relative_to(root)) for f in part]))
     return more, left, lost
 
 
@@ -1365,7 +1372,7 @@ def main():
         scratch = temp / f"{'old' if side == 'base' else side}{number}"
         scratch.mkdir()
         env = dict(os.environ, TMPDIR=str(scratch), TMP=str(scratch), TEMP=str(scratch), PYTHONDONTWRITEBYTECODE='1')
-        env['PYTEST_ADDOPTS'] = env.get('PYTEST_ADDOPTS', '') + ' -rfE'  # names every failure
+        env['PYTEST_ADDOPTS'] = env.get('PYTEST_ADDOPTS', '') + ' -rfE -vv'
         env.update(check['env'])
         env.pop('OLDPWD', None)
         folder, top = home, root
@@ -1440,6 +1447,26 @@ def main():
             checks += more
             until = time.monotonic() + args.related_seconds
             now.update(run_all('now', range(given, len(checks))))
+            for i, c in enumerate(checks):
+                r = now[i]
+                if 'plan' not in c or not r or r['status'] is None:
+                    continue
+                plan, batch = c['plan'], c['files']
+                seen = {plan.folder / f for f in r.get('reported', ())}
+                if not seen and plan.single(r, batch):
+                    continue
+                c['files'] = []
+                for f in batch:
+                    if root / f in seen:
+                        c['files'].append(f)
+                        continue
+                    if len(batch) > 1:
+                        checks.append(dict(c, command=plan.swap([root / f]), files=[f]))
+                        now[len(checks) - 1] = start(len(checks), 'now')
+                    else:
+                        left.append(f)
+                        if r.get('seen'):
+                            hints.append(f"{f}: {r.get('deselected', 0)} test(s) left out by the project's settings")
         failing = [i for i in now if now[i] and unclear(i)] if not args.task else []
         failing += [i for i in range(given, len(checks)) if now[i] and now[i]['status'] is None and now[i]['limit'] > .8 * min(args.related_seconds, args.timeout)]
         for i in failing:
@@ -1580,7 +1607,9 @@ def main():
         summary.append(f"no known test command ran the old tests that use the changed code in {places}. "
                        'Check again with a test command for them' + ' instead of --all' * args.all)
     problem = 'INCOMPLETE: ' * bool(incomplete) + ', '.join(summary)
-    print('Result: ' + (problem or f"nothing{' new' * (not args.task)} fails"))
+    excluded = sum(r.get('deselected', 0) for r in now.values() if r and r['ran'])
+    print('Result: ' + (problem or f"nothing{' new' * (not args.task)} fails")
+          + (f", {excluded} test(s) left out by the project's settings" if excluded else ''))
     if args.task and stored(file, []) == checks:
         store(file, previous + [dict(c, passed=v == 'OK' and not now[i].get('skipped'))
                                 for i, (c, v) in enumerate(zip(checks, verdicts))])
