@@ -52,22 +52,30 @@ On 30 December 2026 we ran [the installer with the gate](install.md#ask-once-for
 | OpenCode 2.7.0, standalone | 2 requests, reason in the second | 1 | 1 | 1 |
 | Pi 1.11.0, Node 24.14.0 | 2 requests, reason in the second | 1 | 1 | 1 |
 | Codex 0.179.0 and 0.180.0, untrusted project | 1 request, report left in place | Untested | Untested | Untested |
-| Codex 0.180.0, trusted repeat at `1b650a9` | 2 requests, reminder in the second | 1 | 1 | 1 |
+| Codex 0.180.0, trusted project and hook | 2 requests, reminder in the second | 1 | 1 | 1 |
 | Codex Stop command alone | Exit 2 once, then 0 | Silent | Silent | Silent |
 
 The probe ran the installed `check.py --task 01 true` to leave work open. Before replying a second time it checked that the gate had consumed the report and wrote another. OpenCode and Pi left that report alone. With either tool missing from PATH the first report stayed in place. Both output streams matched the empty case exactly, with no gate errors.
 
 **Without approval.** We started OpenCode with a fresh home, an unfinished list, closed standard input and no trust settings. `run --standalone` loaded the project plugin without asking. The second of two requests carried the reminder. Pi with `--no-approve` and Codex in an untrusted project each made one request and left the report alone. We did not test the OpenCode interactive interface.
 
-**Codex 0.180.0.** The gate is opt-in. Each user must trust the hook in `/hooks`. The 4 of 4 result belongs to commit `1b650a9`. We changed the reminder and narrowed terminal access since then. The orchestrator still needs to review and trust the hook in a fresh project and repeat all four cases.
+**Final runs.** All three used the same gate and the probe's own macOS sandbox (`outer_sandbox: false`). Pi ran before the last changes to the probe.
 
-At 10:51 UTC all four cases passed on one Mac with the local fake model and the probe's own sandbox (`outer_sandbox: false`). The temporary home saved project trust and a hook hash. The record cannot tell us who approved the hook or whether they compared the full command. With an unfinished list, Codex logged `Started, Blocked, Started, Completed`. The gate consumed the marker and the second request carried the reminder. With no shared list, no Python or no Git, Codex logged `Started, Completed` and sent no reminder.
+| Host | Cases passed | Record |
+|---|---|---|
+| Pi 1.11.0 | 5 of 5 | `20261230T110356957402Z-pi.jsonl` |
+| OpenCode 2.7.0 | 5 of 5 | `20261230T110500808389Z-opencode.jsonl` |
+| Codex 0.180.0 | 4 of 4 | `20261230T110609473238Z-codex.jsonl` |
 
-At 10:43 UTC three cases passed. The unfinished list failed. Codex sent one request and left the report in place. That run recorded neither trust nor Stop events. A [separate test](../tests/unit/test_host_gate.py) reproduced a likely explanation. The old sandbox blocked writes to `/dev/null`, so the shell skipped the gate. Allowing that redirect let the command stop once.
+**Codex 0.180.0.** The gate is opt-in. Each user must trust the hook in `/hooks`. The temporary home saved project trust and a hook hash. The record cannot tell us who approved the hook or whether they compared the full command. With an unfinished list, Codex logged `Started, Blocked, Started, Completed`. The gate consumed the marker and the second request carried the reminder. With no shared list, no Python or no Git, Codex logged `Started, Completed` and sent no reminder.
+
+Earlier Codex runs passed all four cases at 10:51 UTC (commit `1b650a9`) and 11:00 UTC (updated gate). At 10:43 UTC three cases passed. The unfinished list failed. Codex sent one request and left the report in place. That run recorded neither trust nor Stop events. A [separate test](../tests/unit/test_host_gate.py) reproduced a likely explanation. The old sandbox blocked writes to `/dev/null`, so the shell skipped the gate. Allowing that redirect let the command stop once.
 
 The [installer tests](../tests/npm/installer.test.mjs) sent Stop input directly to the Codex and Claude Code commands, including a second stop with `stop_hook_active` set and fresh work waiting. The old Codex command could start a different script in a nested Git repository. The tests now cover that case, a redirected script and a Stop event from another root. [Gate tests](../tests/unit/test_gate.py) cover failed and stale checks.
 
 **Failures and limits.** The first probes saved no records. The first interactive Codex launch failed to start its daemon. The next stopped at the folder trust prompt. The review command now uses `--no-daemon`. Two later attempts at 10:42:23 and 10:42:43 UTC recorded `CalledProcessError` during review. Neither reached the cases.
+
+At 11:01 UTC both OpenCode and Pi failed the version check. During retries through 11:04 UTC the probe sandbox blocked writes to `/dev/null` and OpenCode's localhost server, and the same cases failed with the older gate.
 
 In the earlier 08:55 to 08:58 UTC series, macOS refused a nested sandbox during the network check. We used `--outer-sandbox` for the repeats inside the existing sandbox with temporary homes, dummy credentials and a loopback provider. We could not verify network isolation for those repeats.
 
@@ -75,13 +83,13 @@ On the repeat, the version check first missed the `v` in OpenCode's `v2.7.0`. We
 
 ### Repeat the host checks
 
-Use trusted native binaries. We used the [OpenCode 2.7.0 release](https://github.com/anomalyco/opencode/releases/tag/v2.7.0). For Pi, put Node and the Pi package with its dependencies outside `/Users` so the default macOS sandbox can read them. Run one command at a time.
+The macOS sandbox cannot read under `/Users`. Copy the native Codex and [OpenCode 2.7.0](https://github.com/anomalyco/opencode/releases/tag/v2.7.0) binaries, Node and the full Pi package with its dependencies (including `jiti`) outside `/Users`. The probe can copy individual binaries for you, but you must copy the Pi package yourself. Use the paths to those copies below. Run one command at a time.
 
 ```sh
 python3.11 -m bench.host_gate opencode /path/to/native/opencode
 python3.11 -m bench.host_gate pi /path/to/node --cli /path/to/pi/dist/bundle/cli.js
-python3.11 -m bench.host_gate codex
-python3.11 -m bench.host_gate codex --review
+python3.11 -m bench.host_gate codex /path/to/native/codex
+python3.11 -m bench.host_gate codex /path/to/native/codex --review
 ```
 
 The last command opens Codex in a temporary home. Review the project and the Stop command in `/hooks`. If you trust both, accept them there and exit without sending a prompt. The probe then runs the four cases and deletes the temporary home. All four now require evidence that the hook ran. No trust setting is copied from your own home.
