@@ -17,7 +17,7 @@ Kaggle uses `~/.local/bin/kaggle` with `KAGGLE_USERNAME` or the probe account. I
 
 [llama.cpp b13747](https://github.com/ggml-org/llama.cpp/releases/tag/b13747) listens on free loopback ports. Claude Code 2.1.355 uses Messages, Codex 0.180.0 uses Responses, OpenCode 2.7.0 and Pi 1.11.0 use Chat Completions. Each session gets its own relay, slot, folder, home and Linux user. Hosts use the local model and dummy keys. The kernel tries to block outside traffic by user and reports if it cannot. Loopback is shared. Keep the machine free of secrets.
 
-The judge drops privileges and blocks sockets. Before counting it checks all five references and broken starts, the partial board repair and [19 wrong and 12 valid variants](../../tests/unit/test_every_task.py). Weak also checks its starts, references and a replay.
+The judge drops privileges and blocks sockets. Before counting it checks all five references and broken starts, the partial board repair and [20 wrong and 13 valid variants](../../tests/unit/test_every_task.py). Weak also checks its starts, references and a replay.
 
 | Model and source | File | SHA-256 |
 |---|---|---|
@@ -35,13 +35,15 @@ The launcher prints the devices each server can see. It checks GPU memory with `
 1. Measure 1, 2 and 4 requests per server (also 3 for triples), each writing 128 tokens. Keep all samples and failed capacities. Require 32,768 tokens per slot and **at least 8 output tokens/s on every request**. Among loads that fit whole groups, choose the largest sum of output rates. Ties take the smaller load. Stop if none fits.
 2. Mac Ornith runs 00 through 08 took 444.4 s to read 89,495 new tokens and 1,653.8 s to write 36,775. Average `89495 / read_rate + 36775 / write_rate` over the chosen slots. Divide by 2098.2, multiply by 600 s for matrix or 400 s for weak and round up. Smoke also caps each wave to fit the deadline.
 3. Draw the queue first with the original seeds (2212 and 2317). Clear slots. Run each pair or triple together on the same server, or give each side of a pair one idle card. Wait for the last finish before refilling. An early finish can free capacity for others.
-4. Save the whole wave before starting. Sync and stream each finish. Stop by 11 hours. Resume the same suite, model and commit with `push --resume` on either target. Recalibrate there. Each session keeps its machine, load, time limit and total read and write rates.
+4. Save the whole wave before starting. Write each finish to disk. Stop by 11 hours. Resume the same suite, model and commit with `push --resume` on either target. Recalibrate there. Each session keeps its machine, load, time limit and total read and write rates.
 5. A host or measurement failure stops a counted run after the wave. Keep the failed attempt. On resume repeat the entire pair or triple once, in the same order. Score the second group even if it did worse. Both attempts stay in the log with the same `order` and different `index` values. An unresolved failure blocks a win. A measured timeout or an incomplete driver edit counts as a miss.
-6. For the matrix, keep the [per-task solve rule](../../docs/tests/every-agent.md) and the 110% token cap. A win also needs more solves overall. Time and price never decide a cloud result. Weak keeps its solve thresholds.
+6. For the matrix, keep the [per-task solve rule](../../docs/tests/every-agent.md) and the 110% token cap. A win also needs more solves overall. Time and price never decide a cloud result. Weak keeps its solve thresholds. Finish round one, including retries, before starting round two. Withhold both weak verdicts while any retry remains.
 
 ## Results and limits
 
-Under `~/.cache/forkwing-bench/data/next/kaggle`, open the printed folder. Push copies checksummed records live. Status and pull use the latest machine for the suite and model. Colab uses the local copy. Kaggle can reconnect with `pull --follow`. Colab discards private driver traces at shutdown.
+Under `~/.cache/forkwing-bench/data/next/kaggle`, open the printed folder. Status and pull use the latest machine for the suite and model. Colab streams records to this folder as it runs and discards private driver traces at shutdown.
+
+Kaggle returns HTTP 400 for live logs. Both `push` and `pull` poll status every 30 seconds, waiting 90 seconds after a rate limit. Once the run ends, they fetch the output and final log once. The launcher checks record hashes, order and the final reservation count. Use `status` for a single check.
 
 If the machine vanishes, a reservation may be missing even when every saved line is intact. Resume requires the full `records` log through that machine's final reservation count. If you cannot recover it, stop the comparison.
 

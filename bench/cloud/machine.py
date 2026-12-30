@@ -190,6 +190,7 @@ def proxy(port, slot, host):
         def do_POST(self):
             path = self.path.split('?')[0]
             if path == '/slots/0' and self.path.endswith('?action=erase'):
+                self.rfile.read(int(self.headers.get('Content-Length', 0)))
                 path = f'/slots/{slot}?action=erase'
                 body = {}
             elif path in (wire, wire + '/count_tokens', wire + '/input_tokens'):

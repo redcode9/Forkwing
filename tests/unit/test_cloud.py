@@ -129,6 +129,26 @@ class Cloud(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     cli.remote(next(root.glob('*-1111111111111111')))
 
+    def test_kaggle_collection(self):
+        slug = 'forkwing-matrix-ornith-' + 'a'*16
+        line = pack(dict(seq=0, plan=PLAN, machine='kaggle/' + slug, reserved=0))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(cli, 'STORE', Path(tmp)), \
+                patch.object(cli, 'remote', return_value=slug), patch.object(cli.time, 'sleep') as sleep:
+            folder = Path(tmp) / slug
+            folder.mkdir()
+            (folder / 'records').touch()
+            limited = cli.subprocess.CalledProcessError(1, 'status', output='429 Rate limited')
+            log = json.dumps([dict(data='FW1 ' + line + '\n')])
+            with patch.object(cli, 'kaggle', side_effect=['queued', limited, 'running', 'complete', '', log]) as run:
+                cli.collect(folder, PLAN)
+            self.assertEqual([c.args[0] for c in run.call_args_list], ['status']*4 + ['output', 'logs'])
+            self.assertEqual([c.args[0] for c in sleep.call_args_list], [30, 90, 30])
+            self.assertEqual(cli.events(folder), [unpack(line)])
+            (folder / 'records').write_text('')
+            with patch.object(cli, 'kaggle', side_effect=['error', '', 'truncated']), \
+                    self.assertRaisesRegex(SystemExit, 'full records'):
+                cli.collect(folder, PLAN)
+
     def test_capacity(self):
         def sample(speed):
             return dict(read=200, write=speed)
@@ -205,6 +225,28 @@ class Cloud(unittest.TestCase):
             cli.resume(PLAN, [dict(machine='kaggle/b', reserved=122)], rows, 'kaggle/b')
         self.assertEqual(kernel.schedule(PLAN, rows, RATE, 'colab/c'), [])
 
+    def test_weak_rounds_and_verdict(self):
+        from bench import local_compare
+        plan = dict(PLAN, suite='weak')
+        rate = dict(RATE, servers=2, width=3)
+        rows = [dict(job, exit=0, calls=1, uncounted=0, http=[200], solved=False)
+                for wave in kernel.schedule(plan, [], rate, 'kaggle/a') for job in wave]
+        rows[0]['http'] = []
+        waves = kernel.schedule(plan, rows[:6], rate, 'kaggle/b')
+        self.assertEqual([r['order'] for w in waves for r in w], [0, 1, 2, *range(6, 48)])
+        for wave in waves:
+            self.assertEqual(len({j['rep'] for j in wave}), 1)
+            self.assertEqual(len({(j['gpu'], j['slot']) for j in wave}), len(wave))
+        rows[0]['http'] = [200]
+        rows[-1]['http'] = []
+        scored, retries = kernel.comparisons(plan, rows)
+        verdict = kernel.report(plan, scored, local_compare, retries)['verdict']
+        self.assertEqual((verdict['keep'], verdict['ship_off']), (None, None))
+        rows.extend(dict(r, index=i, http=[200]) for i, r in enumerate(rows[-3:], 48))
+        scored, retries = kernel.comparisons(plan, rows)
+        verdict = kernel.report(plan, scored, local_compare, retries)['verdict']
+        self.assertEqual((verdict['keep'], verdict['ship_off']), (False, False))
+
     def test_weak_failure(self):
         weak = dict(PLAN, suite='weak')
         rows = [dict(order=i, way=w, exit=0, calls=1, uncounted=0, http=[200], solved=True)
@@ -264,6 +306,7 @@ class Cloud(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         for host, path in machine.WIRE.items():
             with machine.proxy(server.server_port, 3, host) as (port, calls):
-                self.assertEqual(machine.request(port, '/slots/0?action=erase', {})[0], '/slots/3?action=erase')
+                self.assertEqual(machine.request(port, '/slots/0?action=erase', {'ignored': 'x' * 65536}),
+                                 ['/slots/3?action=erase', {}])
                 wire, body = machine.request(port, path, dict(model='other', id_slot=0))
                 self.assertEqual((wire, body['model'], body['id_slot'], calls), (path, 'local', 3, [200]))

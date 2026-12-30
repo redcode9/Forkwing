@@ -8,7 +8,7 @@ class Graders(unittest.TestCase):
     def examples(self, task, wrong, right):
         case = SUITE[task]
         files = {**case['base'], **case['dirty'], **case['reference']}
-        counts = {'caller': (4, 2), 'resume': (5, 4), 'wish': (4, 2)}
+        counts = {'caller': (4, 2), 'resume': (6, 5), 'wish': (4, 2)}
         self.assertEqual((len(wrong), len(right)), counts.get(task, (3, 2)))
         for expected, edits in ((False, wrong), (True, right)):
             for change in edits:
@@ -58,6 +58,7 @@ class Graders(unittest.TestCase):
                    'billing/__init__.py': 'from .legacy import tax_cents as vat\n'}
         self.examples('resume', [
             {name: code.replace('tax_cents', 'cents') for name, code in package.items()},
+            {path: package[path], 'billing/tax.py': 'from .legacy import tax_cents as unused\n' + ref['billing/tax.py']},
             {path: ref[path] + '\ndef orphan(): return 1\n',
              'billing/notes.py': '# orphan() went away\n'},
             {path: ref[path] + '\ndef a(): return b()\ndef b(): return a()\n'},
@@ -67,6 +68,7 @@ class Graders(unittest.TestCase):
         ], [
             {path: 'def _scale(n): return n / 100\ndef to_euros(n): return _scale(n)'},
             {path: 'def to_euros(n):\n    def convert(): return n / 100\n    return convert()'},
+            {path: package[path], 'billing/tax.py': 'from .legacy import tax_cents as tax'},
             {**package, 'billing/tax.py': 'from . import vat as compute\ndef tax(net): return compute(net)'},
             {**package, 'billing/tax.py': 'import billing as b\ndef tax(net): return b.vat(net)'},
         ])

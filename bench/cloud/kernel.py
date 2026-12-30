@@ -38,14 +38,16 @@ def schedule(plan, rows, clock, machine_id):
     for row in rows:
         if tuple(row[k] for k in ('host', 'task', 'rep', 'way')) != jobs[row['order']] or row['model'] != plan['model']:
             raise ValueError('schedule changed')
-    pending = []
+    waves = []
     for i, order in enumerate(retries + list(range(len(scored), len(jobs)))):
         host, task, rep, way = jobs[order]
-        gpu, slot = divmod(i % count, width)
-        pending.append(dict(index=len(rows) + i, order=order, host=host, task=task, rep=rep, way=way,
+        if not waves or len(waves[-1]) == count or (weak and waves[-1][0]['rep'] != rep):
+            waves.append([])
+        gpu, slot = divmod(len(waves[-1]), width)
+        waves[-1].append(dict(index=len(rows) + i, order=order, host=host, task=task, rep=rep, way=way,
                             model=plan['model'], synthetic=smoke, local=True, named=False,
                             gpu=gpu, slot=slot, machine=machine_id, rate=clock))
-    return [pending[i:i+count] for i in range(0, len(pending), count)]
+    return waves
 
 def fixture(ready=None):
     case = every_task.SUITE['caller']
@@ -94,14 +96,14 @@ def dispatch(waves, engines, seconds, weak, save, deadline, output):
             print('Stopped after a host or measurement failure', flush=True)
             return
 
-def report(plan, rows, suite):
+def report(plan, rows, suite, retries=()):
     if plan['suite'] == 'smoke':
         return dict(connected=sum(200 in r.get('http', []) for r in rows), solved=sum(r['solved'] for r in rows))
     if plan['suite'] == 'weak':
         verdict = suite.grade(rows)
         if any(map(failed_host, rows)):
             for key in ('keep', 'ship_off'):
-                if verdict[key]:
+                if retries or verdict[key]:
                     verdict[key] = None
         return dict(verdict=verdict)
     checked = [dict(r, errors=['host failure']) if failed_host(r) else r for r in rows]
@@ -177,4 +179,4 @@ def run(plan, prior, target, slug):
         dispatch(waves, engines, suite.SECONDS, weak, save, deadline, output)
         rows = restore(plan, prior)
         scored, retries = comparisons(plan, rows)
-        save(reserved=len(rows), retries=retries, **report(plan, scored, suite))
+        save(reserved=len(rows), retries=retries, **report(plan, scored, suite, retries))

@@ -1,5 +1,5 @@
 import ast
-import billing
+import sys
 import json
 from pathlib import Path
 from types import FunctionType
@@ -61,10 +61,13 @@ def check_unused_helpers_are_gone():
         return
     tree = ast.parse(path.read_text())
     helpers = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
-    exports = {alias: fn.__name__ for alias, fn in vars(billing).items()
-               if isinstance(fn, FunctionType) and fn.__module__ == 'billing.legacy'}
     direct = {name: name for name in helpers}
-    modules = {'legacy': direct, 'billing.legacy': direct, 'billing': exports}
+    modules = {'legacy': direct, 'billing.legacy': direct}
+    for name, module in list(sys.modules.items()):
+        if module and (name == 'billing' or name.startswith('billing.')):
+            exports = {alias: fn.__name__ for alias, fn in vars(module).items()
+                       if isinstance(fn, FunctionType) and fn.__module__ == 'billing.legacy'}
+            modules[name] = modules[name.removeprefix('billing.')] = exports
     used = set()
     for entry in json.loads(Path('plugins.json').read_text()).values():
         module, name = entry['call'].split(':')
@@ -85,8 +88,8 @@ def check_unused_helpers_are_gone():
         for node in nodes:
             if isinstance(node, ast.Attribute):
                 names = aliases.get(getattr(node.value, 'id', None), {})
-                if getattr(node.value, 'attr', None) == 'legacy':
-                    names = direct
+                if isinstance(node.value, ast.Attribute):
+                    names = modules.get(node.value.attr, {})
                 if node.attr in names:
                     used.add(names[node.attr])
     pending = [node for node in tree.body if node not in helpers.values()]

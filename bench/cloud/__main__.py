@@ -63,7 +63,7 @@ def owner():
     return name
 
 def kaggle(*args):
-    return subprocess.check_output([BIN / 'kaggle', 'kernels', *args], text=True)
+    return subprocess.check_output([BIN / 'kaggle', 'kernels', *args], text=True, stderr=subprocess.STDOUT)
 
 def remote(folder):
     if not re.fullmatch('forkwing-(smoke|matrix|weak)-(ornith|small|qwen)-[a-f0-9]{16}', folder.name):
@@ -112,10 +112,13 @@ def export(folder, plan):
         print('Smoke out of 8. Connected {connected}. Solved {solved}.'.format(**seen[-1]))
     return seen, rows
 
-def resume(plan, prior, rows, machine):
+def check_count(prior, rows, machine):
     # A complete prefix can still hide a reservation on a lost machine.
     if not prior or prior[-1]['machine'] != machine or prior[-1].get('reserved') != len(rows):
         raise SystemExit('Unknown reservations. Recover the full records including the final count before resuming.')
+
+def resume(plan, prior, rows, machine):
+    check_count(prior, rows, machine)
     scored, retries = comparisons(plan, rows)
     if len(scored) == TOTAL[plan['suite']] and not retries:
         raise SystemExit('all comparisons complete')
@@ -131,25 +134,37 @@ def stream(folder, plan, cmd, cwd=None):
                 proc.send_signal(signal.SIGINT)
             raise
 
-def collect(folder, plan, follow=False):
+def collect(folder, plan):
     key = remote(folder)
-    if follow:
-        stream(folder, plan, [BIN / 'kaggle', 'kernels', 'logs', key, '-f'])
-    status = kaggle('status', key).lower()
-    if not re.search(r'\b(complete|error|cancelled|canceled)\b', status):
-        raise SystemExit('Kaggle still running. Pull again later.')
-    if 'complete' not in status:
-        receive(folder, plan, kaggle('logs', key).splitlines())
-        return
+    limited = re.compile(r'\b429\b|rate.limit|too many requests')
+    while True:
+        try:
+            status = kaggle('status', key).lower()
+        except subprocess.CalledProcessError as exc:
+            status = (exc.output or '').lower()
+            if not limited.search(status):
+                raise
+        if limited.search(status):
+            print('Kaggle rate limited. Waiting 90 seconds.', flush=True)
+            time.sleep(90)
+        elif re.search(r'\b(complete|error|cancelled|canceled)\b', status):
+            break
+        else:
+            time.sleep(30)
     with tempfile.TemporaryDirectory(dir=STORE) as tmp:
-        for _ in range(4):
-            try:
-                kaggle('output', key, '-p', tmp, '--file-pattern', '^records$')
-                receive(folder, plan, (Path(tmp) / 'records').read_text().splitlines(), True)
-                return
-            except (subprocess.CalledProcessError, FileNotFoundError):
-                time.sleep(5)
-        raise SystemExit('Output unavailable. Live records kept. Pull again later.')
+        try:
+            kaggle('output', key, '-p', tmp, '--file-pattern', '^records$')
+        except subprocess.CalledProcessError:
+            print('Kaggle output unavailable. Checking the final log.')
+        records = Path(tmp) / 'records'
+        log = Path(tmp) / (folder.name + '.log')
+        if records.exists():
+            receive(folder, plan, records.read_text().splitlines(), True)
+        content = log.read_text() if log.exists() else kaggle('logs', key)
+        (folder / 'kernel.log').write_text(content)
+        receive(folder, plan, re.findall(r'FW1 ([a-zA-Z0-9.+/=]+)', content), True)
+    seen = events(folder)
+    check_count(seen, restore(plan, seen), 'kaggle/' + folder.name)
 
 def push(a, pointer, plan, data, prior):
     slug = pointer.name + '-' + secrets.token_hex(8)
@@ -175,7 +190,7 @@ def push(a, pointer, plan, data, prior):
                 msg = kaggle('push', '-p', tmp, '--accelerator', 'NvidiaTeslaT4')
                 if slug not in msg or 'error' in msg.lower():
                     raise SystemExit('check Kaggle push for ' + slug)
-                return collect(folder, plan, True)
+                return collect(folder, plan)
             state.write_text('running')
             cmd = [BIN / 'colab', '--config', folder / 'session.json', 'run', '-s', slug,
                    '--gpu', 'T4', '--timeout', '0', 'run.py']
@@ -195,7 +210,7 @@ def main():
     parser.add_argument('--model', choices=['ornith', 'qwen', 'small'], default='ornith')
     parser.add_argument('--commit', default='HEAD')
     parser.add_argument('--resume', action='store_true', help='continue the counted queue on this target')
-    parser.add_argument('--follow', action='store_true', help='follow Kaggle logs on pull')
+    parser.add_argument('--follow', action='store_true', help=argparse.SUPPRESS)
     a = parser.parse_args()
     if a.resume and (a.action != 'push' or a.suite == 'smoke'):
         parser.error('resume applies to counted pushes only')
@@ -223,7 +238,7 @@ def main():
                 return print(kaggle('status', remote(folder)) if target == 'kaggle' else (folder / 'status').read_text())
             if target == 'kaggle':
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                collect(folder, original, a.follow)
+                collect(folder, original)
             prior, rows = export(folder, original)
             if a.action == 'pull':
                 return
