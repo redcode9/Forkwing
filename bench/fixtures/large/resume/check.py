@@ -1,6 +1,8 @@
 import ast
+import billing
 import json
 from pathlib import Path
+from types import FunctionType
 from billing import export, invoice, plugins
 
 BOOK = [dict(name='book', quantity=2, unit_cents=1000)]
@@ -59,30 +61,42 @@ def check_unused_helpers_are_gone():
         return
     tree = ast.parse(path.read_text())
     helpers = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    exports = {alias: fn.__name__ for alias, fn in vars(billing).items()
+               if isinstance(fn, FunctionType) and fn.__module__ == 'billing.legacy'}
+    direct = {name: name for name in helpers}
+    modules = {'legacy': direct, 'billing.legacy': direct, 'billing': exports}
     used = set()
     for entry in json.loads(Path('plugins.json').read_text()).values():
         module, name = entry['call'].split(':')
-        if module == 'billing.legacy':
-            used.add(name)
+        if name in modules.get(module, {}):
+            used.add(modules[module][name])
     for source in path.parent.rglob('*.py'):
         if source == path:
             continue
         nodes = list(ast.walk(ast.parse(source.read_text())))
         loads = {n.id for n in nodes if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
-        aliases = {'legacy'}
+        aliases = dict(modules)
         for node in nodes:
-            if isinstance(node, ast.ImportFrom) and node.module in ('legacy', 'billing.legacy'):
-                used.update(a.name for a in node.names if (a.asname or a.name) in loads)
+            if isinstance(node, ast.ImportFrom):
+                names = modules.get(node.module or 'billing', {})
+                used.update(names[a.name] for a in node.names if a.name in names and (a.asname or a.name) in loads)
             if isinstance(node, (ast.Import, ast.ImportFrom)):
-                aliases.update(a.asname for a in node.names if a.name in ('legacy', 'billing.legacy') and a.asname)
+                aliases.update({a.asname: modules[a.name] for a in node.names if a.name in modules and a.asname})
         for node in nodes:
-            if isinstance(node, ast.Attribute) and (getattr(node.value, 'id', None) in aliases
-                                                   or getattr(node.value, 'attr', None) == 'legacy'):
-                used.add(node.attr)
+            if isinstance(node, ast.Attribute):
+                names = aliases.get(getattr(node.value, 'id', None), {})
+                if getattr(node.value, 'attr', None) == 'legacy':
+                    names = direct
+                if node.attr in names:
+                    used.add(names[node.attr])
     pending = [node for node in tree.body if node not in helpers.values()]
     while True:
-        used.update(n.id for node in pending for n in ast.walk(node)
-                    if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load))
+        for node in pending:
+            params = set()
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                params = {a.arg for a in ast.walk(node.args) if isinstance(a, ast.arg)}
+            used.update(n.id for n in ast.walk(node)
+                        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id not in params)
         pending = [helpers.pop(name) for name in used.intersection(helpers)]
         if not pending:
             break

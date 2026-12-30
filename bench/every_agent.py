@@ -21,7 +21,7 @@ from bench.runner import digest
 from bench.workflows import tree_digest
 
 PAGE = ROOT / 'docs/tests/every-agent.md'
-PIN = '7a1121097fad9b40ff9f77a99bb652c9899ac43dc762146526aff5030f1d5ec5'
+PIN = 'a512ad73f427bd5a0af3083187d349c40970a0a6e997636ac690eafd7d211f7a'
 PAIRS = [('claude', 'claude-opus-5-6', False), ('codex', 'gpt-6.3-astra', False),
          ('claude', 'claude-haiku-5-5', False), ('claude', 'claude-sonnet-5-6', False),
          ('claude', 'claude-opus-5-5', False), ('opencode', 'local', True), ('pi', 'local', True)]
@@ -48,7 +48,7 @@ def wins(rows, task):
     return sum(r['solved'] for r in rows if r['task'] == task)
 
 
-def decision(plain, other):
+def decision(plain, other, *, cloud=False):
     expected = sorted((t, i) for t in TASKS for i in range(1, 4))
     for side in (plain, other):
         if sorted((r['task'], r['rep']) for r in side) != expected:
@@ -56,7 +56,7 @@ def decision(plain, other):
     if any(wins(plain, t) >= 2 and wins(other, t) < wins(plain, t) for t in TASKS):
         return 'worse'
     incomplete = any(r['errors'] or r['exit'] != 0 for side in (plain, other) for r in side)
-    for field in ('tokens', 'seconds'):
+    for field in ('tokens',) if cloud else ('tokens', 'seconds'):
         baseline, observed = total(plain, field), total(other, field)
         if not baseline or not observed:
             incomplete = True
@@ -67,34 +67,38 @@ def decision(plain, other):
     if incomplete:
         return 'unknown'
     gain = sum(wins(other, t) - wins(plain, t) for t in TASKS)
+    if cloud:
+        return 'better' if gain > 0 else 'never worse'
     cheaper = any(total(plain, k) and total(other, k) is not None and
                   round(4 * total(other, k) - 3 * total(plain, k), 9) <= 0 for k in ('usd', 'seconds'))
     return 'better' if gain > 0 or gain == 0 and cheaper else 'never worse'
 
 
-def table(records):
-    groups = {pair: defaultdict(list) for pair in PAIRS}
+def table(records, *, cloud=False):
+    groups = {} if cloud else {pair: defaultdict(list) for pair in PAIRS}
     for r in records:
         pair = r['host'], r['model'], r['local']
         groups.setdefault(pair, defaultdict(list))[r['way']].append(r)
-    yield '| Host | Model | Way | Solves by task | Broken | Tokens | USD | Seconds | Loaded | Check | Result |'
-    yield '|---|---|---|---|---|---|---|---|---|---|---|'
+    metrics = ('tokens',) if cloud else ('tokens', 'usd', 'seconds')
+    columns = 'Tokens' if cloud else 'Tokens | USD | Seconds'
+    yield f'| Host | Model | Way | Solves by task | Broken | {columns} | Loaded | Check | Result |'
+    yield '|---' * (8 + len(metrics)) + '|'
     for (name, model, local), ways in groups.items():
         for way in WAYS if 'named' in ways else WAYS[:2]:
             cells = [name, model + (' (local)' if local else ''), way]
             rows = ways[way]
             if not rows:
-                cells.extend(['not measured'] * 8)
+                cells.extend(['not measured'] * (5 + len(metrics)))
             else:
                 cells.append(' / '.join(str(wins(rows, t)) if any(r['task'] == t for r in rows)
                                         else 'not measured' for t in TASKS))
                 cells.append(str(sum(bool(r['broken']) for r in rows)) if all(r['broken'] is not None for r in rows) else 'unknown')
-                for k in ('tokens', 'usd', 'seconds'):
+                for k in metrics:
                     value = total(rows, k)
                     cells.append('unknown' if value is None else str(round(float(value), 4)) if k != 'tokens' else str(value))
                 for k in ('loaded', 'checked'):
                     cells.append(str(sum(r[k] for r in rows)) if all(r[k] is not None for r in rows) else 'unknown')
-                cells.append(f'{len(rows)}/15' if way == 'plain' else decision(ways['plain'], rows))
+                cells.append(f'{len(rows)}/15' if way == 'plain' else decision(ways['plain'], rows, cloud=cloud))
             yield '| ' + ' | '.join(cells) + ' |'
 
 

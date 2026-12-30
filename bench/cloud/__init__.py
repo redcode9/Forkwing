@@ -12,6 +12,37 @@ def unpack(line):
         raise ValueError('damaged record')
     return json.loads(zlib.decompress(raw))
 
+def failed_host(row):
+    # A measured timeout or an incomplete driver edit is a task miss.
+    if 200 not in row.get('http', []) or any(code >= 500 for code in row['http']):
+        return True
+    if row['way'] in ('driver', 'alone', 'off') and row.get('calls') == row.get('uncounted'):
+        return True
+    if row['exit'] == 'timeout':
+        return bool({'sandbox', 'host error'} & set(row.get('errors', [])))
+    normal = row['exit'] == 0 or row['way'] == 'driver' and row['exit'] == 1
+    return bool(row.get('errors')) or not normal
+
+def comparisons(plan, rows):
+    """Index counts attempts. Order identifies the same session on its one retry."""
+    size = 3 if plan['suite'] == 'weak' else 2
+    scored, retry = [], {}
+    for i in range(0, len(rows), size):
+        group = rows[i:i+size]
+        start = group[0]['order']
+        orders = list(range(start, start + size))
+        if [r['order'] for r in group] != orders:
+            raise ValueError('partial comparison')
+        if start == len(scored):
+            if plan['suite'] != 'smoke' and any(map(failed_host, group)):
+                retry[start] = orders
+        elif start not in retry:
+            raise ValueError('unexpected retry')
+        else:
+            del retry[start]
+        scored[start:start+size] = group
+    return scored, [n for group in retry.values() for n in group]
+
 def restore(plan, events):
     rows, clock, machine = [], None, None
     size = 3 if plan['suite'] == 'weak' else 2
@@ -33,7 +64,7 @@ def restore(plan, events):
             old = rows[row['index']]
             if (old['exit'] != 'interrupted' or row['exit'] == 'interrupted' or type(row['solved']) is not bool
                     or event['machine'] != old['machine'] or row['rate'] != clock
-                    or any(row[k] != old[k] for k in ('task', 'rep', 'host', 'way', 'slot', 'gpu', 'machine', 'rate'))):
+                    or any(row[k] != old[k] for k in ('order', 'task', 'rep', 'host', 'way', 'slot', 'gpu', 'machine', 'rate'))):
                 raise ValueError('foreign or duplicate finish')
             rows[row['index']] = row
     return rows

@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import ExitStack
 from pathlib import Path
 from bench import every_agent, every_task
-from bench.cloud import hosts, machine, pack, restore
+from bench.cloud import comparisons, failed_host, hosts, machine, pack, restore
 
 READ, WRITE, MAC_SECONDS = 89495, 36775, 2098.2
 
@@ -32,18 +32,19 @@ def schedule(plan, rows, clock, machine_id):
         jobs.sort(key=lambda j: (every_agent.TASKS.index(j[1]), j[2], j[0]))
     size = 3 if weak else 2
     width, count = clock['width'], clock['servers'] * clock['width']
-    if count % size or len(rows) % size or len(rows) > len(jobs):
+    scored, retries = comparisons(plan, rows)
+    if count % size or len(scored) > len(jobs):
         raise ValueError('partial comparison')
+    for row in rows:
+        if tuple(row[k] for k in ('host', 'task', 'rep', 'way')) != jobs[row['order']] or row['model'] != plan['model']:
+            raise ValueError('schedule changed')
     pending = []
-    for i, (host, task, rep, way) in enumerate(jobs):
-        job = dict(index=i, host=host, task=task, rep=rep, way=way, model=plan['model'],
-                   synthetic=smoke, local=True, named=False)
-        if i < len(rows):
-            if any(rows[i][k] != v for k, v in job.items()):
-                raise ValueError('schedule changed')
-            continue
-        gpu, slot = divmod((i - len(rows)) % count, width)
-        pending.append(dict(job, gpu=gpu, slot=slot, machine=machine_id, rate=clock))
+    for i, order in enumerate(retries + list(range(len(scored), len(jobs)))):
+        host, task, rep, way = jobs[order]
+        gpu, slot = divmod(i % count, width)
+        pending.append(dict(index=len(rows) + i, order=order, host=host, task=task, rep=rep, way=way,
+                            model=plan['model'], synthetic=smoke, local=True, named=False,
+                            gpu=gpu, slot=slot, machine=machine_id, rate=clock))
     return [pending[i:i+count] for i in range(0, len(pending), count)]
 
 def fixture(ready=None):
@@ -88,11 +89,23 @@ def dispatch(waves, engines, seconds, weak, save, deadline, output):
                                seconds=None, tokens=None, failed=None, broken=None, checked=None,
                                loaded=None, usd=None)
                 save(finish=row)
-                stop |= (row['exit'] == 'launch failed' or 'sandbox' in row.get('errors', [])
-                         or 200 not in row.get('http', []) or weak and row['calls'] == row['uncounted'])
+                stop |= failed_host(row)
         if stop and not wave[0]['synthetic']:
             print('Stopped after a host or measurement failure', flush=True)
             return
+
+def report(plan, rows, suite):
+    if plan['suite'] == 'smoke':
+        return dict(connected=sum(200 in r.get('http', []) for r in rows), solved=sum(r['solved'] for r in rows))
+    if plan['suite'] == 'weak':
+        verdict = suite.grade(rows)
+        if any(map(failed_host, rows)):
+            for key in ('keep', 'ship_off'):
+                if verdict[key]:
+                    verdict[key] = None
+        return dict(verdict=verdict)
+    checked = [dict(r, errors=['host failure']) if failed_host(r) else r for r in rows]
+    return dict(table=list(suite.table(checked, cloud=True)))
 
 def run(plan, prior, target, slug):
     smoke, weak = plan['suite'] == 'smoke', plan['suite'] == 'weak'
@@ -163,9 +176,5 @@ def run(plan, prior, target, slug):
         suite.SECONDS = clock['seconds']
         dispatch(waves, engines, suite.SECONDS, weak, save, deadline, output)
         rows = restore(plan, prior)
-        if smoke:
-            verdict = dict(smoke_ok=len(rows) == 8 and all(r['exit'] == 0 and 200 in r.get('http', [])
-                                                           and not r['errors'] for r in rows))
-        else:
-            verdict = dict(verdict=suite.grade(rows)) if weak else dict(table=list(suite.table(rows)))
-        save(reserved=len(rows), **verdict)
+        scored, retries = comparisons(plan, rows)
+        save(reserved=len(rows), retries=retries, **report(plan, scored, suite))

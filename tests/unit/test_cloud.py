@@ -1,7 +1,7 @@
 """No model, login or cloud allocation."""
 import json, tempfile, threading, time, unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from bench.cloud import __main__ as cli
 from bench.cloud import kernel, machine, pack, restore, unpack
 
@@ -57,17 +57,25 @@ class Cloud(unittest.TestCase):
             plan = dict(PLAN, commit=commit, archive=cli.hashlib.sha256(data).hexdigest())
             for i, (name, target) in enumerate([('line', 'colab'), ('next', 'kaggle')]):
                 machine_id = f'{target}/forkwing-matrix-ornith-' + str(i)*16
-                (root/name).write_text(pack(dict(seq=i, plan=plan, machine=machine_id, clock=RATE)))
+                (root/name).write_text(pack(dict(seq=i, plan=plan, machine=machine_id, reserved=0)))
             with patch.multiple(cli, BIN=root, STORE=root), patch.object(cli, 'archive', return_value=(commit, data)), \
                     patch.object(cli.secrets, 'token_hex', side_effect=[c*16 for c in '012']):
                 invoke('plan')
                 invoke('push')
                 invoke('status')
                 invoke('pull')
+                records = next(root.glob('*/records'))
+                saved = records.read_text()
+                records.write_text('')
+                with self.assertRaisesRegex(SystemExit, 'full records'):
+                    invoke('push', 'kaggle', '--resume')
+                records.write_text(saved)
                 invoke('push', 'kaggle', '--resume')
                 invoke('pull', 'kaggle')
                 (root/'refuse').touch()
                 with self.assertRaisesRegex(SystemExit, 'refused'):
+                    invoke('push', 'colab', '--resume')
+                with self.assertRaisesRegex(SystemExit, 'full records'):
                     invoke('push', 'colab', '--resume')
                 self.assertEqual(sorted(len(cli.events(p.parent)) for p in root.glob('*/records')), [1, 2, 2])
                 meta = root/'meta'
@@ -100,8 +108,11 @@ class Cloud(unittest.TestCase):
         save(clock=RATE)
         with patch.object(kernel, 'execute', run):
             kernel.dispatch([wave], [], 1, False, save, time.monotonic() + 60, None)
-        rows = restore(PLAN, events[:-1])
-        self.assertCountEqual([r['exit'] for r in rows], ['timeout', 'interrupted'])
+        for prefix in (events[:1], events[:-1], events):
+            with self.assertRaisesRegex(SystemExit, 'full records'):
+                cli.resume(PLAN, prefix, restore(PLAN, prefix), 'colab/a')
+        self.assertCountEqual([r['exit'] for r in restore(PLAN, events[:-1])], ['timeout', 'interrupted'])
+        rows = restore(PLAN, events)
         waves = kernel.schedule(PLAN, rows, dict(RATE, servers=2, width=4), 'kaggle/b')
         for w in waves:
             self.assertEqual(len({(r['gpu'], r['slot']) for r in w}), len(w))
@@ -116,6 +127,80 @@ class Cloud(unittest.TestCase):
             restore(PLAN, events[:2] + [dict(events[2], machine='kaggle/b')])
         with self.assertRaises(ValueError):
             unpack('bad.' + pack(events).split('.')[1])
+
+    def test_retry_whole_group_once(self):
+        wave = kernel.schedule(PLAN, [], RATE, 'colab/a')[0]
+        rows = [dict(job, exit=0, http=[200], errors=[], solved=True) for job in wave]
+        rows[1].update(exit='interrupted', solved=False)
+        again = kernel.schedule(PLAN, rows, RATE, 'kaggle/b')[0]
+        self.assertEqual([r['way'] for r in again], [r['way'] for r in wave])
+        self.assertEqual([r['index'] for r in again], [2, 3])
+        self.assertEqual({r['machine'] for r in again}, {'kaggle/b'})
+        second = [dict(job, exit=0, http=[200], errors=[], solved=True) for job in again]
+        for code in (0, 'launch failed'):
+            second[0].update(exit=code, solved=code == 0)
+            scored, pending = kernel.comparisons(PLAN, rows + second)
+            self.assertEqual((scored, pending), (second, []))
+            following = kernel.schedule(PLAN, rows + second, RATE, 'colab/c')[0]
+            self.assertNotEqual(following[0]['host'], again[0]['host'])
+        self.assertEqual(rows[1]['exit'], 'interrupted')
+        with self.assertRaisesRegex(ValueError, 'unexpected retry'):
+            kernel.comparisons(PLAN, rows + second + second)
+
+    def test_final_pair(self):
+        rows = [dict(job, exit=0, http=[200], errors=[], solved=True)
+                for wave in kernel.schedule(PLAN, [], RATE, 'colab/a') for job in wave]
+        rows[-1].update(http=[200, 503], solved=False)
+        cli.resume(PLAN, [dict(machine='colab/a', reserved=120)], rows, 'colab/a')
+        wave, = kernel.schedule(PLAN, rows, RATE, 'kaggle/b')
+        self.assertEqual([r['order'] for r in wave], [118, 119])
+        rows.extend(dict(r, exit='launch failed', solved=False) for r in wave)
+        with self.assertRaisesRegex(SystemExit, 'complete'):
+            cli.resume(PLAN, [dict(machine='kaggle/b', reserved=122)], rows, 'kaggle/b')
+        self.assertEqual(kernel.schedule(PLAN, rows, RATE, 'colab/c'), [])
+
+    def test_weak_failure(self):
+        weak = dict(PLAN, suite='weak')
+        rows = [dict(order=i, way=w, exit=0, calls=1, uncounted=0, http=[200], solved=True)
+                for i, w in enumerate(('alone', 'off', 'driver'))]
+        suite = Mock()
+        suite.grade.side_effect = lambda rows: dict(keep=True, ship_off=True)
+        for change in (dict(exit=1), dict(exit='interrupted'), dict(http=[]), dict(uncounted=1)):
+            failed = [dict(rows[0], solved=False, **change), *rows[1:]]
+            self.assertEqual(kernel.comparisons(weak, failed)[1], [0, 1, 2])
+            verdict = kernel.report(weak, failed, suite)['verdict']
+            self.assertIsNone(verdict['keep'])
+            self.assertIsNone(verdict['ship_off'])
+        rows[-1].update(exit=1, solved=False)  # A measured, incomplete driver attempt.
+        self.assertEqual(kernel.comparisons(weak, rows)[1], [])
+        self.assertTrue(kernel.report(weak, rows, suite)['verdict']['keep'])
+
+    def test_cloud_scores(self):
+        rows = [dict(r, solved=False, exit=0, errors=[], http=[200], usd=0, broken=[], loaded=False,
+                     checked=False, tokens=100, seconds=100 if r['way'] == 'plain' else 75)
+                for wave in kernel.schedule(PLAN, [], RATE, 'colab/a') for r in wave]
+        def table():
+            return '\n'.join(kernel.report(PLAN, rows, kernel.every_agent)['table'])
+        self.assertNotIn('better', table())
+        self.assertNotIn('Seconds', table())
+        self.assertIn('never worse', table())
+        for r in rows:
+            if r['way'] != 'plain':
+                r.update(seconds=200, solved=True)
+        self.assertIn('better', table())
+        for r in rows:
+            if r['way'] == 'plain':
+                r.update(http=[200, 503])
+        self.assertNotIn('better', table())
+        self.assertIn('unknown', table())
+        for r in rows:
+            if r['way'] != 'plain':
+                r.update(tokens=111)
+        self.assertIn('worse', table())
+    def test_smoke(self):
+        sessions = [dict(exit=0, errors=[], http=[200], solved=False) for _ in range(8)]
+        smoke = kernel.report(dict(PLAN, suite='smoke'), sessions, None)
+        self.assertEqual(smoke, dict(connected=8, solved=0))
 
     def test_wire_and_erase(self):
         class Echo(machine.BaseHTTPRequestHandler):

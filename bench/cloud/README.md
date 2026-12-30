@@ -17,7 +17,7 @@ Kaggle uses `~/.local/bin/kaggle` with `KAGGLE_USERNAME` or the probe account. I
 
 [llama.cpp b13747](https://github.com/ggml-org/llama.cpp/releases/tag/b13747) listens on free loopback ports. Claude Code 2.1.355 uses Messages, Codex 0.180.0 uses Responses, OpenCode 2.7.0 and Pi 1.11.0 use Chat Completions. Each session gets its own relay, slot, folder, home and Linux user. Hosts use the local model and dummy keys. The kernel tries to block outside traffic by user and reports if it cannot. Loopback is shared. Keep the machine free of secrets.
 
-The judge drops privileges and blocks sockets. Before counting it checks all five references and broken starts, the partial board repair and [18 wrong and 10 valid variants](../../tests/unit/test_every_task.py). Weak also checks its starts, references and a replay.
+The judge drops privileges and blocks sockets. Before counting it checks all five references and broken starts, the partial board repair and [19 wrong and 12 valid variants](../../tests/unit/test_every_task.py). Weak also checks its starts, references and a replay.
 
 | Model and source | File | SHA-256 |
 |---|---|---|
@@ -33,16 +33,22 @@ Ornith and Small use one server per card. Qwen4 needs one server across both Kag
 1. Measure 1, 2 and 4 requests per server (also 3 for triples), each writing 128 tokens. Keep all samples and failed capacities. Require 32,768 tokens per slot and **at least 8 output tokens/s on every request**. Among loads that fit whole groups, choose the largest sum of output rates. Ties take the smaller load. Stop if none fits.
 2. Mac Ornith runs 00 through 08 took 444.4 s to read 89,495 new tokens and 1,653.8 s to write 36,775. Average `89495 / read_rate + 36775 / write_rate` over the chosen slots. Divide by 2098.2, multiply by 600 s for matrix or 400 s for weak and round up. Smoke also caps each wave to fit the deadline.
 3. Draw the queue first with the original seeds (2212 and 2317). Clear slots. Run each pair or triple together on the same server, or give each side of a pair one idle card. Wait for the last finish before refilling. An early finish can free capacity for others.
-4. Save the whole wave before starting. Sync and stream each finish. An interrupted reservation counts as a miss. Stop by 11 hours. Resume the same suite, model and commit with `push --resume` on either target. Recalibrate there. Only whole pending groups move. Each session keeps its machine, load, time limit and total read and write rates.
+4. Save the whole wave before starting. Sync and stream each finish. Stop by 11 hours. Resume the same suite, model and commit with `push --resume` on either target. Recalibrate there. Each session keeps its machine, load, time limit and total read and write rates.
+5. A host or measurement failure stops a counted run after the wave. Keep the failed attempt. On resume repeat the entire pair or triple once, in the same order. Score the second group even if it did worse. Both attempts stay in the log with the same `order` and different `index` values. An unresolved failure blocks a win. A measured timeout or an incomplete driver edit counts as a miss.
+6. For the matrix, keep the [per-task solve rule](../../docs/tests/every-agent.md) and the 110% token cap. A win also needs more solves overall. Time and price never decide a cloud result. Weak keeps its solve thresholds.
 
 ## Results and limits
 
-Under `~/.cache/forkwing-bench/data/next/kaggle`, open the printed folder. Push copies checksummed records live. Status and pull use the latest machine for the suite and model. Colab uses the local copy. Kaggle can reconnect with `pull --follow`. Lost output before delivery can leave gaps. Colab discards private driver traces at shutdown. Check `events.jsonl` for calibration, network and verdicts and `runs.jsonl` for all exits, HTTP replies, tokens and solves. Review the smoke results before counting.
+Under `~/.cache/forkwing-bench/data/next/kaggle`, open the printed folder. Push copies checksummed records live. Status and pull use the latest machine for the suite and model. Colab uses the local copy. Kaggle can reconnect with `pull --follow`. Colab discards private driver traces at shutdown.
+
+If the machine vanishes, a reservation may be missing even when every saved line is intact. Resume requires the full `records` log through that machine's final reservation count. If you cannot recover it, stop the comparison.
+
+Check `events.jsonl` for calibration, network and verdicts and `runs.jsonl` for all attempts. Review smoke before counting. Of eight sessions, `connected` counts those with a local HTTP 200 reply. `solved` counts those that passed the task with a normal exit.
 
 Use `--suite matrix` for [120 sessions](../../docs/tests/every-agent.md), adding `--model small` or `--model qwen` for another model. After merging the weak branch, `--suite weak` runs its 48 Ornith sessions with OpenCode 1.19.6 and the driver.
 
-The same caller test runs alone and once per slot during each load. Compare `fixture_alone_s` and `fixture_s` for CPU contention. Raw wall times include shell work. Keep the original verdicts separate from laptop results. Claim no shell speedup, Mac speed, energy savings or developer preference. Linux tools, CPU sharing, caches and batching differ.
+The same caller test runs alone and once per slot during each load. Compare `fixture_alone_s` and `fixture_s` for CPU contention. Raw wall times include shell work. Keep cloud results separate from laptop results. Claim no shell speedup, Mac speed, energy savings or developer preference. Linux tools, CPU sharing, caches and batching differ.
 
 At 600 read and 32 write tokens/s per slot, allow 1.1 GPU hours for weak and 3.1 to 12.4 for the matrix. At 350 and 22, allow 9.2 to 18.4 for Qwen4. These estimates use full timeouts. Add setup, grading and restarts. Smoke allows 0.25 GPU hours on Colab or 0.5 on Kaggle. Model APIs cost $0. Check Kaggle's 30-hour weekly allowance.
 
-Run `python3.11 -m unittest bench.cloud.test_cloud` without a login or model.
+Run `python3.11 -m unittest tests.unit.test_cloud` without a login or model.

@@ -1,7 +1,7 @@
 """Prepare or collect a private Kaggle kernel or a free Colab T4 run."""
 import argparse, base64, fcntl, hashlib, io, json, os, re, secrets, signal, subprocess, sys, tarfile, tempfile, time
 from pathlib import Path
-from . import pack, restore, unpack
+from . import comparisons, pack, restore, unpack
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = Path.home() / '.cache/forkwing-bench'
@@ -77,7 +77,10 @@ def remote(folder):
     return key
 
 def events(folder):
-    return [unpack(line) for line in (folder / 'records').read_text().splitlines()]
+    try:
+        return [unpack(line) for line in (folder / 'records').read_text().splitlines()]
+    except (FileNotFoundError, ValueError) as exc:
+        raise SystemExit('Missing or damaged log. Recover the full records before resuming.') from exc
 
 def receive(folder, plan, lines, raw=False):
     seen = events(folder)
@@ -105,7 +108,17 @@ def export(folder, plan):
     for name, items in [('runs', rows), ('events', seen)]:
         (folder / (name + '.jsonl')).write_text(''.join(json.dumps(r) + '\n' for r in items))
     print(folder.name, len(rows), 'sessions reserved')
-    return seen, len(rows)
+    if seen and 'connected' in seen[-1]:
+        print('Smoke out of 8. Connected {connected}. Solved {solved}.'.format(**seen[-1]))
+    return seen, rows
+
+def resume(plan, prior, rows, machine):
+    # A complete prefix can still hide a reservation on a lost machine.
+    if not prior or prior[-1]['machine'] != machine or prior[-1].get('reserved') != len(rows):
+        raise SystemExit('Unknown reservations. Recover the full records including the final count before resuming.')
+    scored, retries = comparisons(plan, rows)
+    if len(scored) == TOTAL[plan['suite']] and not retries:
+        raise SystemExit('all comparisons complete')
 
 def stream(folder, plan, cmd, cwd=None):
     with subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, text=True, start_new_session=True,
@@ -154,14 +167,14 @@ def push(a, pointer, plan, data, prior):
                         kernel_type='script', is_private=True, enable_gpu=True, enable_internet=True,
                         dataset_sources=[], competition_sources=[], kernel_sources=[], model_sources=[])
             (Path(tmp) / 'kernel-metadata.json').write_text(json.dumps(meta))
-            msg = kaggle('push', '-p', tmp, '--accelerator', 'NvidiaTeslaT4')
-            if slug not in msg or 'error' in msg.lower():
-                raise SystemExit('check Kaggle push for ' + slug)
         link = folder / 'latest'
         link.write_text(a.on + ' ' + slug)
         link.replace(pointer)
         try:
             if a.on == 'kaggle':
+                msg = kaggle('push', '-p', tmp, '--accelerator', 'NvidiaTeslaT4')
+                if slug not in msg or 'error' in msg.lower():
+                    raise SystemExit('check Kaggle push for ' + slug)
                 return collect(folder, plan, True)
             state.write_text('running')
             cmd = [BIN / 'colab', '--config', folder / 'session.json', 'run', '-s', slug,
@@ -211,13 +224,12 @@ def main():
             if target == 'kaggle':
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 collect(folder, original, a.follow)
-            prior, count = export(folder, original)
+            prior, rows = export(folder, original)
             if a.action == 'pull':
                 return
             if original != plan:
                 parser.error('resume requires the original commit')
-            if count == TOTAL[a.suite]:
-                parser.error('all sessions already reserved')
+            resume(plan, prior, rows, target + '/' + slug)
         elif pointer.exists() and a.suite != 'smoke':
             parser.error('existing comparison. Use --resume')
         push(a, pointer, plan, data, prior)
