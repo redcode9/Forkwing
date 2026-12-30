@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 
@@ -65,11 +66,17 @@ def discover(upstream=None, model=None):
         raise ValueError('No local model found. Start a server with /v1/models on port '
                          '8080, 11434 or 1234, or use --upstream http://127.0.0.1:PORT.')
     selected = [pair for pair in choices if model is None or pair[1] == model]
-    if len(selected) != 1:
-        reason = 'Several matches.' if selected else 'Model not found.'
-        raise ValueError(reason + ' Choose --upstream URL and --model NAME from /v1/models on '
-                         + ', '.join(sorted({base for base, _ in choices})))
-    return selected[0]
+    if len(selected) == 1:
+        return selected[0]
+    menu = '\n'.join(f'{i}. {base} {json.dumps(name)}'
+                     for i, (base, name) in enumerate(selected or choices, 1))
+    if selected and sys.stdin.isatty():
+        print(menu, '\nChoose a model number: ', end='', file=sys.stderr, flush=True)
+        number = sys.stdin.readline().strip()
+        if number in map(str, range(1, len(selected) + 1)):
+            return selected[int(number) - 1]
+    reason = 'Several matches.' if selected else 'Model not found.'
+    raise ValueError(reason + ' Choose --upstream URL and --model NAME from this list.\n' + menu)
 
 
 def _pi(url, model, args, env, home):

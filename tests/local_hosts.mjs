@@ -40,7 +40,7 @@ test('--local passes the host arguments and exit code through without installing
   copyFileSync(join(root, 'package.json'), join(dir, 'package.json'));
   writeFileSync(join(dir, 'skills/forkwing/scripts/local.py'),
     'import sys, json\nprint(json.dumps(sys.argv[1:]))\nsys.exit(7)\n');
-  const args = ['pi', '--model', model, '--', '--print', 'two words', '--remove'];
+  const args = ['pi', '--model', model, '--think', '384,64', '--', '--print', 'two words', '--remove'];
   const child = spawn(process.execPath, [bin, '--local', ...args], {cwd: dir});
   let stdout = '';
   child.stdout.on('data', data => stdout += data);

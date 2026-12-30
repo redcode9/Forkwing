@@ -67,9 +67,15 @@ or saving provider settings.
 Both OpenCode packages provide `opencode`. Check `opencode --version` if you have both.
 Forkwing looks for `/v1/models` on 127.0.0.1 at ports 8080 (llama.cpp),
 11434 (Ollama) and 1234 (LM Studio). For another port, including MLX,
-add `--upstream http://127.0.0.1:8000`. If several models match, add
-`--model NAME` with the exact ID from the server. Put agent arguments after
+add `--upstream http://127.0.0.1:8000`. If several models match, choose a
+number in the terminal. In a script, give both `--upstream URL` and
+`--model NAME` with the exact ID from the list. Put agent arguments after
 `--`, as in `npx forkwing --local pi -- --print "What does this project do?"`.
+
+The relay asks for up to 1,024 thinking tokens at first and 256 after a
+tool result. Change both with `--think 384,64` or leave the server's limits
+alone with `--think none`. If the relay cannot set a token limit, it warns
+you once. [Relay options and counts](../skills/forkwing/references/local-models.md#compare-settings)
 
 The server must accept requests without a key. Pi and OpenCode use Chat Completions,
 Claude Code uses Messages and Codex uses Responses. Check that your server supports
