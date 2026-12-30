@@ -136,10 +136,33 @@ class Check(unittest.TestCase):
         self.assertEqual(CHECK.judge(result(1, timed), result(1, moved), bool)[0], 'OLD FAIL')
         self.assertEqual(CHECK.judge(result(1, timed), result(1, moved.replace('job', 'cart')), bool)[0], 'UNKNOWN')
 
+    def test_pytest_failure_site(self):
+        def result(path='cart/stock.py', phase='', line=3, short=False, error_summary=False):
+            title = f'ERROR at {phase} of test_bill' if phase else 'test_bill'
+            error = "E   KeyError: 'sku'\n"
+            body = (f'{path}:{line}: in bill\n' + error if short else
+                    error + (f'{path}:{line}: KeyError\n' if path else ''))
+            report = (f'____ {title} ____\n{body}=== short test summary info ===\n'
+                      + ('ERROR' if phase or error_summary else 'FAILED') + ' test_bill.py::test_bill\n1 failed in 0.1s')
+            return dict(CHECK.read(report, 'pytest', 1), status=1, links=[], missing=set())
+
+        for short in (True, False):
+            for phase in ('', 'setup', 'teardown'):
+                with self.subTest(short=short, phase=phase):
+                    base = result(phase=phase, short=short)
+                    self.assertEqual(CHECK.judge(result(phase=phase, line=90, short=short), base, bool)[0], 'OLD FAIL')
+                    self.assertEqual(CHECK.judge(result(phase='teardown' if phase != 'teardown' else 'setup', short=short),
+                                                 base, bool)[0], 'UNKNOWN')
+                    self.assertEqual(CHECK.judge(result('shop/stock.py', phase, short=short), base, bool)[0], 'UNKNOWN')
+        for report in (result(''), result('/outside/stock.py'), result('../stock.py'), result(phase='unknown'),
+                       result(error_summary=True)):
+            with self.subTest(report=report):
+                self.assertEqual(CHECK.judge(report, report, bool)[0], 'UNKNOWN')
+
     def test_run_values_in_failures(self):
         def result(message):
             report = ('____ test_version ____\nE   AssertionError: ' + message +
-                      '\n=== short test summary info ===\nFAILED t.py::test_version\n1 failed in 0.1s')
+                      '\nt.py:5: AssertionError\n=== short test summary info ===\nFAILED t.py::test_version\n1 failed in 0.1s')
             return dict(CHECK.read(report, 'pytest', 1), status=1, links=[], missing=set())
 
         old = "<function match at 0x7f9ec699b240>('ansible 2.11.0.dev0 (detached HEAD e889b1063f) last updated 2026/12/30 16:37:31 (GMT +000)')"
@@ -174,7 +197,7 @@ class Check(unittest.TestCase):
                 self.assertEqual(CHECK.judge(result(b), result(a), bool)[0], 'UNKNOWN')
 
     def test_pytest_titles_must_identify_the_failure(self):
-        body = ('___ test_add ___\nE   assert old\n=== short test summary info ===\n'
+        body = ('___ test_add ___\nE   assert old\ncart.py:3: AssertionError\n=== short test summary info ===\n'
                 'FAILED a.py::test_add\nFAILED b.py::test_add\n2 failed in 0.1s')
         result = dict(CHECK.read(body, 'pytest', 1), status=1, links=[], missing=set())
         self.assertEqual(CHECK.judge(result, result, bool)[0], 'UNKNOWN')
@@ -408,7 +431,7 @@ echo '3 passed in 0.1s'
         reports = dict(
             node="not ok 1 - adds\n  ---\n  error: '{} == 2'\n# tests 1\n# fail 1\n",
             node_spec='✖ adds (1.2ms)\n  AssertionError [ERR_ASSERTION]: {} == 2\nℹ tests 1\nℹ fail 1\n',
-            pytest='____ adds ____\nE   assert {} == 2\n=== short test summary info ===\nFAILED t.py::adds\n=== 1 failed in 1.00s ===\n',
+            pytest='____ adds ____\nE   assert {} == 2\nt.py:4: AssertionError\n=== short test summary info ===\nFAILED t.py::adds\n=== 1 failed in 1.00s ===\n',
             jest='FAIL a.test.js\n  ● m › adds\n\n    Expected: 2\n    Received: {}\nTests:       1 failed, 1 total\n',
             vitest=' FAIL  a.test.ts > adds\nAssertionError: expected {} to be 2\n Test Files  1 failed (1)\n      Tests  1 failed (1)\n',
             go='--- FAIL: TestAdd (0.00s)\n    a_test.go:5: got {}\nFAIL\nFAIL\texample.com/m\t0.2s\n',
@@ -803,7 +826,7 @@ FAILED (errors=1)
         self.assertEqual(self.logs(out), ['1-now.log', '2-base.log', '2-now.log'])
 
     def test_new_test_files_do_not_spoil_the_base_run(self):
-        report = ('echo "____ a ____"; echo "E   assert x"; echo "=== short test summary info ==="; '
+        report = ('echo "____ a ____"; echo "E   assert x"; echo "tests/old_test.py:4: AssertionError"; echo "=== short test summary info ==="; '
                   'echo "FAILED tests/old_test.py::a - x"; echo "1 failed in 1.0s"')
         script = f'for f in "$@"; do test -e "$f" || {{ echo "ERROR: file not found: $f"; exit 4; }}; done; {report}; exit 1'
         self.commit()
@@ -1077,6 +1100,33 @@ echo "$n passed, 1 skipped in 0.1s"
         code, out = self.check(cmd + ' test_a.py')
         self.assertEqual(code, 1, out)
         self.assertIn('old test names not checked: test_a.py::test_invoice', out)
+
+    def test_missing_parameter_and_failure_in_untouched_file(self):
+        def report(eu='', other=False):
+            failed = ['test_old'] + ['test_other'] * other
+            return ('test_rate.py::test_rate[US] PASSED\n' + eu
+                    + ''.join(f'___ {n} ___\nE   assert 0\nstock.py:9: AssertionError\n' for n in failed)
+                    + '=== short test summary info ===\n'
+                    + ''.join(f'FAILED test_rate.py::{n}\n' for n in failed)
+                    + f'{len(failed)} failed, {1 + eu.count("PASSED")} passed in 0.1s')
+
+        eu = 'test_rate.py::test_rate[EU] PASSED\n'
+        fixed = 'test_rate.py::test_other PASSED\n'
+        command = self.pytest_script("cat report.txt; exit 1")
+        self.write('report.txt', report(eu, True))
+        self.commit(test_rate='def test_rate(): pass\ndef test_other(): pass\ndef test_old(): pass')
+        for text, missing in ((report(fixed), 'test_rate[EU]'), (report(eu), 'test_other'), (report(eu + fixed), '')):
+            with self.subTest(missing=missing):
+                self.write('report.txt', text)
+                code, out = self.check(command)
+                self.assertEqual(code, int(bool(missing)), out)
+                if missing:
+                    self.assertIn('old test names not checked: test_rate.py::' + missing, out)
+        self.write('test_rate.py', 'def test_rate(): pass\ndef test_new(): pass\ndef test_old(): pass')
+        self.write('report.txt', report(eu + 'test_rate.py::test_new[1] PASSED\n'))
+        code, out = self.check(command)
+        self.assertEqual(code, 0, out)
+        self.assertIn('removed or renamed tests, look at them: test_rate.py::test_other', out)
 
     def test_related_non_tests_and_separate_targets(self):
         cmd = self.pytest_script("""case "$*" in

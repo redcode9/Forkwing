@@ -72,9 +72,15 @@ count against `--allow`, even when Git ignores the file.
 ## When a check is incomplete
 
 If the same test fails twice, Forkwing compares error messages and exit codes.
-For pytest it reads the exception and its details on the `E` lines. It ignores
-traceback locations, captured output, warning summaries and temporary IDs.
-A different exception or message leaves the result UNKNOWN.
+For pytest the exception, message, source file and phase must match.
+The phases are setup, the test itself and teardown. A missing file or
+phase leaves the comparison UNKNOWN. Line numbers, captured output,
+warnings and temporary IDs can change between runs.
+Forkwing ignores dates in errors because run times change, so it can miss
+a change to an invoice date.
+
+When both runs name tests, Forkwing checks that each test from the base
+ran again, including failures and each parameter value.
 
 If a change splits or renames a Python test, the lead must repeat the line
 `removed or renamed tests, look at them` even on CLEAN. Review the diff.

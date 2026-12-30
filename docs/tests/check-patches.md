@@ -9,7 +9,8 @@ Both checkers caught one on the first replay. On the second, the revised
 checker caught six and raised alarms on **all seven clean changes**.
 On the third it caught none. Both checkers timed out 13 times each.
 With time to finish on Linux, [both caught six](#six-minutes-on-linux).
-The revised checker left all seven clean changes open.
+The revised checker left all seven clean changes open in the first two
+Linux runs and [five in the third](#third-linux-run).
 
 ## Rules written before the first run
 
@@ -65,6 +66,19 @@ the saved baseline were +2.372 for Python, +4.4125 for JavaScript,
 +13.3015 for Go and +5.379 overall. **Go did not pass the ten second
 rule. Its release result is "not checked".** We ran the baseline earlier.
 We cannot separate the cost of the checker from other work on the machine.
+
+After the repair for changing timestamps, the 60 cases again gave 27
+catches, no lost catches and no clean alarms. Median extra seconds were
++3.272 for Python, +2.2905 for JavaScript, +11.3185 for Go and +3.8965
+overall. Go again exceeded ten seconds and remains "not checked".
+
+After adding the source file, phase and full test names to the comparison,
+we ran the same 60 cases in short batches against the saved baseline.
+Each language caught 9 of 10 and missed minutes. We lost no catches
+and saw no alarms on the 30 clean changes. Median extra seconds were
++1.3615 for Python, +0.1605 for JavaScript, +1.4385 for Go and +0.8395
+overall. This faster run does not settle the earlier timing failures.
+Go remains "not checked".
 
 Five tests failed before the first repair. The checker ran an external test despite
 `-short`, missed a different error on the second run of a test, let `GOFLAGS`
@@ -355,9 +369,25 @@ a clean change a new failure.
   lack a collector. The log gives the count. We inferred the names from
   the source. The checker now asks pytest for names and reasons on both versions.
 
-The next development run needs at least five clean exits, no new failure
-on a clean change and all six catches. The shop checks must keep 27 catches
-and zero alarms. The repairs have yet to run on the 14 pairs.
+#### Third Linux run
+
+Both checkers caught six of seven again and missed `public 2-superpowers`.
+Neither reported a new failure on a clean change. The old checker exited
+zero on all seven clean changes. The revised checker gave two clean exits.
+Five checks stayed open. All five reported different times in the same
+version assertion. One also reported 35 skips. The six catches also had
+gaps, so 11 of the 14 checks on the revised checker were incomplete.
+
+The five logs contain ten pairs of messages from that assertion.
+After ignoring run times and memory addresses, all ten pairs matched.
+The logs omit the source and phase. With matching pytest headings and
+source files supplied for this check, all ten counted as old failures.
+With a missing or different file, or a changed version number, all ten
+stayed UNKNOWN.
+
+The full replay with the latest checker is still open. It needs at least
+five clean exits, no new failure on a clean change and all six catches.
+The shop checks must keep 27 catches and zero alarms.
 
 ### Replay command and limits
 
