@@ -23,6 +23,7 @@ REPO = CACHE / 'repos/ansible'
 VENV = CACHE / 'venvs/ansible'
 TOOLS = '/Library/Developer/CommandLineTools'
 GIT = TOOLS + '/usr/bin/git'
+LIMIT = 360  # seconds per session and checker, including copy and patch
 
 
 def select(rows):
@@ -105,19 +106,23 @@ def run(work, *args, cwd=None, read=(), data=b'', seconds=30):
     return proc.returncode, out.decode(errors='replace')
 
 
-def report(status, text):
+def report(status, text, exhausted=False):
     verdicts = re.findall(r'^(OK|NEW FAIL|OLD FAIL|UNKNOWN|NOT RUN) +\[', text, re.M)
     names = re.findall(r'^    new: (test/units/.*?\.py(?:::.*?)?)(?: - |$)', text, re.M)
     # Keep test identities without saving parameter values or any runner output.
     failures = sorted({hashlib.sha256(n.encode()).hexdigest() for n in names})
-    incomplete = (status not in (0, 1) or not verdicts or '\nResult: ' not in text or 'NOT RUN' in verdicts
-                  or 'Result: INCOMPLETE' in text or 'UNKNOWN' in verdicts or 'exit 0, test count unknown' in text or 'base run did not work' in text
+    gap = text.startswith('INCOMPLETE ') or 'Result: INCOMPLETE' in text
+    incomplete = (gap or status not in (0, 1) or not verdicts or '\nResult: ' not in text or 'NOT RUN' in verdicts
+                  or 'UNKNOWN' in verdicts or 'exit 0, test count unknown' in text or 'base run did not work' in text
                   or 'not finished in time' in text or 'were not searched' in text or 'no base copy' in text
                   or 'stopped at the time limit' in text or 'no base:' in text
                   or any(marker in text for marker in ('Related, not run', 'unknown whether new', 'not checked',
                          'failed before for another reason', 'its error was not read', 'failure(s) without a name')))
     counts = re.findall(r'^Related[:,] (ran|not run|not finished in time) \(?(\d+)', text, re.M)
+    early = (gap and not text.startswith('PROBLEMS ') and not exhausted
+             and status in (1, 3) and 'NEW FAIL' not in verdicts and not failures)
     return dict(status=status, verdicts=verdicts, caught=status == 1 and 'NEW FAIL' in verdicts,
+                early_incomplete=early, alarm=status != 0 and not early,
                 related={key: int(n) for key, n in counts},
                 failures=failures, files=sorted({n.split('::')[0] for n in names}), incomplete=incomplete)
 
@@ -125,27 +130,52 @@ def report(status, text):
 def compare(row):
     a, b = row['old'], row['new']
     return dict(lost=(a['caught'] and not b['caught']) or not set(a['failures']) <= set(b['failures']),
-                new_alarm=row['clean'] and ((a['status'] == 0 and b['status'] != 0)
+                new_alarm=row['clean'] and ((not a['alarm'] and b['alarm'])
                                             or (b['caught'] and not a['caught'])
                                             or not set(b['failures']) <= set(a['failures'])),
                 incomplete=a['incomplete'] or b['incomplete'])
 
 
 def check(folder, template, script, tests, patch, options=()):
+    load = os.getloadavg()
     start = time.monotonic()
+
+    def remaining():
+        left = start + LIMIT - time.monotonic()
+        if left <= 0:
+            raise subprocess.TimeoutExpired('replay', LIMIT)
+        return left
+
     with tempfile.TemporaryDirectory(dir=folder) as name:
         work = Path(name)
         project = work / 'project'
         try:
-            run(work, '/bin/cp', '-cR', template, project, read=[template], seconds=10)
-            run(work, GIT, '-C', project, 'apply', '--whitespace=nowarn', '-', data=patch, seconds=5)
+            run(work, '/bin/cp', '-cR', template, project, read=[template], seconds=remaining())
+            run(work, GIT, '-C', project, 'apply', '--whitespace=nowarn', '-', data=patch, seconds=remaining())
             cmd = shlex.join(['python', '-m', 'pytest', '-q', '-p', 'no:cacheprovider', *tests])
-            status, text = run(work, sys.executable, '-IB', script, '--serial', '--timeout', '12', *options, cmd,
-                               cwd=project, read=[script], seconds=25 - (time.monotonic() - start))
-            result = report(status, text)
+            status, text = run(work, sys.executable, '-IB', script, '--serial', *options, cmd,
+                               cwd=project, read=[script], seconds=remaining())
         except (subprocess.TimeoutExpired, RuntimeError) as error:
             result = dict(report(None, ''), error=type(error).__name__)
-    return dict(result, seconds=round(time.monotonic() - start, 2))
+        else:
+            result = report(status, text, exhausted=time.monotonic() - start >= LIMIT)
+        result['before_cleanup'] = round(time.monotonic() - start, 3)
+    return dict(result, seconds=round(time.monotonic() - start, 2), load_start=load, load_end=os.getloadavg())
+
+
+def full_old(source):
+    """The pinned checker predates --full-related. Lift just its two caps."""
+    for setting in (b'MOST = 40', b'RELATED = 60'):
+        if source.count(setting) != 1:
+            raise ValueError('unexpected old checker limits')
+        source = source.replace(setting, setting.split()[0] + b' = sys.maxsize')
+    return source
+
+
+def schedule(jobs):
+    for row, patch in sorted(jobs, key=lambda job: job[0]['patch_hash']):
+        order = ('old', 'new') if int(row['patch_hash'], 16) % 2 == 0 else ('new', 'old')
+        yield row, patch, order
 
 
 def main():
@@ -170,7 +200,8 @@ open('allowed', 'w').close()
         if not (probe / 'allowed').is_file():
             raise SystemExit('sandbox probe failed')
         scripts = {'old': folder / 'old.py', 'new': folder / 'new.py'}
-        scripts['old'].write_bytes(subprocess.check_output(['git', 'show', OLD + ':' + SCRIPT], cwd=ROOT))
+        original = subprocess.check_output(['git', 'show', OLD + ':' + SCRIPT], cwd=ROOT)
+        scripts['old'].write_bytes(full_old(original))
         scripts['new'].write_bytes((ROOT / SCRIPT).read_bytes())
         hashes = {k: hashlib.sha256(p.read_bytes()).hexdigest() for k, p in scripts.items()}
         for base in sorted({r['base'] for r, _ in jobs}):
@@ -182,19 +213,21 @@ open('allowed', 'w').close()
         results = []
         with tempfile.NamedTemporaryFile('w', dir=OUT, prefix='check-replay-', suffix='.jsonl', delete=False) as out:
             print(Path(out.name).name, flush=True)
-            for row, patch in jobs:
-                for side, script in scripts.items():
-                    # Leave room for setup, the given tests, copying the base and cleanup.
-                    options = ['--related-seconds', '6'] if side == 'new' else []
-                    row[side] = check(folder, folder / row['base'], script, row['tests'], patch, options)
-                row.update(compare(row), scripts=hashes, development=True, new_related_seconds=6)
+            for row, patch, order in schedule(jobs):
+                for side in order:
+                    options = ['--full-related'] if side == 'new' else []
+                    row[side] = check(folder, folder / row['base'], scripts[side], row['tests'], patch, options)
+                row.update(compare(row), scripts=hashes, original_old=hashlib.sha256(original).hexdigest(),
+                           order=order, development=True, limit_seconds=LIMIT, cpus=os.cpu_count())
                 results.append(row)
                 print(json.dumps(row), file=out, flush=True)
                 print(row['study'], row['run'], row['ticket'], 'clean' if row['clean'] else 'broken',
                       row['old']['verdicts'], row['new']['verdicts'], compare(row), flush=True)
         for side in scripts:
             print(side, 'caught', sum(r[side]['caught'] for r in results if not r['clean']),
-                  'alarms', sum(r[side]['status'] != 0 for r in results if r['clean']))
+                  'alarms', sum(r[side]['alarm'] for r in results if r['clean']),
+                  'early incomplete on clean', sum(r[side]['early_incomplete'] for r in results if r['clean']),
+                  'incomplete overall', sum(r[side]['incomplete'] for r in results))
         return int(any(any(compare(row).values()) for row in results))
 
 
