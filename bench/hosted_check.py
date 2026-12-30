@@ -13,6 +13,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -71,12 +72,12 @@ def copy_skill(target, source=None):
             shutil.copy(source / 'scripts' / script, target / 'scripts')
 
 
-def sources(folder):
+def sources(folder, extensions=()):
     if not folder.is_dir():
         return {}
     return {p.relative_to(folder).as_posix(): p.read_text() for p in sorted(folder.rglob('*'))
-            if p.is_file() and not {'__pycache__', '.git', '.agents', '.claude', '.forkwing'} & set(p.relative_to(folder).parts)
-            and p.suffix in ('.py', '.md', '.json', '.toml') and p.stat().st_size < 60000}
+            if not p.is_symlink() and p.is_file() and not {'__pycache__', '.git', '.agents', '.claude', '.forkwing'} & set(p.relative_to(folder).parts)
+            and p.suffix in ('.py', '.md', '.json', '.toml', *extensions) and p.stat().st_size < 60000}
 
 
 def load(task):
@@ -102,10 +103,10 @@ def failures(files, checks):
     return failed
 
 
-def command(host, prompt, limits, model=None, plugin=None, approve=False):
+def command(host, prompt, limits, model=None, plugin=None, approve=False, settings=None):
     if host == 'claude':
-        others = foreign()
-        settings = dict(sandbox=SETTINGS['sandbox'] | dict(filesystem=dict(denyRead=others, denyWrite=others)))
+        others = [] if settings else foreign()
+        settings = settings or dict(sandbox=SETTINGS['sandbox'] | dict(filesystem=dict(denyRead=others, denyWrite=others)))
         return ['claude', '-p', *(['--input-format', 'stream-json'] if approve else [prompt]), '--output-format', 'stream-json', '--verbose', '--no-session-persistence',
                 '--setting-sources', 'project', '--strict-mcp-config', '--settings', json.dumps(settings),
                 '--permission-mode', 'acceptEdits', '--allowedTools', 'Skill',
@@ -252,6 +253,9 @@ def rescore(output):
 
 
 def main():
+    if sys.argv[1:2] == ['matrix']:
+        from bench.every_agent import main as matrix
+        return matrix(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True, help='private folder; finished runs are kept')
     parser.add_argument('--suite', choices=SUITES, default='small')

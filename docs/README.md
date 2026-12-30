@@ -13,6 +13,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 
 ## Does it work?
 
+- [The same five tasks on four hosts](tests/every-agent.md) Rules, free checks and commands for each model
 - [One wish, four ways](tests/showcase.md), with films. Start here
 - [Public tickets, five ways of working](tests/public-check.md) A third of the price with the wish for low cost, in a second try. Without it no advantage, and our goals for speed and price were missed
 - [One session, ten tickets](tests/backlog-check.md), against the agent alone and other workflows
