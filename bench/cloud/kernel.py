@@ -52,7 +52,7 @@ def schedule(plan, rows, clock, machine_id):
                             model=plan['model'], synthetic=smoke, local=True, named=False,
                             gpu=gpu, slot=slot, machine=machine_id, rate=clock))
         if paired:
-            waves[-1][-1].update(seed=relay.seed(host, task), without=plan.get('without', ''),
+            waves[-1][-1].update(seed=relay.seed(host, task), without=plan.get('without', ''), think=plan.get('think', ''),
                                  standin=plan.get('standin', False))
     return waves
 

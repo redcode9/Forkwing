@@ -273,6 +273,7 @@ def main():
     parser.add_argument('--commit', default='HEAD')
     parser.add_argument('--tasks', type=Path, help='external folder with twelve relay-final JSON tasks')
     parser.add_argument('--without', help='comma-separated relay parts to omit in development')
+    parser.add_argument('--think', default='', help='limits FIRST,LATER of the relay')
     parser.add_argument('--resume', action='store_true', help='continue the counted queue on this target')
     parser.add_argument('--follow', action='store_true', help=argparse.SUPPRESS)
     a = parser.parse_args()
@@ -301,15 +302,15 @@ def main():
     if a.suite == 'weak' and a.model != 'ornith' or a.model == 'qwen' and a.on == 'colab':
         parser.error('weak needs Ornith. Qwen4 needs two cards')
     pointer = STORE / f'forkwing-{a.suite}-{a.model}'
-    if without:
-        pointer = STORE / (pointer.name + '-' + hashlib.sha256(without.encode()).hexdigest()[:6])
+    if without or a.think:
+        pointer = STORE / (pointer.name + '-' + hashlib.sha256((without + a.think).encode()).hexdigest()[:6])
     if a.action in ('push', 'plan'):
         commit, data = archive(a.commit, a.suite, a.action == 'plan')
         plan = dict(commit=commit, archive=hashlib.sha256(data).hexdigest(), suite=a.suite, model=a.model)
         if testing:
             with tarfile.open(fileobj=io.BytesIO(data)) as tar:
                 standin = 'skills/forkwing/scripts/local.py' not in tar.getnames()
-            plan.update(without=without, standin=standin)
+            plan.update(without=without, think=a.think, standin=standin)
             if standin:
                 print('Missing local.py. Development pass-through only.')
                 if a.action == 'push' and (cases or without):

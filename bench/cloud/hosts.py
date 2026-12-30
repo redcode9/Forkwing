@@ -189,6 +189,8 @@ def endpoint(job, port, top, env):
                          '--port', '0', '--model', 'local', '--project', str(top / 'project')]
     if job['without']:
         cmd.extend(['--without', job['without']])
+    if job.get('think'):
+        cmd.extend(['--think', job['think']])
     with subprocess.Popen(cmd, cwd=top, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
         try:
             if not select.select([proc.stdout], [], [], 10)[0]:
@@ -204,6 +206,11 @@ def endpoint(job, port, top, env):
                 proc.wait(timeout=2)
             except subprocess.TimeoutExpired:
                 proc.kill()
+            try:
+                SESSION.parts = {k: v for k, v in json.loads(proc.stdout.readline(4096)).items()
+                                 if isinstance(v, int)}
+            except ValueError:
+                pass
 
 
 def legacy(top, env, url, prompt):
@@ -239,6 +246,7 @@ def relay_trial(job, port, case):
     host = job['host']
     name = 'opencode' if host == 'opencode1' else host
     SESSION.uid = FIRST + job['index']
+    SESSION.parts = {}
     with tempfile.TemporaryDirectory() as tmp:
         top = Path(tmp).resolve()
         work = top / 'project'
@@ -273,4 +281,5 @@ def relay_trial(job, port, case):
         grade['broken'] += sorted(case['passing'].intersection(grade['failed']))
         return dict(exit=code, seconds=round(elapsed, 6), prompt=digest(prompt), errors=errors,
                     changed=files != {**case['base'], **case['dirty']}, tested=tested(text),
-                    solved=code == 0 and not errors and not any(grade.values()), **grade)
+                    solved=code == 0 and not errors and not any(grade.values()),
+                    parts=SESSION.parts, **grade)
