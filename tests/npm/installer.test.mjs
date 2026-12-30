@@ -71,7 +71,10 @@ test('packed npm binary installs all targets offline and protects edits', t => {
     assert.deepEqual(installed(), [...guides, ...scripts, ...notices].sort());
     assert.ok(installed().length <= 17);
     [...guides, ...scripts].filter(path => path !== 'SKILL.md').forEach(same);
-    // Only Claude Code gets the hook that stops an unfinished round. The instructions stay the same.
+    // Only Claude Code reads a hook from the skill itself.
+    const guide = readFileSync(join(dest, 'SKILL.md'));
+    assert.ok(guide.length <= 6144 && guide.toString().split('\n').length <= 150);
+    if (gates[agent]) assert.ok(!existsSync(join(consumer, gates[agent])));
     const [, head, body] = readFileSync(join(dest, 'SKILL.md'), 'utf8').split(/^---$/m);
     const [, plainHead, plainBody] = readFileSync(join(source, 'SKILL.md'), 'utf8').split(/^---$/m);
     assert.equal(body, plainBody);
@@ -155,5 +158,134 @@ test('README commands point to the installed skill and preserve an existing proj
     execFileSync(process.execPath, [cli, ...flags.split(' ').filter(Boolean)], {cwd});
     assert.match(readFileSync(join(cwd, path), 'utf8'), /^name: forkwing$/m);
     assert.equal(readFileSync(manifest, 'utf8'), '{"private":true}');
+  }
+});
+
+const gates = {
+  codex: '.codex/hooks.json',
+  opencode: '.opencode/plugins/forkwing.js',
+  pi: '.pi/extensions/forkwing.js',
+};
+
+test('project gates are optional, named, and never replace files or follow links', t => {
+  for (const [agent, file] of Object.entries(gates)) {
+    const cwd = project(t);
+    const target = join(cwd, file);
+    const skill = join(cwd, agent === 'opencode' ? '.opencode' : '.agents', 'skills/forkwing');
+    const install = () => spawnSync(process.execPath, [cli, '--agent', agent, '--gate'], {cwd, encoding:'utf8'});
+    const parent = join(target, '..');
+    mkdirSync(parent, {recursive:true});
+    writeFileSync(target, 'mine');
+    assert.equal(install().status, 1);
+    assert.equal(readFileSync(target, 'utf8'), 'mine');
+    assert.ok(!existsSync(skill));
+    rmSync(parent, {recursive:true});
+    const outside = project(t);
+    symlinkSync(outside, parent, 'junction');
+    assert.equal(install().status, 1);
+    assert.deepEqual(readdirSync(outside), []);
+    rmSync(parent);
+    const result = install();
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes(file));
+    if (agent === 'codex') assert.match(result.stdout, /\/hooks/);
+    const files = readdirSync(cwd, {recursive:true, withFileTypes:true}).filter(e => e.isFile());
+    assert.ok(files.length <= 17);
+    assert.ok(existsSync(join(skill, 'SKILL.md')));
+    assert.ok(readFileSync(target, 'utf8').includes('--gate'));
+    rmSync(target);
+    assert.ok(existsSync(join(skill, 'scripts/check.py')));
+  }
+});
+
+test('installed Stop commands pass the event to the gate and stay silent without tools', t => {
+  for (const agent of ['codex', 'claude-code']) {
+    const root = join(project(t), 'a project');
+    const cwd = join(root, 'sub');
+    mkdirSync(cwd, {recursive:true});
+    execFileSync('git', ['init', '-q'], {cwd:root});
+    execFileSync(process.execPath, [cli, '--agent', agent, '--gate'], {cwd:root});
+    const hook = agent === 'codex'
+      ? JSON.parse(readFileSync(join(root, gates.codex))).hooks.Stop[0].hooks[0].command
+      : readFileSync(join(root, '.claude/skills/forkwing/SKILL.md'), 'utf8').match(/command: (.*)/)[1];
+    const stop = (blocked, active = false, PATH = process.env.PATH) => {
+      const input = JSON.stringify({cwd, hook_event_name:'Stop', stop_hook_active:active});
+      const run = spawnSync('/bin/sh', ['-c', hook], {cwd, input, encoding:'utf8',
+        env:{...process.env, CLAUDE_PROJECT_DIR:root, PATH}});
+      assert.equal(run.status, blocked ? 2 : 0, run.stderr);
+      assert.equal(run.stdout, '');
+      if (blocked) assert.match(run.stderr, /nobody tested all changes together/);
+      else assert.equal(run.stderr, '');
+    };
+    stop(false);
+    const dir = join(root, '.git/forkwing');
+    mkdirSync(dir);
+    const marker = join(dir, '01.open');
+    writeFileSync(marker, '""');
+    for (const tool of ['python3', 'git']) {
+      const bin = project(t);
+      const exe = execFileSync('/bin/sh', ['-c', 'command -v ' + tool], {encoding:'utf8'}).trim();
+      symlinkSync(exe, join(bin, tool));
+      stop(false, false, bin);
+    }
+    stop(true);
+    stop(false);
+    writeFileSync(marker, '""');
+    stop(false, true);
+    assert.ok(existsSync(marker));
+  }
+});
+
+test('only a finished lead gets the reminder, once per run', async t => {
+  for (const agent of ['pi', 'opencode']) {
+    const cwd = project(t);
+    writeFileSync(join(cwd, 'package.json'), '{"type":"module"}');
+    execFileSync('git', ['init', '-q'], {cwd});
+    execFileSync(process.execPath, [cli, '--gate', '--agent', agent], {cwd});
+    const {default: plugin} = await import(pathToFileURL(join(cwd, gates[agent])));
+    const events = {};
+    const on = (name, handler) => { events[name] = handler; };
+    const dir = join(cwd, '.git/forkwing');
+    mkdirSync(dir);
+    const marker = join(dir, '01.open');
+    const task = () => writeFileSync(marker, '""');
+    task();
+    let finish, next;
+    if (agent === 'pi') {
+      plugin({on});
+      const settle = outcome => events.agent_before_settle({outcome, entries:[]}, {cwd});
+      assert.equal(await settle('error'), undefined);
+      assert.equal(await settle('aborted'), undefined);
+      finish = async () => {
+        const result = await settle('completed');
+        if (result?.continue) return result.entries[0].content;
+      };
+      next = events.agent_settled;
+    } else {
+      let note;
+      await plugin.setup({session:{
+        hook:on,
+        get:({sessionID}) => ({parentID:sessionID === 'child' ? 'lead' : null, location:{directory:cwd}}),
+        synthetic:({text}) => { note = text; },
+      }});
+      const idle = events['experimental.idle'];
+      await idle({sessionID:'child', background:[]});
+      await idle({sessionID:'lead', background:[{}]});
+      assert.equal(note, undefined);
+      finish = async () => {
+        note = undefined;
+        await idle({sessionID:'lead', background:[]});
+        return note;
+      };
+      next = () => events['experimental.step']({sessionID:'lead', first:true});
+    }
+    assert.ok(existsSync(marker));
+    assert.match(await finish(), /nobody tested all changes together/);
+    task();
+    assert.equal(await finish(), undefined);
+    assert.ok(existsSync(marker));
+    await next();
+    assert.match(await finish(), /nobody tested all changes together/);
+    assert.ok(!existsSync(marker));
   }
 });

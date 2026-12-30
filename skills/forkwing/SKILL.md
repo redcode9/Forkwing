@@ -10,32 +10,29 @@ project rules. Keep local changes.
 
 ## Clear work: just do it
 
-For a request that says what to build in code one session can hold. Most work belongs
-here, also when Forkwing was called by name. Write no plan and start
-no agents unless asked. For a whole
-new program first read `references/new-program.md`, else no other Forkwing file.
+Use this for clear work that fits one session, even when called by name.
+Skip plans and agents unless asked. For a whole new program first read
+`references/new-program.md`. Otherwise skip other Forkwing files.
 
-1. Read the affected code and its callers.
-2. Change only what the task needs, with focused tests. For a bug, see the test fail
-   first. For access, money or stored data, also test what must be refused and what must
-   not change.
-3. Run the tests of the area you touched, look at the diff once and report.
+1. Read the code and its callers.
+2. Make only needed changes. For bugs, see a test fail first. For access, money or
+   stored data, also test refusals and what must stay unchanged.
+3. Run focused tests, read the diff once and report.
 
 ## Plain commands
 
-A host refuses a command that it cannot read, and its text is lost. So:
+Hosts can lose commands they refuse.
 
-- No `$` names, loops or `$( )`: `cat tickets/*`, not `for f in tickets/*`.
-- No `NAME=value` before a command. For `check.py`:
-  `--env NAME VALUE -- "[command]"`.
-- No `python3 -c`, `node -e`, `<<` or `/tmp`: write throwaway code into a new project file
-  with the edit tool, run it, delete it. Start the scripts here with plain
-  `python3`. Quoted steps and tests for them are fine.
+- No `$` names, loops or `$( )`. Use `cat tickets/*`.
+- No leading `NAME=value`. For `check.py` use `--env NAME VALUE -- "[command]"`.
+- No `python3 -c`, `node -e`, `<<` or `/tmp`. Use the edit tool for temporary project
+  files, run them and delete them. Start scripts here with plain `python3`.
+  Quoted steps and tests for them are fine.
 
 ## Something people see
 
-For a page, an app or a game, once your tests pass. Make a real visit: the main
-path, one typical mistake and the end.
+After tests pass, try the page, app or game. Follow the main path to the end and
+make one typical mistake.
 
 `python3 [skill folder]/scripts/look.py index.html "click New" "fill Name = Ann" shot "press Enter"`
 
@@ -97,10 +94,10 @@ details are yours: take the usual one, report it.
 
 ## Interrupted or long work
 
-To continue, read any handoff note, then check `git status`, the diff and the tests, and
-trust them over it. If someone calls it done, check every requirement against the
-code first. For work that outlasts the session keep a short note outside the commit: goal,
-done and how checked, open, decisions with reasons, what failed. Replace old lines.
+Read any handoff note. Trust `git status`, the diff and tests over the note.
+Check every claim of completion against the code and requirements.
+For long work keep a short note outside the commit. Replace old lines with the goal,
+work done, checks, open tasks, decisions, reasons and failures.
 
 ## Other cases
 

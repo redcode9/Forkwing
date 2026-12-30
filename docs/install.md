@@ -12,15 +12,38 @@ npx forkwing@latest
 
 The [npm page](https://www.npmjs.com/package/forkwing) shows the version on npm.
 
-For a reproducible installation, replace `@latest` with `@1.11.0`. To select another host, append `--agent claude-code` or `--agent opencode`.
+For the last release, replace `@latest` with `@1.11.0`. The new `--gate` and `--agent pi` options below are in this checkout. Run `node /path/to/Forkwing/bin/forkwing.mjs` from the root of your Git project to try them.
 
-The installer writes one project directory, leaves global settings alone and refuses to replace an existing installation.
+The installer leaves global settings alone. It refuses to replace an existing skill or gate file.
 
-| Option | Project directory |
+| Option | Skill directory |
 |---|---|
-| Default or `--agent codex`, also for Pi | `.agents/skills/forkwing` |
+| Default, `--agent codex` or `--agent pi` | `.agents/skills/forkwing` |
 | `--agent claude-code` | `.claude/skills/forkwing` |
 | `--agent opencode` | `.opencode/skills/forkwing` |
+
+### Ask once for the last check
+
+Claude Code gets this check with the skill. For the other hosts, add `--gate` when you install. Choose one command.
+
+```sh
+node /path/to/Forkwing/bin/forkwing.mjs --agent codex --gate
+node /path/to/Forkwing/bin/forkwing.mjs --agent opencode --gate
+node /path/to/Forkwing/bin/forkwing.mjs --agent pi --gate
+```
+
+The installer names the extra file. It leaves out guides for other hosts. Read the file and `scripts/check.py` before trusting the project. Restart the host. The gate can add a model turn and its cost. [When it runs](how-it-works.md#the-three-tools)
+
+| Host | What runs and how to enable it |
+|---|---|
+| Codex 0.179 | Trust the project, then open `/hooks`. Review the Stop command in `.codex/hooks.json`. Codex skips it until you trust that hook. Review changes there too. |
+| OpenCode 2.7 | OpenCode loads `.opencode/plugins/forkwing.js` as a project plugin. Use it only in a trusted project that allows local plugins. Leave out `--gate` on 1.x. |
+| Pi 1.11 | Trust the project to load `.pi/extensions/forkwing.js`. Pi and Codex share the skill directory. Choose the host that should run the gate. |
+| Claude Code | Review the Stop hook at the top of `.claude/skills/forkwing/SKILL.md` when asked. |
+
+If a file such as `.codex/hooks.json` already exists, install without `--gate`. Forkwing does not merge hook files. Copying a skill or using the Skills CLI alone adds no gate.
+
+To disable the gate, move only the file the installer added outside the project. If you have since added other hooks to that file, remove only the Forkwing entry. In Claude Code remove the lines from `hooks:` through `timeout: 30`. Restart the host.
 
 ### Claude Code with many other skills
 
@@ -41,13 +64,9 @@ We have not measured how often a model picks Forkwing by its name alone in Codex
 omit_skill_descriptions = false
 ```
 
-### Claude Code asks about a hook
-
-The installed skill holds one hook. When your agent wants to finish, it runs `check.py --gate`, which reads the last test results and can keep the agent at work once. [What it looks at](how-it-works.md#the-three-tools). To turn it off, delete the lines from `hooks:` to `timeout: 30` at the top of `.claude/skills/forkwing/SKILL.md`. Other agents have no such hook yet, there the skill only asks for the last test.
-
 ### Optional helpers
 
-The installer adds only `SKILL.md`, the guides, the notices and two scripts, `scripts/check.py` and `scripts/look.py`. That is all an agent needs for normal work. Versions through 1.6.0 installed everything.
+The basic skill contains `SKILL.md`, guides, notices, `scripts/check.py` and `scripts/look.py`. Versions through 1.6.0 installed everything.
 
 `check.py` runs your test commands now and on the last commit and says which failures are new. It needs Python 3.9 or newer on Linux or macOS. Run it with `--help` for the options.
 
@@ -89,7 +108,7 @@ Omit `-a codex` to choose agents interactively. To use a checkout instead of fet
 
 ## Upgrade or remove
 
-For an installation made by the Forkwing installer, move the directory outside the skills search path before reinstalling. This preserves local edits.
+First [disable the gate](#ask-once-for-the-last-check) if you installed a separate file. Move the skill directory outside the skills search path to keep your edits. For an upgrade, install again with the same options.
 
 ```sh
 backup="$HOME/forkwing-backup-$(date +%Y%m%d-%H%M%S)"
