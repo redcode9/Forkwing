@@ -59,13 +59,13 @@ The probe ran the installed `check.py --task 01 true` to leave work open. Before
 
 **Without approval.** We started OpenCode with a fresh home, an unfinished list, closed standard input and no trust settings. `run --standalone` loaded the project plugin without asking. The second of two requests carried the reminder. Pi with `--no-approve` and Codex in an untrusted project each made one request and left the report alone. We did not test the OpenCode interactive interface.
 
-**Final runs.** All three used the same gate and the probe's own macOS sandbox (`outer_sandbox: false`). Pi used an earlier probe than OpenCode and Codex. All three runs predate the change to hide other users' home folders and the new network check below.
+**Final runs at `980f401`.** All 14 cases passed. The gate, installer and probe hashes match that commit in all three records. Each run used the probe's own macOS sandbox (`outer_sandbox: false`).
 
 | Host | Cases passed | Record |
 |---|---|---|
-| Pi 1.11.0 | 5 of 5 | `20261230T110356957402Z-pi.jsonl` |
-| OpenCode 2.7.0 | 5 of 5 | `20261230T110500808389Z-opencode.jsonl` |
-| Codex 0.180.0 | 4 of 4 | `20261230T110609473238Z-codex.jsonl` |
+| Pi 1.11.0 | 5 of 5 | `20261230T111455301329Z-pi.jsonl` |
+| OpenCode 2.7.0 | 5 of 5 | `20261230T111444172990Z-opencode.jsonl` |
+| Codex 0.180.0 | 4 of 4 | `20261230T111414292243Z-codex.jsonl` |
 
 **Codex 0.180.0.** The gate is opt-in. Each user must trust the hook in `/hooks`. The temporary home saved project trust and a hook hash. The record cannot tell us who approved the hook or whether they compared the full command. With an unfinished list, Codex logged `Started, Blocked, Started, Completed`. The gate consumed the marker and the second request carried the reminder. With no shared list, no Python or no Git, Codex logged `Started, Completed` and sent no reminder.
 
