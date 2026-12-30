@@ -1251,6 +1251,25 @@ echo '1 passed in 0.01s'
             self.assertTrue(CHECK.read(log, 'go test -json', code, expected)['invalid'])
         self.assertEqual(CHECK.read(text, 'go test -json', 1)['failed'], {'p': events[0]['Output']})
 
+    def test_go_tool_messages(self):
+        events = [json.dumps(dict(Package='p', Action=a, Test=t)) for a, t in
+                  [('start', ''), ('run', 'TestA'), ('pass', 'TestA'), ('pass', '')]]
+        for i, line in [(0, 'warning: both GOPATH and GOROOT are the same directory'),
+                        (2, 'go: downloading example.org/x v1.2.3'), (3, 'ld: warning: duplicate library')]:
+            with self.subTest(line=line):
+                log = '\n'.join(events[:i] + [line] + events[i:])
+                self.assertEqual(CHECK.read(log, 'go test -json', 0, ['p'])['ran'], 1)
+        for line, packages in [('FAIL', ['p', 'q']), ('  {"Action":', ['p'])]:
+            log = '\n'.join(events + [line])
+            self.assertTrue(CHECK.read(log, 'go test -json', 0, packages)['invalid'])
+        warning = 'ld: warning: directory does not exist'
+        self.write('report', '\n'.join(events + [warning]))
+        log = self.tmp / 'go.log'
+        result = CHECK.run('cat report', self.repo, os.environ, log, 5, self.repo, ['p'])
+        self.assertIn(warning, result['tail'])
+        self.assertIn(warning, log.read_text())
+        self.assertFalse(result['missing'])
+
     def test_go_stream(self):
         def read(*events):
             data = [dict(Package='p', Action='start')]
