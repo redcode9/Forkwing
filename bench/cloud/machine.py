@@ -110,7 +110,8 @@ def gpu_memory(cards):
 @contextmanager
 def servers(model, width, cards):
     files = [Path(Path(name).name) for name, _ in MODELS[model][1]]
-    size = sum(file.stat().st_size for file in files)
+    # Qwen4's second file holds one lookup table (per_layer_token_embd, 10,986 MiB). llama.cpp keeps it in memory.
+    size = files[0].stat().st_size
     with ExitStack() as stack:
         engines = []
         for gpu in (['0,1'] if model == 'qwen' else map(str, range(cards))):
@@ -148,6 +149,8 @@ def servers(model, width, cards):
             print(f'GPU {gpu} added {used} MiB for {size} model bytes', flush=True)
             if used * 2**20 * 5 < size * 4:
                 # Capacity retries catch RuntimeError. A CPU fallback must stop the run.
+                log.seek(max(0, log.seek(0, 2) - 3000))
+                print(log.read().decode(errors='replace'), flush=True)
                 raise ValueError(f'GPU {gpu} added {used} MiB, below 80% of model size. Check CUDA.')
             slots = request(port, '/slots')
             if len(slots) != width or any(s['n_ctx'] < 32768 for s in slots):
