@@ -1,5 +1,7 @@
 # Run a local model on Colab or Kaggle
 
+For the five-host relay comparison, use [the relay rules and commands](../../docs/tests/local-relay.md).
+
 Only the orchestrator pushes a reviewed commit. First try spelling on all four hosts, plain and installed. This uncounted smoke test has 15 minutes including setup.
 
 ```sh
@@ -11,7 +13,7 @@ python3.11 -m bench.cloud pull --on colab
 
 Use `--on kaggle` for two T4s (default). Colab gets one free T4. The launcher uses `~/.local/bin/colab run` with its own session file and a fresh `forkwing-` name. It releases the machine on success or error. A refusal stops the run. No paid fallback, Drive or credentials on the machine. Keep the launcher open.
 
-Kaggle uses `~/.local/bin/kaggle` with `KAGGLE_USERNAME` or the probe account. It creates a private script and checks its name and privacy before collection. Both targets get the same [selected files](__main__.py) from `git archive`. The script checks the archive and each download against SHA-256 or npm SHA-512. System libraries, Python, Git and drivers come from the image.
+Kaggle uses `~/.cache/forkwing-bench/next/kaggle/kg` when present, else `~/.local/bin/kaggle` with `KAGGLE_USERNAME` or the probe account. It creates a private script and checks its name and privacy before collection. Both targets get the same [selected files](__main__.py) from `git archive`. The script checks the archive and each download against SHA-256 or npm SHA-512. System libraries, Python, Git and drivers come from the image.
 
 ## Inside the machine
 

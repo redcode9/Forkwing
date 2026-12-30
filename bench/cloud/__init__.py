@@ -13,6 +13,9 @@ def unpack(line):
     return json.loads(zlib.decompress(raw))
 
 def failed_host(row):
+    if 'standin' in row:
+        # A recorded host error or timeout is a miss. Only interruptions get a retry.
+        return row['exit'] in ('interrupted', 'launch failed') or row.get('interruption', False)
     # A measured timeout or an incomplete driver edit is a task miss.
     if 200 not in row.get('http', []) or any(code >= 500 for code in row['http']):
         return True
@@ -64,6 +67,8 @@ def restore(plan, events):
             old = rows[row['index']]
             if (old['exit'] != 'interrupted' or row['exit'] == 'interrupted' or type(row['solved']) is not bool
                     or event['machine'] != old['machine'] or row['rate'] != clock
+                    or any(row.get(k) != old.get(k) for k in ('model', 'without', 'standin'))
+                    or 'seed' in old and row.get('seed') != old['seed']
                     or any(row[k] != old[k] for k in ('order', 'task', 'rep', 'host', 'way', 'slot', 'gpu', 'machine', 'rate'))):
                 raise ValueError('foreign or duplicate finish')
             rows[row['index']] = row

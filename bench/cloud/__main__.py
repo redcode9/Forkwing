@@ -1,12 +1,13 @@
 """Prepare or collect a private Kaggle kernel or a free Colab T4 run."""
 import argparse, base64, fcntl, hashlib, io, json, os, re, secrets, signal, subprocess, sys, tarfile, tempfile, time
 from pathlib import Path
-from . import comparisons, pack, restore, unpack
+from . import comparisons, pack, relay, restore, unpack
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = Path.home() / '.cache/forkwing-bench'
 STORE = CACHE / 'data/next/kaggle'
 BIN = Path.home() / '.local/bin'
+KG = CACHE / 'next/kaggle/kg'
 TOTAL = dict(smoke=8, matrix=120, weak=48)
 MODULES = """__init__ activation_sandbox agent_host revisions betting paired runner report efficiency
 competitive compare isolated workflows hosted_check every_task every_agent real_bugs arms quality
@@ -23,13 +24,19 @@ if hashlib.sha256(data).hexdigest() != {digest!r}: raise ValueError('archive')
 with tempfile.TemporaryDirectory(dir='/tmp') as root:
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
         tar.extractall(root, **({{"filter": "data"}} if hasattr(tarfile, "data_filter") else {{}}))
+    with open(os.path.join(root, 'config'), 'w') as config:
+        config.write('{config}')
     with open(os.path.join(root, 'job.py'), 'w') as script:
-        script.write("from bench.cloud import kernel, unpack\nkernel.run(*unpack('{config}'))")
+        script.write("from bench.cloud import kernel, unpack\nkernel.run(*unpack(open('config').read()))")
     with subprocess.Popen([sys.executable, '-u', 'job.py'], cwd=root, stdout=subprocess.PIPE, text=True) as job:
         for line in job.stdout:
             print(line, end='', flush=True)
         if job.wait(): raise RuntimeError('kernel stopped', job.returncode)
 '''
+
+def private(data):
+    return re.search(rb'/(Users|home)/[\w.-]+/|-----BEGIN .*PRIVATE KEY-----', data)
+
 
 def archive(ref, suite, preview=False):
     def git(*args):
@@ -39,6 +46,17 @@ def archive(ref, suite, preview=False):
     files = FILES + ['bench/' + m + '.py' for m in modules]
     if git('ls-tree', commit, 'bench/cloud'):
         files += ['bench/cloud/' + m + '.py' for m in ('__init__', 'kernel', 'machine', 'hosts')]
+        if suite.startswith('relay-'):
+            if git('ls-tree', commit, 'bench/cloud/relay.py'):
+                files.append('bench/cloud/relay.py')
+            elif preview:
+                print('Preview only. This commit lacks the relay benchmark.')
+            else:
+                raise ValueError('choose a commit with the relay benchmark')
+            for name in ('local', 'local_hosts'):
+                path = 'skills/forkwing/scripts/' + name + '.py'
+                if git('ls-tree', commit, path):
+                    files.append(path)
     elif preview:
         print('Preview only. This commit lacks bench/cloud.')
     else:
@@ -49,7 +67,7 @@ def archive(ref, suite, preview=False):
             path = Path(member.name)
             if not member.isdir() and (not member.isfile() or any(p.startswith('.') for p in path.parts)
                     or path.suffix not in ('.md', '.py', '.txt', '.json', '.mjs')
-                    or re.search(rb'/(Users|home)/[\w.-]+/|-----BEGIN .*PRIVATE KEY-----', tar.extractfile(member).read())):
+                    or private(tar.extractfile(member).read())):
                 raise ValueError('review archive member ' + member.name)
     return commit, data
 
@@ -63,10 +81,23 @@ def owner():
     return name
 
 def kaggle(*args):
-    return subprocess.check_output([BIN / 'kaggle', 'kernels', *args], text=True, stderr=subprocess.STDOUT)
+    installed = BIN == Path.home() / '.local/bin'
+    tool = KG if installed and KG.is_file() else BIN / 'kaggle'
+    if installed and args[0] == 'status':
+        with (STORE / 'last-status').open('a+') as stamp:
+            fcntl.flock(stamp, fcntl.LOCK_EX)
+            stamp.seek(0)
+            delay = float(stamp.read() or 0) + 30 - time.time()
+            if delay > 0:
+                time.sleep(delay)
+            stamp.seek(0)
+            stamp.truncate()
+            stamp.write(str(time.time()))
+    return subprocess.check_output([tool, 'kernels', *args], text=True, stderr=subprocess.STDOUT)
 
 def remote(folder):
-    if not re.fullmatch('forkwing-(smoke|matrix|weak)-(ornith|small|qwen)-[a-f0-9]{16}', folder.name):
+    if not re.fullmatch('forkwing-(smoke|matrix|weak|relay-dev|relay-final)-(ornith|small|qwen)'
+                        '(-[a-f0-9]{6})?-[a-f0-9]{16}', folder.name):
         raise ValueError('invalid run')
     key = owner() + '/' + folder.name
     with tempfile.TemporaryDirectory(dir=STORE) as tmp:
@@ -108,6 +139,19 @@ def export(folder, plan):
     for name, items in [('runs', rows), ('events', seen)]:
         (folder / (name + '.jsonl')).write_text(''.join(json.dumps(r) + '\n' for r in items))
     print(folder.name, len(rows), 'sessions reserved')
+    if plan['suite'].startswith('relay-'):
+        scored, retries = comparisons(plan, rows)
+        summary = relay.report(plan, scored, retries)
+        if not complete(seen, rows, 'kaggle/' + folder.name):
+            summary['verdict'] = 'incomplete'
+        if plan.get('standin'):
+            print('Pass-through only. No relay results.')
+        print(*summary.pop('table'), sep='\n')
+        print(json.dumps(summary))
+        for r in rows:
+            if scored[r['order']]['index'] != r['index']:
+                print('First attempt', r['index'], r['host'], r['task'], r['way'], relay.reason(r) or 'solved')
+        return seen, rows
     waves = [sorted({job['rep'] for job in e['start']}) for e in seen if 'start' in e]
     for i, rounds in enumerate(waves, 1):
         label = 'One round' if len(rounds) == 1 else 'Mixed rounds'
@@ -129,7 +173,7 @@ def check_count(prior, rows, machine):
 def resume(plan, prior, rows, machine):
     check_count(prior, rows, machine)
     scored, retries = comparisons(plan, rows)
-    if len(scored) == TOTAL[plan['suite']] and not retries:
+    if len(scored) == total(plan) and not retries:
         raise SystemExit('all comparisons complete')
 
 def stream(folder, plan, cmd, cwd=None):
@@ -178,7 +222,7 @@ def collect(folder, plan):
     seen = events(folder)
     check_count(seen, restore(plan, seen), 'kaggle/' + folder.name)
 
-def push(a, pointer, plan, data, prior):
+def push(a, pointer, plan, data, prior, cases=None):
     slug = pointer.name + '-' + secrets.token_hex(8)
     folder = STORE / slug
     folder.mkdir(mode=0o700)
@@ -188,7 +232,7 @@ def push(a, pointer, plan, data, prior):
     print(slug, flush=True)
     with tempfile.TemporaryDirectory(dir=STORE) as tmp:
         (Path(tmp) / 'run.py').write_text(BOOT.format(archive=base64.b64encode(data).decode(),
-            digest=plan['archive'], config=pack([plan, prior, a.on, slug])))
+            digest=plan['archive'], config=pack([plan, prior, a.on, slug] + ([cases] if cases else []))))
         if a.on == 'kaggle':
             meta = dict(id=owner() + '/' + slug, title=slug, code_file='run.py', language='python',
                         kernel_type='script', is_private=True, enable_gpu=True, enable_internet=True,
@@ -214,25 +258,66 @@ def push(a, pointer, plan, data, prior):
                 state.write_text('stopped')
             export(folder, plan)
 
+def total(plan):
+    if plan['suite'].startswith('relay-'):
+        return len(relay.tasks(plan)) * len(relay.HOSTS) * 2
+    return TOTAL[plan['suite']]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['plan', 'push', 'pull', 'status'])
     parser.add_argument('--on', choices=['kaggle', 'colab'], default='kaggle')
-    parser.add_argument('--suite', choices=TOTAL, default='smoke')
+    parser.add_argument('--suite', choices=(*TOTAL, 'relay-dev', 'relay-final'), default='smoke')
     parser.add_argument('--model', choices=['ornith', 'qwen', 'small'], default='ornith')
     parser.add_argument('--commit', default='HEAD')
+    parser.add_argument('--tasks', type=Path, help='external folder with twelve relay-final JSON tasks')
+    parser.add_argument('--without', help='comma-separated relay parts to omit in development')
     parser.add_argument('--resume', action='store_true', help='continue the counted queue on this target')
     parser.add_argument('--follow', action='store_true', help=argparse.SUPPRESS)
     a = parser.parse_args()
+    testing = a.suite.startswith('relay-')
+    if testing and a.on != 'kaggle':
+        parser.error('relay comparisons need two T4s')
+    parts = a.without.split(',') if a.without is not None else []
+    if parts and (a.suite != 'relay-dev' or set(parts) - set(relay.PARTS) or len(set(parts)) != len(parts)):
+        parser.error('use --without with relay-dev and distinct parts from ' + ', '.join(relay.PARTS))
+    without = ','.join(sorted(parts))
+    cases = None
+    if a.tasks and a.suite != 'relay-final':
+        parser.error('--tasks is for relay-final')
+    if a.suite == 'relay-final' and a.action in ('push', 'plan'):
+        if not a.tasks or a.tasks.resolve().is_relative_to(ROOT):
+            parser.error('use --tasks with a folder outside the repository')
+        try:
+            cases = relay.holdout(a.tasks)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        data = json.dumps(cases).encode()
+        if private(data) or re.search(rb'[\w.+-]+@[\w.-]+\.\w+', data):
+            parser.error('review tasks for private data')
     if a.resume and (a.action != 'push' or a.suite == 'smoke'):
         parser.error('resume applies to counted pushes only')
     if a.suite == 'weak' and a.model != 'ornith' or a.model == 'qwen' and a.on == 'colab':
         parser.error('weak needs Ornith. Qwen4 needs two cards')
     pointer = STORE / f'forkwing-{a.suite}-{a.model}'
+    if without:
+        pointer = STORE / (pointer.name + '-' + hashlib.sha256(without.encode()).hexdigest()[:6])
     if a.action in ('push', 'plan'):
         commit, data = archive(a.commit, a.suite, a.action == 'plan')
         plan = dict(commit=commit, archive=hashlib.sha256(data).hexdigest(), suite=a.suite, model=a.model)
-        print(a.on, plan, len(data), 'bytes', TOTAL[a.suite], 'sessions')
+        if testing:
+            with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+                standin = 'skills/forkwing/scripts/local.py' not in tar.getnames()
+            plan.update(without=without, standin=standin)
+            if standin:
+                print('Missing local.py. Development pass-through only.')
+                if a.action == 'push' and (cases or without):
+                    parser.error('this comparison requires the real relay')
+            if cases:
+                from bench.runner import digest
+                plan.update(tasks=sorted(cases), digest=digest(cases))
+        print(a.on, plan, len(data), 'bytes', total(plan), 'sessions')
         if a.action == 'plan':
             return
     STORE.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -255,11 +340,11 @@ def main():
             if a.action == 'pull':
                 return
             if original != plan:
-                parser.error('resume requires the original commit')
+                parser.error('resume requires the original commit, options and tasks')
             resume(plan, prior, rows, target + '/' + slug)
-        elif pointer.exists() and a.suite != 'smoke':
+        elif pointer.exists() and a.suite not in ('smoke', 'relay-dev'):
             parser.error('existing comparison. Use --resume')
-        push(a, pointer, plan, data, prior)
+        push(a, pointer, plan, data, prior, cases)
 
 
 if __name__ == '__main__':

@@ -117,10 +117,13 @@ assert.deepEqual(outstanding([['out','x'],['out','x'],['back','x']]), [['x',1]])
 SUITE = dict(zip(TASKS, cases()))
 
 
-def grade(task, files):
+def grade(task, files, case=None):
     """Run each check separately, outside the agent's checkout, with pristine old tests."""
     from bench.agent_host import guard, environment
-    case = SUITE[task]
+    if case is None:
+        case = SUITE[task]
+    extensions = {Path(p).suffix for p in case['reference']}
+    node = bool(extensions & {'.cjs', '.js', '.mjs'}) and '.py' not in extensions
     failed, broken = [], []
     with tempfile.TemporaryDirectory() as name:
         top = Path(name).resolve()
@@ -130,7 +133,7 @@ def grade(task, files):
         write(work, {**files, **case['old']})
         prefix = guard(top, offline=True)
         for key, code in {**case['checks'], **case['old']}.items():
-            if task == 'wish':
+            if node:
                 cmd = ['node', '-e', code + "\nconsole.log('passed')"]
             else:
                 script = "import sys\nsys.path.insert(0, '.')\n"

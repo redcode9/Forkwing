@@ -22,7 +22,11 @@ def calibrate(samples, seconds, servers, size):
 
 def schedule(plan, rows, clock, machine_id):
     weak, smoke = plan['suite'] == 'weak', plan['suite'] == 'smoke'
-    if weak:
+    paired = plan['suite'].startswith('relay-')
+    if paired:
+        from . import relay
+        jobs = list(relay.schedule(plan))
+    elif weak:
         from bench import local_compare
         jobs = [('driver' if way == 'driver' else 'opencode', t, rep, way)
                 for t, rep, way in local_compare.schedule(local_compare.TASKS)]
@@ -31,7 +35,7 @@ def schedule(plan, rows, clock, machine_id):
                 for h in hosts.agent_host.FOLDERS if not smoke or (t, rep) == ('spelling', 1)]
         jobs.sort(key=lambda j: (every_agent.TASKS.index(j[1]), j[2], j[0]))
     size = 3 if weak else 2
-    width, count = clock['width'], clock['servers'] * clock['width']
+    width, count = clock['width'], clock['servers'] * clock['width'] * (2 if paired else 1)
     scored, retries = comparisons(plan, rows)
     if count % size or len(scored) > len(jobs):
         raise ValueError('partial comparison')
@@ -43,10 +47,13 @@ def schedule(plan, rows, clock, machine_id):
         host, task, rep, way = jobs[order]
         if not waves or len(waves[-1]) == count or (weak and waves[-1][0]['rep'] != rep):
             waves.append([])
-        gpu, slot = divmod(len(waves[-1]), width)
+        gpu, slot = divmod(len(waves[-1]) // (2 if paired else 1), width)
         waves[-1].append(dict(index=len(rows) + i, order=order, host=host, task=task, rep=rep, way=way,
                             model=plan['model'], synthetic=smoke, local=True, named=False,
                             gpu=gpu, slot=slot, machine=machine_id, rate=clock))
+        if paired:
+            waves[-1][-1].update(seed=relay.seed(host, task), without=plan.get('without', ''),
+                                 standin=plan.get('standin', False))
     return waves
 
 def fixture(ready=None):
@@ -60,43 +67,70 @@ def fixture(ready=None):
 
 def execute(job, engines, barrier, output):
     port, proc = engines[job['gpu']]
-    with machine.proxy(port, job['slot'], job['host']) as (url, calls):
-        if job['way'] in every_agent.WAYS:
+    paired = 'seed' in job
+    usage = [] if paired else None
+    with machine.proxy(port, job['slot'], job['host'], job.get('seed'), usage) as (url, calls):
+        if paired or job['way'] in every_agent.WAYS:
             machine.request(port, f"/slots/{job['slot']}?action=erase", {})
         barrier.wait(timeout=20)
-        result = hosts.trial(job, url, proc, output)
+        if paired:
+            result = hosts.relay_trial(job, url, output[job['task']])
+        else:
+            result = hosts.trial(job, url, proc, output)
         if result is None:
             raise RuntimeError('server died')
-        result.update(wire=machine.WIRE[job['host']], http=calls)
+        result.update(wire=machine.wire_for(job['host']), http=calls)
+        if paired:
+            unknown = sum(not count for count in usage)
+            normal = result['exit'] == 0 and not result['errors']
+            result.update(turns=len(usage), uncounted=unknown,
+                          interruption=proc.poll() is not None or any(c >= 500 for c in calls)
+                          or normal and bool(unknown or not usage))
+            for key in ('read', 'written'):
+                result[key] = sum(count[key] for count in usage) if usage and not unknown else None
         if 200 not in calls:
             result.update(solved=False, errors=result.get('errors', []) + ['no local reply'])
         return {**result, **job}
 
+def parallel(group, engines, save, output):
+    ready = threading.Barrier(len(group))
+    stop = False
+    with ThreadPoolExecutor(len(group)) as pool:
+        jobs = {pool.submit(execute, job, engines, ready, output): job for job in group}
+        for future in as_completed(jobs):
+            job = jobs[future]
+            try:
+                row = future.result()
+            except Exception as exc:
+                ready.abort()
+                row = dict(job, exit='launch failed', solved=False, errors=[type(exc).__name__],
+                           seconds=None, tokens=None, failed=None, broken=None, checked=None,
+                           loaded=None, usd=None)
+            save(finish=row)
+            stop |= failed_host(row)
+    return stop
+
+
 def dispatch(waves, engines, seconds, weak, save, deadline, output):
     for wave in waves:
-        if time.monotonic() + seconds + (240 if weak else 25) >= deadline:
+        paired = 'seed' in wave[0]
+        budget = 2 * (seconds + 10) if paired else seconds + (240 if weak else 25)
+        if time.monotonic() + budget >= deadline:
             return
         save(start=wave)
-        ready = threading.Barrier(len(wave))
-        stop = False
-        with ThreadPoolExecutor(len(wave)) as pool:
-            jobs = {pool.submit(execute, job, engines, ready, output): job for job in wave}
-            for future in as_completed(jobs):
-                job = jobs[future]
-                try:
-                    row = future.result()
-                except Exception as exc:
-                    ready.abort()
-                    row = dict(job, exit='launch failed', solved=False, errors=[type(exc).__name__],
-                               seconds=None, tokens=None, failed=None, broken=None, checked=None,
-                               loaded=None, usd=None)
-                save(finish=row)
-                stop |= failed_host(row)
+        if paired:
+            stop = parallel(wave[::2], engines, save, output)
+            stop |= parallel(wave[1::2], engines, save, output)
+        else:
+            stop = parallel(wave, engines, save, output)
         if stop and not wave[0]['synthetic']:
             print('Stopped after a host or measurement failure', flush=True)
-            return
+            return True
 
 def report(plan, rows, suite, retries=()):
+    if plan['suite'].startswith('relay-'):
+        from . import relay
+        return relay.report(plan, rows, retries)
     if plan['suite'] == 'smoke':
         return dict(connected=sum(200 in r.get('http', []) for r in rows), solved=sum(r['solved'] for r in rows))
     if plan['suite'] == 'weak':
@@ -109,9 +143,12 @@ def report(plan, rows, suite, retries=()):
     checked = [dict(r, errors=['host failure']) if failed_host(r) else r for r in rows]
     return dict(table=list(suite.table(checked, cloud=True)))
 
-def run(plan, prior, target, slug):
+def run(plan, prior, target, slug, cases=None):
     smoke, weak = plan['suite'] == 'smoke', plan['suite'] == 'weak'
+    paired = plan['suite'].startswith('relay-')
     limit = 900 if smoke else 11 * 3600
+    if plan['suite'] == 'relay-dev':
+        limit = 3600 if plan['model'] == 'qwen' else 2700
     deadline = time.monotonic() + limit
     signal.signal(signal.SIGALRM, lambda *_: os._exit(124))
     signal.alarm(limit)
@@ -139,11 +176,14 @@ def run(plan, prior, target, slug):
         raise RuntimeError('unexpected T4 allocation')
     with ExitStack() as stack:
         tools = Path(stack.enter_context(tempfile.TemporaryDirectory()))
-        machine.install(tools, weak)
+        machine.install(tools, weak, paired)
         hosts.configure(tools, weak)
         protection = hosts.egress()
         print(protection, flush=True)
         hosts.verify(weak)
+        if paired:
+            from . import relay
+            output = relay.prepare(plan, cases)
         save(judges='passed', network=protection, cards=cards, fixture_alone_s=fixture())
         machine.weights(plan['model'])
         loads = (1, 2, 3, 4) if weak else (1, 2, 4)
@@ -164,10 +204,19 @@ def run(plan, prior, target, slug):
             from bench import local_compare as suite
         else:
             suite = every_agent
-        clock = calibrate(samples, suite.SECONDS, len(engines), 3 if weak else 2)
+        clock = calibrate(samples, suite.SECONDS, len(engines), 1 if paired else 3 if weak else 2)
         waves = schedule(plan, rows, clock, machine_id)
         for port, _ in engines:
-            (suite.check_server if weak else machine.check_wire)(port)
+            if paired:
+                machine.check_wire(port, clock['width'] - 1)
+            else:
+                (suite.check_server if weak else machine.check_wire)(port)
+        if paired:
+            clock['seconds'] = 300
+            if plan['suite'] == 'relay-dev':
+                clock['seconds'] = min(210, int((deadline - time.monotonic() - 60) / (2 * len(waves))) - 10)
+                if clock['seconds'] < 1:
+                    raise TimeoutError('no development time left')
         if weak:
             suite.rehearse(engines[0][0], output)
         if smoke:
@@ -176,7 +225,12 @@ def run(plan, prior, target, slug):
                 raise TimeoutError('no smoke time left')
         save(clock=clock)
         suite.SECONDS = clock['seconds']
-        dispatch(waves, engines, suite.SECONDS, weak, save, deadline, output)
+        stopped = dispatch(waves, engines, suite.SECONDS, weak, save, deadline, output)
         rows = restore(plan, prior)
         scored, retries = comparisons(plan, rows)
+        if paired and stopped and retries:
+            waves = schedule(plan, rows, clock, machine_id)
+            dispatch(waves, engines, suite.SECONDS, weak, save, deadline, output)
+            rows = restore(plan, prior)
+            scored, retries = comparisons(plan, rows)
         save(reserved=len(rows), retries=retries, **report(plan, scored, suite, retries))

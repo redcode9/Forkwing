@@ -47,10 +47,10 @@ def fetch(path, url, expected):
     if expected != (sha.hexdigest() if len(expected) == 64 else base64.b64encode(sha.digest()).decode()):
         raise ValueError('digest mismatch: ' + path.name)
 
-def install(folder, weak):
+def install(folder, weak, relay=False):
     folder.chmod(0o755)
     for name, (url, checksum) in TOOLS.items():
-        if name == 'legacy' and not weak or name in ('claude', 'codex', 'opencode', 'pi') and weak:
+        if name == 'legacy' and not (weak or relay) or name in ('claude', 'codex', 'opencode', 'pi') and weak:
             continue
         print('install', name, flush=True)
         path = folder / 'download'
@@ -67,16 +67,25 @@ def install(folder, weak):
     libs = {str(p.parent) for p in (folder / 'libs').rglob('*.so*')}
     os.environ['LD_LIBRARY_PATH'] = ':'.join(sorted(libs) + [os.getenv('LD_LIBRARY_PATH', '')])
 
-def check_wire(port):
-    for wire in sorted(set(WIRE.values())):
-        body = dict(model='local', id_slot=0)
+def check_wire(port, slot=None):
+    for i, wire in enumerate(sorted(set(WIRE.values()))):
+        fixed = dict(id_slot=slot or 0)
+        if slot is not None:
+            fixed.update(seed=2212 + i)
+        body = dict(model='local', **fixed)
         if wire == WIRE['codex']:
-            body.update(input='Say OK', max_output_tokens=16, extra_params=dict(id_slot=0))
+            body.update(input='Say OK', max_output_tokens=16)
         else:
             body.update(messages=[dict(role='user', content='Say OK')], max_tokens=16)
+        if wire != WIRE['pi']:
+            body.update(extra_params=fixed)
         reply = request(port, wire, body)
         if not any(reply.get(key) for key in ('content', 'output', 'choices')):
             raise RuntimeError('invalid reply from ' + wire)
+        if slot is not None:
+            slots = {s['id']: s for s in request(port, '/slots')}
+            if slots[slot].get('params', {}).get('seed') != fixed['seed']:
+                raise RuntimeError('server ignored seed or slot on ' + wire)
         print('checked', wire, port, flush=True)
 
 def weights(model):
@@ -170,10 +179,37 @@ def measure(engines, width, fixture):
 WIRE = dict(claude='/v1/messages', codex='/v1/responses', pi='/v1/chat/completions',
             opencode='/v1/chat/completions', driver='/v1/chat/completions')
 
+
+def wire_for(host):
+    return WIRE['opencode' if host == 'opencode1' else host]
+
+
+def fixed_request(body, wire, slot, seed):
+    fixed = dict(id_slot=slot)
+    if seed is not None:
+        fixed.update(seed=seed, timings_per_token=True)
+    body.update(model='local', **fixed)
+    if wire != WIRE['pi']:
+        body['extra_params'] = {**(body.get('extra_params') or {}), **fixed}
+
+
+def meter(line, count):
+    """Keep only the latest cumulative counts, even if the relay cuts a stream short."""
+    try:
+        event = json.loads(line.removeprefix(b'data:'))
+    except ValueError:
+        return
+    timing = event.get('timings') if isinstance(event, dict) else None
+    if isinstance(timing, dict):
+        read, written = timing.get('prompt_n'), timing.get('predicted_n')
+        if all(type(n) is int and n >= 0 for n in (read, written)):
+            count.update(read=read, written=written)
+
+
 @contextmanager
-def proxy(port, slot, host):
+def proxy(port, slot, host, seed=None, usage=None):
     """One local URL per session. Never forward a key, header or arbitrary path."""
-    wire = WIRE[host]
+    wire = wire_for(host)
     calls = []
 
     class Relay(BaseHTTPRequestHandler):
@@ -181,9 +217,10 @@ def proxy(port, slot, host):
             pass
 
         def do_GET(self):
-            if self.path != '/props':
+            if self.path not in ('/props', '/v1/models', '/health'):
                 return self.send_error(403)
             self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
             self.end_headers()
             self.wfile.write(json.dumps(request(port, self.path)).encode())
 
@@ -195,12 +232,14 @@ def proxy(port, slot, host):
                 body = {}
             elif path in (wire, wire + '/count_tokens', wire + '/input_tokens'):
                 body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-                body.update(model='local', id_slot=slot)
-                if wire != '/v1/chat/completions':
-                    body['extra_params'] = dict(id_slot=slot)
+                fixed_request(body, wire, slot, seed)
             else:
                 return self.send_error(403)
             link = http.client.HTTPConnection('127.0.0.1', port, timeout=1800)
+            count = None
+            if usage is not None and path == wire:
+                count = {}
+                usage.append(count)
             try:
                 link.request('POST', path, json.dumps(body).encode(), {'Content-Type': 'application/json'})
                 result = link.getresponse()
@@ -210,15 +249,25 @@ def proxy(port, slot, host):
                 self.send_header('Content-Type', result.getheader('Content-Type', 'application/json'))
                 self.send_header('Connection', 'close')
                 self.end_headers()
+                pending = b''
                 while data := result.read1(65536):
+                    if count is not None:
+                        pending += data
+                        if body.get('stream'):
+                            *lines, pending = pending.split(b'\n')
+                            for line in lines:
+                                if line.startswith(b'data:'):
+                                    meter(line, count)
                     self.wfile.write(data)
+                if count is not None and pending:
+                    meter(pending, count)
             except OSError:
                 self.close_connection = True
             finally:
                 link.close()
 
     with ThreadingHTTPServer(('127.0.0.1', 0), Relay) as server:
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        threading.Thread(target=server.serve_forever, args=(.05,), daemon=True).start()
         try:
             yield server.server_port, calls
         finally:

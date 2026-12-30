@@ -1,6 +1,8 @@
 """Linux adapters for the disposable, secret-free kernel only."""
-import ctypes, errno, json, os, runpy, shutil, signal, subprocess, sys, tempfile, threading, unittest
+import ctypes, errno, json, os, re, runpy, select, shutil, signal, subprocess, sys, tempfile, threading, time, unittest
+from contextlib import contextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 SESSION = threading.local()
 FIRST = 45000
@@ -164,3 +166,111 @@ def trial(job, port, proc, folder):
                                    local_compare.cases(None)[task], None, proc, folder)
     finally:
         leftovers()
+
+
+@contextmanager
+def endpoint(job, port, top, env):
+    """Start the reviewed script under the session uid, outside the project."""
+    from . import machine
+    upstream = f'http://127.0.0.1:{port}'
+    if job['way'] == 'plain':
+        yield upstream + '/v1'
+        return
+    if job['standin']:
+        with machine.proxy(port, job['slot'], job['host']) as (other, _):
+            yield f'http://127.0.0.1:{other}/v1'
+        return
+
+    scripts = Path('skills/forkwing/scripts')
+    for name in ('local.py', 'local_hosts.py'):
+        if (scripts / name).is_file():
+            shutil.copyfile(scripts / name, top / name)
+    cmd = prefix(top) + [sys.executable, str(top / 'local.py'), 'serve', '--upstream', upstream,
+                         '--port', '0', '--model', 'local', '--project', str(top / 'project')]
+    if job['without']:
+        cmd.extend(['--without', job['without']])
+    with subprocess.Popen(cmd, cwd=top, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
+        try:
+            if not select.select([proc.stdout], [], [], 10)[0]:
+                raise TimeoutError('relay startup')
+            info = json.loads(proc.stdout.readline(4096))
+            url = info['url'].rstrip('/').removesuffix('/v1') + '/v1'
+            if not agent_host.loopback(url) or info['pid'] != proc.pid or proc.poll() is not None:
+                raise RuntimeError('invalid relay')
+            yield url
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+
+
+def legacy(top, env, url, prompt):
+    # OpenCode 1 uses a different provider schema and has no --standalone.
+    env.update(OPENCODE_DISABLE_AUTOUPDATE='true', OPENCODE_DISABLE_MODELS_FETCH='true',
+               NO_PROXY='127.0.0.1', HTTP_PROXY='http://127.0.0.1:1', HTTPS_PROXY='http://127.0.0.1:1')
+    config = top / 'home/.config/opencode'
+    config.mkdir(parents=True)
+    provider = dict(npm='@ai-sdk/openai-compatible', name='Fixture', options=dict(baseURL=url, apiKey='none'),
+                    models=dict(local=dict(name='local', limit=dict(context=32768, output=8192))))
+    (config / 'opencode.json').write_text(json.dumps(dict(model='fixture/local', small_model='fixture/local',
+                                                         provider=dict(fixture=provider))))
+    return [*agent_host.binary('legacy', top), 'run', '--format', 'json', '--title', 'Task', prompt]
+
+
+def tested(text):
+    """A shell test in the event stream is a diagnostic only."""
+    for event in hosted_check.events(text):
+        part = event.get('part') or {}
+        args = [event.get('item'), event.get('args'), (part.get('state') or {}).get('input')]
+        for block in (event.get('message') or {}).get('content') or []:
+            if isinstance(block, dict) and block.get('type') == 'tool_use':
+                args.append(block.get('input'))
+        for data in args:
+            if isinstance(data, dict) and re.search(
+                    r'\b(?:pytest|unittest|npm test|node --test|(?:python[\d.]*|node)\s+\S*test\S*|assert)\b',
+                    str(data.get('command', ''))):
+                return True
+    return False
+
+
+def relay_trial(job, port, case):
+    host = job['host']
+    name = 'opencode' if host == 'opencode1' else host
+    SESSION.uid = FIRST + job['index']
+    with tempfile.TemporaryDirectory() as tmp:
+        top = Path(tmp).resolve()
+        work = top / 'project'
+        env, _, prompt = agent_host.setup(top, name, 'plain', case)
+        start = time.monotonic()
+        limit = job['rate']['seconds']
+        try:
+            with endpoint(job, port, top, env) as url:
+                cmd = (legacy(top, env, url, prompt) if host == 'opencode1'
+                       else agent_host.command(name, 'local', prompt, top, env, url))
+                prefix_cmd = agent_host.isolation(name, cmd, top, env, urlsplit(url).port, None)
+                try:
+                    result = run_host(None, work, env, prefix_cmd + cmd, limit - (time.monotonic() - start), capture=True)
+                    code, output = result.returncode, result.stdout
+                except subprocess.TimeoutExpired as exc:
+                    code, output = 'timeout', exc.stdout or b''
+                elapsed = time.monotonic() - start
+        finally:
+            leftovers()
+        text = output.decode(errors='replace')
+        try:
+            receipt = agent_host.receipt(name, 'local', text, top, True)
+            errors = [e for e in receipt['errors'] if e not in ('missing tokens', 'missing worker usage')]
+            if receipt['loaded']:
+                errors.append('unexpected skill')
+        except (ValueError, KeyError, TypeError, AttributeError, OSError):
+            errors = ['invalid receipt']
+        if not work.is_dir() or work.is_symlink():
+            raise RuntimeError('missing checkout')
+        files = hosted_check.sources(work, ('.cjs', '.js', '.mjs'))
+        grade = every_task.grade(job['task'], files, case)
+        grade['broken'] += sorted(case['passing'].intersection(grade['failed']))
+        return dict(exit=code, seconds=round(elapsed, 6), prompt=digest(prompt), errors=errors,
+                    changed=files != {**case['base'], **case['dirty']}, tested=tested(text),
+                    solved=code == 0 and not errors and not any(grade.values()), **grade)
