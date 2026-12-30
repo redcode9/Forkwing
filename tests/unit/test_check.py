@@ -877,7 +877,7 @@ FAILED (errors=1)
         again, text = self.check('--all')
         self.assertIn('[fee]', text)
         self.assertEqual((code, again), (1, 1))
-        self.assertTrue((self.repo / '.git/forkwing/fee.open').exists())
+        self.assertEqual(len(list((self.repo / '.git/forkwing').rglob('fee.open'))), 1)
         (self.repo / 'fee.go').unlink()
         self.assertEqual(self.check('--all')[0], 0)
         self.assertEqual(self.check('--all')[0], 2)
@@ -979,9 +979,24 @@ FAILED (errors=1)
         code, out = self.check('--task', '1', f'{UNITTEST} test_a')
         self.assertNotIn('Related', out)
 
+    def test_incomplete_is_first_and_the_task_can_be_repeated(self):
+        self.two_projects()
+        self.check('--task', '1', 'true')
+        for _ in range(2):
+            code, out = self.check('--all', '--model', 'small')
+            self.assertEqual(code, 3, out)
+            self.assertTrue(out.startswith('INCOMPLETE'), out)
+            self.assertIn('Result: INCOMPLETE', out)
+            self.assertFalse((self.repo / '.git/forkwing-models.json').exists())
+        self.write('b/y.py', 'V = 1  # fixed\n')
+        self.check('--task', '1', f'cd b && {UNITTEST} test_new')
+        code, out = self.check('--all')
+        self.assertTrue(out.startswith('CLEAN'), out)
+        self.assertEqual(code, 0, out)
+
     def test_related_tests_without_a_known_runner_are_only_named(self):
         code, out = self.related('true', test_b=self.USER.format(1))
-        self.assertEqual(code, 0, out)
+        self.assertEqual(code, 3, out)
         self.assertIn('Related, not run (1): test_b.py', out)
 
     def two_projects(self):
@@ -1024,7 +1039,8 @@ FAILED (errors=1)
         self.commit(b__y='V = 1\n', b__e2e__test_y='import y\n')
         self.write('b/y.py', 'V = 2\n')
         code, out = self.check('true')
-        self.assertIn('Result: nothing new fails', out)
+        self.assertEqual(code, 3, out)
+        self.assertIn('Result: INCOMPLETE', out)
 
     def test_the_advice_after_all_is_a_command_that_works(self):
         self.two_projects()
@@ -1073,12 +1089,12 @@ FAILED (errors=1)
 
     def test_related_tests_that_cannot_run_here_are_only_named(self):
         code, out = self.related(test_b='import m, os\nos._exit(3)\n')
-        self.assertEqual(code, 0, out)
+        self.assertEqual(code, 3, out)
         self.assertIn('Related, not run (1): test_b.py', out)
 
     def test_tests_that_may_touch_real_services_are_only_named(self):
         code, out = self.related(integration__test_b=self.USER.format(1), test_c=self.USER.format(2))
-        self.assertEqual(code, 0, out)
+        self.assertEqual(code, 3, out)
         self.assertIn('Related: ran 1 more', out)
         self.assertIn('Related, not run (1): integration/test_b.py', out)
 
@@ -1088,7 +1104,7 @@ FAILED (errors=1)
         for name in ('tests/test_append_to_endpoint.py', 'tests/backends/test_b.py', 'tests/test_workbench.py', 'tests/unit/test_benchmark.py'):
             self.assertFalse(CHECK.APART.search(name), name)
         code, out = self.related(end2end__test_b=self.USER.format(1), test_c=self.USER.format(2))
-        self.assertEqual(code, 0, out)
+        self.assertEqual(code, 3, out)
         self.assertIn('Related, not run (1): end2end/test_b.py', out)
 
     def test_a_group_that_waited_is_compared_in_the_same_time(self):
@@ -1103,7 +1119,7 @@ FAILED (errors=1)
             os.chdir(self.repo)
             self.addCleanup(os.chdir, here)
             with contextlib.redirect_stdout(out):
-                self.assertEqual(CHECK.main(), 0, out.getvalue())
+                self.assertEqual(CHECK.main(), 3, out.getvalue())
         self.assertIn('Related, not finished in time (1): test_z.py', out.getvalue())
 
     def test_a_slow_file_does_not_hide_the_others(self):

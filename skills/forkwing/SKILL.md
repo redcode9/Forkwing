@@ -36,13 +36,13 @@ path, one typical mistake and the end.
 
 `python3 [skill folder]/scripts/look.py index.html "click New" "fill Name = Ann" shot "press Enter"`
 
-It uses computer and phone size, names faults and joins the pictures in
-`.look/look.png`. Steps: `click`, `fill LABEL = VALUE`, `press KEY`, `hold KEY 900`,
-`drag ONE to OTHER`, `choose LABEL = 3 pictures`, `reload`, `shot`; more in `--help`. Give
-a file or `http://localhost` address and test data only: it answers questions with OK.
+It uses computer and phone size. Open the picture it names in `.look/`.
+Steps: `click`, `fill LABEL = VALUE`, `press KEY`, `hold KEY 900`,
+`drag ONE to OTHER`, `choose LABEL = 3 pictures`, `reload`, `shot`; more in `--help`. Use only
+local files or localhost and fake data. Add `--test-data` to confirm dialogs.
 
-Call it two or three times, write no own browser script: rules and numbers belong in
-tests. Look at it like a picky user: what is hard to read, covered, empty or clumsy?
+Visit two or three times. Write no browser script. Keep rules and numbers in tests.
+Look at it like a picky user. What is hard to read, covered, empty or clumsy?
 Does every button show what it did? Repair the worst in one go, look again, stop.
 Without a browser, say that nobody saw it.
 
@@ -61,7 +61,7 @@ model, or without agents, do them yourself in turn.
 
    > First read [skill folder]/references/worker.md and follow it.
    > Task [number]: [path of the task, or its exact words]. Change only [paths].
-   > Test command that works here: [command]
+   > Test command: [command]. With --task use [--session code if printed].
 
    For low cost, start all tasks on the host's small model. You check all changes
    together and repair what fails. Take over after two failed repairs in a row.
@@ -75,11 +75,10 @@ model, or without agents, do them yourself in turn.
    It repeats every task's last command and last good test, runs other tests that use the
    changed files and names what fails only now. In the same turn read the diffs and look
    for missing tasks. Without agents, give the test commands instead of `--all`.
-4. If nothing new fails and nothing is missing, report and test no more. Only report old
-   failures and related tests that did not run. For UNKNOWN, NOT RUN or a request for a
-   test command, follow the reason and repeat that command. Unless working at low cost,
-   send new failures with output to their agents in one round. Check repairs together,
-   fix small leftovers and report the rest.
+4. Report old failures. For INCOMPLETE, UNKNOWN or NOT RUN, check the reason.
+   Run missing tests if safe or report the gap. If clean and complete, report and stop.
+   Send new failures, with output, to the agent that made the change unless working
+   at low cost. Check repairs together, fix small leftovers and report the rest.
 
 ## Unclear request
 

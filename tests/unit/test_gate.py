@@ -1,4 +1,5 @@
 """The gate stops an agent that wants to finish before all changes were tested together."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -21,7 +22,8 @@ class Gate(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name, 'project').resolve()
         self.root.mkdir()
-        self.env = {**os.environ, 'TMPDIR': folder.name}
+        self.env = {**os.environ, 'TMPDIR': folder.name, 'CLAUDE_CODE_SESSION_ID': 'lead'}
+        self.env.pop('FORKWING_SESSION_ID', None)
         self.git('init', '-q')
         self.write('a.py', 'def a(): return 1\n')
         self.write('test_a.py', TEST)
@@ -47,11 +49,39 @@ class Gate(unittest.TestCase):
         return self.check('--task', '01', self.test)
 
     def gate(self, given=None, **more):
-        given = json.dumps({'cwd': str(self.root), **more}) if given is None else given
+        given = json.dumps({'cwd': str(self.root), 'session_id': self.env.get('CLAUDE_CODE_SESSION_ID'), **more}) if given is None else given
         run = subprocess.run([sys.executable, str(CHECK), '--gate'], cwd='/', input=given, env=self.env, capture_output=True, text=True)
         self.assertEqual(run.returncode, 2 if run.stderr else 0, run.stderr)
         self.assertNotIn('Traceback', run.stderr)
         return run.stderr
+
+    def test_only_the_session_that_worked_gets_its_reminder(self):
+        self.env['CLAUDE_CODE_SESSION_ID'] = 'one'
+        self.task()
+        self.assertEqual(self.gate(session_id='two'), '')
+        self.assertIn('--all', self.gate(session_id='one'))
+        self.write('a.py', 'def a(): return 2\n')
+        self.task()
+        self.assertEqual(self.check('--all'), 1)
+        self.assertEqual(self.gate(session_id='two'), '')
+        self.assertIn('NEW FAIL', self.gate(session_id='one'))
+
+    def test_workers_share_only_the_leads_round(self):
+        scope = hashlib.sha256(b'lead').hexdigest()[:16]
+        self.env['CLAUDE_CODE_SESSION_ID'] = 'child'
+        self.assertEqual(self.check('--task', '1', '--session', scope, self.test), 0)
+        self.assertEqual(self.check('--all'), 2)
+        self.assertEqual(self.gate(), '')
+        self.env['CLAUDE_CODE_SESSION_ID'] = 'lead'
+        self.assertEqual(self.check('--all'), 0)
+        self.assertEqual(self.gate(), '')
+
+    def test_no_session_cannot_claim_another_round(self):
+        self.env['CLAUDE_CODE_SESSION_ID'] = 'one'
+        self.task()
+        del self.env['CLAUDE_CODE_SESSION_ID']
+        self.assertEqual(self.gate(), '')
+        self.assertIn('--all', self.gate(session_id='one'))
 
     def test_a_round_that_nobody_tested_as_a_whole(self):
         self.assertEqual(self.gate(), '')  # work without agents is never stopped
@@ -88,7 +118,7 @@ class Gate(unittest.TestCase):
         folder.mkdir(parents=True)
         self.assertEqual(self.task(), 0)
         run = subprocess.run([sys.executable, script, '--gate'], cwd=self.root, env=self.env,
-                             input=json.dumps(dict(cwd=str(folder))), text=True, capture_output=True)
+                             input=json.dumps(dict(cwd=str(folder), session_id='lead')), text=True, capture_output=True)
         self.assertEqual(run.returncode, 2)
         self.assertNotIn(str(Path.home()), run.stderr)
         self.assertNotIn(str(self.root), run.stderr)
@@ -142,8 +172,8 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.gate(), '')
 
     def test_a_failed_command_is_repeated_as_the_agent_ran_it(self):
-        folder = self.root / '.git/forkwing'
-        folder.mkdir()
+        folder = self.root / '.git/forkwing' / hashlib.sha256(b'lead').hexdigest()[:16]
+        folder.mkdir(parents=True)
         command = 'pytest tests/unit -s tests/home/pages'
         (folder / 'last.json').write_text(json.dumps(dict(time=time.time(), bad='1 NEW FAIL', failed=[command])))
         self.assertIn(f'Not passed since then: {command}. Repair', self.gate())
@@ -219,12 +249,20 @@ class Gate(unittest.TestCase):
         (self.root.parent / 'edit.py').write_text(edit)
         self.check('--task', '01', f'{sys.executable} ../edit.py && {self.test}')
         self.git('checkout', 'b.py')
-        self.check('--all')
-        self.assertIn('Code changed', self.gate())
+        self.assertEqual(self.check('--all'), 3)
+        reminder = self.gate()
+        self.assertIn('INCOMPLETE', reminder)
+        self.assertIn('Code changed', reminder)
 
     def test_source_that_the_tests_write_again_is_no_change(self):
         (self.root.parent / 'make.py').write_text("import pathlib; pathlib.Path('made.py').write_text('M = 1')")
-        self.check('--task', '01', f'{sys.executable} ../make.py && {self.test}')
+        command = f'{sys.executable} ../make.py && {self.test}'
+        self.check('--task', '01', command)
+        self.assertEqual(self.check('--all'), 3)
+        reminder = self.gate()
+        self.assertIn('INCOMPLETE', reminder)
+        self.assertNotIn('Code changed', reminder)
+        self.check('--task', '01', '--runner', 'unittest', command)
         self.assertEqual(self.check('--all'), 0)
         self.assertEqual(self.gate(), '')
 

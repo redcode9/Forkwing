@@ -12,8 +12,9 @@ Commands run in the shell with your rights. Give one check per command
 command. Without --task, also check related Python, JavaScript and Go tests.
 For a wrapper use e.g. --runner unittest "make test".
 
-Exit 0 means no new failure. Read the list of skipped tests too. Exit 1 means
-a problem, 2 means wrong use. The stop hook calls --gate and gets 2 when
+Exit 0 means no new failure in the requested scope. Exit 3 means related tests
+were skipped. Exit 1 means a failure, unknown result or failed search.
+Exit 2 means wrong use. The stop hook calls --gate and gets 2 when
 the joint check is missing, failed or out of date. Python 3.9+, Linux or macOS.
 """
 import argparse
@@ -982,28 +983,61 @@ def shared_folder(key, parent=None):
     return folder
 
 
-def round_folder(root, write=False):
+def session(event=None):
+    """Use a short hash. Never put a host ID into a path or a reminder."""
+    value = os.getenv('FORKWING_SESSION_ID')
+    if not value:
+        if event is not None:
+            value = event.get('session_id')
+        else:
+            value = next((os.getenv(key) for key in ('CLAUDE_CODE_SESSION_ID', 'CODEX_SESSION_ID',
+                          'CODEX_THREAD_ID', 'OPENCODE_SESSION_ID', 'PI_SESSION_ID') if os.getenv(key)), None)
+    return hashlib.sha256(value.encode()).hexdigest()[:16] if isinstance(value, str) and value else ''
+
+
+def round_folder(root, scope, write=False):
     """Where the round of agents in this checkout stands. It outlives a commit.
 
     In the .git folder, because a host may give the agent another temporary folder than its hooks.
     """
-    folder = root / git(root, 'rev-parse', '--git-dir').strip() / 'forkwing'
+    folder = root / git(root, 'rev-parse', '--git-dir').strip() / 'forkwing' / scope
     try:
         if write:  # a plain check leaves nothing behind
-            folder.mkdir(exist_ok=True)
-        with tempfile.TemporaryFile(dir=folder if folder.is_dir() else folder.parent):
+            folder.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryFile(dir=next(p for p in (folder, *folder.parents) if p.is_dir())):
             return folder
     except OSError:  # a sandbox without access to it
-        return shared_folder(f'round {root}')
+        return shared_folder(f'round {root} {scope}')
 
 
-def round_to_judge(root):
+def round_to_judge(root, scope):
     """The gate runs outside of the sandbox, so it also looks where a sandboxed agent had to write."""
-    folder = round_folder(root)
+    folder = round_folder(root, scope)
     for parent in () if folder.is_dir() else (tempfile.gettempdir(), f'/tmp/claude-{os.getuid()}'):
-        if Path(parent).is_dir() and any((found := shared_folder(f'round {root}', parent)).iterdir()):
+        if Path(parent).is_dir() and any((found := shared_folder(f'round {root} {scope}', parent)).iterdir()):
             return found
     return folder
+
+
+def installation_changes(root, changed):
+    """Compare project files with the install record even if Git ignores them."""
+    record = stored(Path(__file__).resolve().parents[1] / 'installed.json', {})
+    gates = {'codex': '.codex/hooks.json', 'opencode': '.opencode/plugins/forkwing.js',
+             'pi': '.pi/extensions/forkwing.js'}
+    expected = {gates.get(str(record.get('agent'))): record.get('gate')}
+    if isinstance(record.get('hint'), dict):
+        expected['AGENTS.md'] = record['hint'].get('hash')
+    for name, digest in expected.items():
+        if not name or not digest:
+            continue
+        path = root / name
+        with contextlib.suppress(OSError, RuntimeError):
+            if path.resolve() == path and path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+                changed = [(s, n) for s, n in changed if n != name]
+                continue
+        if not any(n == name for _, n in changed):
+            changed.append(('M' if path.exists() else 'D', name))
+    return changed
 
 
 def code_now(root, base):
@@ -1055,7 +1089,10 @@ def gate():
         root = Path(found.strip()).resolve()
         if os.environ.get('FORKWING_GATE_ROOT', str(root)) != str(root):
             return 0
-        kept = round_to_judge(root)
+        scope = session(said)
+        if not scope:
+            return 0
+        kept = round_to_judge(root, scope)
         ready = [p for p in sorted(kept.glob('*.open')) if time.time() - p.stat().st_mtime < 12 * 3600]
         last = stored(kept / 'last.json', {})
         path = Path(__file__).resolve()
@@ -1072,7 +1109,7 @@ def gate():
         if fresh and last['bad']:
             again = f". Not passed since then: {some(last['failed'])}" if last['failed'] else ''
             why.append(f"The last complete check did not pass ({last['bad']}){again}. Repair it and check again, or tell the user plainly what fails.")
-        elif fresh and not ready and code_now(root, last['base']) != last['code']:
+        if fresh and not ready and 'code' in last and code_now(root, last['base']) != last['code']:
             why.append(f'Code changed after the last complete check. Check it again with the test commands: {script}')
         if not why:
             return 0
@@ -1127,6 +1164,7 @@ def main():
     parser.add_argument('--allow', action='append', default=[], metavar='PATH',
                         help='only these files or folders may change (repeat; * matches)')
     parser.add_argument('--task', metavar='NAME', help='look only at the present code and keep the command for --all')
+    parser.add_argument('--session', metavar='ID', help='with --task: use the session code from the lead')
     parser.add_argument('--all', action='store_true', help='check the last command of every task')
     parser.add_argument('--model', metavar='NAME', help='with --all: count first checks for this model')
     parser.add_argument('--missed', action='append', default=[], metavar='TASK', help='with --model: your review found this task incomplete')
@@ -1155,14 +1193,17 @@ def main():
     found = git(cwd, 'rev-parse', '--show-toplevel') if shutil.which('git') else None
     root = Path(found.strip()).resolve() if found else cwd
     commit = found and (git(root, 'rev-parse', '--verify', '-q', args.base + '^{commit}') or '').strip()
-    rounds = round_folder(root, bool(args.task or args.all)) if found else None
+    if args.session is not None and (not args.task or not re.fullmatch('[a-f0-9]{16}', args.session)):
+        parser.error('--session needs --task and the 16 character code from the lead')
+    scope = args.session or session()
+    rounds = round_folder(root, scope, bool(args.task or args.all)) if found else None
     if found and not commit and (args.base != 'HEAD' or git(root, 'rev-parse', '--verify', '-q', 'HEAD')):
         parser.error(f'unknown base commit: {args.base}')
     checks = [dict(name=str(n), command=c, folder=str(cwd), env=args.env, runner=args.runner) for n, c in enumerate(args.commands, 1)]
     starts = [re.match(rf'\s*cd\s+({WORD.pattern}?)\s*(&&|;)', c) for c in args.commands]
     hints = above([*(unquote(s[1]) or '' for s in starts if s), *args.allow], cwd, root)
     if args.task or args.all:
-        kept = shared_folder(f'{root} {commit}')
+        kept = shared_folder(f'{root} {commit} {scope}')
         def keep(checks):
             part = kept / f'{args.task}.{os.getpid()}.part'
             part.write_text(json.dumps(checks))
@@ -1198,6 +1239,7 @@ def main():
         extra = ('ls-files', '-z', '--others', '--exclude-standard') + (() if commit else ('--cached',))
         own = os.path.relpath(Path(__file__).resolve().parents[1], root) + '/'  # a fresh installation of this skill
         changed += [('new', n) for n in git(root, *extra).split('\0') if n and not NOISE.search(n) and not n.startswith(own)]
+        changed = installation_changes(root, changed)
         tracked = set(git(root, 'ls-tree', '-r', '--name-only', '-z', commit).split('\0')) if commit else set()
         here = {n for _, n in changed}
 
@@ -1350,7 +1392,7 @@ def main():
     against = ('present code only' if args.task else f'base {commit[:7]}' if commit else
                'no base: ' + ('no commit yet' if found else 'no Git repository'))
     alone = ', no search for related tests' if args.alone else ''
-    print(f'{given} command(s), {against}{alone}; logs: {logs}')
+    lines = []
     verdicts, ran, again, slow, fine = [], 0, [], [], True
     for number, check in enumerate(checks, 1):
         verdict, detail = judge(now[number - 1], old.get(number - 1), lambda name: new_file(name, check),
@@ -1377,11 +1419,36 @@ def main():
         verdicts.append(verdict)
         fine = fine and 'files' not in check
         age = f" ({check['age']:.0f} min ago)" if 'age' in check else ''
-        print(f'{verdict:<8} [{check["name"]}]{age} {cut(" ".join(check["command"].split()), 160)}')
-        print(''.join(f'    {cut(line, 200)}\n' for line in detail), end='')
+        lines.append(f'{verdict:<8} [{check["name"]}]{age} {cut(" ".join(check["command"].split()), 160)}')
+        lines.extend(f'    {cut(line, 200)}' for line in detail)
+    changes = []
+    outside = []
+    if found and not args.task:
+        changes.append(f'Changed ({len(changed)}): {some([f"{s} {n}" for s, n in changed]) or "nothing"}')
+        allowed = [os.path.relpath(os.path.abspath(a), root) for a in args.allow]
+        outside = [n for _, n in changed if allowed and not any(
+            a == '.' or n == a or n.startswith(a + '/') or fnmatch(n, a) for a in allowed)]
+        if outside:
+            changes.append(f'Outside --allow ({len(outside)}): {some(outside)}')
+    elif args.allow:
+        outside = ['unchecked']
+        changes.append('Outside --allow: cannot be checked without Git')
+    bad = [v for v in verdicts if v not in ('OK', 'OLD FAIL')]
+    if failed_search:
+        bad.append('NOT RUN')
+    skipped = bool(left or slow or lost)
+    incomplete = skipped or any(v in ('UNKNOWN', 'NOT RUN') for v in bad)
+    status = 1 if bad or outside else 3 if skipped else 0
+    label = ('FAILED' if outside or any(v in ('NEW FAIL', 'FAIL') for v in bad) else
+             'INCOMPLETE' if incomplete else 'OK' if args.task or args.alone or not commit else 'CLEAN')
+    print(f'{label}  {given} command(s), {against}{alone}; logs: {logs}')
+    if scope and not (args.task or args.all or args.alone):
+        print(f'Give workers --session {scope} with --task.')
+    for line in lines:
+        print(line)
     if ran:
         units = 'file(s) or package(s)' if any('packages' in c for c in checks) else 'file(s)'
-        print(f'Related: ran {ran} more test {units} that use the changed code' + ', nothing new fails' * fine
+        print(f'Related: ran {ran} more test {units} that use the changed code' + ', nothing new fails' * (fine and not incomplete)
               + (f'. Failed before too: {some(again, 3)}' if again else ''))
     if slow:
         print(f'Related, not finished in time ({len(slow)}): {some(slow, 4)}')
@@ -1393,27 +1460,19 @@ def main():
               'because the real one is not writable here')
     for note in [*[failed_search] * bool(failed_search), *hints, *notes[:5]]:
         print(f'Note: {cut(note, 200)}')
-    outside = []
-    if found and not args.task:
-        print(f'Changed ({len(changed)}): {some([f"{s} {n}" for s, n in changed]) or "nothing"}')
-        allowed = [os.path.relpath(os.path.abspath(a), root) for a in args.allow]
-        outside = [n for _, n in changed if allowed and not any(
-            a == '.' or n == a or n.startswith(a + '/') or fnmatch(n, a) for a in allowed)]
-        if outside:
-            print(f'Outside --allow ({len(outside)}): {some(outside)}')
-    elif args.allow:
-        outside = ['unchecked']
-        print('Outside --allow: cannot be checked without Git')
-    bad = [v for v in verdicts if v not in ('OK', 'OLD FAIL')]
-    if failed_search:
-        bad.append('NOT RUN')
+    for line in changes:
+        print(line)
     good = f"nothing{' new' * (not args.task)} fails"
+    if skipped:
+        good = 'some related tests did not run'
     if lost:
         places = some([p if p != '.' else 'the main folder' for p in lost], 4)
-        good = (f"these commands show no new failure, but no known test command ran the old tests that use the changed code in {places}. "
+        good = (f"no known test command ran the old tests that use the changed code in {places}. "
                 'Check again with a test command for them' + ' instead of --all' * args.all)
     problem = ', '.join([f'{bad.count(v)} {v}' for v in dict.fromkeys(bad)] + ['files outside --allow'] * bool(outside))
-    print('Result: ' + (good + ', files outside --allow' * bool(outside) if not bad else problem))
+    if incomplete:
+        problem = 'INCOMPLETE: ' + ', '.join(filter(None, [problem, good if skipped else '']))
+    print('Result: ' + (problem or good))
     whole = found and not args.task and not args.alone
     if whole and args.all:
         counted = stored(rounds / 'counted.json', {})
@@ -1437,17 +1496,17 @@ def main():
             with contextlib.suppress(OSError):  # some sandboxes do not let anybody write to .git
                 learn(memory, args.model, scores)
         # After a clean check only the repair of a missed task may follow in the same round.
-        store(rounds / 'counted.json', dict(base=commit, names=[*kept_names, *first] if bad or outside else args.missed))
+        store(rounds / 'counted.json', dict(base=commit, names=[*kept_names, *first] if status else args.missed))
     # Commands without a known test runner say nothing about the changes.
     if whole and not failed_search and (args.all or any(Plan(c).runner for c in checks[:given]) and (ready or (rounds / 'last.json').exists())):
         for name in ready:  # tasks that reported during this run wait for the next one
             name.unlink(missing_ok=True)
         finished(rounds, commit, code, verdicts[:given], checks[:given], problem, outside, args.allow, args.all)
-    if args.all and not bad and not outside:
+    if args.all and not status:
         for file, written in files.items():  # the round is over; the next one starts empty
             if file.exists() and file.stat().st_mtime_ns == written:
                 file.unlink()
-    return 1 if bad or outside else 0
+    return status
 
 
 STOPPED = []

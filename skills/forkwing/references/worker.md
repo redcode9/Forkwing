@@ -15,6 +15,7 @@ You do one task while others work in the same checkout.
 
    `python3 [skill folder]/scripts/check.py --task [your task number] "cd [folder] && [test command]"`
 
+   Include the lead’s `--session` code with every `--task` if given.
    If a script or make target hides the runner, name it only if you know how to run
    related tests directly. For example, use `--runner unittest "make test"`.
    To learn whether a failure is older than your change, write `--alone` instead of

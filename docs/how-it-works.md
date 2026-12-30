@@ -30,9 +30,32 @@ Claude Code calls the gate from the skill. OpenCode 2.7 and Pi 1.11 use an [opti
 
 The Codex gate is opt-in. Each user must trust the hook in `/hooks`. In our [test](compatibility.md#one-more-turn), Codex 0.180.0 stopped once for an unfinished list. The reminder gives the script path from the agent's working folder.
 
-The gate looks for task reports and the last joint check in this checkout from the past twelve hours. With no shared work it says nothing. It also stays quiet without Python or Git. It runs no tests. It gives the lead the reason to keep working or explain what failed. If the lead tries to finish again in the same turn, the host lets it finish.
+The gate reads reports from this checkout and session for twelve hours. It runs no tests.
+Without Python, Git or a session ID it stays quiet. A lead that tries to stop again
+in the same turn can finish. Other checkouts are invisible. Changes outside Python,
+JavaScript and Go can still cause reminders after a wider test. Pi needs an extension
+to share tasks. [What we tested](compatibility.md#one-more-turn)
 
-**Limits of the gate.** Another session in the same checkout can get the reminder. Work in a different checkout is invisible. New files outside Python, JavaScript and Go can trigger a reminder even if a wider test covered them. Pi needs an extension to share work between agents. [What we tested](compatibility.md#one-more-turn)
+The first test command prints a short session code when the host supplies an ID.
+Give workers that `--session` option with `--task`, since a worker can have its own ID.
+The lead runs `--all` in the original session. After a restart with a different ID,
+give the test commands again. A launcher for one session can set `FORKWING_SESSION_ID`
+for both commands and hooks. This overrides host IDs. Never reuse it across sessions.
+
+## Read the first word of check.py
+
+| First word | Exit | Meaning |
+|---|---|---|
+| `CLEAN` | 0 | No new failures in the requested checks or the related tests found. Read any old failures. |
+| `OK` | 0 | Only the requested scope passed, for example `--task`, `--alone` or a check without a base commit. |
+| `INCOMPLETE` | 3 | Some related tests were skipped or timed out. Check the list before running them. Some use real services. |
+| `INCOMPLETE` | 1 | A command did not run, a result is unknown or the search failed. |
+| `FAILED` | 1 | A task failed, a failure is new or a file is outside `--allow`. Skips still appear in the report. |
+
+A nonzero `--all` keeps commands for another try. Exit 2 means bad arguments.
+Only `--gate` uses 2 for a reminder. A clean check cannot show that every requirement
+has a test. Read the changes too. The installer records the original gate and hint
+hashes. Unchanged files match that record. Edits count against `--allow`.
 
 ## Tests behind a wrapper
 

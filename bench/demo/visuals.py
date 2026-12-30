@@ -19,7 +19,7 @@ QUOTES = {
     "hero.svg": ("In one message start one agent per group", "Put tasks together if they share a file",
                  "Send new failures, with output, to the agent that made the change"),
     "cart.svg": ("runs other tests that use the changed files and names what fails only now",),
-    "receipts.svg": ("says which model starts all tasks. Do on this session's model only what is not done",),
+    "receipts.svg": ("For low cost, start all tasks on the host's small model. You check all changes together and repair what fails.",),
     "look.webp": ("It uses computer and phone size", "Repair the worst in one go, look again"),
     "clumsy.webp": ("Leaves something half done, goes elsewhere and comes back.",),
 }
