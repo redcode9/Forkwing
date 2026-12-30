@@ -454,6 +454,63 @@ for (const [agent, file] of Object.entries(gates)) {
   });
 }
 
+function checkInstall(cwd, host, ...args) {
+  const script = join(host, 'skills/forkwing/scripts/check.py');
+  const result = spawnSync('python3', [script, '--serial', ...args], {cwd, encoding:'utf8',
+    env:{...process.env, TMPDIR:join(cwd, '.git')}});
+  assert.equal(result.stderr, '');
+  return result;
+}
+
+test('a command that edits the gate during --all fails --allow', t => {
+  const cwd = project(t);
+  execFileSync('git', ['init', '-q'], {cwd});
+  runCLI(cwd, '--gate', '--hint');
+  const path = join(cwd, gates.codex);
+  const original = readFileSync(path);
+  assert.equal(checkInstall(cwd, '.agents', '--task', '1', 'echo edited > ' + gates.codex).status, 0);
+  writeFileSync(path, original);
+  const result = checkInstall(cwd, '.agents', '--all', '--allow', 'src');
+  assert.match(result.stdout, /Outside --allow \(1\): .codex\/hooks.json/);
+  assert.equal(result.status, 1);
+});
+
+test('the Claude Stop hook is part of the checked skill', t => {
+  const cwd = project(t);
+  execFileSync('git', ['init', '-q'], {cwd});
+  runCLI(cwd, '--agent', 'claude-code');
+  const path = join(cwd, '.claude/skills/forkwing/SKILL.md');
+  writeFileSync(path, readFileSync(path, 'utf8').replace('timeout: 30', 'timeout: 90'));
+  const result = checkInstall(cwd, '.claude', '--allow', 'src', 'true');
+  assert.match(result.stdout, /Outside --allow \(1\): .claude\/skills\/forkwing\/SKILL.md/);
+  assert.equal(result.status, 1);
+});
+
+test('OpenCode paths start at the installation directory', t => {
+  const cwd = project(t);
+  execFileSync('git', ['init', '-q'], {cwd});
+  const sub = join(cwd, 'app');
+  mkdirSync(sub);
+  runCLI(sub, '--agent', 'opencode', '--gate');
+  const check = () => checkInstall(cwd, 'app/.opencode', '--allow', 'src', 'true');
+  assert.match(check().stdout, /Changed \(0\)/);
+  rmSync(join(sub, gates.opencode));
+  assert.ok(check().stdout.includes('Outside --allow (1): app/' + gates.opencode));
+});
+
+test('each host checks all install records and edits to another host', t => {
+  const cwd = project(t);
+  execFileSync('git', ['init', '-q'], {cwd});
+  runCLI(cwd, '--gate', '--hint');
+  runCLI(cwd, '--agent', 'claude-code');
+  const check = host => checkInstall(cwd, host, '--allow', 'src', 'true').stdout;
+  for (const host of ['.agents', '.claude']) assert.match(check(host), /Changed \(0\)/);
+  writeFileSync(join(cwd, 'AGENTS.md'), 'edited');
+  assert.match(check('.claude'), /Outside --allow \(1\): AGENTS.md/);
+  const {files} = JSON.parse(readFileSync(join(cwd, '.agents/skills/forkwing/installed.json')));
+  for (const path of ['AGENTS.md', gates.codex, '.agents/skills/forkwing/SKILL.md']) assert.ok(files[path]);
+});
+
 test('the offline example pins a recorded tarball and names the new options', () => {
   const guide = readFileSync(join(root, 'docs/install.md'), 'utf8');
   const log = readFileSync(join(root, 'docs/older/experiments.md'), 'utf8');

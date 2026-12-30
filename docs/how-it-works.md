@@ -48,14 +48,37 @@ for both commands and hooks. This overrides host IDs. Never reuse it across sess
 |---|---|---|
 | `CLEAN` | 0 | No new failures in the requested checks or the related tests found. Read any old failures. |
 | `OK` | 0 | Only the requested scope passed, for example `--task`, `--alone` or a check without a base commit. |
-| `INCOMPLETE` | 3 | Some related tests were skipped or timed out. Check the list before running them. Some use real services. |
-| `INCOMPLETE` | 1 | A command did not run, a result is unknown or the search failed. |
-| `FAILED` | 1 | A task failed, a failure is new or a file is outside `--allow`. Skips still appear in the report. |
+| `INCOMPLETE` | 3 | A runner reported skips or some related files did not finish. Check the list before running them. Some use real services. |
+| `INCOMPLETE` | 1 | A task command is missing, a command did not run, a result is unknown or the search failed. |
+| `PROBLEMS` | 1 | A task failed, a failure is new or a file is outside `--allow`. The report also lists gaps. |
 
 A nonzero `--all` keeps commands for another try. Exit 2 means bad arguments.
 Only `--gate` uses 2 for a reminder. A clean check cannot show that every requirement
-has a test. Read the changes too. The installer records the original gate and hint
-hashes. Unchanged files match that record. Edits count against `--allow`.
+has a test. Read the changes too.
+
+Workers save commands in their temporary folder. Git keeps a separate list of
+tasks for this checkout, session and base. If a command or its outcome is missing,
+repeat that `--task` in the lead's environment and run `--all` again. A reminder
+does not close the round. If Git cannot store the shared list, `--all` reports
+`INCOMPLETE`. Give the commands together instead. Without Git, use the same folder
+and temporary directory for every command. There is no shared list or base comparison.
+
+Each installation records the hashes of its files, including the gate and any
+hint. The checker compares them before and after the commands. Edits and deletions
+count against `--allow`, even when Git ignores the file.
+
+## When a check is incomplete
+
+If the same test fails twice, Forkwing compares the full error messages.
+If they differ, it shows both and says UNKNOWN. A passing Python test file
+can still lose tests. Forkwing lists missing test names for review. It cannot
+tell whether a replacement checks the same thing.
+
+For Python and JavaScript it looks for imports, callers, changed names and
+data file names. It tries the closest matches first. By default related tests
+share 60 seconds on each version. Use `--related-seconds` to change this.
+Read `skipped.txt` in the logs for the files left out. A runner can also skip
+individual tests in a passing file. The result adds those skips across batches.
 
 ## Tests behind a wrapper
 
@@ -80,7 +103,7 @@ in tests. If a package disappears, it looks up its callers on the base commit.
 It runs up to 40 more packages per module with the installed SDK and local
 dependencies. It keeps `-short` and a positive `-count=N` from a direct
 command. The default for extra tests is `-count=1`.
-Packages in folders such as `integration` stay on the list of tests to run by hand.
+If a folder or a test file has a name like `integration`, run that package by hand.
 
 A complete cached report can show which tests ran. A package summary alone cannot.
 Forkwing compares each repeat with the same repeat on the base.
@@ -91,8 +114,9 @@ missing, options conflict or `GOFLAGS` may filter tests, Forkwing says
 ## Which model does the work?
 
 Your session's model starts unless you ask for low cost. Then the host's small model
-starts each task. After two failed repairs in a row the lead takes over.
-The lead checks all changes together, reads the diff and repairs what fails.
+starts each task. A worker hands its task back after two failed repairs in a row.
+The lead checks all changes together and reads the diff. At low cost the lead
+repairs new failures from this check. Otherwise workers get one more try.
 
 For a local record, `check.py --all --model small` counts first checks in
 `.git/forkwing-models.json`. Use `--missed 3` if review found task 3 incomplete.

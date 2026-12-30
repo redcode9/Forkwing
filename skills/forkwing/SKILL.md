@@ -55,18 +55,16 @@ model, or without agents, do them yourself in turn.
    `python3 [skill folder]/scripts/check.py "cd [folder] && [one small test]"`.
    Put tasks together if they share a file, database or port, or if one changes a function
    that another uses.
-2. In one message start one agent per group, the longest first, up to ten, on this
-   session's model, in the foreground, in Claude Code with `run_in_background: false`.
-   They still run side by side and can ask to run tests. Send only this:
+2. For low cost use the host's small model for all workers. Otherwise use this
+   session's model. In one message start one agent per group, longest first, up to
+   ten. Use the foreground (`run_in_background: false` in Claude Code). Send:
 
    > First read [skill folder]/references/worker.md and follow it.
    > Task [number]: [path of the task, or its exact words]. Change only [paths].
    > Test command: [command]. With --task use [--session code if printed].
 
-   For low cost, start all tasks on the host's small model. You check all changes
-   together and repair what fails. Take over after two failed repairs in a row.
-
-   In the background they wake you: no timer, no polling, no check before all report.
+   Each worker repairs its own task before reporting. After two failed repairs
+   in a row, take over that task. Wait for all reports before the joint check.
 3. Make this your next call after the reports, with ten minutes. Do not test by hand
    first: that misses broken old tests.
 
@@ -75,10 +73,10 @@ model, or without agents, do them yourself in turn.
    It repeats every task's last command and last good test, runs other tests that use the
    changed files and names what fails only now. In the same turn read the diffs and look
    for missing tasks. Without agents, give the test commands instead of `--all`.
-4. Report old failures. For INCOMPLETE, UNKNOWN or NOT RUN, check the reason.
-   Run missing tests if safe or report the gap. If clean and complete, report and stop.
-   Send new failures, with output, to the agent that made the change unless working
-   at low cost. Check repairs together, fix small leftovers and report the rest.
+4. Report old failures. If clean and complete, stop. For INCOMPLETE, UNKNOWN or
+   NOT RUN, read the reason. Run missing tests if safe or report the gap. At low cost
+   the lead repairs all new failures. Otherwise send them with output to their agents
+   once. Check repairs together, fix small leftovers and report the rest.
 
 ## Unclear request
 

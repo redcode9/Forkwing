@@ -111,10 +111,14 @@ def report(status, text):
     # Keep test identities without saving parameter values or any runner output.
     failures = sorted({hashlib.sha256(n.encode()).hexdigest() for n in names})
     incomplete = (status not in (0, 1) or not verdicts or '\nResult: ' not in text or 'NOT RUN' in verdicts
-                  or 'UNKNOWN' in verdicts or 'exit 0, test count unknown' in text or 'base run did not work' in text
+                  or 'Result: INCOMPLETE' in text or 'UNKNOWN' in verdicts or 'exit 0, test count unknown' in text or 'base run did not work' in text
                   or 'not finished in time' in text or 'were not searched' in text or 'no base copy' in text
-                  or 'stopped at the time limit' in text or 'no base:' in text)
+                  or 'stopped at the time limit' in text or 'no base:' in text
+                  or any(marker in text for marker in ('Related, not run', 'unknown whether new', 'not checked',
+                         'failed before for another reason', 'its error was not read', 'failure(s) without a name')))
+    counts = re.findall(r'^Related[:,] (ran|not run|not finished in time) \(?(\d+)', text, re.M)
     return dict(status=status, verdicts=verdicts, caught=status == 1 and 'NEW FAIL' in verdicts,
+                related={key: int(n) for key, n in counts},
                 failures=failures, files=sorted({n.split('::')[0] for n in names}), incomplete=incomplete)
 
 
@@ -127,7 +131,7 @@ def compare(row):
                 incomplete=a['incomplete'] or b['incomplete'])
 
 
-def check(folder, template, script, tests, patch):
+def check(folder, template, script, tests, patch, options=()):
     start = time.monotonic()
     with tempfile.TemporaryDirectory(dir=folder) as name:
         work = Path(name)
@@ -136,7 +140,7 @@ def check(folder, template, script, tests, patch):
             run(work, '/bin/cp', '-cR', template, project, read=[template], seconds=10)
             run(work, GIT, '-C', project, 'apply', '--whitespace=nowarn', '-', data=patch, seconds=5)
             cmd = shlex.join(['python', '-m', 'pytest', '-q', '-p', 'no:cacheprovider', *tests])
-            status, text = run(work, sys.executable, '-IB', script, '--serial', '--timeout', '12', cmd,
+            status, text = run(work, sys.executable, '-IB', script, '--serial', '--timeout', '12', *options, cmd,
                                cwd=project, read=[script], seconds=25 - (time.monotonic() - start))
             result = report(status, text)
         except (subprocess.TimeoutExpired, RuntimeError) as error:
@@ -180,8 +184,10 @@ open('allowed', 'w').close()
             print(Path(out.name).name, flush=True)
             for row, patch in jobs:
                 for side, script in scripts.items():
-                    row[side] = check(folder, folder / row['base'], script, row['tests'], patch)
-                row.update(compare(row), scripts=hashes)
+                    # Leave room for setup, the given tests, copying the base and cleanup.
+                    options = ['--related-seconds', '6'] if side == 'new' else []
+                    row[side] = check(folder, folder / row['base'], script, row['tests'], patch, options)
+                row.update(compare(row), scripts=hashes, development=True, new_related_seconds=6)
                 results.append(row)
                 print(json.dumps(row), file=out, flush=True)
                 print(row['study'], row['run'], row['ticket'], 'clean' if row['clean'] else 'broken',

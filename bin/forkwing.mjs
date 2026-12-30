@@ -139,6 +139,7 @@ function folder(agent, create, parts = [targets.get(agent), 'skills'], dirs = []
 }
 
 const receipt = 'installed.json';
+const skillPath = agent => join(targets.get(agent), 'skills/forkwing');
 const hint = 'Use $forkwing for lists of independent tasks that need a joint check.\n';
 const digest = data => createHash('sha256').update(data).digest('hex');
 const entry = path => lstatSync(path, {throwIfNoEntry:false});
@@ -178,19 +179,20 @@ function remove(agent) {
   const dirs = [];
   const dest = join(folder(agent, false, undefined, dirs), 'forkwing');
   const record = load(dest, agent);
+  const {files} = record;
   const kept = name => console.log('Kept edited or unknown file: ' + name);
   if (record.hint) {
     const file = entry('AGENTS.md');
     const data = file?.isFile() && file.nlink === 1 && readFileSync('AGENTS.md');
     const suffix = data && data.subarray(record.hint.size).toString();
-    if (data && digest(data) === record.hint.hash && [hint, '\n' + hint].includes(suffix)) {
+    if (data && digest(data) === files['AGENTS.md'] && [hint, '\n' + hint].includes(suffix)) {
       if (record.hint.created && !record.hint.size) rmSync('AGENTS.md');
       else writeFileSync('AGENTS.md', data.subarray(0, record.hint.size),
         {flag:constants.O_WRONLY | constants.O_TRUNC | constants.O_NOFOLLOW});
     } else if (file) kept('AGENTS.md');
   }
-  if (record.gate) {
-    const [file] = gates[agent];
+  const file = gates[agent]?.[0];
+  if (file && files[file]) {
     let safe = true;
     try {
       folder(agent, false, file.split('/').slice(0, -1), dirs);
@@ -198,7 +200,7 @@ function remove(agent) {
       safe = false;
     }
     if (!safe) kept(file);
-    else if (entry(file)?.isFile() && digest(readFileSync(file)) === record.gate) rmSync(file);
+    else if (entry(file)?.isFile() && digest(readFileSync(file)) === files[file]) rmSync(file);
     else if (entry(file)) kept(file);
   }
 
@@ -206,13 +208,14 @@ function remove(agent) {
   function prune(name) {
     const path = join(dest, name);
     for (const item of readdirSync(path, {withFileTypes:true})) {
-      const key = join(name, item.name);
-      const file = join(dest, key);
+      const child = join(name, item.name);
+      const key = join(skillPath(agent), child);
+      const file = join(dest, child);
       if (item.isDirectory()) {
-        if (Object.keys(record.files).some(p => p.startsWith(key + '/'))) prune(key);
+        if (Object.keys(files).some(p => p.startsWith(key + '/'))) prune(child);
         else kept(key);
-      } else if (key === receipt) continue;
-      else if (item.isFile() && record.files[key] && digest(readFileSync(file)) === record.files[key]) rmSync(file);
+      } else if (child === receipt) continue;
+      else if (item.isFile() && files[key] && digest(readFileSync(file)) === files[key]) rmSync(file);
       else kept(key);
     }
     if (!name) rmSync(join(dest, receipt));
@@ -244,12 +247,12 @@ function addHelpers(agent) {
       copy(join(skill, name), join(staging, name), /\.(json|py)$/);
       chmodSync(join(staging, name), 0o755); // a read-only package store
       const added = {};
-      inventory(join(staging, name), added, name);
+      inventory(join(staging, name), added, join(skillPath(agent), name));
       if (entry(join(dest, name))) {
         // Add siblings without touching the two scripts or local caches.
         for (const file of readdirSync(join(staging, name))) {
           const key = join(name, file);
-          if (entry(join(dest, key))) delete added[key];
+          if (entry(join(dest, key))) delete added[join(skillPath(agent), key)];
           else renameSync(join(staging, key), join(dest, key));
         }
       } else renameSync(join(staging, name), join(dest, name));
@@ -300,13 +303,15 @@ function install(agent, withGate, addHint) {
       if (lstatSync(notice, { throwIfNoEntry: false })?.isFile()) cpSync(notice, join(staging, name));
     }
     const record = {agent, version, dirs, files:{}};
-    inventory(staging, record.files);
+    inventory(staging, record.files, skillPath(agent));
     if (file) {
       writeFileSync(join(staging, 'gate'), content);
-      record.gate = digest(content);
+      record.files[file] = digest(content);
     }
-    if (append) record.hint = {created:!original, size:original?.length || 0,
-      hash:digest(Buffer.concat([original || Buffer.alloc(0), Buffer.from(append)]))};
+    if (append) {
+      record.hint = {created:!original, size:original?.length || 0};
+      record.files['AGENTS.md'] = digest(Buffer.concat([original || Buffer.alloc(0), Buffer.from(append)]));
+    }
     save(staging, record);
     renameSync(staging, dest);
     if (file) {

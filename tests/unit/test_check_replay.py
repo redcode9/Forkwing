@@ -4,6 +4,20 @@ from bench.check_replay import compare, report, select
 
 
 class Replay(unittest.TestCase):
+    def test_partial_reports(self):
+        for line in ('Related, not run (1): test_x.py', '    unknown whether new (1): test_a',
+                     '    failed before for another reason: test_b', '    failed before too, but its error was not read: test_c',
+                     '    1 failure(s) without a name in the report'):
+            with self.subTest(line=line):
+                result = report(1, f'NEW FAIL [related] pytest\n    new: test/units/test_f.py::test_a\n{line}\nResult: 1 NEW FAIL')
+                self.assertTrue(result['caught'])
+                self.assertTrue(result['incomplete'])
+
+    def test_a_catch_can_still_have_skipped_tests(self):
+        result = report(1, 'PROBLEMS  1 command\nNEW FAIL [related] pytest\nResult: INCOMPLETE: 1 NEW FAIL, 1 skipped')
+        self.assertTrue(result['caught'])
+        self.assertTrue(result['incomplete'])
+
     def test_controls_match_without_reuse(self):
         rows = [dict(study=study, run=i, ticket=key, clean=clean)
                 for i, (study, key, clean) in enumerate([

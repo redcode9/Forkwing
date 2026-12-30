@@ -206,6 +206,32 @@ class Gate(unittest.TestCase):
         self.env['TMPDIR'] = str(other)  # Claude Code does this for commands in its sandbox
         self.assertIn('nobody tested', self.gate())
 
+    def test_a_missing_command_keeps_the_whole_round_open(self):
+        self.assertEqual(self.task(), 0)
+        other = self.root.parent / 'other'
+        other.mkdir()
+        original = self.env['TMPDIR']
+        self.env['TMPDIR'] = str(other)
+        self.assertEqual(self.check('--task', '02', 'false'), 1)
+        self.env['TMPDIR'] = original
+        for attempt in range(2):
+            run = subprocess.run([sys.executable, CHECK, '--serial', '--all'], cwd=self.root,
+                                 env=self.env, capture_output=True, text=True)
+            self.assertTrue(run.stdout.startswith('INCOMPLETE'), run.stdout)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn('02', run.stdout)
+            if not attempt:
+                self.assertIn('02', self.gate())
+        self.assertEqual(self.check('--task', '02', 'true'), 0)
+        self.assertEqual(self.check('--serial', '--all'), 0)
+        self.assertEqual(self.gate(), '')
+
+    def test_one_direct_command_cannot_close_two_tasks(self):
+        self.task()
+        self.check('--task', '02', 'false')
+        self.check(self.test)
+        self.assertIn('02', self.gate())
+
     def test_a_git_folder_without_access(self):
         (self.root / '.git').chmod(0o500)
         self.addCleanup((self.root / '.git').chmod, 0o700)
@@ -214,6 +240,16 @@ class Gate(unittest.TestCase):
         self.task()
         (self.root / '.git').chmod(0o700)  # only the agent had no access
         self.assertIn('nobody tested', self.gate())
+
+    def test_a_private_task_list_cannot_prove_the_whole_round_ran(self):
+        (self.root / '.git').chmod(0o500)
+        self.addCleanup((self.root / '.git').chmod, 0o700)
+        self.assertEqual(self.task(), 0)
+        run = subprocess.run([sys.executable, CHECK, '--all'], cwd=self.root, env=self.env,
+                             capture_output=True, text=True)
+        self.assertTrue(run.stdout.startswith('INCOMPLETE'), run.stdout)
+        self.assertIn('shared task list', run.stdout)
+        self.assertNotEqual(run.returncode, 0)
 
     def test_a_file_that_nobody_may_read(self):
         self.write('secret.bin', 's')

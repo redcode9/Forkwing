@@ -3,9 +3,10 @@
 The old checker caught 20 of 30 broken changes. The new one caught 27.
 All seven extra catches were in Go. Both let all 30 clean changes through.
 
-**The release check is still open.** The ten [older Ansible patches](broken-results.md)
-are gone. We could not replay them. We have [seven other broken changes and
-seven clean ones](#replay-of-saved-work) ready to run.
+**The Ansible replay failed the release rule.** The ten [older patches](broken-results.md)
+are gone. We tried [seven other broken changes](#replay-of-saved-work).
+Both checkers caught one on the first replay. On the second, the revised
+checker caught six and raised alarms on **all seven clean changes**.
 
 ## Rules written before the first run
 
@@ -36,7 +37,11 @@ After review we ran all 60 changes again with the repaired checker. Against
 the same old runs, all counts stayed the same. Median extra seconds were
 -0.0015 for Python, -0.021 for JavaScript, +0.698 for Go and +0.009 overall.
 
-Five tests failed before the repair. The checker ran an external test despite
+After the second review we repeated all 60 again. The counts and the
+three misses stayed the same. Median extra seconds were -0.026 for
+Python, -0.0195 for JavaScript, +0.7495 for Go and -0.0095 overall.
+
+Five tests failed before the first repair. The checker ran an external test despite
 `-short`, missed a different error on the second run of a test, let `GOFLAGS`
 hide a caller, stopped looking for callers when a package disappeared and
 forgot the tasks after an incomplete search. All five now pass.
@@ -65,10 +70,8 @@ comparison with the actual base on those changes remain unverified.
 
 ## Replay of saved work
 
-**Pending.** We checked that all 14 patches apply to their recorded bases.
-The tests still need to run in the macOS sandbox. This replaces the missing
-replay for the release decision. It cannot tell us how the checker would
-handle the ten lost patches.
+All 14 patches applied to their recorded bases. This replay cannot tell
+us how the checker would handle the ten lost patches.
 
 We took every ticket marked `clean: false` in the public and small studies
 in `debt.jsonl`. All seven passed their hidden tests. The earlier grades
@@ -100,6 +103,172 @@ Rules fixed before running the tests
   newly reported failure or new failing test name on clean changes is allowed.
 - Keep timeouts, setup errors and uncertain results in the record. Any of
   them leaves the comparison open.
+
+### Two replays of the same patches
+
+| Replay | Checker | Catches | Clean alarms | Timeouts | Incomplete runs |
+|---|---|---:|---:|---:|---:|
+| First | `1cc2153` | 1/7 | 5/7 | 10/14 | 10/14 |
+| First | `5369648` | 1/7 | 5/7 | 10/14 | 10/14 |
+| Second | `1cc2153` | 1/7 | 5/7 | 10/14 | 12/14 |
+| Second | `573d198` | 6/7 | 7/7 | 1/14 | 13/14 |
+
+Timeouts count as incomplete. A run can catch a fault and still leave other
+tests unchecked. The second replay also records files left out of the search
+and uncertain results that the first report did not count as incomplete.
+
+#### First replay
+
+**Both versions caught 1 of 7. Both raised five alarms on seven clean
+changes.** The ten runs on `f8ef34672b961a95` timed out on each version.
+That accounts for all five clean alarms. Both caught `small 2-weak` and
+passed its control. Both passed both runs for `c616e54a6e23fa56`.
+The original record is `check-replay-wgdr5i1w.jsonl`. A timeout left no
+verdict. The comparison is inconclusive.
+
+#### Second replay
+
+The old checker timed out on the same ten patches. The revised checker
+caught `small 2-weak` and all five broken changes for `f8ef34672b961a95`.
+It missed `public 2-superpowers`. It kept every earlier catch and failure
+name. Its one timeout was on the clean control `small 1-same`.
+
+Two clean alarms were new. On `small 2-same` a test name disappeared.
+On `public 2-alone` two related groups returned UNKNOWN. The other five
+clean controls had already timed out on the old checker. Only the comparison
+on `small 2-weak` finished without gaps. **13 of 14 comparisons remain
+incomplete.** The record is `check-replay-yfgmphvv.jsonl`.
+
+The second replay used the [six second budget](#development-replay) for
+related tests on each version of the code. It predates the changes to task
+records, skip counts and installed files. Those changes still need a replay.
+
+### Where the time went
+
+The replay stopped the process after 25 seconds including setup. The ten
+elapsed times on each side include cleanup and range from 27.44 to 28.63
+seconds. We repeated `public 1-alone` in the same sandbox with timing
+around the checker at `5369648` and a 44 second outer limit. The given
+tests took 1.00 second. Finding related files took 2.67 seconds. The
+checker picked 40, in groups of five. We list them below relative to
+`test/units/`, without `.py`. Times are in seconds. A blank means the
+group needed no comparison.
+
+| Files | Patched | Base |
+|---|---:|---:|
+| parsing/yaml/test_objects, parsing/yaml/test_dumper, parsing/vault/test_vault_editor, parsing/vault/test_vault, parsing/yaml/test_loader | 2.15 | 1.99 |
+| playbook/test_block, errors/test_errors, parsing/test_mod_args, playbook/test_collectionsearch, playbook/test_conditional | 0.79 | |
+| playbook/role/test_include_role, parsing/test_ajson, playbook/test_play_context, parsing/test_dataloader, playbook/role/test_role | 0.89 | |
+| playbook/test_helpers, playbook/test_included_file, cli/galaxy/test_collection_extract_tar, inventory/test_group, plugins/filter/test_mathstuff | 0.95 | |
+| utils/test_vars, utils/test_encrypt, cli/galaxy/test_execute_list_collection, executor/module_common/test_module_common, config/test_manager | 1.54 | 1.64 |
+| plugins/action/test_raw, plugins/cache/test_cache, plugins/inventory/test_script, executor/module_common/test_recursive_finder, plugins/action/test_gather_facts | 1.06 | 1.33 |
+| cli/test_vault, template/test_templar, executor/test_task_executor, plugins/connection/test_connection, plugins/lookup/test_password | 3.22 | |
+| plugins/connection/test_ssh, plugins/action/test_action, galaxy/test_collection, cli/test_galaxy, galaxy/test_collection_install | 2.74 | 4.00 |
+
+No command hit its 12 second limit. The checker allowed 60 seconds for
+related tests. Making the base took another 2.12 seconds. The replay ran
+out of time before the checker could print any verdict. The longer probe
+finished in the sandbox. It found four failures in `config/test_manager`,
+one in `test_entry_as_vault_var` and three in `test_ensure_type_with_vaulted_str`.
+Their mock could no longer accept the call to `decrypt`.
+
+We reconstructed the choices for all ten patches. Each picked 40 files
+and left 62 to 66 out. The five clean changes already named
+`config/test_manager`. On the five broken changes it came 23rd or 25th.
+The new order puts it third or fourth. The same 40 file limit now leaves
+105 to 109 files out. Only the probe above measured each group's time.
+
+### A green file with missing tests
+
+In `public 2-superpowers`, the file
+`test/units/executor/module_common/test_recursive_finder.py` was on the
+command line. The patch removed `TestRecursiveFinder` and wrote new
+functions. They passed. The old grade records six gone and six broken.
+The six are the same tests. The reference fix kept these methods.
+
+- `test_no_module_utils`
+- `test_module_utils_with_syntax_error`
+- `test_module_utils_with_identation_error`
+- `test_from_import_six`
+- `test_import_six`
+- `test_import_six_from_many_submodules`
+
+The reference dropped two other methods. The checker has no reference
+fix. It now reports all eight missing names and leaves the check open.
+No choice of imports or data files could make pytest run a method that
+was gone.
+
+There is a cost. On the clean control `small 2-same` the same check flags
+`test_get_cpu_info`. The patch split the test into several new ones.
+We verified this by applying the saved test diffs and comparing definitions.
+The original grade accepted the replacements. The checker cannot prove
+they cover the old test. The development probe below confirms a new
+clean alarm. This misses the release rule.
+
+### Which files get a turn?
+
+We kept the search for imports and their callers. We also search test
+files for whole names of changed declarations, including the enclosing
+Python class and function, and for data file names. A method can have
+callers that never import its file. We borrowed the idea of following
+names from [NameRTS](https://arxiv.org/abs/2605.25356). Our text search
+also finds words in comments and unrelated uses of common names.
+
+Changed tests go first. Direct matches come before callers one step
+away. More distinct changed names come first, then more shared path
+parts, then fewer imports. Files run in groups of up to five.
+The checker lists unfinished groups and writes every skipped path to
+`skipped.txt` in the logs.
+
+On the shops, the rule added zero files to the 30 broken changes and
+zero to the 30 clean ones. Each half still ran eight extra Python files,
+eight JavaScript files and 14 Go packages.
+
+We also took the ten most recent first-parent commits before
+`b479adddce` that touched `lib/ansible/*.py`. For each tree we compared
+`affected` at `5369648` and after this repair. We used the whole diff
+against the first parent. We counted files before the limit, safety
+checks and command selection. No Ansible tests ran for these counts.
+
+| Commit | Before | After | Added |
+|---|---:|---:|---:|
+| 58d24584c0 | 0 | 0 | 0 |
+| 8c213c9334 | 2 | 2 | 0 |
+| 055871cbb8 | 2 | 5 | 3 |
+| 112aa574f5 | 0 | 0 | 0 |
+| 57b548598c | 0 | 0 | 0 |
+| fe86a93482 | 2 | 22 | 20 |
+| e22e103cdf | 1 | 7 | 6 |
+| a77dbf0866 | 13 | 46 | 33 |
+| 0690b68bd3 | 72 | 72 | 0 |
+| 40591d5fbb | 0 | 0 | 0 |
+| Total | 92 | 154 | 62 |
+
+The local clone lacked five files. We read them from the public Ansible
+commits and checked each Git object ID before using it in a temporary
+copy. No candidate disappeared. A wider search can still displace a useful
+file when the checker reaches its limit.
+
+### Development replay
+
+We used the same sessions again. We kept the 25 second limit, all 14
+pairs of checker runs and the original rules. The repaired checker got
+six seconds for related groups on each version of the code. That leaves
+13 seconds for setup, the given tests, discovery and the base copy.
+Skipped files or uncertain comparisons keep the result open even beside
+a new failure.
+
+We tried three individual patches in the sandbox. Times include cleanup.
+All three comparisons are incomplete.
+
+| Probe | Seconds | Result |
+|---|---:|---|
+| public 1-alone | 21.10 | Caught the four failures above. Ten related files finished, 30 missed the limit and 109 were left out. |
+| public 2-superpowers | 21.94 | No catch. The given tests passed. Two related groups returned UNKNOWN. Ten related files ran and one was left out. |
+| small 2-same | 8.56 | Clean alarm. The given tests passed and three related files ran. A missing test name left the check open with exit 1. |
+
+The [second replay](#second-replay) followed these three probes.
+Allow about ten minutes to repeat it with the current checker.
 
 Run once outside any other sandbox, from the repository root on the Mac
 with the saved studies. No model runs. The command prints the name of a
