@@ -148,7 +148,7 @@ def export(folder, plan):
     if plan['suite'].startswith('relay-'):
         scored, retries = comparisons(plan, rows)
         summary = relay.report(plan, scored, retries)
-        if not complete(seen, rows, 'kaggle/' + folder.name):
+        if not known_count(seen, rows, 'kaggle/' + folder.name):
             summary['verdict'] = 'incomplete'
         if plan.get('standin'):
             print('Pass-through only. No relay results.')
@@ -169,12 +169,23 @@ def export(folder, plan):
     return seen, rows
 
 def complete(prior, rows, machine):
-    # A complete prefix can still hide a reservation on a lost machine.
-    return bool(prior) and prior[-1]['machine'] == machine and prior[-1].get('reserved') == len(rows)
+    return (bool(prior) and prior[-1]['machine'] == machine and 'start' not in prior[-1]
+            and prior[-1].get('reserved') == len(rows))
+
+def known_count(prior, rows, machine):
+    # A relay wave records its full reservation before either side starts.
+    if complete(prior, rows, machine):
+        return True
+    for event in reversed(prior):
+        if event['machine'] != machine:
+            break
+        if 'finish' not in event:
+            return 'start' in event and event.get('reserved') == len(rows)
+    return False
 
 def check_count(prior, rows, machine):
-    if not complete(prior, rows, machine):
-        raise SystemExit('Unknown reservations. Recover the full records including the final count before resuming.')
+    if not known_count(prior, rows, machine):
+        raise SystemExit('Unknown reservations. Recover the full records before resuming.')
 
 def resume(plan, prior, rows, machine):
     check_count(prior, rows, machine)
@@ -277,12 +288,15 @@ def main():
     parser.add_argument('--suite', choices=(*TOTAL, 'relay-dev', 'relay-final'), default='smoke')
     parser.add_argument('--model', choices=['ornith', 'qwen', 'small'], default='ornith')
     parser.add_argument('--commit', default='HEAD')
+    parser.add_argument('--run', help='pull a saved Kaggle run by folder name')
     parser.add_argument('--tasks', type=Path, help='external folder with twelve relay-final JSON tasks')
     parser.add_argument('--without', help='comma-separated relay parts to omit in development')
     parser.add_argument('--think', metavar='FIRST,LATER', help='relay token limits before and after tools, or none')
     parser.add_argument('--resume', action='store_true', help='continue the counted queue on this target')
     parser.add_argument('--follow', action='store_true', help=argparse.SUPPRESS)
     a = parser.parse_args()
+    if a.run and (a.action != 'pull' or a.on != 'kaggle'):
+        parser.error('--run is for Kaggle pull')
     testing = a.suite.startswith('relay-')
     if testing and a.on != 'kaggle':
         parser.error('relay comparisons need two T4s')
@@ -336,7 +350,7 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         prior = []
         if a.action != 'push' or a.resume:
-            target, slug = pointer.read_text().split()
+            target, slug = ('kaggle', a.run) if a.run else pointer.read_text().split()
             if target not in ('kaggle', 'colab') or not re.fullmatch(pointer.name + '-[a-f0-9]{16}', slug):
                 parser.error('invalid run')
             folder = STORE / slug

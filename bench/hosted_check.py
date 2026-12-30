@@ -72,10 +72,10 @@ def copy_skill(target, source=None):
             shutil.copy(source / 'scripts' / script, target / 'scripts')
 
 
-def sources(folder, extensions=()):
+def sources(folder, extensions=(), read=Path.read_text):
     if not folder.is_dir():
         return {}
-    return {p.relative_to(folder).as_posix(): p.read_text() for p in sorted(folder.rglob('*'))
+    return {p.relative_to(folder).as_posix(): read(p) for p in sorted(folder.rglob('*'))
             if not p.is_symlink() and p.is_file() and not {'__pycache__', '.git', '.agents', '.claude', '.forkwing'} & set(p.relative_to(folder).parts)
             and p.suffix in ('.py', '.md', '.json', '.toml', *extensions) and p.stat().st_size < 60000}
 

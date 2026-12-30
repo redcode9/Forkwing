@@ -1,7 +1,7 @@
 """Pinned Linux tools, weights and local HTTP endpoints."""
 import base64, hashlib, http.client, json, os, socket, subprocess, tarfile, tempfile, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager, ExitStack
+from contextlib import contextmanager, ExitStack, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -194,7 +194,7 @@ def fixed_request(body, wire, slot, seed):
 
 
 def meter(line, count):
-    """Keep only the latest cumulative counts, even if the relay cuts a stream short."""
+    """Keep only the latest cumulative counts."""
     try:
         event = json.loads(line.removeprefix(b'data:'))
     except ValueError:
@@ -206,11 +206,40 @@ def meter(line, count):
             count.update(read=read, written=written)
 
 
+def stop_stream(port, slot, result, link, count):
+    """Read b13747's slot counters before cancellation resets them."""
+    def snapshot():
+        return next(s for s in request(port, '/slots', timeout=5) if s['id'] == slot)
+
+    before = snapshot()
+    if not before['is_processing']:
+        return False  # Already finished. Read the buffered final timings.
+    count.clear()
+    result.close()
+    link.close()
+    end = time.monotonic() + 5
+    while time.monotonic() < end:
+        after = snapshot()
+        if after['id_task'] != before['id_task']:
+            break
+        if not after['is_processing']:
+            # With no draft model or context shift each further decode
+            # appends one token to the slot, even while the socket closes.
+            extra = after['n_prompt_tokens'] - before['n_prompt_tokens']
+            written = before['next_token'][0]['n_decoded']
+            if written and extra >= 0:
+                count.update(read=before['n_prompt_tokens_processed'], written=written + extra)
+            break
+        time.sleep(.01)
+    return True
+
+
 @contextmanager
 def proxy(port, slot, host, seed=None, usage=None):
     """One local URL per session. Never forward a key, header or arbitrary path."""
     wire = wire_for(host)
     calls = []
+    lock = threading.Lock() if usage is not None else nullcontext()
 
     class Relay(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -235,6 +264,11 @@ def proxy(port, slot, host, seed=None, usage=None):
                 fixed_request(body, wire, slot, seed)
             else:
                 return self.send_error(403)
+            # A retry must not reuse the slot until the old call is counted.
+            with lock:
+                Relay.forward(self, path, body)
+
+        def forward(self, path, body):
             link = http.client.HTTPConnection('127.0.0.1', port, timeout=1800)
             count = None
             if usage is not None and path == wire:
@@ -248,7 +282,13 @@ def proxy(port, slot, host, seed=None, usage=None):
                 self.send_response(result.status)
                 self.send_header('Content-Type', result.getheader('Content-Type', 'application/json'))
                 self.send_header('Connection', 'close')
-                self.end_headers()
+                drain = False
+                try:
+                    self.end_headers()
+                except OSError:
+                    if count is None or stop_stream(port, slot, result, link, count):
+                        return
+                    drain = True
                 pending = b''
                 while data := result.read1(65536):
                     if count is not None:
@@ -258,7 +298,13 @@ def proxy(port, slot, host, seed=None, usage=None):
                             for line in lines:
                                 if line.startswith(b'data:'):
                                     meter(line, count)
-                    self.wfile.write(data)
+                    if not drain:
+                        try:
+                            self.wfile.write(data)
+                        except OSError:
+                            if count is None or stop_stream(port, slot, result, link, count):
+                                return
+                            drain = True
                 if count is not None and pending:
                     meter(pending, count)
             except OSError:
@@ -272,3 +318,6 @@ def proxy(port, slot, host, seed=None, usage=None):
             yield server.server_port, calls
         finally:
             server.shutdown()
+            # A host can exit while the last disconnected call is settling.
+            if usage is not None and lock.acquire(timeout=5):
+                lock.release()

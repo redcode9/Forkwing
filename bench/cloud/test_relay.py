@@ -85,11 +85,52 @@ class Relay(unittest.TestCase):
         wave = kernel.schedule(DEV, [], RATE, 'kaggle/a')[0]
         with patch.object(kernel, 'execute', execute):
             kernel.dispatch([wave], [], 1, False, save, time.monotonic() + 60, {})
+        self.assertEqual(events[1]['reserved'], len(wave))
+        for n in (2, 3, 10, len(events) - 1, len(events)):
+            prefix = events[:n]
+            rows = restore(DEV, prefix)
+            self.assertFalse(cli.complete(prefix, rows, 'kaggle/a'))
+            cli.resume(DEV, prefix, rows, 'kaggle/a')
+            self.assertEqual(len(rows), len(wave))
+            with self.assertRaises(SystemExit):
+                cli.resume(DEV, prefix, rows, 'kaggle/b')
+        with self.assertRaises(ValueError):
+            restore(DEV, [events[0], dict(events[1], reserved=2)])
         self.assertEqual(sorted(order[:8]), list(range(0, 16, 2)))
         self.assertEqual(sorted(order[8:]), list(range(1, 16, 2)))
         self.assertFalse(comparisons(DEV, restore(DEV, events))[1])
         partial = restore(DEV, events[:-1])
         self.assertEqual(len(comparisons(DEV, partial)[1]), 2)
+
+    def test_pull_old_runs(self):
+        for commit, options in [('2a70aad', ['--without', 'loop']), ('30d6aa6', [])]:
+            plan = dict(DEV, commit=commit, standin=False)
+            if not options:
+                plan.update(think='', without='')
+            name = 'forkwing-relay-dev-ornith' + ('-254637' if options else '')
+            slug = name + '-' + '0'*16
+            if commit == '30d6aa6':
+                options = ['--run', slug]
+            wave = kernel.schedule(plan, [], RATE, 'kaggle/' + slug)[0][:2]
+            if 'think' not in plan:
+                for job in wave:
+                    job.pop('think')
+            log = [dict(clock=RATE), dict(start=wave)]
+            log.extend(dict(finish=dict(job, exit='timeout', solved=False)) for job in wave)
+            log.append(dict(reserved=2))
+            lines = [cli.pack(dict(event, seq=i, plan=plan, machine='kaggle/' + slug)) for i, event in enumerate(log)]
+            with tempfile.TemporaryDirectory() as tmp, patch.object(cli, 'STORE', Path(tmp)), \
+                    patch.object(cli, 'remote', return_value=slug), patch('sys.stdout', io.StringIO()), \
+                    patch.object(cli, 'kaggle', side_effect=['complete', '', '\n'.join('FW1 ' + l for l in lines)]), \
+                    patch('sys.argv', ['cloud', 'pull', '--suite', 'relay-dev', *options]):
+                folder = Path(tmp) / slug
+                folder.mkdir()
+                if '--run' not in options:
+                    (Path(tmp) / name).write_text('kaggle ' + slug)
+                (folder / 'plan.json').write_text(json.dumps(plan))
+                (folder / 'records').touch()
+                cli.main()
+                self.assertEqual(len((folder / 'runs.jsonl').read_text().splitlines()), 2)
 
     def test_interruption(self):
         rows = records()[:2]
@@ -275,30 +316,68 @@ class Relay(unittest.TestCase):
             self.assertEqual(json.loads(sent[2])['extra_params']['id_slot'], 3)
             self.assertEqual(sent[3], {'Content-Type': 'application/json'})
 
+    def test_cancel_and_retry(self):
+        live = dict(id=3, id_task=82, is_processing=True, n_prompt_tokens_processed=20,
+                    n_prompt_tokens=150, next_token=[dict(n_decoded=7)])
+        idle = dict(live, is_processing=False, n_prompt_tokens_processed=0,
+                    n_prompt_tokens=152, next_token=[dict(n_decoded=0)])
+        final = b'data: {"timings":{"prompt_n":4,"predicted_n":3}}\n\n'
+        for host in ('pi', 'codex', 'claude'):
+            usage = []
+            with patch.object(machine, 'ThreadingHTTPServer') as server, patch.object(machine.threading, 'Thread'), \
+                    patch.object(machine.http.client, 'HTTPConnection') as connect, \
+                    patch.object(machine, 'request', side_effect=[[dict(id=0), s] for s in (live, live, idle, idle)]), \
+                    machine.proxy(17, 3, host, 11, usage) as (_, calls):
+                handler = server.call_args.args[1]
+                body = b'{"stream":true}'
+                reply = connect.return_value.getresponse.return_value
+                reply.status = 200
+                for i in range(3):
+                    client = Mock(headers={'Content-Length': str(len(body))}, path=machine.WIRE[host],
+                                  rfile=io.BytesIO(body))
+                    if i != 1:
+                        client.wfile.write.side_effect = BrokenPipeError()
+                    reply.read1.side_effect = [b'data: {"type":"delta"}\n\n', final, b'']
+                    handler.do_POST(client)
+                self.assertEqual(calls, [200]*3)
+                self.assertEqual(usage, [dict(read=20, written=9), dict(read=4, written=3), dict(read=4, written=3)])
+
+    def test_judge_permissions(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(hosts.os, 'chown') as change:
+            top = Path(tmp)
+            (top / 'project').mkdir()
+            (top / 'project/check').write_text('private')
+            hosts.prefix(top, True)
+            for path in [top, *top.rglob('*')]:
+                change.assert_any_call(path, -1, hosts.JUDGE)
+                self.assertEqual(path.stat().st_mode & 0o777, 0o750 if path.is_dir() else 0o640)
+
     def test_project_and_hidden_commands(self):
         for ext in ('js', 'py'):
             path = 'tests/test_file.' + ext
             case = dict(reference={'app.' + ext: ''}, checks={'check': 'hidden'}, old={path: 'original'})
             commands = []
 
-            def run(profile, work, env, cmd, timeout, capture):
+            def run(profile, work, env, cmd, timeout, capture, stdin):
                 self.assertEqual((work / path).read_text(), 'original')
-                commands.append(cmd)
+                commands.append((cmd, stdin))
                 return Mock(returncode=0, stdout=b'' if cmd[-1] == path else b'passed')
 
             with patch.object(hosts.agent_host, 'guard', return_value=[]), \
                     patch.object(hosts.every_task, 'run_host', run):
                 result = hosts.every_task.grade('case', {path: 'changed'}, case)
-            hidden, old = commands
-            self.assertIn('hidden', hidden[-1])
+            (hidden, source), (old, test) = commands
+            self.assertNotIn('hidden', ' '.join(hidden))
+            self.assertIn(b'hidden', source)
             if ext == 'js':
                 self.assertEqual(hidden[:2], ['node', '-e'])
                 self.assertEqual(old, ['node', path])
+                self.assertIsNone(test)
             else:
-                self.assertEqual(hidden[1:3], ['-ISB', '-c'])
-                self.assertEqual(old[:-1], hidden[:-1])
-                self.assertIn('unittest.main(', old[-1])
-                self.assertIn('original', old[-1])
+                self.assertEqual(hidden[1:], ['-ISB', '-'])
+                self.assertEqual(old, hidden)
+                self.assertIn(b'unittest.main(', test)
+                self.assertIn(b'original', test)
             self.assertEqual(result, dict(failed=[], broken=[]))
 
     def test_grading(self):
@@ -326,6 +405,18 @@ class Relay(unittest.TestCase):
             result = hosts.relay_trial(job, 99, case)
             self.assertFalse(result['solved'])
             self.assertEqual(result['broken'], ['old', 'previously_ok'])
+            def malformed(profile, work, *args, **kwargs):
+                (work / 'forms.py').write_bytes(b'\xff')
+                return Mock(returncode=0, stdout=b'{"type":"agent_end"}')
+            run.side_effect = malformed
+            row = dict(job, **hosts.relay_trial(job, 99, case))
+            self.assertEqual(grade.call_args.args[1]['forms.py'], b'\xff')
+            self.assertFalse(row['solved'])
+            self.assertIn('invalid UTF-8', row['errors'])
+            self.assertEqual(comparisons(DEV, [row, records(DEV)[1]])[1], [])
+            run.side_effect = None
+            run.return_value.stdout = b'{"type":"agent_end","part":"bad"}'
+            self.assertIn('invalid receipt', hosts.relay_trial(job, 99, case)['errors'])
 
     def test_relay_process(self):
         proc = Mock(pid=123, stdout=io.BytesIO(b'{"url":"http://127.0.0.1:12","pid":123}\n{"requests":2}\n'))
@@ -335,13 +426,15 @@ class Relay(unittest.TestCase):
                 patch.object(hosts.select, 'select', return_value=([1], [], [])), \
                 patch.object(hosts.shutil, 'copyfile'), patch.object(hosts.subprocess, 'Popen') as launch:
             launch.return_value.__enter__.return_value = proc
-            with hosts.endpoint(dict(job, way='plain'), 10, Path(tmp), {}) as url:
+            with hosts.endpoint(dict(job, way='plain'), 10, Path(tmp), {}, 100) as url:
                 self.assertEqual(url, 'http://127.0.0.1:10/v1')
             launch.assert_not_called()
-            with hosts.endpoint(job, 10, Path(tmp), {}) as url:
+            with patch.object(hosts.time, 'monotonic', return_value=7.5), \
+                    hosts.endpoint(job, 10, Path(tmp), {}, 100) as url:
                 self.assertEqual(url, 'http://127.0.0.1:12/v1')
             cmd = launch.call_args.args[0]
             self.assertEqual(cmd[2:5], ['serve', '--upstream', 'http://127.0.0.1:10'])
+            self.assertEqual(float(cmd[cmd.index('--timeout') + 1]), 92.5)
             self.assertEqual(cmd[-4:], ['--without', 'start', '--think', '64,0'])
             self.assertEqual(hosts.SESSION.parts, {'requests': 2})
             proc.terminate.assert_called_once()

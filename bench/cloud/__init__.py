@@ -62,6 +62,8 @@ def restore(plan, events):
                 raise ValueError('wrong reservation')
             rows.append(dict(job, solved=False, exit='interrupted', errors=['interrupted'],
                              failed=None, broken=None, loaded=None, checked=None, tokens=None, seconds=None, usd=None))
+        if 'reserved' in event and event['reserved'] != len(rows):
+            raise ValueError('wrong reservation count')
         if 'finish' in event:
             row = event['finish']
             old = rows[row['index']]

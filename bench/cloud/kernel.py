@@ -77,20 +77,20 @@ def execute(job, engines, barrier, output):
             result = hosts.relay_trial(job, url, output[job['task']])
         else:
             result = hosts.trial(job, url, proc, output)
-        if result is None:
-            raise RuntimeError('server died')
-        result.update(wire=machine.wire_for(job['host']), http=calls)
-        if paired:
-            unknown = sum(not count for count in usage)
-            normal = result['exit'] == 0 and not result['errors']
-            result.update(turns=len(usage), uncounted=unknown,
-                          interruption=proc.poll() is not None or any(c >= 500 for c in calls)
-                          or normal and bool(unknown or not usage))
-            for key in ('read', 'written'):
-                result[key] = sum(count[key] for count in usage) if usage and not unknown else None
-        if 200 not in calls:
-            result.update(solved=False, errors=result.get('errors', []) + ['no local reply'])
-        return {**result, **job}
+    if result is None:
+        raise RuntimeError('server died')
+    result.update(wire=machine.wire_for(job['host']), http=calls)
+    if paired:
+        unknown = sum(not count for count in usage)
+        normal = result['exit'] == 0 and not result['errors']
+        result.update(turns=len(usage), uncounted=unknown,
+                      interruption=proc.poll() is not None or any(c >= 500 for c in calls)
+                      or normal and bool(unknown or not usage))
+        for key in ('read', 'written'):
+            result[key] = sum(count[key] for count in usage) if usage and not unknown else None
+    if 200 not in calls:
+        result.update(solved=False, errors=result.get('errors', []) + ['no local reply'])
+    return {**result, **job}
 
 def parallel(group, engines, save, output):
     ready = threading.Barrier(len(group))
@@ -117,11 +117,12 @@ def dispatch(waves, engines, seconds, weak, save, deadline, output):
         budget = 2 * (seconds + 10) if paired else seconds + (240 if weak else 25)
         if time.monotonic() + budget >= deadline:
             return
-        save(start=wave)
         if paired:
+            save(start=wave, reserved=wave[-1]['index'] + 1)
             stop = parallel(wave[::2], engines, save, output)
             stop |= parallel(wave[1::2], engines, save, output)
         else:
+            save(start=wave)
             stop = parallel(wave, engines, save, output)
         if stop and not wave[0]['synthetic']:
             print('Stopped after a host or measurement failure', flush=True)

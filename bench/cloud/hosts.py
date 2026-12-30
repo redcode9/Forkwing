@@ -49,13 +49,12 @@ def egress():
 
 def prefix(top, judge=False):
     uid = JUDGE if judge else SESSION.uid
-    if judge:
-        top.chmod(0o755)
-        for p in top.rglob('*'):
+    for p in [top, *top.rglob('*')]:
+        if judge:
             if not p.is_symlink():
-                p.chmod(0o755 if p.is_dir() else 0o644)
-    else:
-        for p in [top, *top.rglob('*')]:
+                os.chown(p, -1, JUDGE)
+                p.chmod(0o750 if p.is_dir() else 0o640)
+        else:
             os.chown(p, uid, uid, follow_symlinks=False)
     return [sys.executable, '-I', str(Path(__file__).resolve()), str(uid)]
 
@@ -68,9 +67,11 @@ def guard(top, *, offline=False, shell=False):
 
 def child(root, source, request, seconds):
     code = "import sys, resource\nresource.setrlimit(resource.RLIMIT_FSIZE,(65536,65536))\nsys.path.insert(0,'.')\n"
-    cmd = prefix(root, True) + [sys.executable, '-ISB', '-c', code + source]
+    code += "import json\nexec(json.loads(sys.stdin.readline()))"
+    cmd = prefix(root, True) + [sys.executable, '-ISB', '-c', code]
+    data = json.dumps(source) + '\n' + json.dumps(request)
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-        proc = subprocess.run(cmd, input=json.dumps(request).encode(), cwd=root, timeout=seconds,
+        proc = subprocess.run(cmd, input=data.encode(), cwd=root, timeout=seconds,
                               env={'HOME': str(root), 'LC_ALL': 'C'}, stdout=out, stderr=err)
         if proc.returncode or max(out.tell(), err.tell()) >= isolated.LIMIT:
             raise RuntimeError('offline test failed')
@@ -124,6 +125,30 @@ def configure(tools, weak):
             return run_host(None, project, env, prefix(project.parent) + cmd, timeout)
         common_host.run_host = launch
 
+def verify_privacy(top):
+    """Look at a running judge as the first session user."""
+    project = top / 'project'
+    project.mkdir()
+    (project / 'example.py').write_text('pass')
+    cmd = prefix(top, True) + [sys.executable, '-ISB', '-']
+    inspect = """import os, sys
+pid, *paths = sys.argv[1:]
+cmd = open('/proc/' + pid + '/cmdline', 'rb').read()
+if not cmd or b'private-check' in cmd or any(os.access(p, os.R_OK) or os.access(p, os.X_OK) for p in paths):
+    sys.exit(1)
+"""
+    with subprocess.Popen(cmd, cwd=project, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as judge:
+        try:
+            judge.stdin.write(b"import signal\nprint('private-check', flush=True)\nsignal.pause()")
+            judge.stdin.close()
+            if not select.select([judge.stdout], [], [], 5)[0] or judge.stdout.readline() != b'private-check\n':
+                raise RuntimeError('judge probe failed')
+            subprocess.run([sys.executable, '-ISB', '-c', inspect, str(judge.pid), top, project,
+                            project / 'example.py', Path.cwd()], cwd='/tmp', check=True, timeout=5,
+                           user=FIRST, group=FIRST, extra_groups=[])
+        finally:
+            judge.kill()
+
 def verify(weak):
     if digest(every_task.SUITE) != every_agent.PIN:
         raise RuntimeError('changed matrix')
@@ -134,6 +159,7 @@ except PermissionError: print('blocked')
     with tempfile.TemporaryDirectory() as tmp:
         if child(Path(tmp), probe, {}, 5).strip() != b'blocked':
             raise RuntimeError('judge network open')
+        verify_privacy(Path(tmp))
     every_task.verify()
     tests = runpy.run_path('tests/unit/test_every_task.py')['Graders']
     result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(tests))
@@ -169,7 +195,7 @@ def trial(job, port, proc, folder):
 
 
 @contextmanager
-def endpoint(job, port, top, env):
+def endpoint(job, port, top, env, deadline):
     """Start the reviewed script under the session uid, outside the project."""
     from . import machine
     upstream = f'http://127.0.0.1:{port}'
@@ -186,7 +212,8 @@ def endpoint(job, port, top, env):
         if (scripts / name).is_file():
             shutil.copyfile(scripts / name, top / name)
     cmd = prefix(top) + [sys.executable, str(top / 'local.py'), 'serve', '--upstream', upstream,
-                         '--port', '0', '--model', 'local', '--project', str(top / 'project')]
+                         '--port', '0', '--model', 'local', '--project', str(top / 'project'),
+                         '--timeout', str(deadline - time.monotonic())]
     if job['without']:
         cmd.extend(['--without', job['without']])
     if job.get('think'):
@@ -253,33 +280,50 @@ def relay_trial(job, port, case):
         work = top / 'project'
         env, _, prompt = agent_host.setup(top, name, 'plain', case)
         start = time.monotonic()
-        limit = job['rate']['seconds']
+        deadline = start + job['rate']['seconds']
         try:
-            with endpoint(job, port, top, env) as url:
+            with endpoint(job, port, top, env, deadline) as url:
                 cmd = (legacy(top, env, url, prompt) if host == 'opencode1'
                        else agent_host.command(name, 'local', prompt, top, env, url))
                 prefix_cmd = agent_host.isolation(name, cmd, top, env, urlsplit(url).port, None)
                 try:
-                    result = run_host(None, work, env, prefix_cmd + cmd, limit - (time.monotonic() - start), capture=True)
+                    result = run_host(None, work, env, prefix_cmd + cmd, deadline - time.monotonic(), capture=True)
                     code, output = result.returncode, result.stdout
                 except subprocess.TimeoutExpired as exc:
                     code, output = 'timeout', exc.stdout or b''
                 elapsed = time.monotonic() - start
         finally:
             leftovers()
-        text = output.decode(errors='replace')
+        ran_test = False
         try:
+            text = output.decode()
+            ran_test = tested(text)
             receipt = agent_host.receipt(name, 'local', text, top, True)
             errors = [e for e in receipt['errors'] if e not in ('missing tokens', 'missing worker usage')]
             if receipt['loaded']:
                 errors.append('unexpected skill')
-        except (ValueError, KeyError, TypeError, AttributeError, OSError):
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, IndexError, RecursionError, OverflowError):
             errors = ['invalid receipt']
-        if not work.is_dir() or work.is_symlink():
-            raise RuntimeError('missing checkout')
-        files = hosted_check.sources(work, ('.cjs', '.js', '.mjs'))
-        grade = relay.grade(job['task'], files, case)
+
+        def read(path):
+            try:
+                return path.read_text(encoding='utf8')
+            except UnicodeDecodeError:
+                if 'invalid UTF-8' not in errors:
+                    errors.append('invalid UTF-8')
+                return path.read_bytes()  # Grade the exact edit for new faults.
+
+        files = {}
+        try:
+            if not work.is_dir() or work.is_symlink():
+                errors.append('missing checkout')
+            else:
+                files = hosted_check.sources(work, ('.cjs', '.js', '.mjs'), read)
+            grade = relay.grade(job['task'], files, case)
+        except (FileExistsError, NotADirectoryError, IsADirectoryError, RecursionError):
+            errors.append('invalid checkout')
+            grade = dict(failed=None, broken=None)
         return dict(exit=code, seconds=round(elapsed, 6), prompt=digest(prompt), errors=errors,
-                    changed=files != {**case['base'], **case['dirty']}, tested=tested(text),
+                    changed=files != {**case['base'], **case['dirty']}, tested=ran_test,
                     solved=code == 0 and not errors and not any(grade.values()),
                     parts=SESSION.parts, **grade)

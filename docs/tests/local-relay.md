@@ -35,8 +35,8 @@ correlated. The test describes this panel.
 
 Reserve both ways before starting. On a machine, launch or measurement
 interruption, repeat the whole pair once in its original order. Score
-the second pair even if worse. Ordinary host errors, wrong answers and
-timeouts stand. Keep both attempts. Publish the plan, tasks after the run,
+the second pair even if worse. Host errors, malformed edits, wrong answers
+and timeouts stand. Keep both attempts. Publish the plan, tasks after the run,
 checks, references, every attempt and failure, calibration, counts and
 verdict. Keep prompts, code and model replies out of the session logs.
 
@@ -111,8 +111,10 @@ data and relative paths. The judge copies files below 60,000 bytes with
 extensions `.py`, `.md`, `.toml`, `.json`, `.js`, `.mjs` or `.cjs`.
 The offline judge runs each check from the project root. For a reference
 with JavaScript and no Python, it uses `node FILE` for original tests and
-`node -e` for hidden checks. For Python it uses `python -ISB -c` with
-the project on the import path and unittest for original tests.
+`node -e` for hidden checks. For Python it uses `python -ISB -` with
+the project on the import path and unittest for original tests. Hidden
+checks arrive on standard input. Before a run, a process under an agent
+user ID checks the judge's command line and tries to read its folders.
 At least one hidden check must fail at the start. All checks and original
 tests must pass on the reference. Only base, dirty and the request go to
 the host. The private job receives the cases. The plan pins their IDs and
@@ -122,8 +124,11 @@ The seed is the first seven hex digits of SHA-256 of
 `2212/HOST/TASK`, read as an integer. The meter sets it on each call.
 Check the slot and seed on each API before dispatch. Take new input
 and written tokens from the last [server timings](https://github.com/ggml-org/llama.cpp/blob/b13747/tools/server/server-task.cpp)
-for each call. A missing count stays unknown. Turns count generation
-requests to the server.
+for each call. If the relay stops a stream early, read the
+[slot counters](https://github.com/ggml-org/llama.cpp/blob/b13747/tools/server/server-context.cpp#L869-L900)
+before closing the connection. Count any further tokens added to the slot
+until it goes idle. Only then can a retry use the slot. A missing count
+stays unknown. Turns count generation requests to the server.
 
 The first table reports solves and faults on all scored sessions. “Both” counts
 shared solves. Time, read, written and turns are totals on those pairs.
@@ -139,10 +144,12 @@ command. This can miss a custom test.
 Under `~/.cache/forkwing-bench/data/next/kaggle`, keep `records`,
 `plan.json`, `events.jsonl` and `runs.jsonl` in every printed folder.
 Use `pull` with the same suite, model and relay options to collect again.
-If work remains, repeat the original push command with `--resume`.
-A lost final reservation count stops the comparison. Recover the complete
-log first. Keep at most two GPU machines active. The launcher checks
-status at most once every 30 seconds.
+Add `--run FOLDER` to pull an older Kaggle run by its printed folder name.
+If work remains, repeat the original push command with `--resume`. Each
+wave saves the full reservation count before it starts. After a machine
+stop, recover the log through that wave and all available finishes.
+Older runs still need the final count. Keep at most two GPU machines active.
+The launcher checks status at most once every 30 seconds.
 
 ## Machine time
 

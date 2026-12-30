@@ -134,10 +134,12 @@ def grade(task, files, case=None):
         prefix = guard(top, offline=True)
         for key, code in {**case['checks'], **case['old']}.items():
             old_js = node and key in case['old']
+            script = None
             if old_js:
                 cmd = ['node', key]
             elif node:
-                cmd = ['node', '-e', code + "\nconsole.log('passed')"]
+                cmd = ['node', '-e', "eval(require('node:fs').readFileSync(0, 'utf8'))"]
+                script = code + "\nconsole.log('passed')"
             else:
                 script = "import sys\nsys.path.insert(0, '.')\n"
                 if key in case['old']:
@@ -145,9 +147,11 @@ def grade(task, files, case=None):
                     script += "\nif not unittest.main(module=sys.modules['__main__'], exit=False).result.wasSuccessful(): sys.exit(1)"
                 else:
                     script += code
-                cmd = [sys.executable, '-ISB', '-c', script + "\nprint('passed')"]
+                script += "\nprint('passed')"
+                cmd = [sys.executable, '-ISB', '-']
             try:
-                result = run_host(None, work, env, prefix + cmd, 5, capture=True)
+                result = run_host(None, work, env, prefix + cmd, 5, capture=True,
+                                  stdin=script.encode() if script else None)
                 ok = result.returncode == 0 and (old_js or result.stdout.strip().endswith(b'passed'))
             except subprocess.TimeoutExpired:
                 ok = False
