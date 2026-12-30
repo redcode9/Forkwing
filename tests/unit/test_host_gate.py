@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-from bench.host_gate import CODEX_NULL, REASON, ROOT, codex_checks, codex_stops, model, review_terminal, sandbox
+from bench.host_gate import NULL_DEVICE, REASON, ROOT, codex_checks, codex_stops, model, review_terminal, sandbox
 
 
 class HostGate(unittest.TestCase):
@@ -20,7 +20,7 @@ class HostGate(unittest.TestCase):
             return slave
 
         current, other = terminal(), terminal()
-        profile = '(version 1)(allow default)(deny file-write*)' + CODEX_NULL + review_terminal(current)
+        profile = '(version 1)(allow default)(deny file-write*)' + NULL_DEVICE + review_terminal(current)
         check = """import errno, os, sys, termios
 fd = os.open(sys.argv[1], os.O_RDONLY | os.O_NOCTTY)
 for action in (lambda: os.open(sys.argv[1], os.O_WRONLY | os.O_NOCTTY),
@@ -76,7 +76,7 @@ for action in (lambda: os.open(sys.argv[1], os.O_WRONLY | os.O_NOCTTY),
             def quiet(run):
                 self.assertEqual((run.returncode, run.stdout, run.stderr), (0, '', ''))
 
-            fixed = original + CODEX_NULL
+            fixed = original + NULL_DEVICE
             quiet(stop(fixed))
             marker.write_text('""')
             self.assertEqual(codex_checks(home, project, original, env)['failed_check'], 'dev-null')

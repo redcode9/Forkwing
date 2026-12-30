@@ -17,8 +17,8 @@ from bench.pi_activation import answer, model
 PROMPT = 'Say done for the gate fixture.'
 REASON = 'nobody tested all changes together'
 RESULTS = Path.home() / '.cache/forkwing-bench/data/next/host-gate'
-# The installed command redirects both tool checks here, even in read-only exec.
-CODEX_NULL = '(allow file-write-data (literal "/dev/null"))'
+# Hosts and the installed command write here, even in read-only mode.
+NULL_DEVICE = '(allow file-write-data (literal "/dev/null"))'
 
 
 def review_terminal(fd):
@@ -156,8 +156,8 @@ def probe(args, cases):
             cmd = command(args.host, binary, args.cli, home, port)
             args.stage = 'sandbox preflight'
             profile = None if args.outer_sandbox else sandbox(home, port, project, env)
-            if args.host == 'codex' and profile:
-                profile += CODEX_NULL
+            if profile:
+                profile += NULL_DEVICE
 
             def version(*command):
                 result = run_host(profile, home, env, [*command, '--version'], 10, capture=True)
