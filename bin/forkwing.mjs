@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { chmodSync, constants, rmdirSync, cpSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +16,7 @@ const targets = new Map([
 const help = `Forkwing v${version}
 Usage: forkwing [install] [--agent codex|claude-code|opencode|pi] [--gate|--no-gate] [--hint] [--remove]
        forkwing add-helpers [--agent codex|claude-code|opencode|pi]
+       forkwing --local pi|opencode|claude|codex [--upstream URL] [--model NAME] [--think FIRST,LATER|none] [-- host arguments]
        forkwing --version
 
 Run in the target project. The default agent is Codex.
@@ -346,7 +347,23 @@ function install(agent, withGate, addHint) {
   console.log('Start with ' + start[agent]);
 }
 
+function local(args) {
+  const script = join(skill, 'scripts', 'local.py');
+  const child = spawn('python3', ['-E', '-s', '-B', script, 'run', ...args], {stdio: 'inherit'});
+  child.on('error', error => {
+    console.error(error.code === 'ENOENT' ? 'Local runs need Python 3.9 or newer.' : error.message);
+    process.exitCode = 1;
+  });
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(signal, () => child.kill(signal));
+  }
+  child.on('exit', (code, signal) => {
+    process.exitCode = code ?? ({SIGINT: 130, SIGTERM: 143, SIGHUP: 129}[signal] ?? 1);
+  });
+}
+
 function main(args) {
+  if (args[0] === '--local') return local(args.slice(1));
   if (args.length === 1 && ['--version', '-v'].includes(args[0])) return console.log(`v${version}`);
   if (args.length === 1 && ['--help', '-h'].includes(args[0])) return console.log(help);
   const helpersOnly = args[0] === 'add-helpers';
