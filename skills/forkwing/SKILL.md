@@ -10,16 +10,13 @@ project rules. Keep local changes.
 
 ## Clear work: just do it
 
-For a request that says what to build in code one session can hold. Most work belongs
-here, also when Forkwing was called by name. Write no plan and start
-no agents unless asked. For a whole
-new program first read `references/new-program.md`, else no other Forkwing file.
+If it fits one session, even when named. No plan or agents unless asked.
+For a whole new program read `references/new-program.md`, else no other guide.
 
-1. Read the affected code and its callers.
-2. Change only what the task needs, with focused tests. For a bug, see the test fail
-   first. For access, money or stored data, also test what must be refused and what must
-   not change.
-3. Run the tests of the area you touched, look at the diff once and report.
+1. Read the code and callers.
+2. Limit changes. See bug tests fail first. For access, money or stored data, test
+   refusals and what must stay unchanged.
+3. Run focused tests, read the diff once and report.
 
 ## Plain commands
 

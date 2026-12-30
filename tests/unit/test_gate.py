@@ -2,10 +2,12 @@
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 CHECK = Path(__file__).resolve().parents[2] / 'skills/forkwing/scripts/check.py'
@@ -78,6 +80,23 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.check(self.test), 0)
         self.assertEqual(self.gate(), '')
 
+    def test_reminder_runs_from_the_event_folder(self):
+        script = self.root / '.agents/skills/forkwing/scripts/check.py'
+        script.parent.mkdir(parents=True)
+        shutil.copyfile(CHECK, script)
+        folder = self.root / 'one/two'
+        folder.mkdir(parents=True)
+        self.assertEqual(self.task(), 0)
+        run = subprocess.run([sys.executable, script, '--gate'], cwd=self.root, env=self.env,
+                             input=json.dumps(dict(cwd=str(folder))), text=True, capture_output=True)
+        self.assertEqual(run.returncode, 2)
+        self.assertNotIn(str(Path.home()), run.stderr)
+        self.assertNotIn(str(self.root), run.stderr)
+        command = run.stderr.split('run: ')[1].strip().removesuffix('.')
+        self.assertEqual(command, 'python3 ../../.agents/skills/forkwing/scripts/check.py --all')
+        result = subprocess.run(shlex.split(command), cwd=folder, env=self.env, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_code_that_changed_after_the_check(self):
         self.task()
         self.check('--all')
@@ -122,6 +141,13 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.check(self.test), 0)
         self.assertEqual(self.gate(), '')
 
+    def test_a_failed_command_is_repeated_as_the_agent_ran_it(self):
+        folder = self.root / '.git/forkwing'
+        folder.mkdir()
+        command = 'pytest tests/unit -s tests/home/pages'
+        (folder / 'last.json').write_text(json.dumps(dict(time=time.time(), bad='1 NEW FAIL', failed=[command])))
+        self.assertIn(f'Not passed since then: {command}. Repair', self.gate())
+
     def test_a_new_task_does_not_hide_a_failure(self):
         self.write('a.py', 'def a(): return 2\n')
         self.task()
@@ -129,7 +155,8 @@ class Gate(unittest.TestCase):
         self.check('--task', '02', f'{sys.executable} -c 0')
         said = self.gate()
         self.assertIn('02: tested alone', said)
-        self.assertIn('did not pass (1 NEW FAIL). Not passed since then: ' + self.test, said)
+        self.assertIn('did not pass (1 NEW FAIL). Not passed since then: ', said)
+        self.assertIn(self.test, said)
         self.assertEqual(self.gate(), '')
 
     def test_a_failure_in_an_old_test_survives_a_commit(self):

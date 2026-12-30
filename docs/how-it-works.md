@@ -21,12 +21,18 @@ flowchart TD
 | Tool | What it does |
 |---|---|
 | `check.py` | Runs the tests of all agents again, on the finished work and, if something fails, on the code before. So it can say which failures are new. It also finds and runs old tests that use the changed files. |
-| `check.py --gate` | In Claude Code it runs when the agent wants to finish. It acts only after tasks were shared out, for up to twelve hours. If nobody checked all changes together, if code changed after the check or if the check failed, the agent has to go on or say so. It stops the agent once, so nobody gets stuck. |
+| `check.py --gate` | When the lead tries to finish, it checks whether anyone tested the shared work together. It asks the lead to continue once if the check is missing, failed or out of date. |
 | `look.py` | Opens a page, app or game in the sizes of a computer and a phone, clicks and types, shows pictures and names faults. With `print` it shows the pages that come out of a printer. |
 
 They are plain Python files without other packages. You can read them in `skills/forkwing/scripts`.
 
-**Limits of the gate.** Only Claude Code calls it by itself. It does not see tasks that were tested in another working copy. If you add files that are neither Python nor JavaScript after a check, it asks once more, also when a wider test covered them.
+Claude Code calls the gate from the skill. OpenCode 2.7 and Pi 1.11 use an [optional project file](install.md#ask-once-for-the-last-check). It can run even when you did not name Forkwing. OpenCode ran it without asking in our command line test.
+
+The Codex gate is opt-in. Each user must trust the hook in `/hooks`. In our [test](compatibility.md#one-more-turn), Codex 0.180.0 stopped once for an unfinished list. The reminder gives the script path from the agent's working folder.
+
+The gate looks for task reports and the last joint check in this checkout from the past twelve hours. With no shared work it says nothing. It also stays quiet without Python or Git. It runs no tests. It gives the lead the reason to keep working or explain what failed. If the lead tries to finish again in the same turn, the host lets it finish.
+
+**Limits of the gate.** Another session in the same checkout can get the reminder. Work in a different checkout is invisible. New files outside Python and JavaScript can trigger a reminder even if a wider test covered them. Pi needs an extension to share work between agents. [What we tested](compatibility.md#one-more-turn)
 
 ## Which model does the work?
 

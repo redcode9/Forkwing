@@ -43,7 +43,7 @@ def observe(requests):
 
 
 @contextmanager
-def model(requests, call):
+def model(requests, call, reply=None):
     """A loopback server that records each request and makes the call in its first reply."""
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -54,10 +54,10 @@ def model(requests, call):
             if length > MAX_REQUEST or len(requests) >= 4:
                 return self.send_error(429)
             request = parse_request(self.rfile.read(length), length)
-            if 'messages' not in request:  # Hermes asks what kind of server this is
+            if not reply and 'messages' not in request:  # Hermes asks what kind of server this is
                 return self.send_error(404)
             requests.append(request)
-            body = answer(call if len(requests) == 1 else None)
+            body = reply(requests) if reply else answer(call if len(requests) == 1 else None)
             self.send_response(200)
             self.send_header('Content-Type', 'text/event-stream')
             self.send_header('Content-Length', str(len(body)))
