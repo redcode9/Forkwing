@@ -34,7 +34,7 @@ else:
         assert args[0] == json.loads(meta.read_text())['id']
         if action == 'pull': (folder/'kernel-metadata.json').write_text(meta.read_text())
         elif action == 'status': print('complete')
-        elif action == 'logs': print('FW1 ' + (root/'next').read_text())
+        elif action == 'logs': print('FW1 truncated')
         elif action == 'output': (folder/'records').write_text((root/'line').read_text() + '\\n' + (root/'next').read_text())
         else: sys.exit(1)
 """
@@ -148,6 +148,23 @@ class Cloud(unittest.TestCase):
             with patch.object(cli, 'kaggle', side_effect=['error', '', 'truncated']), \
                     self.assertRaisesRegex(SystemExit, 'full records'):
                 cli.collect(folder, PLAN)
+
+    def test_wave_report(self):
+        plan = dict(PLAN, suite='weak')
+        rate = dict(RATE, servers=2, width=3)
+        waves = kernel.schedule(plan, [], rate, 'kaggle/a')
+        mixed = waves[1][:3] + waves[-1][:3]
+        for i, job in enumerate(mixed, 6):
+            job['index'] = i
+        events = [dict(clock=rate), dict(start=waves[0]), dict(start=mixed)]
+        with tempfile.TemporaryDirectory() as tmp, patch('builtins.print') as output:
+            folder = Path(tmp)
+            (folder/'records').write_text(''.join(pack(dict(e, seq=i, machine='kaggle/a', plan=plan)) + '\n'
+                                                  for i, e in enumerate(events)))
+            cli.export(folder, plan)
+            output.assert_any_call('Wave 1. One round [1].')
+            output.assert_any_call('Wave 2. Mixed rounds [1, 2].')
+            output.assert_any_call('No verdict. Report solves and tokens only.')
 
     def test_capacity(self):
         def sample(speed):

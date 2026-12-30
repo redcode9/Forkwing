@@ -108,13 +108,22 @@ def export(folder, plan):
     for name, items in [('runs', rows), ('events', seen)]:
         (folder / (name + '.jsonl')).write_text(''.join(json.dumps(r) + '\n' for r in items))
     print(folder.name, len(rows), 'sessions reserved')
+    waves = [sorted({job['rep'] for job in e['start']}) for e in seen if 'start' in e]
+    for i, rounds in enumerate(waves, 1):
+        label = 'One round' if len(rounds) == 1 else 'Mixed rounds'
+        print(f'Wave {i}. {label} {rounds}.')
+    if any(len(rounds) != 1 for rounds in waves):
+        print('No verdict. Report solves and tokens only.')
     if seen and 'connected' in seen[-1]:
         print('Smoke out of 8. Connected {connected}. Solved {solved}.'.format(**seen[-1]))
     return seen, rows
 
-def check_count(prior, rows, machine):
+def complete(prior, rows, machine):
     # A complete prefix can still hide a reservation on a lost machine.
-    if not prior or prior[-1]['machine'] != machine or prior[-1].get('reserved') != len(rows):
+    return bool(prior) and prior[-1]['machine'] == machine and prior[-1].get('reserved') == len(rows)
+
+def check_count(prior, rows, machine):
+    if not complete(prior, rows, machine):
         raise SystemExit('Unknown reservations. Recover the full records including the final count before resuming.')
 
 def resume(plan, prior, rows, machine):
@@ -160,6 +169,9 @@ def collect(folder, plan):
         log = Path(tmp) / (folder.name + '.log')
         if records.exists():
             receive(folder, plan, records.read_text().splitlines(), True)
+        seen = events(folder)
+        if complete(seen, restore(plan, seen), 'kaggle/' + folder.name):
+            return
         content = log.read_text() if log.exists() else kaggle('logs', key)
         (folder / 'kernel.log').write_text(content)
         receive(folder, plan, re.findall(r'FW1 ([a-zA-Z0-9.+/=]+)', content), True)

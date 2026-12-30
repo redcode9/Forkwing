@@ -43,7 +43,9 @@ The launcher prints the devices each server can see. It checks GPU memory with `
 
 Under `~/.cache/forkwing-bench/data/next/kaggle`, open the printed folder. Status and pull use the latest machine for the suite and model. Colab streams records to this folder as it runs and discards private driver traces at shutdown.
 
-Kaggle returns HTTP 400 for live logs. Both `push` and `pull` poll status every 30 seconds, waiting 90 seconds after a rate limit. Once the run ends, they fetch the output and final log once. The launcher checks record hashes, order and the final reservation count. Use `status` for a single check.
+Kaggle returns HTTP 400 for live logs. Both `push` and `pull` poll status every 30 seconds, waiting 90 seconds after a rate limit. Once the run ends, they fetch the output and check record hashes, order and the final reservation count. They use the final log only to recover missing records. Use `status` for a single check.
+
+`pull` lists the rounds in each wave. If any wave mixed rounds, report solves and tokens only. Ignore any verdict in the raw records.
 
 If the machine vanishes, a reservation may be missing even when every saved line is intact. Resume requires the full `records` log through that machine's final reservation count. If you cannot recover it, stop the comparison.
 
