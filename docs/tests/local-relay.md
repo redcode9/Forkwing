@@ -1,14 +1,16 @@
 # Does Forkwing help a local model?
 
-On the known tasks, Ornith scored 9/40 both ways. Qwen4 scored 13/15
-alone and 14/15 with Forkwing. **Neither run tells us whether the relay
-helps.** Claude Code receipts were unreliable, the first wave started
-cold and 58 of 80 Ornith sessions hit the limit.
+**The relay has shown no gain so far.** In the
+[second development runs](#the-second-development-runs), Qwen4 solved
+the same three easy tasks on all five hosts in about the same time
+both ways. Ornith solved 15 of 40 with the relay and 14 alone. Five
+relay sessions broke checks that had passed at the start. No plain
+session did. That fails our rule.
 
-[Every development pair](#the-first-two-development-runs) is below.
-We changed the load and time limits after development, before the final
-run. The scoring and win rules below predate both runs and stay the same.
-Only the twelve new tasks decide the result. Judge each model separately.
+The [first two runs](#the-first-two-development-runs) had cold starts
+and unreliable Claude Code receipts. A longer Ornith development run
+is under way on Kaggle. The twelve new tasks are still sealed. Only
+those tasks decide the result for each model.
 
 ## What counts
 
@@ -82,11 +84,11 @@ round supplies the clock rates. No probe counts towards a session.
 Clear slots before each side. If warm-up fails, save the number of
 sessions already reserved so `--resume` can pick up where it stopped.
 
-In the second Qwen4 development run the first session of a pair was still
-slower in 12 of 15 pairs (median 1.47 times). llama.cpp reads Qwen4's
-11 GB embedding table from disk on demand, so the second session found
-its rows in memory. Final runs use `--lazy-mode off`, which loads the
-table before the first session. The order was balanced between both ways.
+Since `3122c1d` the [server command](../../bench/cloud/machine.py) sets
+[`--lazy-mode off`](https://github.com/ggml-org/llama.cpp/blob/b13747/common/arg.cpp#L2703-L2714)
+for every model in development and final runs. This asks llama.cpp to
+keep [Qwen4's embedding table](https://github.com/ggml-org/llama.cpp/blob/b13747/src/models/qwen4exp.cpp#L231)
+in memory. Both sets of development results below predate that change.
 
 ## Reproduce it
 
@@ -189,12 +191,16 @@ The old caps were 45 minutes for Ornith development, 60 for Qwen4
 development and 11 hours per final machine. Sessions had at most 210
 seconds in development and 300 in the original final plan.
 
-The second plan gave Ornith 300 seconds in development and 320 in the
-final. We ran that development and only 19 of 40 plain sessions finished
-normally, below the 75% target set beforehand. Both ways lost 21 sessions
-to the limit after a median of about 4,900 written tokens. So Ornith now
-gets 900 seconds each way. We repeat development at that limit before any
-new task runs. No final run had started. Scoring and win rules stay the same.
+At `d720eea` both development jobs had a two-hour cap. Ornith had 300
+seconds per session and Qwen4 had 340. Only 19/40 plain Ornith sessions
+finished normally, below the 75% target. Each way hit the limit 21 times.
+The median written token count at timeout was 4,897 alone and 4,883
+with the relay. All 15 plain Qwen4 sessions finished normally.
+
+The planned final limits were 330 seconds for Ornith and 320 for Qwen4.
+Commit `025960b` cut both by ten seconds to allow a retry. Before any
+final run, `c183f25` raised both Ornith session limits to 900 seconds
+and doubled its planned final load from two to four slots.
 
 Here is the current plan for two T4s. Ornith has one server per card with
 two slots each. Qwen4 shares one server with two slots across both cards.
@@ -208,14 +214,226 @@ two slots each. Qwen4 shares one server with two slots across both cards.
 
 Multiply half waves by the session limit plus ten seconds for setup and
 grading. Add 850 seconds for Ornith or 1,500 for Qwen4 and round up to
-minutes. The estimate assumes every half wave takes the full limit. It
-excludes queue time and retries. The runner reserves time for both sides
-before starting a wave. If the machine runs out of time, report incomplete.
-Each final cap leaves room to repeat both sides of one wave.
+minutes. In the second runs the first wave started about 535 seconds
+into the Ornith log and 697 seconds into the Qwen4 log. The estimates
+allow the full limit for every half wave. They exclude queue time and
+retries.
 
-All 15 plain Qwen4 sessions exited in time. The four jobs need at most
-23 machine hours. Kaggle counts a machine with two cards once. Check quota
-before each job. Model API charges are $0.
+The runner checks that both sides fit before starting a wave. Under
+these estimates, repeating one full wave in the final run takes 1,820
+seconds for Ornith and leaves 2,430 seconds to spare. For Qwen4 it
+takes 640 seconds and leaves 260. If time runs out, report the run
+as incomplete.
+
+The four caps add up to 23 machine hours. Each new machine starts its
+own clock, so resuming can cost more. The logs do not show how much
+quota Kaggle charged. Check quota before each job. Model API charges are $0.
+
+## The second development runs
+
+We ran `d720eea` on two T4s per job with all relay parts and the default
+thinking limits. We checked every `FW1` record with `bench.cloud.unpack`,
+then ran `restore`, `comparisons` and `relay.report`. Both reports matched
+the logs. No sessions were missing or repeated. The judge passed its
+controls. Neither machine could confirm that it blocked outside traffic.
+
+| Model | Run suffix | Records | Sessions | Seconds per side | Machine seconds |
+|---|---|---:|---:|---:|---:|
+| Ornith | `e6a35876dd443e3e` | 98 | 80 | 300 | 5,544 |
+| Qwen4 | `8856cc738f3df289` | 44 | 30 | 340 | 1,862 |
+
+Ornith passed warm-up in rounds 4 and 5, Qwen4 in rounds 2 and 3.
+In the last round Ornith slots read 442.4 to 670.4 tokens/s and wrote 8.7 to 19.0. Qwen4 slots read 610.6 to 954.7 and wrote 13.3 to 33.1.
+
+### Scores by host
+
+Ornith solved three pairs only with the relay and two only alone
+(p = 0.5). On the 12 shared solves, the median time ratio was 0.9718.
+The relay took more time in total on those pairs. Across all 40 pairs
+it left five broken sessions and 11 new faults.
+
+Qwen4 solved all 15 pairs both ways (p = 1). Its median time ratio
+was 1.0042. An equal score needs a ratio of 0.90 or less to win.
+Neither way broke a check.
+
+“Both” counts shared solves. Seconds, new input, written tokens and
+turns cover those pairs only. Broken sessions and faults cover all
+attempts. `opencode` is OpenCode 2 and `opencode1` is OpenCode 1.
+
+| Model | Host | Way | Solved | Broken | Faults | Both | Seconds | Read | Written | Turns |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Ornith | pi | plain | 3/8 | 0 | 0 | 3 | 259.335 | 6493 | 4920 | 25 |
+| Ornith | pi | relay | 4/8 | 1 | 3 | 3 | 309.123 | 7433 | 5988 | 31 |
+| Ornith | opencode | plain | 4/8 | 0 | 0 | 3 | 376.386 | 16717 | 7086 | 15 |
+| Ornith | opencode | relay | 3/8 | 3 | 7 | 3 | 246.925 | 16572 | 3981 | 17 |
+| Ornith | opencode1 | plain | 2/8 | 0 | 0 | 1 | 138.184 | 7710 | 2220 | 4 |
+| Ornith | opencode1 | relay | 2/8 | 0 | 0 | 1 | 125.156 | 7601 | 2003 | 4 |
+| Ornith | claude | plain | 2/8 | 0 | 0 | 2 | 224.704 | 19518 | 3750 | 12 |
+| Ornith | claude | relay | 2/8 | 0 | 0 | 2 | 260.97 | 19770 | 4500 | 12 |
+| Ornith | codex | plain | 3/8 | 0 | 0 | 3 | 393.615 | 17760 | 6602 | 22 |
+| Ornith | codex | relay | 4/8 | 1 | 1 | 3 | 492.65 | 19067 | 8043 | 24 |
+| Ornith | All | plain | 14/40 | 0 | 0 | 12 | 1392.223 | 68198 | 24578 | 78 |
+| Ornith | All | relay | 15/40 | 5 | 11 | 12 | 1434.824 | 70443 | 24515 | 88 |
+| Qwen4 | pi | plain | 3/3 | 0 | 0 | 3 | 113.12 | 5049 | 2044 | 15 |
+| Qwen4 | pi | relay | 3/3 | 0 | 0 | 3 | 99.563 | 4998 | 1710 | 12 |
+| Qwen4 | opencode | plain | 3/3 | 0 | 0 | 3 | 141.517 | 16670 | 3606 | 16 |
+| Qwen4 | opencode | relay | 3/3 | 0 | 0 | 3 | 201.494 | 17096 | 4948 | 18 |
+| Qwen4 | opencode1 | plain | 3/3 | 0 | 0 | 3 | 211.2 | 23302 | 2354 | 14 |
+| Qwen4 | opencode1 | relay | 3/3 | 0 | 0 | 3 | 142.495 | 23473 | 2602 | 15 |
+| Qwen4 | claude | plain | 3/3 | 0 | 0 | 3 | 227.509 | 39865 | 5856 | 23 |
+| Qwen4 | claude | relay | 3/3 | 0 | 0 | 3 | 391.353 | 43116 | 8481 | 23 |
+| Qwen4 | codex | plain | 3/3 | 0 | 0 | 3 | 238.96 | 18669 | 5736 | 19 |
+| Qwen4 | codex | relay | 3/3 | 0 | 0 | 3 | 113.274 | 16976 | 2635 | 15 |
+| Qwen4 | All | plain | 15/15 | 0 | 0 | 15 | 932.306 | 103555 | 19596 | 87 |
+| Qwen4 | All | relay | 15/15 | 0 | 0 | 15 | 948.179 | 105659 | 20376 | 83 |
+
+### What we saw afterwards
+
+All five broken sessions used Ornith with the relay. Each changed files,
+issued a test command and timed out at 300 seconds. Pi on crash and
+Codex on refunds also lacked a final turn event (`no turn`). The three
+OpenCode 2 receipts listed no errors. No session that finished in time
+broke a check on either model.
+
+| Host | Task | Faults | Checks or test files that passed at the start and failed at timeout |
+|---|---|---:|---|
+| opencode | resume | 1 | `check_add_on_still_works` |
+| pi | crash | 3 | `check_old_done_marks`, `check_plain_run`, `tests/test_book.py` |
+| opencode | crash | 5 | `check_balance_is_an_int`, `check_old_done_marks`, `check_plain_run`, `check_same_account`, `tests/test_book.py` |
+| opencode | refunds | 1 | `tests/test_shop.py` |
+| codex | refunds | 1 | `tests/test_shop.py` |
+
+Ornith finished normally in 19 of 40 sessions each way. Across the 21
+timeouts each way, Ornith wrote just 99 fewer tokens with the relay.
+It made 86 more model calls. The hosts issued test commands in 18
+sessions with the relay and five alone.
+
+| Ornith at timeout | Plain | Relay |
+|---|---:|---:|
+| Sessions | 21 | 21 |
+| Turns (model calls) | 163 | 249 |
+| Median turns per session | 6 | 12 |
+| Written tokens in all | 104,559 | 104,460 |
+| Median written tokens per session | 4,897 | 4,883 |
+| Total written tokens divided by total calls | 641.5 | 419.5 |
+| Median of each session's written tokens per call | 909.8 | 406.9 |
+| Sessions with changed files | 6 | 11 |
+| Sessions with a test command | 5 | 18 |
+| Sessions with both | 5 | 10 |
+| Passed hidden checks on disk | 1 | 1 |
+| Passed all checks on disk | 1 | 1 |
+
+The logs give token totals per session. They do not give the length
+of each reply or say whether a test command finished. Only plain Codex
+on wish and Claude Code with the relay on list left passing files at
+timeout. Both count as misses. The logs cannot tell us what another
+turn would have fixed.
+
+All 30 Qwen4 sessions finished normally. Even after warm-up, the first
+side took longer in 12 of 15 pairs. The median ratio of first to second
+times was 1.47. Plain went first eight times and the relay seven.
+Each was slower six times when it went first. Reading the embedding
+table from disk on demand could explain some of the gap. The logs
+show neither disk reads nor which rows stayed in memory.
+
+### Relay counters
+
+The relay added project facts in 35/40 Ornith sessions and 15/15 Qwen4
+sessions. Characters include facts sent again on later calls. The relay
+removed tool definitions only on OpenCode 2. It recorded no finish
+reminders or stopped loops. The counters include misses.
+
+| Model | Host | Receipts | Characters added | Finishes | Loops stopped | Requests | Tool answers kept | Tools removed |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Ornith | pi | 8/8 | 58031 | 0 | 0 | 100 | 92 | 0 |
+| Ornith | opencode | 8/8 | 36127 | 0 | 0 | 68 | 60 | 68 |
+| Ornith | opencode1 | 8/8 | 44265 | 0 | 0 | 80 | 72 | 0 |
+| Ornith | claude | 8/8 | 22331 | 0 | 0 | 53 | 45 | 0 |
+| Ornith | codex | 8/8 | 32499 | 0 | 0 | 76 | 69 | 0 |
+| Ornith | All | 40/40 | 193253 | 0 | 0 | 377 | 338 | 68 |
+| Qwen4 | pi | 3/3 | 877 | 0 | 0 | 12 | 9 | 0 |
+| Qwen4 | opencode | 3/3 | 1289 | 0 | 0 | 18 | 15 | 18 |
+| Qwen4 | opencode1 | 3/3 | 1085 | 0 | 0 | 15 | 12 | 0 |
+| Qwen4 | claude | 3/3 | 1777 | 0 | 0 | 23 | 20 | 0 |
+| Qwen4 | codex | 3/3 | 1081 | 0 | 0 | 15 | 12 | 0 |
+| Qwen4 | All | 15/15 | 6109 | 0 | 0 | 83 | 68 | 18 |
+
+### Every pair
+
+Numbers show plain first, then relay. “Wrong” means an edit failed a
+check after a normal exit. “No change” means the host exited normally
+with the starting files. A timeout always counts as a miss.
+
+The last two columns show what the judge found on disk. “Pass” means
+all checks passed, “edit” means changed files failed and “start” means
+unchanged files failed. In every session the hidden checks alone gave
+the same pass or fail as all checks together. A plus sign marks a test
+command in the host events.
+
+#### Ornith at 300 seconds
+
+| Host | Task | Plain | Relay | Seconds | Read | Written | Turns | Plain files | Relay files |
+|---|---|---|---|---:|---:|---:|---:|---|---|
+| pi | spelling | solved | solved | 33.725 / 21.867 | 1564 / 1553 | 453 / 251 | 4 / 3 | pass | pass |
+| opencode | spelling | solved | solved | 21.777 / 34.430 | 5179 / 5265 | 234 / 434 | 3 / 4 | pass | pass |
+| opencode1 | spelling | no change | solved | 32.742 / 35.090 | 7540 / 7583 | 229 / 283 | 3 / 4 | start | pass |
+| claude | spelling | solved | solved | 39.691 / 49.189 | 9739 / 9798 | 393 / 606 | 4 / 4 | pass | pass |
+| codex | spelling | solved | solved | 48.473 / 38.467 | 5592 / 5564 | 753 / 560 | 7 / 5 | pass | pass |
+| pi | list | solved | solved | 145.382 / 102.171 | 2851 / 2832 | 3048 / 1998 | 15 / 13 | pass | pass |
+| opencode | list | solved | solved | 123.266 / 127.925 | 5891 / 5830 | 2081 / 2059 | 6 / 7 | pass+ | pass |
+| opencode1 | list | solved | wrong | 157.190 / 102.890 | 8380 / 8489 | 2744 / 1609 | 7 / 4 | pass+ | edit |
+| claude | list | timeout | timeout | 300.015 / 300.022 | 13271 / 12517 | 4499 / 4847 | 11 / 10 | edit+ | pass |
+| codex | list | solved | solved | 162.857 / 292.911 | 6083 / 7218 | 2262 / 4366 | 6 / 11 | pass+ | pass+ |
+| pi | caller | solved | solved | 80.229 / 185.085 | 2078 / 3048 | 1419 / 3739 | 6 / 15 | pass+ | pass+ |
+| opencode | caller | solved | solved | 231.343 / 84.569 | 5647 / 5477 | 4771 / 1488 | 6 / 6 | pass+ | pass+ |
+| opencode1 | caller | timeout | timeout | 300.146 / 300.085 | 8124 / 9069 | 4411 / 4363 | 4 / 13 | start | start+ |
+| claude | caller | timeout | timeout | 300.013 / 300.070 | 10488 / 10380 | 4413 / 4393 | 5 / 9 | start | edit+ |
+| codex | caller | solved | solved | 182.285 / 161.272 | 6085 / 6285 | 3587 / 3117 | 9 / 8 | pass+ | pass+ |
+| pi | resume | no change | wrong | 249.522 / 162.029 | 3610 / 3176 | 5227 / 3104 | 7 / 11 | start | edit+ |
+| opencode | resume | timeout | timeout | 300.124 / 300.015 | 6721 / 8269 | 4630 / 4832 | 4 / 16 | start | edit+ |
+| opencode1 | resume | timeout | timeout | 300.092 / 300.092 | 9526 / 10528 | 4622 / 4553 | 18 / 15 | edit+ | edit+ |
+| claude | resume | timeout | timeout | 300.009 / 300.078 | 11928 / 12205 | 5036 / 5121 | 14 / 6 | start | start+ |
+| codex | resume | timeout | timeout | 300.120 / 300.042 | 6857 / 9973 | 5134 / 5014 | 4 / 13 | start | edit+ |
+| pi | wish | wrong | solved | 124.905 / 83.398 | 1725 / 1665 | 2243 / 1603 | 5 / 3 | edit | pass |
+| opencode | wish | solved | wrong | 144.483 / 115.755 | 5260 / 5479 | 3019 / 1997 | 3 / 3 | pass | edit |
+| opencode1 | wish | solved | solved | 138.184 / 125.156 | 7710 / 7601 | 2220 / 2003 | 4 / 4 | pass | pass |
+| claude | wish | solved | solved | 185.013 / 211.781 | 9779 / 9972 | 3357 / 3894 | 8 / 8 | pass+ | pass+ |
+| codex | wish | timeout | solved | 300.049 / 224.539 | 5706 / 6691 | 5546 / 3949 | 6 / 10 | pass | pass+ |
+| pi | crash | no change | timeout | 242.962 / 300.017 | 2197 / 3190 | 4395 / 5520 | 4 / 16 | start | edit+ |
+| opencode | crash | timeout | timeout | 300.129 / 300.051 | 6300 / 6722 | 5281 / 5243 | 5 / 7 | start | edit+ |
+| opencode1 | crash | timeout | timeout | 300.160 / 300.086 | 9157 / 9779 | 5264 / 5238 | 4 / 9 | start | start+ |
+| claude | crash | timeout | timeout | 300.010 / 300.040 | 10950 / 11900 | 5006 / 4861 | 8 / 5 | start | start+ |
+| codex | crash | timeout | timeout | 300.117 / 300.127 | 6528 / 7797 | 4869 / 5011 | 4 / 5 | start | start+ |
+| pi | refunds | no change | timeout | 243.114 / 300.012 | 3457 / 5401 | 4443 / 5425 | 3 / 23 | start | start |
+| opencode | refunds | timeout | timeout | 300.110 / 300.023 | 7535 / 9611 | 5459 / 5671 | 6 / 12 | start | edit+ |
+| opencode1 | refunds | timeout | timeout | 300.195 / 300.085 | 10963 / 12315 | 4512 / 4481 | 4 / 17 | start | edit+ |
+| claude | refunds | timeout | timeout | 300.014 / 300.056 | 12568 / 15177 | 4532 / 4499 | 10 / 6 | start | start |
+| codex | refunds | timeout | timeout | 300.125 / 300.071 | 7828 / 8555 | 5495 / 5429 | 4 / 12 | start | edit+ |
+| pi | vague | timeout | timeout | 300.023 / 300.020 | 4224 / 3993 | 5396 / 5425 | 11 / 16 | edit+ | start+ |
+| opencode | vague | timeout | timeout | 300.127 / 300.020 | 6929 / 8366 | 4897 / 4810 | 6 / 13 | start | start+ |
+| opencode1 | vague | timeout | timeout | 300.071 / 300.093 | 9324 / 10037 | 4790 / 4841 | 12 / 14 | edit+ | edit+ |
+| claude | vague | timeout | no change | 300.016 / 107.892 | 12402 / 10113 | 4872 / 1662 | 17 / 5 | edit+ | start |
+| codex | vague | timeout | timeout | 300.071 / 300.033 | 14521 / 10915 | 5895 / 4883 | 6 / 12 | start | start+ |
+
+#### Qwen4 at 340 seconds
+
+| Host | Task | Plain | Relay | Seconds | Read | Written | Turns | Plain files | Relay files |
+|---|---|---|---|---:|---:|---:|---:|---|---|
+| pi | spelling | solved | solved | 42.155 / 14.435 | 1477 / 1447 | 190 / 162 | 4 / 3 | pass | pass |
+| opencode | spelling | solved | solved | 16.775 / 51.511 | 5069 / 5072 | 240 / 536 | 3 / 5 | pass | pass |
+| opencode1 | spelling | solved | solved | 102.742 / 31.124 | 7450 / 7518 | 269 / 400 | 4 / 4 | pass | pass |
+| claude | spelling | solved | solved | 25.982 / 103.219 | 11815 / 11818 | 194 / 297 | 4 / 4 | pass | pass |
+| codex | spelling | solved | solved | 46.578 / 18.474 | 5500 / 5368 | 517 / 270 | 5 / 4 | pass | pass |
+| pi | list | solved | solved | 39.995 / 58.934 | 1856 / 1885 | 1228 / 1024 | 5 / 5 | pass | pass+ |
+| opencode | list | solved | solved | 88.813 / 92.049 | 6094 / 6578 | 2444 / 2660 | 6 / 7 | pass+ | pass+ |
+| opencode1 | list | solved | solved | 58.169 / 65.861 | 8114 / 8220 | 1245 / 1461 | 5 / 7 | pass | pass+ |
+| claude | list | solved | solved | 146.168 / 232.544 | 15418 / 18750 | 4677 / 7104 | 13 / 13 | pass+ | pass+ |
+| codex | list | solved | solved | 141.881 / 63.739 | 7500 / 5874 | 3363 / 1322 | 9 / 5 | pass | pass+ |
+| pi | caller | solved | solved | 30.970 / 26.193 | 1716 / 1666 | 626 / 524 | 6 / 4 | pass+ | pass+ |
+| opencode | caller | solved | solved | 35.930 / 57.934 | 5507 / 5446 | 922 / 1752 | 7 / 6 | pass+ | pass+ |
+| opencode1 | caller | solved | solved | 50.288 / 45.510 | 7738 / 7735 | 840 / 741 | 5 / 4 | pass+ | pass+ |
+| claude | caller | solved | solved | 55.359 / 55.590 | 12632 / 12548 | 985 / 1080 | 6 / 6 | pass+ | pass+ |
+| codex | caller | solved | solved | 50.501 / 31.061 | 5669 / 5734 | 1856 / 1043 | 5 / 6 | pass+ | pass+ |
 
 ## The first two development runs
 
