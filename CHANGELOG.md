@@ -7,7 +7,7 @@
 <!-- REPLAY -->
 **The second [Ansible replay](docs/tests/check-patches.md#replay-of-saved-work) failed our rule.** Forkwing caught six of seven broken changes. All seven clean checks ended incomplete or uncertain. Each counted as a false alarm.
 
-**Did the test run?** A command can say OK after running zero tests. Forkwing reports `NOT RUN` in that case. If it cannot tell whether a failure is new, it says `UNKNOWN`. Neither result passes. When a large check reaches the file or time limit, review the skipped files. Forkwing prints [one command](docs/how-it-works.md#when-a-check-is-incomplete) to rerun all eligible tests without those limits.
+**Did the test run?** When the runner reports zero tests, Forkwing says `NOT RUN`. If a related test file didn’t run, the check is `INCOMPLETE`. If the command hides its output, you may see `OK` with `test count unknown`. Forkwing says `UNKNOWN` when it can’t tell whether a failure is new. When a large check reaches the file or time limit, review the skipped files. Forkwing prints [one command](docs/how-it-works.md#when-a-check-is-incomplete) to rerun all eligible tests without those limits.
 
 **Install and remove.** The [installer](docs/install.md) tells you how to start in Claude Code, Codex, OpenCode or Pi. Add `--no-gate` to skip the reminder in Claude Code. In Codex, `--hint` adds one line to `AGENTS.md`. Run `npx forkwing --remove` with the same agent option to remove unchanged files. Your edits stay.
 

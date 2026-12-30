@@ -8,9 +8,11 @@
 
 ## What you get
 
-### A third of the price on known tickets
+### A third of the price on a rerun
 
-Asked to keep costs low, Forkwing solved **19 of 20 [public tickets](docs/tests/public-check.md) for $1.77**. Claude Code alone solved 19 for $5.52. The $1.77 result came from a rerun after we fixed a problem these tickets exposed. We’re preparing a test on fresh tickets.
+<!-- PRICE -->
+On a low-cost rerun of [20 known public tickets](docs/tests/public-check.md), Forkwing solved **19 for $1.77**. Claude Code alone solved 19 for $5.52. The first low-cost run solved all 20 for $5.68. We’ve since replaced the rule for choosing a model with a simpler one. We’re preparing a test on fresh tickets.
+<!-- /PRICE -->
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/c6ecf7483e55d81747c8cae5ea2b8a85ef24269fb80cf6e4cf636d87d6a8bd6c/docs/assets/public.svg" width="640" alt="Animated chart. Five paper birds pull ribbons as long as the price of twenty public tickets. Forkwing asked for low cost $1.77 with 19 of 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing without that wish $6.04 with 19. mattpocock/skills $9.08 with 20."></p>
 
@@ -26,7 +28,7 @@ You change a price from the number `4.5` to the text `4.50 EUR`. The price test 
 
 <p align="center"><a href="docs/assets/cart.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/f6d97b27ab48072c2e7a62291e764edc73f7313ae0cd0fa5b960f002844b0ba3/docs/assets/cart.svg" width="640" alt="Scripted replay. The price test passes. A paper bird follows the call to cart.py. Forkwing reports NEW FAIL in test_cart.py with a TypeError. After a fix the runner says OK but ran zero tests. Forkwing cannot tell whether the fix worked. It reports INCOMPLETE and NOT RUN."></a></p>
 
-After the fix, a typo selects zero tests. Python says `OK`. Forkwing says `INCOMPLETE` and `NOT RUN`. **“Cannot tell” never counts as a pass.** [Replay the example](docs/assets/replay.md#the-old-test-and-the-empty-run)
+After the fix, a typo selects zero tests. Python reports `Ran 0 tests` and `OK`. Forkwing says `NOT RUN`. If a related test file didn’t run, the check is `INCOMPLETE`. If the command hides its output, you may see `OK` with `test count unknown`. [Replay the example](docs/assets/replay.md#the-old-test-and-the-empty-run)
 
 Forkwing looks for tests that use the code you changed. We wrote [small examples in Python, JavaScript and Go](docs/tests/check-patches.md). Forkwing caught **27 of 30 broken changes** and passed all 30 good ones.
 
@@ -36,7 +38,7 @@ Tell your agent who will use the program and what they need. Forkwing asks your 
 
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/wishes-still.webp"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/wishes.webp" width="830" alt="Three requests and the programs they produced. A family tree identifies a cousin. Built in 7:17 for $1.28. A bakery planner leaves five shifts open when nobody fits. Built in 4:44 for $0.84. A café order arrives in the kitchen without onion. Built in 5:41 for $0.97."></picture></p>
 
-Two AI testers tried programs built for [12 requests](docs/tests/new-programs.md#third-try-passed) without knowing who made them. They picked Forkwing **17 times out of 24** and Claude Code alone seven times. We filmed the finished programs.
+In [late December tests](docs/tests/new-programs.md#third-try-passed), two AI testers compared programs for 12 requests without knowing who made them. They preferred the programs built with Forkwing’s guide to those from Claude Code alone **17 times out of 24**. We [tested the current guide](docs/tests/whole-wish.md) only against that December guide.
 
 ## See the page at phone size
 
