@@ -17,6 +17,6 @@ Claude Code reads a Stop hook from the installed skill. With [`--gate`](docs/ins
 
 The gate runs `python3 -I .../check.py --gate` and Git. It reads local reports, Git state and changed files. It can remove reports it has used. It does not run the saved test commands.
 
-The reminder can include a relative script path, task labels and failed commands. In commands the gate strips the project root and replaces home folders such as `/Users/NAME` and `/home/NAME` with `~`. Other paths and arguments can still appear. Your provider can receive that text and charge for the extra turn. Treat it as project data. Review commands before running them.
+The reminder can include a relative script path, task labels and failed commands. It repeats these commands as your agent ran them, with any folder names in them. Your provider can receive that text and charge for the extra turn. Treat it as project data. Review commands before running them.
 
 **What it cannot do.** It is no sandbox. If you let an agent run untrusted code, Forkwing does not protect you from that code.

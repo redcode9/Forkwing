@@ -141,26 +141,22 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.check(self.test), 0)
         self.assertEqual(self.gate(), '')
 
-    def test_failed_commands_keep_test_paths_and_hide_other_home_folders(self):
+    def test_a_failed_command_is_repeated_as_the_agent_ran_it(self):
         folder = self.root / '.git/forkwing'
         folder.mkdir()
-        self.env['HOME'] = '/Users/other'
-        command = f'pytest tests/unit {self.root}/tests/api "/Users/other-user/spec" /home/other.user'
+        command = 'pytest tests/unit -s tests/home/pages'
         (folder / 'last.json').write_text(json.dumps(dict(time=time.time(), bad='1 NEW FAIL', failed=[command])))
-        said = self.gate()
-        self.assertIn('pytest tests/unit tests/api "~/spec" ~.', said)
-        self.assertNotIn('other', said)
+        self.assertIn(f'Not passed since then: {command}. Repair', self.gate())
 
     def test_a_new_task_does_not_hide_a_failure(self):
         self.write('a.py', 'def a(): return 2\n')
         self.task()
         self.check('--all')
         self.check('--task', '02', f'{sys.executable} -c 0')
-        self.env = dict(self.env, HOME=str(Path(sys.executable).parent))
         said = self.gate()
         self.assertIn('02: tested alone', said)
-        self.assertIn('did not pass (1 NEW FAIL). Not passed since then: ~/', said)
-        self.assertNotIn(sys.executable, said)
+        self.assertIn('did not pass (1 NEW FAIL). Not passed since then: ', said)
+        self.assertIn(self.test, said)
         self.assertEqual(self.gate(), '')
 
     def test_a_failure_in_an_old_test_survives_a_commit(self):
