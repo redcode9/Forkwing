@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Compare tests with the base commit. Commands run with your rights.
-Give one check per command. Use --no-fail-fast with cargo.
+"""Compare tests with the base. Commands run with your rights.
+Use --no-fail-fast with cargo.
 
-  check.py --task 03 "cd api && python3 -m pytest tests/test_a.py"
+  check.py --task 03 "pytest test_a.py"
   check.py --all --allow api --allow web
   check.py --runner unittest "make test"
 
-Exit 0 for CLEAN or OK in scope, 1 for problems or unknown results,
-2 for bad arguments or a --gate reminder, 3 for skipped tests.
+Exit 0 CLEAN or OK, 1 problems or unknown, 2 bad arguments or gate reminder,
+3 unfinished tests.
 """
 import argparse
 import ast
@@ -1388,7 +1388,7 @@ def main():
     def start(number, side):
         check = checks[number - 1]
         command, home = check['command'], Path(check['folder'])
-        # Equal path lengths keep truncated messages comparable.
+        # Match path lengths for truncated errors.
         scratch = temp / f"{'old' if side == 'base' else side}{number}"
         scratch.mkdir()
         env = dict(os.environ, TMPDIR=str(scratch), TMP=str(scratch), TEMP=str(scratch), PYTHONDONTWRITEBYTECODE='1')
@@ -1417,15 +1417,19 @@ def main():
             if number in moved_home:
                 env['HOME'] = str(scratch)
             result = run(command, folder, env, log, limit, top, check.get('packages'))
+            if not result or side == 'base' and 'failed' not in result:
+                return None
+            if 'failed' not in result:
+                result.update(failed={}, seen=True, ran=0, tail=[])
             if check.get('runner') == 'go' and 'packages' not in result:
                 result['go_text'] = True
-            if side == 'base' or number in moved_home or not result or result['status'] in (0, None) or not result['denied']:
+            if side == 'base' or number in moved_home or not result['status'] or not result.get('denied'):
                 return result
             moved_home.add(number)
 
     def run_all(side, numbers):
-        jobs = {i: pool.submit(start, i + 1, side) for i in numbers}
-        return {i: job.result() for i, job in jobs.items()}
+        jobs = [(i, pool.submit(start, i + 1, side)) for i in numbers]
+        return {i: job.result() for i, job in jobs}
 
     try:
         given = len(checks)
@@ -1451,7 +1455,7 @@ def main():
             files_ready.result()
             return copy
 
-        # Keep the copy out of the search.
+        # Exclude the copy.
         if commit and not args.task and root not in temp.parents and any(needs_base(i) and not blocked(i) for i in range(given)):
             files_ready = copier.submit(base_files, root, commit, copy, temp)
         if commit and whole:
@@ -1477,8 +1481,8 @@ def main():
                     continue
                 plan, batch = c['plan'], c['files']
                 seen = {plan.folder / f for f in r.get('reported', ())}
-                imports = {plan.folder / f for f in r['broken']
-                           if re.search(r'^E +(?:ModuleNotFoundError|ImportError):', r['failed'][f], re.M)}
+                imports = {plan.folder / f for f in r.get('broken', ())
+                           if re.search(r'^E +(ModuleNotFoundError|ImportError):', r['failed'].get(f, ''), re.M)}
                 if not seen and plan.single(r, batch):
                     continue
                 c['files'] = []

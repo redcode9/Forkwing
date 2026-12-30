@@ -1732,23 +1732,42 @@ node --test "$@"
                     **{f'test_{i:02}': 'import m\n' for i in range(12)})
         self.write('m.py', 'def total(): return 2\n')
         calls = []
+        clock = 0
 
         def run(command, *args):
+            nonlocal clock
             calls.append(command)
             if len(calls) == 2:
-                time.sleep(.15)
+                clock = 1
+            else:
+                return dict(CHECK.read('test_main.py . [100%]\n1 passed in 0.1s', command), status=0, links=[])
             return dict(status=0, failed={}, seen=True, ran=1, links=[], unnamed=0)
 
         here, out = os.getcwd(), io.StringIO()
         os.chdir(self.repo)
         self.addCleanup(os.chdir, here)
         with patch.object(CHECK, 'RELATED', .1), patch.object(CHECK, 'stopping', threading.Event()), \
+                patch.object(CHECK, 'time', monotonic=lambda: clock, time=time.time), \
                 patch.object(CHECK, 'run', run), contextlib.redirect_stdout(out), \
                 patch.object(sys, 'argv', ['check.py', '--serial', 'pytest test_main.py']):
-            CHECK.main()
+            self.assertEqual(CHECK.main(), 3)
         self.assertEqual(len(calls), 2)
         self.assertIn('test_00.py', calls[1])
         self.assertIn('test_11.py', out.getvalue())
+        self.assertIn('not finished in time (12)', out.getvalue())
+
+    def test_related_batch_without_failure_data_stays_open(self):
+        self.commit(m='ok = True', test_main='', test_cart='import m')
+        self.write('m.py', 'ok = False')
+        here, out = os.getcwd(), io.StringIO()
+        os.chdir(self.repo)
+        self.addCleanup(os.chdir, here)
+        main = dict(CHECK.read('test_main.py . [100%]\n1 passed in 0.1s', 'pytest'), status=0, links=[])
+        cart = dict(status=0, seen=True, ran=1, links=[], reported={'test_cart.py'}, broken={'test_cart.py'})
+        with patch.object(CHECK, 'stopping', threading.Event()), patch.object(CHECK, 'run', side_effect=[main, cart]), \
+                contextlib.redirect_stdout(out), patch.object(sys, 'argv', ['check.py', 'pytest test_main.py']):
+            self.assertEqual(CHECK.main(), 3, out.getvalue())
+        self.assertIn('Related, not run (1): test_cart.py', out.getvalue())
 
     def test_a_group_that_waited_is_compared_in_the_same_time(self):
         """Both versions need longer than what is left, so nothing is new."""
