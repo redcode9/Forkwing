@@ -133,7 +133,8 @@ Approve it only if you trust the command. Do not send a prompt.
 Type /quit and press Enter. Four checks will run automatically with a local fake model.''', flush=True)
                 start = [binary, '--no-daemon', '--no-alt-screen']
                 if profile:
-                    start = ['/usr/bin/sandbox-exec', '-p', profile, *start]
+                    terminal = '(allow file-write* file-ioctl (literal "/dev/null") (regex #"^/dev/tty"))'  # to show the screen
+                    start = ['/usr/bin/sandbox-exec', '-p', profile + terminal, *start]
                 subprocess.run(start, cwd=project, env=dict(env, TERM=os.getenv('TERM', 'xterm-256color')), check=True)
                 if requests:
                     raise RuntimeError('unexpected model request during review')
