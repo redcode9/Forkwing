@@ -175,7 +175,7 @@ ONLY_PRICES = "python3 -m unittest test_prices"
 
 
 def old_test():
-    """Run check.py with the one test that the agent ran, before and after the cart is repaired."""
+    """Break the cart, try a misspelled test filter after the repair, then check both files."""
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp).resolve()
         for name, text in PRICES.items():
@@ -184,17 +184,18 @@ def old_test():
         git(root, "add", ".")
         git(root, "commit", "-qm", "base")
 
-        def check():
-            run = subprocess.run([sys.executable, "-B", str(CHECK), ONLY_PRICES], cwd=root, capture_output=True,
+        def check(*args):
+            run = subprocess.run([sys.executable, "-B", str(CHECK), *args], cwd=root, capture_output=True,
                                  text=True, timeout=60)
             return dict(status=run.returncode, output=run.stdout)
 
         for change in SHOW_EUR:
             edit(root, change)
-        broken = check()
+        broken = check(ONLY_PRICES)
         for change in KEEP_CART:
             edit(root, change)
-        return dict(broken=broken, repaired=check())
+        missed = check("--alone", "python3 -m unittest -k test_totla test_cart")
+        return dict(broken=broken, missed=missed, repaired=check(ONLY_PRICES))
 
 
 def stopped():
@@ -212,7 +213,7 @@ def stopped():
 
         def check(*words):
             run = subprocess.run([sys.executable, "-B", str(CHECK), *words], cwd=root, capture_output=True, text=True, timeout=60,
-                                 input="{}", env={**os.environ, "TMPDIR": temp})
+                                 input="{}", env={**os.environ, "TMPDIR": temp, "FORKWING_SESSION_ID": "shop"})
             return dict(status=run.returncode, output=run.stdout + run.stderr)
 
         return dict(alone=check("--task", "prices", ONLY_PRICES), first=check("--gate"), together=check("--all"), second=check("--gate"))

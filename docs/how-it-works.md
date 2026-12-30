@@ -30,20 +30,114 @@ Claude Code calls the gate from the skill. OpenCode 2.7 and Pi 1.11 use an [opti
 
 The Codex gate is opt-in. Each user must trust the hook in `/hooks`. In our [test](compatibility.md#one-more-turn), Codex 0.180.0 stopped once for an unfinished list. The reminder gives the script path from the agent's working folder.
 
-The gate looks for task reports and the last joint check in this checkout from the past twelve hours. With no shared work it says nothing. It also stays quiet without Python or Git. It runs no tests. It gives the lead the reason to keep working or explain what failed. If the lead tries to finish again in the same turn, the host lets it finish.
+The gate reads reports from this checkout and session for twelve hours. It runs no tests.
+Without Python, Git or a session ID it stays quiet. A lead that tries to stop again
+in the same turn can finish. Other checkouts are invisible. Changes outside Python,
+JavaScript and Go can still cause reminders after a wider test. Pi needs an extension
+to share tasks. [What we tested](compatibility.md#one-more-turn)
 
-**Limits of the gate.** Another session in the same checkout can get the reminder. Work in a different checkout is invisible. New files outside Python and JavaScript can trigger a reminder even if a wider test covered them. Pi needs an extension to share work between agents. [What we tested](compatibility.md#one-more-turn)
+The first test command prints a short session code when the host supplies an ID.
+Give workers that `--session` option with `--task`, since a worker can have its own ID.
+The lead runs `--all` in the original session. After a restart with a different ID,
+give the test commands again. A launcher for one session can set `FORKWING_SESSION_ID`
+for both commands and hooks. This overrides host IDs. Never reuse it across sessions.
+
+## Read the first word of check.py
+
+| First word | Exit | Meaning |
+|---|---|---|
+| `CLEAN` | 0 | No new failures in the requested checks or the related tests found. Read any old failures. |
+| `OK` | 0 | Only the requested scope passed, for example `--task`, `--alone` or a check without a base commit. |
+| `INCOMPLETE` | 3 | A runner reported skips or some related files did not finish. Check the list before running them. Some use real services. |
+| `INCOMPLETE` | 1 | A task command is missing, a command did not run, a result is unknown or the search failed. |
+| `PROBLEMS` | 1 | A task failed, a failure is new or a file is outside `--allow`. The report also lists gaps. |
+
+Run `--all` again after a repair, even after a clean check. It repeats the
+last round in the same session, temporary folder and base. A new `--task`
+after a clean check starts a new round. Exit 2 means bad arguments.
+Only `--gate` uses 2 for a reminder. A clean check cannot show that every requirement
+has a test. Read the changes too.
+
+Workers save commands in their temporary folder. Git keeps a separate list of
+tasks for this checkout, session and base. If a command or its outcome is missing,
+repeat that `--task` in the lead's environment and run `--all` again. A reminder
+does not close the round. If Git cannot store the shared list, `--all` reports
+`INCOMPLETE`. Give the commands together instead. Without Git, use the same folder
+and temporary directory for every command. There is no shared list or base comparison.
+
+Each installation records the hashes of its files, including the gate and any
+hint. The checker compares them before and after the commands. Edits and deletions
+count against `--allow`, even when Git ignores the file.
+
+## When a check is incomplete
+
+If the same test fails twice, Forkwing compares the full error messages
+and exit codes. A difference leaves the result UNKNOWN. A passing Python test file
+can still lose tests. Forkwing lists missing test names for review. It cannot
+tell whether a replacement checks the same thing.
+
+For Python and JavaScript it looks for imports, callers, changed names and
+data file names, including untracked files. It tries the closest matches first.
+Related tests share 60 seconds on each version by default.
+Use `--related-seconds` to change this.
+The default limit is 40 files per project or 40 Go packages per module.
+If either limit leaves work unfinished, read `skipped.txt` in the logs,
+then copy the command printed by the checker. For a joint check it looks like this.
+
+```sh
+python3 check.py --full-related --all
+```
+
+This repeats the check without either limit. Each command still has its own
+`--timeout`. Tests that may use real services still need review. A runner can skip
+individual tests in a passing file. The result adds those skips across batches.
+
+## Tests behind a wrapper
+
+If `make test` runs only part of the suite, tell Forkwing how to run other tests.
+For example, if they run with `python3 -m unittest`, use this command.
+
+```sh
+python3 check.py --runner unittest "make test"
+```
+
+The wrapper runs as given. Forkwing calls the named runner directly for related files.
+Naming a changed test file in a wrapper command does not prove its tests ran.
+It does not copy options from the wrapper. Set any needed variables with `--env`.
+With `--task`, the choice stays with that task for `--all`.
+Use `--help` for the list of runners. If you do not know which works, leave it out.
+
+## Go
+
+Run `check.py "go test -json ./cart"` inside the changed module.
+For a wrapper, use `check.py --runner go ".bench/test ./cart"`.
+Forkwing uses `go list` to find changed packages and their callers, including imports
+in tests. If a package disappears, it looks up its callers on the base commit.
+It uses the installed SDK and local dependencies.
+It keeps `-short` and a positive `-count=N` from a direct
+command. The default for extra tests is `-count=1`.
+If a folder or a test file has a name like `integration`, run that package by hand.
+
+Use `go test -json` even for a wrapper. Plain output can hide skipped tests.
+Forkwing counts skips it sees with `-v` but needs JSON for a complete check.
+A complete cached report can show which tests ran. A package summary alone cannot.
+Forkwing compares each repeat with the same repeat on the base.
+A crash, a time limit or an incomplete report leaves the result open. If Go is
+missing, options conflict or `GOFLAGS` may filter tests, Forkwing says
+`Go not checked`, exits 1 and keeps the tasks for another `--all`.
 
 ## Which model does the work?
 
-Your own model, unless you ask for low cost. Then `check.py --pick` names the one to start with. It compares price and time, and how many tasks each model finished at the first check **in your project**. A small model starts as long as that pays, and your strong model reads and repairs its work. If the small one fails too often in your project, the choice moves to a stronger one. The counts stay in your `.git` folder. [The formula and its limits](tests/model-choice.md)
+Your session's model starts unless you ask for low cost. Then the host's small model
+starts each task. A worker hands its task back after two failed repairs in a row.
+The lead checks all changes together and reads the diff. At low cost the lead
+repairs new failures from this check. Otherwise workers get one more try.
 
-```text
-$ check.py --pick haiku opus
-haiku: 1 of 8 tasks passed the first complete check here
-opus: no result in this project yet
-Start with opus.
-```
+For a local record, `check.py --all --model small` counts first checks in
+`.git/forkwing-models.json`. Use `--missed 3` if review found task 3 incomplete.
+If only a caller breaks, the model gets one failure and no passes. With several tasks,
+the check cannot tell which one broke the caller. Uncertain results and later repairs
+count neither way.
 
 ## What it does not do
 

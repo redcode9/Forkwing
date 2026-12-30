@@ -1,6 +1,36 @@
 # Work with a local model
 
-A model on the user's own computer costs nothing per token. It costs time, mostly for reading, and it loses the thread in long instructions. So give it little to read and let programs do what programs can do.
+[Start your agent](https://github.com/redcode9/Forkwing/blob/main/docs/install.md#run-with-a-local-model)
+with a model that can call tools. Try one small change with a test first.
+
+## What fits
+
+These are starting points for 4-bit models. Leave room for the system, your
+editor and the conversation. Longer conversations take more memory.
+
+| Memory | What to try | What we measured |
+|---|---|---|
+| 16 GB | A 4B model on one file | On a 16 GB Mac with Ling 3.0 tiny, OpenCode alone solved 6 of 16 runs. Our earlier plugin solved 5 and took longer. |
+| 32 GB | A 9B model such as Ornith | Estimate only |
+| 64 GB | A 35B model such as Qwen4-35B-A3B | Estimate only |
+
+[The 16 GB test](https://github.com/redcode9/Forkwing/blob/main/docs/tests/local-hardware.md)
+used a 4.8 GB model file. It did not test this relay. A fake server checked
+the five connections. It tells us nothing about speed or code quality.
+
+## What changes for one run
+
+Forkwing uses temporary agent settings. Expect first-run questions about
+trust or appearance. Save any notes you need before you quit. Your usual
+personal settings and chat history may be missing in this session.
+
+| Agent | How Forkwing saves context |
+|---|---|
+| [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/cli.md) | Starts offline with MCP off. Reserves 4,096 tokens for compaction instead of the full 16,384. |
+| [OpenCode 1](https://opencode.ai/v1/docs/config/) | Uses `--pure` to skip external plugins. Disables the title and summary agents and the task tool. |
+| [OpenCode 2](https://opencode.ai/docs/cli/) | Uses a private server with `--standalone`. Disables the title and summary agents and denies subagents. Project plugins can still run. |
+| [Claude Code](https://code.claude.com/docs/en/env-vars) | Skips title generation and auto memory. Keeps file tools, Bash and Skill. Caps replies at 4,096 tokens. |
+| [Codex](https://developers.openai.com/codex/config-reference/) | Turns off web search, image generation and multiple agents. |
 
 ## If you are the local model
 
@@ -12,12 +42,12 @@ A model on the user's own computer costs nothing per token. It costs time, mostl
 
 ## If a cloud model leads
 
-Give a local model only clear tasks with a test that decides, one at a time, and check its work like that of any agent. Count its results with `check.py --all --model [name]`; `check.py --pick` then uses them. If it fails often in this project, do not use it here.
+Give the local model one clear task with a test. Check all changes together. Take over after two failed repairs in a row.
 
 If the user wants that nothing leaves the computer, never hand a task to a hosted model, also not after a failure. An address on this computer proves nothing, because it may pass everything on. Say so if you cannot be sure.
 
 ## Limits
 
-A model that cannot call tools reliably will not get better with a guide. Tell the user what did not work and let them choose another model. We publish [what we measured on a computer with 16 GB](https://github.com/redcode9/Forkwing/blob/main/docs/tests/local-hardware.md).
+If tool calls fail, tell the user what happened and let them choose another model.
 
 Optional helpers that read the catalog of a local server are described in [toolkit.md](toolkit.md#local-catalogs).

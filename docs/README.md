@@ -22,10 +22,10 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [How good are the results, beyond the hidden tests?](tests/result-quality.md)
 - [Does it load when you do not name it?](tests/activation-rate.md)
 - [Does it leave fewer broken tests behind?](tests/broken-results.md)
+- [Which changes did the check catch?](tests/check-patches.md) 27 of 30, up from 20. On Ansible the second replay caught 6 of 7 but raised 7 clean alarms
 - [Does it help an agent to repair what it breaks?](tests/trap-tickets.md) Not in this test
 - [Does the lead run the complete check?](tests/final-check.md) Since 1.8.10 in 36 of 36 sessions
 - [Can a small model do every ticket first?](tests/small-first.md) Same quality as Opus alone for a third of the price, on ten known tickets
-- [Which model should start?](tests/model-choice.md) Price, time and the results in your own project decide
 - [Look at the result before you say it is done](tests/look.md) One command shows the agent what the user will see. The first version failed its test, the second one passed
 - [Think like the user before a new program](tests/new-programs.md) Twelve new wishes, 17 of 24 times the favourite. Two earlier versions failed their tests
 - [Does the program do all that the person meant?](tests/whole-wish.md) 17 faults instead of 29 in twelve new programs, and 15 of 24 times the favourite

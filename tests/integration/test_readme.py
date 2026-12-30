@@ -13,6 +13,8 @@ from bench.demo.visuals import ASSETS, QUOTES, VISUALS
 FILMS = ("wishes.webp", "race.webp", "look.webp", "clumsy.webp")  # real programs, see docs/assets/replay.md
 SOURCE = r"https://raw\.githubusercontent\.com/redcode9/Forkwing/[0-9a-f]{40,64}/docs/assets/"
 README = (ROOT / "README.md").read_text(encoding="utf-8")
+REPLAY = (ASSETS / "replay.md").read_text(encoding="utf-8")
+PICTURES = README + "\n" + REPLAY
 
 
 class Walkthrough(unittest.TestCase):
@@ -67,6 +69,11 @@ class Walkthrough(unittest.TestCase):
         self.assertRegex(broken["output"], r"(?m)^OK .*test_prices$")
         self.assertRegex(broken["output"], r"(?m)^NEW FAIL \[related\] .*test_cart\.py$")
         self.assertIn("TypeError", broken["output"])
+        missed = run["missed"]
+        self.assertEqual(missed["status"], 1)
+        self.assertTrue(missed["output"].startswith("INCOMPLETE"))
+        self.assertRegex(missed["output"], r"(?m)^NOT RUN .*test_totla test_cart$")
+        self.assertRegex(missed["output"], r"Ran 0 tests .*\s+OK\b")
         self.assertIn("ran 1 more test file(s) that use the changed code, nothing new fails", repaired["output"])
 
     def test_the_gate_stops_unfinished_work_once(self):
@@ -116,8 +123,11 @@ class Page(unittest.TestCase):
                     self.assertIn(quote, skill)
 
     def test_images_are_small_and_described(self):
-        images = re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', README)
-        self.assertEqual(len(images), README.count("<img "))
+        images = re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', PICTURES)
+        self.assertEqual(len(images), PICTURES.count("<img "))
+        self.assertLessEqual(README.count("<img "), 7)
+        self.assertEqual(re.findall(rf'<img src="{SOURCE}([^"]+)"', README),
+                         ["hero.svg", "public.svg", "cart.svg", "wishes.webp", "look.webp", "gate.svg"])
         self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS, *FILMS})
         for source, alt in images:
             # A full commit id, so that npm and old releases keep showing the same picture.
@@ -126,19 +136,19 @@ class Page(unittest.TestCase):
             self.assertLess((ASSETS / source.rsplit("/", 1)[1]).stat().st_size, 2_000_000 if source.endswith(".webp") else 40_000)
 
     def test_every_film_has_a_still_for_reduced_motion(self):
-        stills = re.findall(rf'<source media="\(prefers-reduced-motion: reduce\)" srcset="{SOURCE}([^"]+)"><img src="{SOURCE}([^"]+)"', README)
+        stills = re.findall(rf'<source media="\(prefers-reduced-motion: reduce\)" srcset="{SOURCE}([^"]+)"><img src="{SOURCE}([^"]+)"', PICTURES)
         self.assertEqual({film: still for still, film in stills}, {film: film.replace(".webp", "-still.webp") for film in FILMS})
-        self.assertEqual(len(stills), README.count("<source "))
+        self.assertEqual(len(stills), PICTURES.count("<source "))
         for still, _ in stills:
             self.assertLess((ASSETS / still).stat().st_size, 100_000)
 
     def test_all_pictures_together_stay_light(self):
-        names = re.findall(rf'(?:src|srcset)="{SOURCE}([^"]+)"', README)
+        names = re.findall(rf'(?:src|srcset)="{SOURCE}([^"]+)"', PICTURES)
         self.assertLess(sum((ASSETS / name).stat().st_size for name in names), 6_000_000)
 
     def test_times_and_prices_are_the_recorded_ones(self):
         """The descriptions say the same numbers as the films and charts, and all come from the published records."""
-        text = dict((source.rsplit("/", 1)[1], alt) for source, alt in re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', README))
+        text = dict((source.rsplit("/", 1)[1], alt) for source, alt in re.findall(r'<img src="([^"]+)" width="\d+" alt="([^"]+)">', PICTURES))
 
         def runs(name):
             return [json.loads(line) for line in (ROOT / "docs/tests" / name).read_text(encoding="utf-8").splitlines()]
@@ -203,17 +213,20 @@ class Page(unittest.TestCase):
             return sum(run[key] for run in map(json.loads, lines) if run["mode"] == mode)
 
         minutes = [f"{total('small-first.jsonl', mode, 'seconds') / 60:.0f}" for mode in ("told", "first")]
-        self.assertIn("Opus with the same sentence was faster, {} minutes against {}.".format(*minutes), README)
+        self.assertIn("Opus with the same sentence was faster, {} minutes against {}.".format(*minutes), REPLAY)
         prices = [f"${total('backlog-check-4.jsonl', mode, 'usd'):.2f}" for mode in ("installed", "without")]
-        self.assertIn("it cost more, {} against {}.".format(*prices), README)
-        self.assertIn("testers liked the programs of Claude Code alone more often", README)
+        self.assertIn("it cost more, {} against {}.".format(*prices), REPLAY)
+        limits = README.split("## When you will not notice a difference\n")[1].split("\n## ")[0]
+        self.assertIn("testers preferred Claude Code alone", limits)
+        costs = [total("public-check.jsonl", mode, "usd") for mode in ("forkwing", "alone")]
+        self.assertIn(f"cost {costs[0] / costs[1] - 1:.0%} more", limits)
+        self.assertEqual(total("public-check.jsonl", "forkwing", "solved"), total("public-check.jsonl", "alone", "solved"))
 
     def test_requests_in_the_films_are_quoted_word_for_word(self):
         """The notes in the films show the first words of the real requests. replay.md lists them."""
-        page = (ROOT / "docs/assets/replay.md").read_text(encoding="utf-8")
         for plan, case in (("home", "family-tree"), ("work", "shift-rota"), ("work", "cafe-orders"), ("showcase", "game")):
             prompt = json.loads((ROOT / f"bench/manifests/{plan}.json").read_text(encoding="utf-8"))["cases"][case]["prompt"]
-            quote = re.search(rf"(?m)^> {case}: (.+)…$", page)[1]
+            quote = re.search(rf"(?m)^> {case}: (.+)…$", REPLAY)[1]
             self.assertTrue(prompt.startswith(quote), case)
 
     def test_printed_output_is_real(self):

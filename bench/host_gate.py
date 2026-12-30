@@ -148,7 +148,6 @@ def probe(args, cases):
         subprocess.run(['git', 'init', '-q'], cwd=project, env=env, check=True)
         subprocess.run(['node', ROOT / 'bin/forkwing.mjs', '--agent', args.host, '--gate'],
                        cwd=project, check=True, stdout=subprocess.DEVNULL)
-        marker = project / '.git/forkwing/01.open'
         folder = '.opencode' if args.host == 'opencode' else '.agents'
         check = project / folder / 'skills/forkwing/scripts/check.py'
         binary = args.binary.resolve()
@@ -195,7 +194,7 @@ Review the project before trusting it. Type /hooks and press Enter.
 Find the Stop hook from .codex/hooks.json. Check that it verifies the Git root
 and runs .agents/skills/forkwing/scripts/check.py --gate with Python.
 Approve it only if you trust the command. Do not send a prompt.
-Type /quit and press Enter. Four checks will run automatically with a local fake model.''', flush=True)
+Type /quit and press Enter. Five checks will run automatically with a local fake model.''', flush=True)
                 start = [binary, '--no-daemon', '--no-alt-screen']
                 if profile:
                     start = ['/usr/bin/sandbox-exec', '-p', profile + review_terminal(0), *start]
@@ -217,8 +216,14 @@ Type /quit and press Enter. Four checks will run automatically with a local fake
                 args.stage = case
                 requests.clear()
                 consumed.clear()
+                # The simulated task runs before this single-session host starts.
+                # A different launch must leave the original marker alone.
+                owner = 'fixture-' + case
+                marker = project / '.git/forkwing' / hashlib.sha256(owner.encode()).hexdigest()[:16] / '01.open'
+                limited['FORKWING_SESSION_ID'] = 'another' if case == 'unrelated' else owner
                 if case != 'empty':
-                    subprocess.run(['python3', check, '--task', '01', 'true'], cwd=project, env=env,
+                    subprocess.run(['python3', check, '--task', '01', 'true'], cwd=project,
+                                   env=dict(env, FORKWING_SESSION_ID=owner),
                                    check=True, stdout=subprocess.DEVNULL, timeout=10)
                 if args.host == 'pi' and case == 'untrusted':
                     cmd = ['--no-approve' if x == '--approve' else x for x in cmd]
@@ -276,7 +281,7 @@ if __name__ == '__main__':
         args.binary = next(exe.parents[1].glob('node_modules/@openai/codex-darwin-*/vendor/*/bin/codex'), exe)
     if not args.binary or args.host == 'pi' and not args.cli:
         parser.error('supply the native binary and, for Pi, --cli')
-    cases = ['empty', 'open', 'no-python3', 'no-git']
+    cases = ['empty', 'unrelated', 'open', 'no-python3', 'no-git']
     if args.host == 'codex' and not args.review:
         cases = ['untrusted']
     if args.host == 'pi':
@@ -300,4 +305,4 @@ if __name__ == '__main__':
         raise
     record(args, completed=True)
     if args.review:
-        print('Codex passed all four checks.')
+        print('Codex passed all five checks.')

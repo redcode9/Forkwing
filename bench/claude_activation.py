@@ -32,7 +32,8 @@ def markers(value):
                 inspect(child)
         elif isinstance(item, str):
             lower = item.lower()
-            body |= '# forkwing' in lower and 'use only for software work.' in lower
+            body |= '# forkwing' in lower and ('size and risk decide, not the number of files.' in lower
+                                            or 'use only for software work.' in lower)
     inspect(value)
     return metadata, body
 

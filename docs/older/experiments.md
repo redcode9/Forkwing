@@ -184,6 +184,15 @@ At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timest
 
 On 22 December 2026 a second reader received the pinned date-fns and Zod entry files without the expected targets. The reader independently identified three and six direct paths respectively but could not access the tree listings. The [tree replay](../../bench/js_imports.py) verified every path against both immutable inventories and reproduced 9 hits, 0 missing and 0 extra. The two selected files and the [synthetic controls](context-study.md) are development cases. Repeating the 30 context exchanges yielded 0 failed final checks and one cold dynamic omission. The [blind session handoff](session.md#blind-handoff-control) recovered the chosen compatibility constraint and both checks.
 
+## Distribution 1.12.0
+
+Local builds on 30 December 2026 with `npm pack --ignore-scripts` and `python3.11 bench/package_skill.py`. All 51 files in the tarball matched the working tree. The tag build and public downloads still need verification.
+
+| File | SHA-256 |
+|---|---|
+| `forkwing-1.12.0.tgz` | `336d14a41fd5d41bacd433b68ae6d648c6931abc009130d3e74d0c6ed21bfa63` |
+| `forkwing-v1.12.0.zip` | `2bcf8b2ca9bd48b1bec89b53f81a1ab334a20ee94e0ad3d73d8c1df46b42fb86` |
+
 ## Distribution 1.11.0
 
 GitHub published the release on 29 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/52604333519). All 51 files of the package are the same as in the tagged code. The package installed 17 files each for Codex, Claude Code and OpenCode, and so did `npx 'redcode9/Forkwing#v1.11.0'` for Claude Code with an empty cache. In that installation the choice of the model and the script of the hook ran. npm has not published this version yet.

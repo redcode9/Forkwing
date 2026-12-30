@@ -1,6 +1,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -73,6 +74,95 @@ class Check(unittest.TestCase):
         self.assertRegex(out, r'new: test_new')
         self.assertNotRegex(out, r'new: test_old')
 
+    def test_whole_diagnostic(self):
+        body = CASE + '    def test_a(self): self.fail({!r})\n'
+        for prefix in ('', 'first line' + 'x' * 250 + '\n'):
+            with self.subTest(multiline=bool(prefix)):
+                self.commit(test_a=body.format(prefix + 'id=11'))
+                self.write('test_a.py', body.format(prefix + 'id=12'))
+                code, out = self.check(UNITTEST)
+                self.assertEqual(code, 1, out)
+                for part in ('UNKNOWN', 'id=11', 'id=12'):
+                    self.assertIn(part, out)
+
+    def test_continuation_after_runner_error(self):
+        for report in ('____ adds ____\nE   assert old\n{}\n=== short test summary info ===\nFAILED t.py::adds - old\n1 failed in 0.1s',
+                       'not ok 1 - adds\n  error: old\n    {}\n# tests 1\n# fail 1'):
+            with self.subTest(report=report):
+                command = self.output(report.format('first value'))
+                self.commit()
+                self.output(report.format('other value'))
+                code, out = self.check(command)
+                self.assertEqual(code, 1, out)
+                self.assertIn('first value', out)
+                self.assertIn('other value', out)
+
+    def test_a_line_of_the_diagnostic_can_look_like_a_header(self):
+        report = ('____ adds ____\nE   assert old\nERROR in response\n{}\n'
+                  '=== short test summary info ===\nFAILED t.py::adds - old\n1 failed in 0.1s')
+        command = self.output(report.format('first value'))
+        self.commit()
+        self.output(report.format('second value'))
+        code, out = self.check(command)
+        self.assertEqual(code, 1, out)
+        self.assertIn('first value', out)
+        self.assertIn('second value', out)
+
+    def test_disappearing_tests(self):
+        self.commit(test_total=CASE + '    def test_refund(self): pass\n')
+        self.write('test_total.py', CASE + '    def test_charge(self): pass\n')
+        code, out = self.check(UNITTEST)
+        self.assertIn('test_refund', out)
+        self.assertNotIn('NEW FAIL', out)
+        self.assertIn('not checked', out)
+        self.assertEqual(code, 1)
+
+    def test_short_summary_is_not_the_diagnostic(self):
+        text = '=== short test summary info ===\nFAILED t.py::adds - {}...\n1 failed in 0.1s'
+        command = self.output(text.format('earlier'))
+        self.commit()
+        for value in ('earlier', 'later'):
+            self.output(text.format(value))
+            code, out = self.check(command)
+            self.assertEqual(code, 1, out)
+            for part in ('UNKNOWN', 'earlier...', value + '...'):
+                self.assertIn(part, out)
+
+    def test_names_and_data(self):
+        self.write('rates.json', '{}')
+        self.commit(fees='def issue_refund(): return 1\n', test_lookup='import api\napi.issue_refund()',
+                    test_data='load("rates.json")', test_extra='import fees', test_far='api.issue_refunds()')
+        self.write('fees.py', 'def issue_refund(): return 2\n')
+        self.write('rates.json', '{"x":2}')
+        selected = CHECK.affected(self.repo, str(self.repo), 'HEAD', [('M', 'fees.py'), ('M', 'rates.json')])
+        self.assertEqual(set(selected), {'test_data.py', 'test_lookup.py', 'test_extra.py'})
+
+    def test_untracked_data_reaches_the_same_caller_as_staged_data(self):
+        self.commit(test_ping=CASE + '    def test_ping(self): pass\n',
+                    test_tax=CASE + '    def test_rate(self):\n        from pathlib import Path\n'
+                                    '        self.assertFalse(Path("rates.json").exists())\n')
+        self.write('rates.json', '{}')
+        for staged in (False, True):
+            if staged:
+                self.git('add', 'rates.json')
+            with self.subTest(staged=staged):
+                code, out = self.check(UNITTEST + ' test_ping')
+                self.assertEqual(code, 1, out)
+                self.assertIn('new: test_rate', out)
+
+    def test_nearest_first(self):
+        self.commit(fees='class Tax:\n    def refund(self): return 1\n',
+                    test_z='from fees import Tax\nTax().refund()', test_a='from fees import Tax\nTax()')
+        self.write('fees.py', 'class Tax:\n    def refund(self): return 2\n')
+        self.assertEqual(CHECK.affected(self.repo, str(self.repo), 'HEAD', [('M', 'fees.py')])[0], 'test_z.py')
+
+    def test_low_cost_before_dispatch(self):
+        guide = (SCRIPT.parents[1] / 'SKILL.md').read_text().split('## Several tasks')[1].split('## Unclear')[0]
+        self.assertLess(guide.index('low cost'), guide.index('start one agent'))
+        self.assertNotIn('In the background', guide)
+        self.assertIn('worker repairs', guide)
+        self.assertIn('lead repairs', guide)
+
     def test_quick_look_shows_the_failure_and_runs_no_base(self):
         self.commit(test_add=ADD.format('True'))
         code, out = self.check('--task', '1', UNITTEST)
@@ -113,6 +203,19 @@ class Check(unittest.TestCase):
         code, out = self.check('--all')
         self.assertEqual(code, 1, out)
         self.assertIn('not a private folder', out)
+
+    def test_a_task_without_an_outcome_cannot_close_a_round(self):
+        self.commit()
+        self.check('--task', 'first', 'true')
+        path = next(self.tmp.glob('fw-tasks-*/first.json'))
+        batch = json.loads(path.read_text())
+        del batch[0]['passed']
+        path.write_text(json.dumps(batch))
+        code, out = self.check('--all')
+        self.assertNotEqual(code, 0, out)
+        self.assertTrue(out.startswith('INCOMPLETE'), out)
+        self.assertIn('first', out)
+        self.assertTrue(path.exists())
 
     def broken_now(self):
         """A test that passes on the base and fails now."""
@@ -221,7 +324,13 @@ class Check(unittest.TestCase):
                 self.git('add', '-A')
                 self.git('commit', '-q', '-m', 'Report')
                 code, out = self.check(command)
-                self.assertEqual(code, 0, out)
+                if runner == 'go':
+                    # The error is readable, but a text summary can hide skipped tests.
+                    self.assertEqual(code, 1, out)
+                    self.assertIn('failed before too', out)
+                    self.assertIn('go test -json', out)
+                else:
+                    self.assertEqual(code, 0, out)
                 self.output(text.format(3))
                 code, out = self.check(command)
                 self.assertEqual(code, 1, out)
@@ -235,6 +344,16 @@ class Check(unittest.TestCase):
             code, out = self.check(form.format(f'{sys.executable} -m unittest'))
             self.assertEqual(code, 1, out)
         self.assertIn('OLD FAIL', self.check(f'cd . && {sys.executable} -m unittest test_a')[1])
+
+    def test_old_assertion_with_a_new_exit_status(self):
+        self.write('run.sh', f'{UNITTEST} test_a\nexit 1\n')
+        self.commit(test_a=CASE + '    def test_a(self): self.fail("same")\n')
+        self.write('run.sh', f'{UNITTEST} test_a\nexit 3\n')
+        code, out = self.check('sh run.sh')
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+        self.assertIn('exit 3', out)
+        self.assertNotIn('OLD FAIL', out)
 
     def test_a_lost_exit_status_is_not_ok(self):
         self.commit()
@@ -314,13 +433,13 @@ Ran 1 test in 0.1s
 
 FAILED (errors=1)
 """
-        self.assertEqual(CHECK.read(text, '')['failed'], {'test_a (t.T.test_a)': 'ValueError: no'})
+        self.assertEqual(CHECK.read(text, '')['failed'], {'test_a (t.T.test_a)': text[text.index('Traceback'):text.index('------\nRan') - 1]})
 
     def test_a_long_log_is_read_quickly(self):
         text = ''.join(f'log line of adds{n % 60}\n' for n in range(60000))
         text += ''.join(f"not ok {n} - adds{n}\n  error: 'no {n}'\n" for n in range(60)) + '# tests 60\n# fail 60\n'
         started = time.time()
-        self.assertEqual(CHECK.read(text, '')['failed']['adds59'], "error: 'no 59'")
+        self.assertEqual(CHECK.read(text, '')['failed']['adds59'], "  error: 'no 59'")
         self.assertLess(time.time() - started, 10)
 
     def test_a_pipe_keeps_the_failure(self):
@@ -382,13 +501,26 @@ FAILED (errors=1)
         self.assertEqual(code, 1, out)
         self.assertIn('NOT RUN', out)
 
-    def test_a_finished_round_is_forgotten(self):
-        self.commit()
-        self.check('--task', '1', 'true')
+    def test_repeat_clean_round_until_a_new_task(self):
+        self.commit(test_a=ADD.replace('self.fail()', 'pass').format('True'))
+        self.check('--task', 'first', '--env', 'MARK', 'x y', '--', 'test "$MARK" = "x y"')
+        self.check('--task', 'second', UNITTEST + ' test_a')
+        for _ in range(2):
+            code, out = self.check('--serial', '--all', '--model', 'small')
+            self.assertEqual(code, 0, out)
+            self.assertIn('ago', out)
+            self.assertIn('[first]', out)
+        self.write('test_a.py', ADD.replace('self.fail()', 'pass').format('False'))
+        code, out = self.check('--serial', '--all', '--model', 'small')
+        self.assertEqual(code, 1, out)
+        self.assertIn('NEW FAIL [second]', out)
+        self.assertEqual(json.loads((self.repo / '.git/forkwing-models.json').read_text()), {'small': [2, 2]})
+        self.write('test_a.py', ADD.replace('self.fail()', 'pass').format('True'))
+        self.check('--task', 'third', 'true')
         code, out = self.check('--all')
         self.assertEqual(code, 0, out)
-        self.assertIn('ago', out)
-        self.assertEqual(self.check('--all')[0], 2)
+        self.assertNotIn('[first]', out)
+        self.assertNotIn('[second]', out)
 
     def test_folder_with_a_quote_works_for_tasks(self):
         self.commit()
@@ -548,6 +680,13 @@ FAILED (errors=1)
         self.assertIn('no commit', out)
         self.assertIn('a.txt', out)
 
+    def test_task_without_git(self):
+        for args in [('--task', 'one', 'true'), ('--all',)]:
+            code, out = self.check(*args)
+            self.assertEqual(code, 0, out)
+            self.assertTrue(out.startswith('OK '), out)
+        self.assertEqual(self.check('--all')[0], 0)
+
     def test_wrong_base_is_an_error(self):
         self.commit()
         code, out = self.check('--base', 'nothing', '--', 'true')
@@ -568,7 +707,8 @@ FAILED (errors=1)
         self.assertEqual(self.logs(out), ['1-now.log', '2-base.log', '2-now.log'])
 
     def test_new_test_files_do_not_spoil_the_base_run(self):
-        report = 'echo "=== short test summary info ==="; echo "FAILED tests/old_test.py::a - x"; echo "1 failed in 1.0s"'
+        report = ('echo "____ a ____"; echo "E   assert x"; echo "=== short test summary info ==="; '
+                  'echo "FAILED tests/old_test.py::a - x"; echo "1 failed in 1.0s"')
         script = f'for f in "$@"; do test -e "$f" || {{ echo "ERROR: file not found: $f"; exit 4; }}; done; {report}; exit 1'
         self.commit()
         # Another project has a file of the same name, which must not count.
@@ -578,8 +718,12 @@ FAILED (errors=1)
         self.git('commit', '-q', '-m', 'Tests')
         self.write('a/tests/new_test.py', '')
         code, out = self.check('--', 'cd a && sh run.sh tests/old_test.py tests/new_test.py')
-        self.assertEqual(code, 0, out)
-        self.assertIn('OLD', out)
+        # The wrapper reports the old failure but only checks that the new file exists.
+        # Without a known runner we cannot say its tests ran.
+        self.assertEqual(code, 3, out)
+        self.assertTrue(out.startswith('INCOMPLETE'), out)
+        self.assertIn('OLD FAIL', out)
+        self.assertIn('not run (1): a/tests/new_test.py', out)
 
     def test_new_test_file_that_cannot_load_is_new(self):
         self.commit()
@@ -750,6 +894,283 @@ FAILED (errors=1)
         self.assertNotIn('test_c', out)  # it does not use the changed file
         self.assertIn('Result: 1 NEW FAIL', out)
 
+    def test_related_reason_changes(self):
+        code, out = self.related(test_b=self.USER.replace('m.one()', '1 + (0 if m.one() == 1 else None)').format(3))
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+        self.assertIn('TypeError', out)
+        self.assertIn('AssertionError', out)
+
+    def test_skips_count_across_related_batches(self):
+        skip = self.USER.replace('self.assertEqual(m.one(), {})', 'self.skipTest(str(m.one()))')
+        self.related('--task', 'one', UNITTEST + ' test_a',
+                     **{f'test_{i}': skip if i in (0, 5) else self.USER.format('m.one()') for i in range(7)})
+        code, out = self.check('--serial', '--all', '--model', 'small')
+        self.assertEqual(code, 3, out)
+        self.assertTrue(out.startswith('INCOMPLETE'), out)
+        self.assertIn('2 skipped', out)
+        self.assertFalse((self.repo / '.git/forkwing-models.json').exists())
+        self.write('test_1.py', self.USER.format(1))
+        code, out = self.check('--serial', '--all')
+        self.assertEqual(code, 1, out)
+        self.assertTrue(out.startswith('PROBLEMS'), out)
+        self.assertIn('2 skipped', out)
+        self.assertIn('NEW FAIL', out)
+
+    def test_skips_in_runner_summaries(self):
+        for summary in ('1 passed, 1 skipped in 0.02s', 'Ran 2 tests in 0.02s\nOK (skipped=1)',
+                        '# tests 2\n# skipped 1', 'Tests: 1 skipped, 1 passed, 2 total',
+                        ' Test Files 1 passed\n Tests 1 passed | 1 skipped'):
+            with self.subTest(summary=summary):
+                self.assertEqual(CHECK.read(summary, '').get('skipped'), 1)
+
+    def test_related_counts(self):
+        self.related('--task', 'shop', UNITTEST + ' test_a', test_b=self.USER.format(1))
+        code, out = self.check('--all', '--model', 'small')
+        self.assertEqual(code, 1, out)
+        counts = self.repo / '.git/forkwing-models.json'
+        self.assertEqual(json.loads(counts.read_text()), {'small': [0, 1]})
+        self.write('m.py', 'def one(): return 1')
+        self.check('--all', '--model', 'small')
+        self.assertEqual(json.loads(counts.read_text()), {'small': [0, 1]})
+
+    def test_shared_caller_failure_counts_once(self):
+        self.related('--task', 'shop', UNITTEST + ' test_a', test_b=self.USER.format(1))
+        self.check('--task', 'tax', UNITTEST + ' test_a')
+        code, out = self.check('--serial', '--all', '--model', 'small')
+        self.assertIn('NEW FAIL [related]', out)
+        self.assertEqual(code, 1)
+        counts = self.repo / '.git/forkwing-models.json'
+        self.assertEqual(json.loads(counts.read_text()), {'small': [0, 1]})
+
+    def test_unknown_command_counts_neither_way(self):
+        self.commit()
+        self.check('--task', 'shop', 'false')
+        code, out = self.check('--all', '--model', 'small')
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+        self.assertFalse((self.repo / '.git/forkwing-models.json').exists())
+
+    def test_unknown_counts_neither_way(self):
+        self.related('--task', 'shop', UNITTEST + ' test_a', test_b=self.USER.format(3))
+        code, out = self.check('--all', '--model', 'small')
+        self.assertEqual(code, 1, out)
+        self.assertFalse((self.repo / '.git/forkwing-models.json').exists())
+
+    def test_declared_runner(self):
+        self.write('Makefile', 'test:\n\t@' + UNITTEST + ' test_a\n')
+        self.related('--task', 'shop', '--runner', 'unittest', 'make test', test_b=self.USER.format(1))
+        code, out = self.check('--all')
+        self.assertEqual(code, 1, out)
+        self.assertIn('new: test_a (test_b.T', out)
+        self.assertEqual(self.check('--runner', 'unittest; touch BAD', 'make test')[0], 2)
+        self.assertFalse((self.repo / 'BAD').exists())
+
+    def test_missing_go(self):
+        self.commit()
+        self.write('shop.go', 'package shop')
+        (self.tmp / 'git').symlink_to(shutil.which('git'))
+        with patch.dict(os.environ, PATH=str(self.tmp)):
+            code, out = self.check('go test -json ./...')
+            self.assertIn('Go not checked', self.check('--alone', 'go test .')[1])
+        self.assertIn('Go not checked', out)
+        self.assertNotEqual(code, 0)
+
+    def go_shop(self):
+        self.write('go.mod', 'module shop.test\n\ngo 1.20\n')
+        self.write('fee/rate.go', 'package fee\nconst Rate = 1')
+        self.write('cart/cart_test.go', 'package cart\nimport ("testing"; "shop.test/fee")\n'
+                   'func TestSmoke(t *testing.T) {}\n'
+                   'func TestExternal(t *testing.T) { if !testing.Short() && fee.Rate != 1 { t.Fatal("ran external") } }')
+        self.write('ping/ping_test.go', 'package ping\nimport "testing"\nfunc TestSmoke(t *testing.T) {}')
+        self.commit()
+        self.write('fee/rate.go', 'package fee\nconst Rate = 2')
+
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_short(self):
+        self.go_shop()
+        code, out = self.check('go test -json -short ./ping')
+        self.assertEqual(code, 0, out)
+        self.assertIn('Related: ran', out)
+
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_repeat(self):
+        self.write('go.mod', 'module shop.test\n\ngo 1.20\n')
+        source = ('package shop\nimport "testing"\nvar n int\n'
+                  'func TestFee(t *testing.T) { n++; if n == 1 { t.Fatal("first") }; t.Fatal("second") }')
+        self.write('fee_test.go', source)
+        self.commit()
+        self.write('fee_test.go', source.replace('second', 'different'))
+        code, out = self.check('--alone', 'go test -json -count=2 .')
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+        self.assertIn('different', out)
+        self.write('fee_test.go', source)
+        self.assertIn('OLD FAIL', self.check('--alone', 'go test -json -count=2 .')[1])
+
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_filter(self):
+        self.go_shop()
+        with patch.dict(os.environ, GOFLAGS='-p=1 -run=TestSmoke'):
+            code, out = self.check('go test -json ./ping')
+        self.assertIn('Go not checked', out)
+        self.assertIn('GOFLAGS', out)
+        self.assertEqual(code, 1, out)
+        config = self.tmp / 'goenv'
+        config.write_text('GOFLAGS=-skip=TestExternal\n')
+        with patch.dict(os.environ, GOENV=str(config)):
+            os.environ.pop('GOFLAGS', None)
+            self.assertIn('Go not checked', self.check('go test -json ./ping')[1])
+        code, out = self.check('go test -json -skip=TestExternal ./ping')
+        self.assertIn('Go not checked', out)
+        self.assertNotIn('ran external', out)
+
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_deleted_package(self):
+        self.go_shop()
+        (self.repo / 'fee/rate.go').unlink()
+        code, out = self.check('go test -json ./ping')
+        self.assertEqual(code, 1, out)
+        self.assertIn('shop.test/cart', out)
+        self.assertIn('NEW FAIL', out)
+
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_needs_json_to_report_coverage(self):
+        self.write('go.mod', 'module shop.test\n\ngo 1.20\n')
+        self.write('fee_test.go', 'package fee\nimport "testing"\nfunc TestOK(t *testing.T) {}\n'
+                   'func TestTax(t *testing.T) { t.Skip("later") }')
+        self.commit()
+        for flags in ('-v', '', '-json'):
+            with self.subTest(flags=flags):
+                code, out = self.check(f'go test {flags} .')
+                self.assertTrue(out.startswith('INCOMPLETE'), out)
+                self.assertNotEqual(code, 0)
+                if flags:
+                    self.assertIn('1 skipped', out)
+                if flags != '-json':
+                    self.assertIn('go test -json', out)
+        code, out = self.check('--task', 'fee', 'go test -v .')
+        self.assertIn('go test -json', out)
+
+    def test_quiet_go_wrapper_cannot_prove_coverage(self):
+        self.commit()
+        code, out = self.check('--runner', 'go', 'true')
+        self.assertEqual(code, 1, out)
+        self.assertIn('go test -json', out)
+
+    def test_go_incomplete_keeps_round(self):
+        events = [dict(Package='p', Action=a, Test=t) for a, t in
+                  [('start', ''), ('run', 'TestA'), ('pass', 'TestA'), ('pass', '')]]
+        self.write('report', '\n'.join(map(json.dumps, events)))
+        self.commit()
+        self.write('fee.go', 'package fee')
+        self.check('--task', 'fee', '--runner', 'go', 'cat report')
+        code, out = self.check('--all')
+        self.assertIn('Go not checked', out)
+        again, text = self.check('--all')
+        self.assertIn('[fee]', text)
+        self.assertEqual((code, again), (1, 1))
+        self.assertEqual(len(list((self.repo / '.git/forkwing').rglob('fee.open'))), 1)
+        (self.repo / 'fee.go').unlink()
+        self.assertEqual(self.check('--all')[0], 0)
+        self.assertEqual(self.check('--all')[0], 0)
+
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_callers(self):
+        self.write('go.mod', 'module shop.test\n\ngo 1.20\n')
+        self.write('fee/rate.go', 'package fee\nconst Rate = 1')
+        self.write('fee/rate_test.go', 'package fee\nimport "testing"\nfunc TestValid(t *testing.T) {}')
+        self.write('cart/total.go', 'package cart\nimport "shop.test/fee"\nconst Total = fee.Rate + 1')
+        self.write('bill/bill_test.go', 'package bill_test\nimport ("testing"; "shop.test/cart")\n'
+                   'func TestTotal(t *testing.T) { if cart.Total != 2 { t.Fatal("wrong") } }')
+        self.write('integration/x_test.go', 'package integration\nimport ("testing"; "shop.test/fee")\n'
+                   'func TestLive(t *testing.T) { t.Fatal(fee.Rate) }')
+        self.commit()
+        self.write('fee/rate.go', 'package fee\nconst Rate = 2')
+        code, out = self.check('cd fee && go test .')
+        self.assertEqual(code, 1, out)
+        self.assertIn('new: shop.test/bill TestTotal', out)
+        self.assertNotIn('TestLive', out)
+        self.assertIn('integration', out)
+        self.write('fee/rate.go', 'package fee\nconst Rate = Missing')
+        code, out = self.check('--runner', 'go', 'true')
+        self.assertIn('NEW FAIL [related]', out)
+        self.assertIn('undefined: Missing', out)
+
+    def test_go_incomplete_build_or_package(self):
+        events = [dict(ImportPath='dep', Action='build-output', Output='file.go:5: undefined: Amount'),
+                  dict(ImportPath='dep', Action='build-fail'), dict(Package='p', Action='start'),
+                  dict(Package='p', Action='fail', FailedBuild='dep')]
+        text = '\n'.join(map(json.dumps, events))
+        for log, code, expected in [(text, 0, ['p']), (text, 1, ['p', 'q']), (text + '\n{}', 1, ['p']),
+                                    (text.split('\n', 1)[1], 1, ['p']), ('not json', 0, [])]:
+            self.assertTrue(CHECK.read(log, 'go test -json', code, expected)['invalid'])
+        self.assertEqual(CHECK.read(text, 'go test -json', 1)['failed'], {'p': events[0]['Output']})
+
+    def test_go_stream(self):
+        def read(*events):
+            data = [dict(Package='p', Action='start')]
+            for event in events:
+                action, _, name = event.partition(' ')
+                if action == 'output':
+                    data.append(dict(Package='p', Action=action, Test='TestA', Output=name))
+                else:
+                    data.append(dict(Package='p', Action=action, Test=name))
+            return CHECK.read('\n'.join(map(json.dumps, data)), 'go test -json')
+        self.assertEqual(read('run TestA', 'pass TestA', 'pass')['ran'], 1)
+        panic = read('run TestA', 'output panic: missing amount', 'fail')
+        self.assertEqual(panic['failed'], {'p TestA': 'panic: missing amount'})
+        failed = read('run TestA', 'run TestA/sub', 'fail TestA/sub', 'fail TestA', 'fail')
+        self.assertEqual(list(failed['failed']), ['p TestA/sub'])
+        for events in [('run TestA', 'pass TestA'), ('run TestA', 'pass'), ('fail',), ('pass TestA', 'pass'),
+                       ('run TestA', 'output signal: killed', 'fail TestA', 'fail'),
+                       ('run TestA', 'output panic: test timed out after 1s', 'fail TestA', 'fail')]:
+            self.assertTrue(read(*events)['invalid'], events)
+
+    def test_mixed_go_cache(self):
+        rows = [dict(Package='a', Action='start'), dict(Package='a', Action='run', Test='TestA'),
+                dict(Package='a', Action='pass', Test='TestA'), dict(Package='a', Action='pass'),
+                dict(Package='b', Action='start'), dict(Package='b', Action='output', Output='ok  b  (cached)'),
+                dict(Package='b', Action='pass')]
+        result = CHECK.read('\n'.join(map(json.dumps, rows)), 'go test -json', 0)
+        self.assertEqual(CHECK.judge(dict(result, status=0, links=[], tail=[]), None, bool)[0], 'UNKNOWN')
+
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_integration_file(self):
+        self.write('pay/integration_test.go', 'package pay\nimport _ "shop.test/fee"')
+        self.go_shop()
+        checks = [dict(folder=str(self.repo), command='go test -short ./ping', env=[])]
+        more, left = CHECK.go_related(self.repo, [('M', 'fee/rate.go')], checks, 10, None)
+        self.assertIn('pay', left)
+        self.assertNotIn('shop.test/pay', more[0]['packages'])
+
+    def test_cached_go_results_need_test_events(self):
+        start = dict(Package='p', Action='start')
+        cache = dict(Package='p', Action='output', Output='ok  p  (cached)')
+        end = dict(Package='p', Action='pass')
+        for tests in ([], [dict(Package='p', Test='TestA', Action=a) for a in ('run', 'pass')]):
+            report = '\n'.join(map(json.dumps, [start, *tests, cache, end]))
+            self.assertEqual(CHECK.read(report, 'go test -json', 0)['ran'], int(bool(tests)))
+
+    def test_saved_broken_file_names(self):
+        """Check reporting only. The published file has no patches or runner logs."""
+        records = SCRIPT.parents[3] / 'docs/tests/broken-results.jsonl'
+        for row in map(json.loads, records.read_text().splitlines()):
+            if not row.get('broken'):
+                continue
+            names = row['broken']
+            lines = ['=== short test summary info ===']
+            for name in names:
+                file = next(f for f in row['files'] if name.startswith(f[:-3].replace('/', '.')))
+                lines.append('FAILED ' + file + name[len(file) - 3:].replace('.', '::'))
+            lines.append(f'{len(names)} failed in 1.0s')
+            report = dict(CHECK.read('\n'.join(lines), 'pytest'), status=1, links=[], missing=set())
+            base = dict(CHECK.read('1 passed in 1.0s', 'pytest'), status=0, missing=set())
+            verdict, details = CHECK.judge(report, base, lambda name: False)
+            self.assertEqual(verdict, 'NEW FAIL')
+            for path in row['check']['named']:
+                self.assertIn('new: ' + path, '\n'.join(details))
+
     def test_related_tests_that_pass_or_failed_before_take_one_line(self):
         code, out = self.related(test_b=self.USER.format(2).replace('m.one()', 'max(2, m.one())'), test_c=self.USER.format(3).replace('m.one()', 'min(0, m.one())'))
         self.assertEqual(code, 0, out)
@@ -768,9 +1189,24 @@ FAILED (errors=1)
         code, out = self.check('--task', '1', f'{UNITTEST} test_a')
         self.assertNotIn('Related', out)
 
+    def test_incomplete_is_first_and_the_task_can_be_repeated(self):
+        self.two_projects()
+        self.check('--task', '1', 'true')
+        for _ in range(2):
+            code, out = self.check('--all', '--model', 'small')
+            self.assertEqual(code, 3, out)
+            self.assertTrue(out.startswith('INCOMPLETE'), out)
+            self.assertIn('Result: INCOMPLETE', out)
+            self.assertFalse((self.repo / '.git/forkwing-models.json').exists())
+        self.write('b/y.py', 'V = 1  # fixed\n')
+        self.check('--task', '1', f'cd b && {UNITTEST} test_new')
+        code, out = self.check('--all')
+        self.assertTrue(out.startswith('CLEAN'), out)
+        self.assertEqual(code, 0, out)
+
     def test_related_tests_without_a_known_runner_are_only_named(self):
         code, out = self.related('true', test_b=self.USER.format(1))
-        self.assertEqual(code, 0, out)
+        self.assertEqual(code, 3, out)
         self.assertIn('Related, not run (1): test_b.py', out)
 
     def two_projects(self):
@@ -813,7 +1249,8 @@ FAILED (errors=1)
         self.commit(b__y='V = 1\n', b__e2e__test_y='import y\n')
         self.write('b/y.py', 'V = 2\n')
         code, out = self.check('true')
-        self.assertIn('Result: nothing new fails', out)
+        self.assertEqual(code, 3, out)
+        self.assertIn('Result: INCOMPLETE', out)
 
     def test_the_advice_after_all_is_a_command_that_works(self):
         self.two_projects()
@@ -862,12 +1299,12 @@ FAILED (errors=1)
 
     def test_related_tests_that_cannot_run_here_are_only_named(self):
         code, out = self.related(test_b='import m, os\nos._exit(3)\n')
-        self.assertEqual(code, 0, out)
+        self.assertEqual(code, 3, out)
         self.assertIn('Related, not run (1): test_b.py', out)
 
     def test_tests_that_may_touch_real_services_are_only_named(self):
         code, out = self.related(integration__test_b=self.USER.format(1), test_c=self.USER.format(2))
-        self.assertEqual(code, 0, out)
+        self.assertEqual(code, 3, out)
         self.assertIn('Related: ran 1 more', out)
         self.assertIn('Related, not run (1): integration/test_b.py', out)
 
@@ -877,8 +1314,69 @@ FAILED (errors=1)
         for name in ('tests/test_append_to_endpoint.py', 'tests/backends/test_b.py', 'tests/test_workbench.py', 'tests/unit/test_benchmark.py'):
             self.assertFalse(CHECK.APART.search(name), name)
         code, out = self.related(end2end__test_b=self.USER.format(1), test_c=self.USER.format(2))
-        self.assertEqual(code, 0, out)
+        self.assertEqual(code, 3, out)
         self.assertIn('Related, not run (1): end2end/test_b.py', out)
+
+    def test_finish_many_related_files_with_the_printed_command(self):
+        self.related('--task', 'shop', UNITTEST + ' test_a',
+                     **{f'test_{i:02}': self.USER.format(2) for i in range(47)})
+        for args, count in [(('--all',), 7), (('--related-seconds', '0', '--', UNITTEST + ' test_a'), 47)]:
+            with self.subTest(args=args):
+                code, out = self.check('--serial', '--allow', 'm.py', *args)
+                self.assertEqual(code, 3, out)
+                self.assertIn(f'{count} related files unfinished', out)
+                command = next((s for s in out.splitlines() if '--full-related' in s), '')
+                self.assertIn('--allow m.py', command, out)
+                done = subprocess.run(shlex.split(command), cwd=self.repo, env=dict(os.environ, TMPDIR=str(self.tmp)),
+                                      capture_output=True, text=True, timeout=30)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn('Related: ran 47 more', done.stdout)
+
+    def test_retry_keeps_env_values_out_of_the_report(self):
+        body = self.USER.replace('m.one(), {}', '__import__("os").environ["FLAG"], "private value"')
+        code, out = self.related('--related-seconds', '0', '--env', 'FLAG', 'private value',
+                                 '--', UNITTEST + ' test_a', test_b=body)
+        self.assertEqual(code, 3, out)
+        self.assertNotIn('private value', out)
+        command = out.split('To run all eligible related tests:\n')[1].splitlines()[0]
+        done = subprocess.run(shlex.split(command), cwd=self.repo, env=dict(os.environ, TMPDIR=str(self.tmp)),
+                              capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('Related: ran 1 more', done.stdout)
+
+    def test_base_timeout_lists_unfinished_files(self):
+        self.commit(m='V = 1\n', test_a=CASE + '    def test_a(self): pass\n',
+                    test_b=CASE + '    def test_b(self):\n        import m, time\n'
+                                  '        if m.V == 1: time.sleep(8)\n        self.fail()\n')
+        self.write('m.py', 'V = 2\n')
+        code, out = self.check('--related-seconds', '2', UNITTEST + ' test_a')
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+        self.assertIn('not finished in time (1): test_b.py', out)
+        self.assertIn('--full-related', out)
+
+    def test_late_batches_stay_out(self):
+        self.commit(m='def total(): return 1\n', test_main=CASE + '    def test_a(self): pass\n',
+                    **{f'test_{i:02}': 'import m\n' for i in range(12)})
+        self.write('m.py', 'def total(): return 2\n')
+        calls = []
+
+        def run(command, *args):
+            calls.append(command)
+            if len(calls) == 2:
+                time.sleep(.15)
+            return dict(status=0, failed={}, seen=True, ran=1, links=[], unnamed=0)
+
+        here, out = os.getcwd(), io.StringIO()
+        os.chdir(self.repo)
+        self.addCleanup(os.chdir, here)
+        with patch.object(CHECK, 'RELATED', .1), patch.object(CHECK, 'stopping', threading.Event()), \
+                patch.object(CHECK, 'run', run), contextlib.redirect_stdout(out), \
+                patch.object(sys, 'argv', ['check.py', '--serial', 'pytest test_main.py']):
+            CHECK.main()
+        self.assertEqual(len(calls), 2)
+        self.assertIn('test_00.py', calls[1])
+        self.assertIn('test_11.py', out.getvalue())
 
     def test_a_group_that_waited_is_compared_in_the_same_time(self):
         """Both versions need longer than what is left, so nothing is new."""
@@ -892,7 +1390,7 @@ FAILED (errors=1)
             os.chdir(self.repo)
             self.addCleanup(os.chdir, here)
             with contextlib.redirect_stdout(out):
-                self.assertEqual(CHECK.main(), 0, out.getvalue())
+                self.assertEqual(CHECK.main(), 3, out.getvalue())
         self.assertIn('Related, not finished in time (1): test_z.py', out.getvalue())
 
     def test_a_slow_file_does_not_hide_the_others(self):
@@ -970,11 +1468,11 @@ FAILED (errors=1)
         self.assertTrue(plan.covers(self.repo / 'a/src/x.test.ts'))
         plan = CHECK.Plan(dict(command='cd a && npx vitest run src/x.test.ts', folder=str(self.repo)))
         self.assertFalse(plan.runs(self.repo / 'a/src/y.test.ts', ['a/e2e/src/y.test.ts']))  # the path is a pattern
-        for command in ('cd a && pytest tests', 'cd a && npm test', 'pytest', 'cd a && npx jest src', 'make test', 'python3 -m unittest discover',
+        for command in ('cd a && pytest tests', 'cd a && npm test', 'pytest', 'cd a && npx jest src', 'python3 -m unittest discover',
                         'python3 -m unittest discover -s a/tests -v', 'cd a && jest --color src'):
             plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
             self.assertTrue(plan.covers(self.repo / ('a/src/y.test.ts' if re.search('jest|npm', command) else 'a/tests/test_y.py')), command)
-        for command in ('ls .', 'export X=1 && cd a && pytest', 'sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py',
+        for command in ('make test', 'ls .', 'export X=1 && cd a && pytest', 'sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py',
                         'python3 -m unittest discover -s a/tests -k test_a', 'ruff check .', 'python3 -m compileall a/tests', 'make -C web test',
                         'uv run --directory b python3 -m pytest', "bash -c 'cd web && make test'", 'pytest --unknown=1', 'cd a && pytest tests; true',
                         "PYTEST_ADDOPTS='-k test_a' python3 -m pytest", 'npx jest'):
@@ -1171,7 +1669,11 @@ FAILED (errors=1)
         for locked in self.tmp.glob('fw-check-*/base'):
             locked.chmod(0o700)
         self.assertIn('Result:', out)
-        self.assertNotIn('Traceback', out)
+        # Locking the copy can hide the source line in unittest's traceback.
+        # The checker may quote both reports, but must never crash itself.
+        self.assertNotRegex(out, r'(?m)^Traceback')
+        self.assertNotIn('check.py", line', out)
+        self.assertNotIn('NEW FAIL', out)
 
     def slow_git(self, words, wait):
         """A PATH whose git first runs something else for the commands with these words."""

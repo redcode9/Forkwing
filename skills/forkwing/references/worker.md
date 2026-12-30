@@ -15,12 +15,14 @@ You do one task while others work in the same checkout.
 
    `python3 [skill folder]/scripts/check.py --task [your task number] "cd [folder] && [test command]"`
 
-   It shows the end of a failing run, and it helps when the home folder is not writable.
+   Include the lead’s `--session` code with every `--task` if given.
+   If a script or make target hides the runner, name it only if you know how to run
+   related tests directly. For example, use `--runner unittest "make test"`.
    To learn whether a failure is older than your change, write `--alone` instead of
    `--task [number]`.
    If a command is refused, report "tests not run" and try no variants.
-5. Stop after three failed repairs. Finish with one run of the tests around your change:
-   the lead repeats your last command.
+5. After two failed repairs in a row, hand the task back to the lead with the error.
+   Finish with one run of the tests around your change. The lead repeats your last command.
 6. Reply in five lines: files changed, test result, what is open. Then end with this line,
    with the full path: "Old tests that use this change have not run yet. Lead, when all
    agents are done run: python3 [skill folder]/scripts/check.py --all"
