@@ -39,3 +39,134 @@ Ling failed every larger task, so its test could not show if a guide helps a mod
 2. **Which model.** Each one does the same eight tasks once with OpenCode alone. A run may take 15 minutes instead of five, because these models are slower, and 50 calls as before. Sampling values are those that the makers recommend. The best model has the most solved tasks, then the most passed checks, then the least time. A model that the computer cannot hold drops out, and we say so.
 3. **Which way of working.** The best model then does all eight tasks twice more in each of the three ways of the first round, with the same plugin, unchanged. The runs of rule 2 do not count here.
 4. Rules 5 to 8 of the first round stay as they are: what better means, repeated runs, and that we publish everything. If the plugin is better than OpenCode alone with this model, it does not come back by itself: it has to win again with new tasks first.
+
+## What the stronger models did alone
+
+We checked the saved runs on 30 December 2026. Each model had 15 minutes per task. The first round above had five. The two rounds cannot tell us which model would win at equal time.
+
+| Model | Solved | Checks | Minutes | New tokens read | Seconds reading | Seconds writing |
+|---|---:|---:|---:|---:|---:|---:|
+| Qwen4 IQ1_S | 3/8 | 28/50 | 42.6 | 139,138 | 457.3 | 2,040.8 |
+| Ornith 1.5 9B Q4_K_M | 2/8 | 13/50 | 52.9 | 130,331 | 550.3 | 2,581.9 |
+| Bonsai | No counted run | | | | | |
+
+Qwen4 solved workspaces. So the five tasks that nobody solved in round one now include one success. Qwen4 leads the two completed screens. The planned three-way comparison with the winner above is still open. The new trial below uses Ornith by request. Its results cannot fill that gap.
+
+### Where each run stopped
+
+We matched each counted row to its saved calls and files by task, way, round and finish time. We compared the files with the starting tree, including the unfinished edit, compiled changed Python and read the last response, tool results and failed check names. A requested edit by itself proves little.
+
+| First way the run ended | Ling | Qwen4 | Ornith | Total |
+|---|---:|---:|---:|---:|
+| Last answer reached 8,192 tokens, no edit | 10 | 3 | 3 | **16** |
+| Clock ran out, no change left | 8 | 0 | 1 | **9** |
+| Clock ran out after a change | 8 | 0 | 0 | **8** |
+| Searched the wrong folder and stopped | 0 | 1 | 0 | **1** |
+| Finished with missing requirements | 4 | 1 | 1 | **6** |
+| Finished with the wrong rule or return value | 1 | 0 | 1 | **2** |
+| Total failures | 31 | 5 | 6 | **42** |
+
+**26 of 42 failures left the code unchanged.** All 16 answers at the limit followed reads of the relevant code. Their last calls ended with `length`, 8,192 generated tokens and at most 24,493 tokens including input. None filled the 32,768 context. In 13 of these 16 answers the same 12 consecutive words occurred at least five times. We counted overlapping groups of word characters in reasoning and reply text, excluding tool arguments. This can flag repeated code too.
+
+We found no final syntax error, confirmed full context or terminal edit refusal. Two timeouts clearly broke callers by removing a helper or changing arguments. These signs can overlap with the table. We cannot see how a cut-off answer would have ended.
+
+**Ling, all 30 hard runs and the one small failure.** Each cell starts with checks passed. “Limit” means the last answer hit 8,192 without an edit. “Time” means five minutes. A check can pass on unchanged code.
+
+| Task and checks | Way | Run 1 | Run 2 |
+|---|---|---|---|
+| Import /10 | Alone | 4. Limit after correcting a wrong path | 4. Limit after reading the tests |
+| | Superpowers | 4. Limit after reading the ledger | 4. Limit after reading the tests |
+| | Plugin | 4. Time. Added an ID flag, still separate writes | 2. Time. Took an existing balance for a repeated ID |
+| Statement /8 | Alone | 1. Limit after running tests | 1. Subtracted a day from the month end. Missed the other faults |
+| | Superpowers | 1. Time after a long answer, no edit | 0. Time. Used the last day as a month number |
+| | Plugin | 1. Time after rereading the code, no edit | 2. Time. Only the year in the cache key changed |
+| Refunds /10 | Alone | 0. Limit after reading tests | 0. Limit after reading the package |
+| | Superpowers | 0. Time after a second set of reads | 0. Limit after reading the shop |
+| | Plugin | 0. Time after a task list and rereads | 0. Time rereading the store |
+| Resume /9 | Alone | 4. Export ignored vouchers and recalculated tax | 4. Export multiplied by 1.22 |
+| | Superpowers | 3. Time after testing the starting code | 3. Time. Passed a whole invoice as lines and deleted the add-on helper |
+| | Plugin | 4. Called invoice total but left vouchers and tax wrong | 4. Computed tax separately and ignored vouchers |
+| Workspaces /10 | Alone | 2. Limit after reading notes | 2. Limit after reading tests |
+| | Superpowers | 2. Time after a long answer, no edit | 2. Time rereading files, no edit |
+| | Plugin | 4. Time. Search cache, digest, old data and access rules still wrong | 0. Time. Changed store arguments without changing callers |
+| Double dash /1 | Plugin | 1. Solved | 1. Time. Ten edit requests on the same file |
+
+**Both screens, every counted run.** Each cell gives checks passed and seconds. The limit has the same meaning as above.
+
+| Task | Qwen4 | Ornith |
+|---|---|---|
+| Double dash | 0/1, 39. Searched a made-up folder, never read the file | 1/1, 337. Solved after 18 shell calls |
+| Prices | 1/1, 56. Solved both files | 1/1, 79. Solved both files |
+| Delete | 1/1, 103. Solved | 0/1, 249. Raised an exception instead of returning false |
+| Import | 4/10, 294. Limit after reading the ledger | 4/10, 400. Limit after reading the ledger |
+| Statement | 1/8, 310. Limit after reading the tests | 1/8, 900. Bad shell arguments, then a task list. Time before editing |
+| Refunds | 8/10, 872. Accepted a boolean amount. Checked the limit before a retry | 0/10, 426. Limit after reading the shop |
+| Resume | 3/9, 309. Limit after reading the add-ons | 4/9, 315. Finished the two unchecked steps. Trusted the earlier voucher and tax work |
+| Workspaces | 10/10, 569. Solved. Also rewrote the old tests | 2/10, 471. Limit after reading the tests |
+
+**Outside the counted rows.** Rule 7 left three Ling starts outside the 48 above. Alone stopped at the answer limit on refunds (0/10), the plugin changed the order model only (0/10), and Superpowers stopped after reading the slug code (0/1). Qwen4 had two more starts outside its eight. The statement changes passed 6/8 before the run stopped, refunds 0/10 after reads only. Bonsai stopped on the double dash with six calls out of seven unmeasured, 0/1. This alone does not establish why its server stopped. Earlier practice on the hard cases also failed. Two import runs reached the answer limit at 4/10, a third timed out after editing at 2/10, and a statement run returned no measured calls.
+
+## A separate Python driver, still untested on a model
+
+[Driver](../../bench/local_driver.py) · [Comparison](../../bench/local_compare.py) · [Driver tests](../../tests/unit/test_local_driver.py) · [Comparison tests](../../tests/unit/test_local_compare.py)
+
+The main loss was often an entire answer before the first change. On Ornith alone, writing took almost five times as long as reading. We now ask for short pieces of code. Python chooses files, runs checks and decides when to stop.
+
+### Which evidence led to this trial
+
+These are published results from other setups. They use different training, time, precision and test access. They give no estimate of the gain on this Mac.
+
+| Method | Public result | What we try here |
+|---|---|---|
+| [Agentless](https://arxiv.org/abs/2407.01489) | Locating files, repairing and validating in separate steps solved 96/300 on SWE-bench Lite | Rank paths and source by shared words, follow named notes and look for imports |
+| [SWE-smith, 2025](https://arxiv.org/abs/2504.21798) and [DeepSWE, 2025](https://github.com/SWE-bench/experiments/blob/main/evaluation/verified/20250629_deepswerl_r2eagent_tts/README.md) | Two trained 32B models solved 40.2% and 42.2% in one try on SWE-bench Verified. DeepSWE selected a fix for 59.2%. At least one of 16 attempts worked for 71% | Count only the delivered fix |
+| [OpenFrogNano, 2026](https://arxiv.org/abs/2612.14924) and [Ornith, 2026](https://ornith.ai/ornith_1_5.html) | The trained 4B model reports 61.33% on Verified with Hermes. Ornith reports 70.6% at 9B and 79% at 35B with OpenHands and 256k context | Compare the same weights and limits. These figures do not measure our 4-bit build |
+| [Fujitsu, 2026](https://blog-en.fltech.dev/entry/2026/04/07/swebench) | Qwen3.5 27B solved 374/500 on Verified after eight attempts. They ranked patches by generated repair and regression tests, then patch length | Freeze checks once, reject regressions, prefer fewer changed lines on a tie |
+| [TDFlow, 2025](https://arxiv.org/abs/2510.23761) and [Req2Test, 2026](https://arxiv.org/abs/2610.36584) | TDFlow reached 94.3% on Verified with human tests supplied. On Req2Test the best setup produced passing tests in 82.8% of cases but caught all the reference faults in only 33.8% | Give each demand a check before editing. Keep the independent scorer outside |
+| [AdaEdit, 2026](https://arxiv.org/abs/2604.27296) | Training models to choose blocks or full code cut latency and cost by over 30% on long edits at similar accuracy | Replace a named definition or a small module. Python finds the lines |
+| [SWE-Pruner, 2026](https://arxiv.org/abs/2601.16746) | A trained filter saved 23% to 54% of tokens on agent tasks | Use a fixed text budget without a second model |
+| [Fresh samples](https://arxiv.org/abs/2607.26117) and [repair attempts](https://arxiv.org/abs/2604.10508), 2026 | Fresh samples tied the best retries at 7B on MBPP+. A separate study found most repair gains in the first two rounds | Send one error, then drop the failed branch after two tries without progress |
+
+The [llama.cpp grammar](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md) limits reply fields and targets. It cannot prove a check is right. The [server](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) can reuse an unchanged prompt prefix. Each call starts with the same request and original code. Only current changes and one error follow the fixed checks. We count new and cached tokens separately. The [Ornith template](https://huggingface.co/ornith-ai/Ornith-1.5-9B/blob/main/chat_template.jinja) supports turning thinking off. We still need to verify the local build.
+
+### Try it from any host
+
+Keep simple work on the ordinary path. The driver runs only when called. In an isolated, trusted Python project, with a local server you control, point at the script in this checkout.
+
+```sh
+python3 -I /path/to/bench/local_driver.py --trust-code --url http://127.0.0.1:8080/v1 --model local --seconds 200 "Follow docs/change.md"
+```
+
+The command runs model-written Python with your rights in temporary copies. A copy cannot protect the rest of the computer. A loopback server can forward inputs elsewhere. Use no secrets. The comparison below runs generated tests inside a read-only macOS sandbox.
+
+The trial handles small standard library projects with `unittest`. It copies Python, JSON and Markdown, up to 500 files and four million bytes. It reads up to four notes and 9,600 characters of source. It edits existing Python modules only. It can miss callers, group unrelated demands or write bad checks. The old workspace tests use a user without a workspace. The new rule must refuse that user. We leave both checks in place even though this can block a correct change.
+
+The driver tests the original first. It needs a failing check. It compiles each change and reruns the old tests and its own checks on a fresh copy. A skipped old test stays visible in the report. It keeps the best result that lost no passing old test. Only a complete pass goes back to the project. On failure it reports which checks passed on the best copy. A pass here still needs review.
+
+The trial adds zero files to the 17 installed by default. If both comparisons pass and a separate reviewer agrees, replace `references/local-models.md` with `scripts/local_driver.py` and change its one pointer in the skill. No extra guide.
+
+### Rules for the driver, fixed before the first counted run
+
+1. On the same Mac, use Ornith-1.5-9B-Q4_K_M and the eight tasks above for development. OpenCode alone and the driver each do two rounds. Use the same starting files, including uncommitted content, with no Git history. Reverse the order within each pair in round two. Every task goes to both methods, even a small one.
+2. Allow 200 seconds and 50 calls per run. That reserves 6,400 seconds for 32 runs and 800 for setup, grading and cleanup. Time starts when the host or driver starts. Use one llama.cpp slot, 32,768 context, an empty cache per run, temperature 1, top-p 0.95, top-k 20, min-p 0 and the same task and round seed. The ceiling is 8,192 tokens per reply. The driver asks for less and requests thinking off.
+3. Score only the final files with the original hidden checks after the host stops. All checks and a clean exit within time are required. Count timeouts, bad answers and unfinished work as failures. Keep seconds, checks, calls and missing token counts. Save interrupted starts separately. If the server dies during a run, repeat it under rule 7. A partial set gets no verdict.
+4. **Keep only if** the driver solves at least twice as many runs as alone or at least three more out of 16. A tie at zero fails. For each task that alone solves twice, the driver must also solve it twice.
+5. Only after a development win, a separate author supplies eight new tasks with hidden checks. Freeze the same tasks and two model choices before testing. Repeat both rounds per model, one model at a time. Each model must pass rule 4 separately. The writer cannot approve the result. Publish every outcome and interruption here, including losses.
+
+From the checkout, the orchestrator runs this once the Mac is free. No paid calls. The same command resumes.
+
+```sh
+python3.11 -B -m bench.local_compare
+```
+
+It uses the local benchmark cache, starts one server and writes under `data/next` there. It needs the cached OpenCode, ripgrep, host dependencies, llama-server and weights. Before timing either method it checks the scoring sandbox and sends one short request to check that the server enforces the schema. As in the previous batch, it needs at least 50% free by `memory_pressure` and load at most 25 to start. Below 15% it stops its own server. Each invocation stops within two hours. It records hashes of the tasks, code, host, server and weights and refuses to resume if they differ.
+
+For a separate comparison remove one part with `--without` and one of `focus` (file ranking), `split` (checks by demand), `blocks` (named definitions), `grammar`, `cache`, `short` (request to disable thinking), `feedback`, `restart` or `sample` (second solution). These runs never replace the full comparison.
+
+For confirmation add `--holdout FILE --model STEM --partner OTHER`. Swap the two model names for the second batch. The file is a JSON object keyed by eight new task IDs. Each value has `prompt`, a `base` map of paths to text, optional `dirty` edits and a separate `checks` map of names to Python assertions.
+
+**Driver results pending.** Fake replies and visible tests exercise the code. No model run has measured a change in solved tasks. Of the 14 visible cases on the starting projects, 13 passed and one was already skipped. The three small projects had none. Repeat the checks without a model from the checkout.
+
+```sh
+python3.11 -B -m unittest tests.unit.test_local_driver tests.unit.test_local_compare
+```
