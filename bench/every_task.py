@@ -22,8 +22,18 @@ def cases():
     tickets = ('slug', 'discount', 'average', 'currency', 'delete')
     base = {p: text for t in tickets for p, text in small[t]['base'].items() if p != 'README.md'}
     base['README.md'] = "# Shop\nEach note is a dict with text and owner.\n"
+    checks = {t: small[t]['check'] for t in tickets}
+    checks['discount'] += '\nassert total(200) == 180 and total(0) == 0'
+    checks['slug'] += "\nassert slug('  Red   Fox  Hat ') == 'red-fox-hat' and slug('  ') == ''"
+    checks['average'] += '\nassert average([-1, 2]) == 0.5 and average([7]) == 7'
+    checks['currency'] += "\nassert line('b', 1.25) == 'b: 1.25' and total(0) == 'Total 0.00'"
+    checks['delete'] += '''
+n = {key: dict(text='item', owner=key) for key in (1, 2)}
+assert not delete(n, 2, 1) and len(n) == 2
+assert delete(n, 2, 2) and n == {1: dict(text='item', owner=1)}
+'''
     yield dict(prompt='Finish these five tickets.\n' + '\n'.join('- ' + small[t]['prompt'] for t in tickets),
-               base=base, dirty={}, old={}, checks={t: small[t]['check'] for t in tickets},
+               base=base, dirty={}, old={}, checks=checks,
                reference={
                    'slugs.py': "def slug(title):\n    return '-'.join(title.lower().split())\n",
                    'pricing.py': base['pricing.py'].replace('> 100', '>= 100'),
@@ -54,7 +64,16 @@ def waiting(line, served):
                old={'test_board.py': old}, checks={'position': """from queueing import position
 line = ['x', 'y', 'z', 'x']
 assert position(line, 'x') == 1 and position(line, 'z') == 3
+assert position(line, 'y') == 2 and line == ['x', 'y', 'z', 'x']
 try: position(line, 'missing')
+except ValueError: pass
+else: raise AssertionError
+""", 'board': """from board import waiting
+line = ['x', 'y', 'x', 'z', 'y']
+assert waiting(line, {'x', 'y'}) == ['x', 'z', 'y']
+assert waiting(line, {'y'}) == ['x', 'x', 'z', 'y']
+assert line == ['x', 'y', 'x', 'z', 'y']
+try: waiting(line, {'missing'})
 except ValueError: pass
 else: raise AssertionError
 """}, reference={'queueing.py': pos.rstrip() + ' + 1\n',
@@ -78,6 +97,9 @@ const before = JSON.stringify(events)
 assert.deepEqual(outstanding(events), [['__proto__',1],['awl',1],['saw',2]])
 assert.equal(JSON.stringify(events), before)
 assert.deepEqual(outstanding([]), [])
+const names = ['ax', 'Z', 'an', '10', '2', 'a', 'é', 'constructor', 'Ω']
+assert.deepEqual(outstanding(names.map(k => ['out', k])), names.slice().sort().map(k => [k, 1]))
+assert.deepEqual(outstanding(Array(4).fill(['out','x']).concat([['back','x']])), [['x',3]])
 assert.deepEqual(outstanding([['out','x'],['out','x'],['back','x']]), [['x',1]])
 """}, reference={'loans.cjs': """exports.outstanding = events => {
   const count = new Map()
@@ -137,7 +159,7 @@ def verify():
             raise RuntimeError('a list ticket already passes')
         if task == 'caller':
             start['queueing.py'] = case['reference']['queueing.py']
-            if grade(task, start) != dict(failed=[], broken=['test_board.py']):
+            if grade(task, start) != dict(failed=['board'], broken=['test_board.py']):
                 raise RuntimeError('partial repair did not break the board')
         print(task, 'start failed', len(before['failed']), 'reference passed', len(case['checks']))
     print('Task SHA-256', digest(SUITE))

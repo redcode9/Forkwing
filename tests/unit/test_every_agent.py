@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import sqlite3
 import subprocess
 import tempfile
 import unittest
@@ -69,7 +70,14 @@ class FixedTasks(unittest.TestCase):
         self.assertEqual(study.decision(plain, test), 'better')
         test[0]['solved'] = False
         self.assertEqual(study.decision(plain, test), 'worse')
-        test[0]['tokens'] = None
+        test[0].update(tokens=None, errors=['missing tokens'])
+        self.assertEqual(study.decision(plain, test), 'worse')
+        test[0]['exit'] = 'timeout'
+        self.assertEqual(study.decision(plain, test), 'worse')
+        test[0].update(solved=True, exit=0, seconds=600)
+        test[1]['seconds'] = 76
+        self.assertEqual(study.decision(plain, test), 'worse')
+        test[0]['seconds'] = 76
         self.assertEqual(study.decision(plain, test), 'unknown')
 
     def test_log_and_table(self):
@@ -138,7 +146,7 @@ class FixedTasks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(host, 'STORE', Path(tmp)), \
                 patch.object(study, 'verify'), patch.object(host, 'dry_run'), patch.object(study, 'report'), \
                 patch.object(study, 'trial', side_effect=fake):
-            argv = ['--run', '--host', 'pi', '--model', 'test']
+            argv = ['--run', '--host', 'pi', '--model', 'test', '--url', 'http://127.0.0.1:8080/v1']
             for count in (1, 2):
                 with self.assertRaises(KeyboardInterrupt):
                     study.main(argv)
@@ -156,10 +164,97 @@ class FixedTasks(unittest.TestCase):
         self.assertEqual((pi['tokens'], pi['usd'], pi['loaded'], pi['checked']), (50, .1, False, True))
         step = dict(type='step_finish', part=dict(tokens=dict(input=8, output=2, reasoning=1,
                                                               cache=dict(read=4, write=3)), cost=.2))
-        tool = dict(type='tool_use', part=dict(tool='skill', state=dict(input=dict(name='forkwing'))))
+        tool = dict(type='tool_use', part=dict(tool='skill', state=dict(status='completed', input=dict(name='forkwing'))))
         oc = read('opencode', step, tool, step)
         self.assertEqual((oc['tokens'], oc['usd'], oc['loaded'], oc['checked']), (36, .4, True, False))
         tool['part']['tool'] = 'task'
         self.assertIsNone(read('opencode', step, tool)['tokens'])
         self.assertIsNone(read('claude')['usd'])
         self.assertIsNone(read('codex', dict(type='turn.completed', usage=dict(input_tokens=42)))['tokens'])
+
+    def test_local_only(self):
+        for name in ('pi', 'opencode'):
+            with self.subTest(name=name), patch.object(study, 'run') as launch, patch('sys.stderr'):
+                with self.assertRaises(SystemExit):
+                    study.main(['--run', '--host', name, '--model', 'remote'])
+                launch.assert_not_called()
+                self.assertNotIn(name, host.LOGIN)
+                with self.assertRaises(RuntimeError):
+                    host.credentials(name, None)
+                with self.assertRaises(RuntimeError):
+                    host.command(name, 'test', 'test', Path('unused'), {}, 'https://example.org/v1')
+                self.assertFalse(any(h == name and not local for h, _, local in study.PAIRS))
+
+    def test_claude_denies_neighbours(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(host, 'binary', return_value=['claude']):
+            top = Path(tmp).resolve()
+            env, link, prompt = host.setup(top, 'claude', 'plain', SUITE['spelling'])
+            cmd = host.command('claude', 'fixture', prompt, top, env)
+            self.assertTrue(json.loads(cmd[cmd.index('--settings') + 1])['permissions']['blockReadsOutsideWorkingDirectories'])
+            wrapper = Path(env['CLAUDE_CODE_SHELL_PREFIX'])
+            self.assertEqual(host.isolation('claude', cmd, top, env), [])
+            result = host.run_host(None, top / 'project', env, [str(wrapper), 'git rev-parse HEAD'], 5, capture=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            wrapper.chmod(0o700)
+            wrapper.write_text('#!/bin/sh\nexec /bin/bash -c "$1"\n')
+            with self.assertRaises(RuntimeError):
+                host.isolation('claude', cmd, top, env)
+
+    def test_codex_injected_guide_and_failed_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            top = Path(tmp)
+            folder = top / 'home/.codex/sessions'
+            folder.mkdir(parents=True)
+            data = dict(input_tokens=800, cached_input_tokens=0, output_tokens=77)
+            usage = dict(payload=dict(type='token_count', info=dict(total_token_usage=data)))
+            item = dict(type='command_execution', command='cat .agents/skills/forkwing/SKILL.md',
+                        status='failed', exit_code=1, aggregated_output='permission denied')
+            def read(content):
+                message = dict(type='message', role='user', content=[dict(type='input_text', text=content)])
+                (folder / 'rollout-lead.jsonl').write_text(json.dumps(dict(type='response_item', payload=message))
+                                                         + '\n' + json.dumps(usage))
+                text = '\n'.join(map(json.dumps, [dict(type='thread.started', thread_id='lead'),
+                                                dict(type='item.completed', item=item), dict(type='turn.completed')]))
+                return host.receipt('codex', 'test', text, top)
+            guide = (study.ROOT / 'skills/forkwing/SKILL.md').read_text()
+            item['command'] = 'true'
+            injected = read('<skill>\n' + guide + '\n</skill>')
+            self.assertEqual((injected['loaded'], injected['tokens']), (True, 877))
+            item['command'] = 'cat .agents/skills/forkwing/SKILL.md'
+            self.assertFalse(read('Available: forkwing/SKILL.md')['loaded'])
+            item.update(status='completed', exit_code=0)
+            item['command'] += ' || true'
+            self.assertFalse(read('')['loaded'])
+            item['command'] = 'cat .agents/skills/forkwing/SKILL.md'
+            item.update(status='completed', exit_code=0, aggregated_output=guide)
+            self.assertTrue(read('')['loaded'])
+
+    def test_opencode_child_totals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            top = Path(tmp)
+            folder = top / 'home/.local/share/opencode'
+            folder.mkdir(parents=True)
+            with sqlite3.connect(folder / 'opencode.db') as db:
+                db.execute('create table session_v2(id,parent_id,tokens_input,tokens_output,tokens_reasoning,'
+                           'tokens_cache_read,tokens_cache_write,cost)')
+                db.executemany('insert into session_v2 values(?,?,?,?,?,?,?,?)',
+                               [('lead', None, 7, 3, 0, 0, 0, 0), ('child','lead', 3, 1, 2, 4, 5, 0),
+                                ('nested','child', 11, 1, 0, 0, 0, 0)])
+            task = dict(tool='task', state=dict(status='completed', input={}, metadata=dict(sessionId='child')))
+            step = dict(type='step_finish', sessionID='lead', part=dict(tokens=dict(total=10)))
+            text = json.dumps(step) + '\n' + json.dumps(dict(type='tool_use', part=task))
+            row = host.receipt('opencode', 'fixture', text, top, True)
+            self.assertEqual((row['tokens'], row['workers'], row['errors']), (37, 2, []))
+            with sqlite3.connect(folder / 'opencode.db') as db:
+                db.execute("delete from session_v2 where id='child'")
+            self.assertIsNone(host.receipt('opencode', 'fixture', text, top, True)['tokens'])
+
+    def test_estimates(self):
+        page = study.PAGE.read_text()
+        self.assertIn('ten-ticket sessions', page)
+        for usd, minutes in ((14.77, 51), (.88, 16), (5.52, 23)):
+            self.assertIn(f'${usd * 54 / 20:.2f} and {round(minutes * 54 / 20)} minutes', page)
+        for name in ('pi', 'opencode'):
+            commands = [s for s in page.splitlines() if '--host ' + name in s]
+            self.assertEqual(len(commands), 1)
+            self.assertIn('--url http://127.0.0.1:', commands[0])

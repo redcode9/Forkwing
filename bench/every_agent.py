@@ -21,11 +21,10 @@ from bench.runner import digest
 from bench.workflows import tree_digest
 
 PAGE = ROOT / 'docs/tests/every-agent.md'
-PIN = 'c7018c786db772c051b08344bdf65f26bc5fc2889dba56296b8366ed06b60b0b'
+PIN = '0218b5ba64c2ab180fd05dca80e19bdff77db76ada52e5ade444245f3e8dde53'
 PAIRS = [('claude', 'claude-opus-5-6', False), ('codex', 'gpt-6.3-astra', False),
          ('claude', 'claude-haiku-5-5', False), ('claude', 'claude-sonnet-5-6', False),
-         ('claude', 'claude-opus-5-5', False), ('opencode', 'anthropic/claude-haiku-5-5', False),
-         ('pi', 'anthropic/claude-haiku-5-5', False), ('opencode', 'local', True), ('pi', 'local', True)]
+         ('claude', 'claude-opus-5-5', False), ('opencode', 'local', True), ('pi', 'local', True)]
 SECONDS = 600
 WAYS = ('plain', 'installed', 'named')
 START, END = '<!-- results -->', '<!-- end results -->'
@@ -53,12 +52,17 @@ def decision(plain, other):
     for side in (plain, other):
         if sorted((r['task'], r['rep']) for r in side) != expected:
             return 'incomplete'
-        if any(r['errors'] or r['exit'] != 0 for r in side) or not total(side, 'tokens') or not total(side, 'seconds'):
-            return 'unknown'
     if any(wins(plain, t) >= 2 and wins(other, t) < wins(plain, t) for t in TASKS):
         return 'worse'
-    if any(10 * total(other, k) > 11 * total(plain, k) for k in ('tokens', 'seconds')):
-        return 'worse'
+    incomplete = any(r['errors'] or r['exit'] != 0 for side in (plain, other) for r in side)
+    for field in ('tokens', 'seconds'):
+        baseline, observed = total(plain, field), total(other, field)
+        if not baseline or not observed:
+            incomplete = True
+        elif 10 * observed > 11 * baseline:
+            return 'worse'
+    if incomplete:
+        return 'unknown'
     gain = sum(wins(other, t) - wins(plain, t) for t in TASKS)
     cheaper = any(total(plain, k) and total(other, k) is not None and
                   4 * total(other, k) <= 3 * total(plain, k) for k in ('usd', 'seconds'))
@@ -223,7 +227,7 @@ def main(argv):
     action = parser.add_mutually_exclusive_group(required=True)
     for option in ('verify', 'dry-run', 'report', 'run'):
         action.add_argument('--' + option, action='store_true')
-    parser.add_argument('--host', choices=host.LOGIN)
+    parser.add_argument('--host', choices=host.FOLDERS)
     parser.add_argument('--model')
     parser.add_argument('--url', help='http://127.0.0.1:PORT/v1')
     parser.add_argument('--named', action='store_true')
@@ -235,13 +239,13 @@ def main(argv):
     elif args.verify:
         verify()
     elif args.dry_run:
-        for name in [args.host] if args.host else host.LOGIN:
+        for name in [args.host] if args.host else host.FOLDERS:
             host.dry_run(name, native=name == 'claude')
     else:
         if not args.host or not args.model or re.search(r'[|\x00-\x1f<>]', args.model):
             parser.error('supply --host and --model')
-        if args.url is not None:
-            match = re.fullmatch(r'http://127\.0\.0\.1:([1-9]\d{0,4})/v1', args.url)
-            if not match or int(match[1]) > 65535:
-                parser.error('use http://127.0.0.1:PORT/v1')
+        if args.host not in host.LOGIN and not args.url:
+            parser.error('OpenCode and Pi require --url for a local model. Project commands share host access.')
+        if args.url is not None and not host.loopback(args.url):
+            parser.error('use http://127.0.0.1:PORT/v1')
         run(args)

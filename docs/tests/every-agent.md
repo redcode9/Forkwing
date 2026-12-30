@@ -8,7 +8,7 @@ Read the five solve counts from left to right. Each is out of three.
 4. Finish a billing change. The progress note is wrong and an uncommitted export heading must survive.
 5. Write a Node program that counts tools still on loan from a list of loans and returns.
 
-“Broken” counts sessions that broke an original test file. “Loaded” and “Check” count sessions with a visible skill call or guide read, and a call to Forkwing's joint check. These signals can miss automatic loads and indirect commands. They do not prove that the agent followed the guide or finished the check.
+“Broken” counts sessions that broke an original test file. “Loaded” counts a successful skill call, a successful guide read or the guide in a recorded input message. “Check” counts calls to Forkwing's joint check. These signals can miss automatic loads and indirect commands. They do not prove that the agent followed the guide or finished the check.
 
 <!-- results -->
 
@@ -24,10 +24,6 @@ Read the five solve counts from left to right. Each is out of three.
 | claude | claude-sonnet-5-6 | installed | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | claude | claude-opus-5-5 | plain | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | claude | claude-opus-5-5 | installed | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| opencode | anthropic/claude-haiku-5-5 | plain | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| opencode | anthropic/claude-haiku-5-5 | installed | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| pi | anthropic/claude-haiku-5-5 | plain | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
-| pi | anthropic/claude-haiku-5-5 | installed | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | opencode | local (local) | plain | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | opencode | local (local) | installed | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
 | pi | local (local) | plain | not measured | not measured | not measured | not measured | not measured | not measured | not measured | not measured |
@@ -43,13 +39,13 @@ A solve needs a normal exit, all hidden checks and the original passing tests. R
 
 - **Never worse** requires at least as many solves on each task that plain solved twice or three times. Three falling to two fails. Total tokens and total host seconds must each stay at or below 110% of plain.
 - **Better** also requires more solves across the 15 sessions, or equal solves and at least 25% less total money or time. Zero against zero gives no saving.
-- Missing sessions, host errors or incomplete token or time evidence block a win. Missing prices cannot earn a saving. Totals for unfinished rows cover only the recorded sessions.
+- Missing sessions give an incomplete result. After all 30 sessions, a known loss stands even if a run timed out or a receipt is missing. Host errors or missing token or time counts block a win. Missing prices cannot earn a saving. Totals for unfinished rows cover only the recorded sessions.
 
 These are known development tasks. Three tries can expose a repeatable failure. One changed outcome can flip a majority. The table cannot establish reliability on new repositories, preference for the programs, or a winner across models. A separate reviewer should check the tasks and rules before spending money. Use fresh projects for confirmation.
 
 ## Reproduce
 
-Use Python 3.11, Git, Node and the four CLIs. Pi needs a recent Node. The free checks require no login. The first runs the [frozen fixtures](../../bench/every_task.py) before and after the reference edits and checks the partial queue repair. The second sends the spelling request through each installed CLI to a scripted server on loopback. Neither adds a result.
+Use Python 3.11, Git, Node and the four CLIs. Pi needs a recent Node. The free checks require no login. The first runs the [frozen fixtures](../../bench/every_task.py) before and after the reference edits and checks the partial queue repair. The second sends the spelling request through each installed CLI to a scripted server on loopback. It checks Claude Bash and compares OpenCode lead and worker tokens with the server count. Neither adds a result. The [grader tests](../../tests/unit/test_every_task.py) also try three wrong and two unusual correct solutions per task.
 
 ```sh
 python3.11 -m bench.hosted_check matrix --verify
@@ -61,23 +57,31 @@ The [runner](../../bench/every_agent.py) writes private records under `~/.cache/
 
 ## Commands and estimates
 
-Start one line at a time after review. The first five follow the December account sample. These estimates budget 30 sessions using rough per-session figures from [Opus and Haiku](small-first.md), [Sonnet](public-check.md), [Codex](codex-check.md) and [local runs](local-pair.md). Other hosts and Opus 5.5 use the nearest model as a guess. Allow 50% more for the named way. These are estimates, not spending limits. Claude Code gets a $4 limit per session. The other hosts have no dollar cap here.
+Start one line at a time after review. The first five follow the December account sample. Add 50% for the named way.
+
+For Claude Code we used **per-ticket averages from ten-ticket sessions**. The first, third, fourth and fifth tasks each count as one ticket. The list counts as five. That gives 9 tickets times 3 repeats times 2 ways, or 54 tickets. We multiplied the cost and minutes of 20 tickets with Claude Code alone by 54/20.
+
+- [Opus and Haiku](small-first.md) cost $14.77 in 51 minutes and $0.88 in 16 minutes. We used the same Opus figures for both versions.
+- [Sonnet](public-check.md) cost $5.52 in 23 minutes.
+- Starting 30 sessions adds overhead. These small tasks may take less work than the old tickets. Claude Code gets a $4 limit per session.
+- [Codex](codex-check.md) cost $5.39 at list price in 591 seconds for four sessions. We scaled that to 30 sessions. The runner sets no dollar cap for Codex.
 
 ```sh
-# About $22 and 77 minutes
+# About $39.88 and 138 minutes
 python3.11 -m bench.hosted_check matrix --run --host claude --model claude-opus-5-6
-# About $41 and 74 minutes
+# About $40.43 and 74 minutes
 python3.11 -m bench.hosted_check matrix --run --host codex --model gpt-6.3-astra
-# About $1.50 and 30 minutes
+# About $2.38 and 43 minutes
 python3.11 -m bench.hosted_check matrix --run --host claude --model claude-haiku-5-5
-# About $9 and 35 minutes
+# About $14.90 and 62 minutes
 python3.11 -m bench.hosted_check matrix --run --host claude --model claude-sonnet-5-6
-# About $22 and 77 minutes
+# About $39.88 and 138 minutes
 python3.11 -m bench.hosted_check matrix --run --host claude --model claude-opus-5-5
-# About $1.50 and 30 minutes each
-python3.11 -m bench.hosted_check matrix --run --host opencode --model anthropic/claude-haiku-5-5
-python3.11 -m bench.hosted_check matrix --run --host pi --model anthropic/claude-haiku-5-5
-# $0 API and roughly 60 minutes each with a separate llama.cpp server
+```
+
+OpenCode and Pi run **only with a local model**. Project commands share the host's access to files and the network. The runner gives neither host a login and refuses to start without a loopback URL. Use a separate llama.cpp server. Budget $0 in API fees and roughly 60 minutes each, assuming two minutes per session. [Local times](local-pair.md) depend on hardware and model.
+
+```sh
 python3.11 -m bench.hosted_check matrix --run --host opencode --model local --url http://127.0.0.1:8080/v1
 python3.11 -m bench.hosted_check matrix --run --host pi --model local --url http://127.0.0.1:8080/v1
 ```
@@ -90,9 +94,9 @@ Each session starts with an empty home, a temporary Git repository and a short l
 
 | Host | What the check covers | Limits |
 |---|---|---|
-| Claude Code | A fake model asks sandboxed Bash to write in the project and read a dummy login. Only the write may work. | The host can use Keychain or a linked login. The Bash test does not cover every host tool. Cost and tokens come from the result across models. Interrupted replies may be missing. |
+| Claude Code | A fake model asks Bash to write in the project and read a dummy login, two neighbours and this checkout. Only the write may work. The runner checks the shell again before each session. | The CLI can use Keychain or a linked login. Its shell prefix starts an OS sandbox with the project, private scratch space and runtime tools. The probe covers Bash. It cannot verify every host tool or a live login. Cost and tokens come from the result across models. Interrupted replies may be missing. |
 | Codex | The live profile must deny reads of the checkout, a neighbour and a dummy login, and allow project writes. The fake conversation uses read-only mode inside an outer sandbox. | The host can read the linked login. Thread totals must cover the lead and reported workers. Astra uses medium effort and the earlier list prices when each thread stays within 272,000 input tokens. Other prices stay unknown. |
-| OpenCode | An OS sandbox must deny reads of the checkout and a neighbour. | Commands share the host's read access to its linked login and its network. Use a disposable account. Worker runs lack full usage in the JSON stream. |
-| Pi | The same OS probe as OpenCode. The project is trusted for this run. | Commands share the same login and network risks. Pi reports assistant usage. No worker extension is installed. |
+| OpenCode | An OS sandbox must deny reads of the checkout and a neighbour. | The runner adds each child session's token counts from the temporary database to the lead's JSON totals. Missing worker counts block a win. |
+| Pi | The same OS probe as OpenCode. The project is trusted for this run. | Pi reports assistant usage. No worker extension is installed. |
 
-OpenCode and Pi need a private login file for paid calls. On macOS their local runs allow the model port, or all loopback ports for OpenCode's server. Linux shares the host network for these calls. The probes do not rule out detached processes. The numbers cover what each CLI reports. A subscription bill can differ.
+On macOS local OpenCode and Pi runs allow the model port, or all loopback ports for OpenCode's server. Linux shares the host network for these calls. The probes do not rule out detached processes. The numbers cover what each CLI reports. A subscription bill can differ.
