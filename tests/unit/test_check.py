@@ -746,7 +746,8 @@ FAILED (errors=1)
         code, out = self.check('--', UNITTEST)
         self.assertEqual(code, 0, out)
         self.assertIn('OK', out)
-        self.assertIn('1 ran with a temporary home', out)
+        self.assertIn('Related: ran 1 more test file', out)
+        self.assertIn('1, related ran with a temporary home', out)
         self.assertFalse((home / '.tool').exists())
 
     def test_a_test_that_reads_git_sees_a_repository_on_the_base_too(self):
@@ -1182,12 +1183,111 @@ FAILED (errors=1)
         self.assertEqual(code, 1, out)
         self.assertIn('test_b.T', out)
 
-    def test_a_whole_suite_needs_no_related_tests(self):
-        code, out = self.related(UNITTEST, test_b=self.USER.format(2))
+    def test_a_reported_test_needs_no_second_run(self):
+        code, out = self.related(UNITTEST + ' -v', test_b=self.USER.format(2))
         self.assertEqual(self.logs(out), ['1-now.log'])
         self.assertNotIn('Related', out)
         code, out = self.check('--task', '1', f'{UNITTEST} test_a')
         self.assertNotIn('Related', out)
+
+    def test_coverage_npm_script_runs_only_one_file(self):
+        self.write('package.json', '{"scripts":{"test":"node --test app.test.js"}}')
+        self.write('app.test.js', "require('node:test')('app', () => {})")
+        self.write('invoice.test.js', "require('node:test')('invoice', () => require('assert').equal(require('./price'), 1))")
+        self.write('price.js', 'module.exports = 1')
+        self.commit()
+        self.write('price.js', 'module.exports = 2')
+        code, out = self.check('npm test')
+        self.assertEqual(code, 3, out)
+        self.assertIn('Related, not run (1): invoice.test.js', out)
+        code, out = self.check('--runner', 'node', 'npm test')
+        self.assertEqual(code, 1, out)
+        self.assertIn('NEW FAIL [related]', out)
+
+    def test_coverage_unittest_discovery_ignores_a_caller(self):
+        code, out = self.related(UNITTEST + ' discover', invoice_test=self.USER.format(1))
+        self.assertEqual(code, 1, out)
+        self.assertIn('new: test_a (invoice_test.T', out)
+
+    def test_coverage_failfast_in_the_same_file(self):
+        body = 'import m\n' + CASE + '    def test_a(self): self.fail("old")\n    def test_b(self): self.assertTrue(m.ok)\n'
+        self.commit(test_shop=body, m='ok = True')
+        self.write('m.py', 'ok = False')
+        for flag in ('-f', '--failfast'):
+            code, out = self.check(f'{UNITTEST} {flag} test_shop.py')
+            self.assertEqual(code, 1, out)
+            self.assertIn('new: test_b (test_shop.T', out)
+
+    def test_coverage_requires_a_result_for_that_file(self):
+        self.write('tests/test_invoice.py', '')
+        file = self.repo / 'tests/test_invoice.py'
+        for command, output, covered in (
+                ('pytest', 'tests/test_invoice.py::test_total PASSED [100%]', True),
+                ('pytest', 'other/tests/test_invoice.py::test_total PASSED [100%]', False),
+                ('pytest', 'tests/test_invoice.py ... [ 30%]', True),
+                ('pytest -k total', 'tests/test_invoice.py::test_total PASSED [100%]', False),
+                (UNITTEST + ' discover -k total', 'test_total (tests.test_invoice.T.test_total) ... ok', False),
+                ('make test', '> pytest tests/test_invoice.py', False),
+                ('make test', 'test_total (tests.test_invoice.T.test_total) ... ok', True)):
+            with self.subTest(command=command, output=output):
+                plan = CHECK.Plan(dict(command=command, folder=self.repo), CHECK.read(output, command, 0))
+                self.assertEqual(plan.covers(file), covered)
+
+    def test_coverage_bail_keeps_only_finished_files(self):
+        for name in ('app', 'old', 'invoice'):
+            self.write(name + '.test.js', '')
+        command = 'jest --bail app.test.js old.test.js invoice.test.js'
+        output = 'PASS app.test.js\nFAIL old.test.js\nTests: 1 failed, 1 passed, 2 total'
+        plan = CHECK.Plan(dict(command=command, folder=self.repo), CHECK.read(output, command, 1))
+        self.assertTrue(plan.covers(self.repo / 'app.test.js'))
+        self.assertFalse(plan.covers(self.repo / 'old.test.js'))
+        self.assertFalse(plan.covers(self.repo / 'invoice.test.js'))
+
+    def test_coverage_failfast_without_a_known_caller_is_incomplete(self):
+        self.commit(test_shop=ADD.format(True))
+        code, out = self.check(UNITTEST + ' -f')
+        self.assertEqual(code, 1, out)
+        self.assertTrue(out.startswith('INCOMPLETE'), out)
+
+    def test_coverage_pytest_exitfirst(self):
+        self.write('bin/pytest', """#!/bin/sh
+case "$*" in
+  *-x*|*--maxfail*) echo '____ test_old ____
+E   assert False
+=== short test summary info ===
+FAILED test_old.py::test_old
+1 failed in 0.1s'; exit 1;;
+esac
+shift  # --continue-on-collection-errors
+""" + UNITTEST + ' "$@"\n')
+        (self.repo / 'bin/pytest').chmod(0o755)
+        self.commit(test_old='def test_old(): assert False', test_invoice=self.USER.format(1), m='def one(): return 1')
+        self.write('m.py', 'def one(): return 2')
+        for flag in ('-x', '--maxfail=1', '--maxfail 1'):
+            code, out = self.check(f'bin/pytest {flag} test_old.py test_invoice.py')
+            self.assertEqual(code, 1, out)
+            self.assertIn('NEW FAIL [related]', out)
+
+    def test_coverage_jest_bail(self):
+        self.write('bin/jest', """#!/bin/sh
+case "$*" in
+  *--bail*) echo 'FAIL old.test.js
+  ● old
+    Expected: 2
+    Received: 1
+Tests: 1 failed, 1 total'; exit 1;;
+esac
+node --test "$@"
+""")
+        (self.repo / 'bin/jest').chmod(0o755)
+        self.write('old.test.js', '')
+        self.write('invoice.test.js', "require('node:test')('invoice', () => require('assert').equal(require('./price'), 1))")
+        self.write('price.js', 'module.exports = 1')
+        self.commit()
+        self.write('price.js', 'module.exports = 2')
+        code, out = self.check('bin/jest --bail old.test.js invoice.test.js')
+        self.assertEqual(code, 1, out)
+        self.assertIn('NEW FAIL [related]', out)
 
     def test_incomplete_is_first_and_the_task_can_be_repeated(self):
         self.two_projects()
@@ -1434,7 +1534,6 @@ FAILED (errors=1)
                 'cd a && . env/activate && pytest --cov src tests/test_x.py': 'cd a && . env/activate && pytest --continue-on-collection-errors tests/test_y.py',
                 'cd a && npx vitest run src/x.test.ts': 'cd a && npx vitest run src/y.test.ts',
                 'cd a && npx jest src/x.test.ts -t adds': 'cd a && npx jest src/y.test.ts',
-                'cd a && npm test -- src/x.test.ts': 'cd a && npm test -- src/y.test.ts',
                 'cd a && node --test --import tsx src/x.test.ts': 'cd a && node --test --import tsx src/y.test.ts',
         }.items():
             with self.subTest(command):
@@ -1447,7 +1546,7 @@ FAILED (errors=1)
                      "-m 'not aws'", '--ignore tests/aws', "-k 'not slow'"):
             plan = CHECK.Plan(dict(command=f'cd a && pytest tests/test_x.py {more}', folder=str(self.repo)))
             self.assertFalse(plan.runs(self.repo / 'a/tests/test_y.py', []), more)
-        for command in ('npx jest src/x.test.ts --outputFile out.json', 'node --test src/x.test.ts --test-reporter-destination out.tap',
+        for command in ('npm test -- src/x.test.ts', 'npx jest src/x.test.ts --outputFile out.json', 'node --test src/x.test.ts --test-reporter-destination out.tap',
                         'node --test --env-file .env src/x.test.ts', 'uv run --with pytest npx jest src/x.test.ts', 'npm run test:e2e -- src/x.test.ts',
                         'node --test --experimental-loader ./loader.mjs src/x.test.ts'):
             plan = CHECK.Plan(dict(command=f'cd a && {command}', folder=str(self.repo)))
@@ -1471,7 +1570,7 @@ FAILED (errors=1)
         for command in ('cd a && pytest tests', 'cd a && npm test', 'pytest', 'cd a && npx jest src', 'python3 -m unittest discover',
                         'python3 -m unittest discover -s a/tests -v', 'cd a && jest --color src'):
             plan = CHECK.Plan(dict(command=command, folder=str(self.repo)))
-            self.assertTrue(plan.covers(self.repo / ('a/src/y.test.ts' if re.search('jest|npm', command) else 'a/tests/test_y.py')), command)
+            self.assertFalse(plan.covers(self.repo / ('a/src/y.test.ts' if re.search('jest|npm', command) else 'a/tests/test_y.py')), command)
         for command in ('make test', 'ls .', 'export X=1 && cd a && pytest', 'sh run.sh', 'pytest a/tests/test_x.py; true', 'python3 -c "import pytest"', 'pytest a/tests/gone_test.py',
                         'python3 -m unittest discover -s a/tests -k test_a', 'ruff check .', 'python3 -m compileall a/tests', 'make -C web test',
                         'uv run --directory b python3 -m pytest', "bash -c 'cd web && make test'", 'pytest --unknown=1', 'cd a && pytest tests; true',

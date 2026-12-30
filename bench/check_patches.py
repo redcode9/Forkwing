@@ -92,7 +92,7 @@ def run(script, lang, i, case, broken, folder):
     p = subprocess.run([sys.executable, script, '--serial', command], cwd=root, env=env, text=True, capture_output=True)
     return dict(case=name, broken=broken, seconds=round(time.monotonic() - start, 3), status=p.returncode,
                 caught=p.returncode == 1 and 'NEW FAIL [' in p.stdout,
-                output=p.stdout.partition('logs: ')[2].partition('\n')[2].replace(str(folder), '.'))
+                output=p.stdout.partition('logs: ')[2].partition('\n')[2].replace(str(folder), '.').replace(str(Path.home()), '<home>'))
 
 
 def main():

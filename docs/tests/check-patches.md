@@ -7,6 +7,7 @@ All seven extra catches were in Go. Both let all 30 clean changes through.
 are gone. We tried [seven other broken changes](#replay-of-saved-work).
 Both checkers caught one on the first replay. On the second, the revised
 checker caught six and raised alarms on **all seven clean changes**.
+On the third it caught none. Both checkers timed out 13 times each.
 
 ## Rules written before the first run
 
@@ -46,6 +47,14 @@ we ran all 60 again against the saved baseline. The checker caught 9 of 10
 in each language, kept every earlier catch and raised no clean alarms.
 The same three changes slipped through. Median extra seconds were +0.107
 for Python, -0.061 for JavaScript, +0.7325 for Go and +0.093 overall.
+
+After the repair for test files without evidence of a run, we repeated all
+60 against the saved baseline. The checker caught 27 of 30, lost no catches
+and raised no clean alarms. It missed minutes in all three languages again.
+Median extra seconds were +2.3215 for Python, +1.431 for JavaScript,
++6.094 for Go and +2.780 overall. The machine was busy. We timed the
+baseline earlier, so we cannot tell how much of the difference came
+from the checker.
 
 Five tests failed before the first repair. The checker ran an external test despite
 `-short`, missed a different error on the second run of a test, let `GOFLAGS`
@@ -98,8 +107,8 @@ about other projects.
 
 The [replay](../../bench/check_replay.py) gives both checkers the unit test
 files the agent changed. Each checker finds related tests and compares
-failures with the base. Each gets a fresh copy, no network and 25 seconds
-including the copy and patch. The old checker is the same one as below.
+failures with the base. Each gets a fresh copy and no network. The first
+three replays allowed 25 seconds including the copy and patch, plus cleanup.
 
 Rules fixed before running the tests
 
@@ -110,7 +119,7 @@ Rules fixed before running the tests
 - Keep timeouts, setup errors and uncertain results in the record. Any of
   them leaves the comparison open.
 
-### Two replays of the same patches
+### Three replays of the same patches
 
 | Replay | Checker | Catches | Clean alarms | Timeouts | Incomplete runs |
 |---|---|---:|---:|---:|---:|
@@ -118,6 +127,8 @@ Rules fixed before running the tests
 | First | `5369648` | 1/7 | 5/7 | 10/14 | 10/14 |
 | Second | `1cc2153` | 1/7 | 5/7 | 10/14 | 12/14 |
 | Second | `573d198` | 6/7 | 7/7 | 1/14 | 13/14 |
+| Third | `1cc2153` | 1/7 | 7/7 | 13/14 | 13/14 |
+| Third | `02d3085` | 0/7 | 7/7 | 13/14 | 14/14 |
 
 Timeouts count as incomplete. A run can catch a fault and still leave other
 tests unchecked. The second replay also records files left out of the search
@@ -149,9 +160,22 @@ incomplete.** The record is `check-replay-yfgmphvv.jsonl`.
 
 The second replay used the [six second budget](#development-replay) for
 related tests on each version of the code. It predates the changes to task
-records, skip counts and installed files. Those changes still need a replay.
-For a large project, [repeat the check without the file and time limits](../how-it-works.md#when-a-check-is-incomplete).
-The replay keeps its original limits.
+records, skip counts and installed files.
+
+#### Third replay
+
+From 15:22 to 15:33 the computer was busy with other work. Even the old
+checker timed out on three changes it had finished twice before. We did
+not record the load, so we cannot tell how much it affected either checker.
+
+The old checker caught only `small 2-weak`. The revised checker timed out
+on it and lost that catch. Its only run to return was `small 2-same`,
+a clean change with a missing test name. Both raised seven clean alarms.
+All 14 comparisons remain open. The record is `check-replay-fat4qyeq.jsonl`.
+The recorded checker hash matches `02d3085`.
+
+For a large project, run `python3 check.py --full-related --all` to
+[finish the eligible tests](../how-it-works.md#when-a-check-is-incomplete).
 
 ### Where the time went
 
@@ -278,7 +302,32 @@ All three comparisons are incomplete.
 | small 2-same | 8.56 | Clean alarm. The given tests passed and three related files ran. A missing test name left the check open with exit 1. |
 
 The [second replay](#second-replay) followed these three probes.
-Allow about ten minutes to repeat it with the current checker.
+
+### Next replay on a quiet computer
+
+We keep all 14 sessions and the rules for catches, lost failures and new
+failure names. These are still development data. The short runs above
+keep their original grades.
+
+Run the sessions in order of the SHA-256 hash of the patch. Run the two
+checkers one after the other. An even hash puts the old checker first,
+an odd hash the new one. Record the order, CPU count and one, five and
+15 minute load averages before and after each run.
+
+Both get six minutes each, including the copy, patch, tests and base
+comparison. The new checker uses `--full-related`. The old one lacks that
+option. In its temporary copy we set only `MOST` and `RELATED` to
+`sys.maxsize`. We record the hashes of the original and both scripts run.
+There is no shorter time limit per test command.
+
+On clean changes a nonzero exit still counts as an alarm. We list an
+explicit `INCOMPLETE` without a new failure separately if the checker
+returns before six minutes. It still leaves the comparison open. A timeout
+or an incomplete result at the limit counts as an alarm. A new failure
+counts even if other tests did not finish.
+
+Allow **168 minutes** for 14 sessions times two versions times six minutes,
+plus shared setup and cleanup. No model fees.
 
 Run once outside any other sandbox, from the repository root on the Mac
 with the saved studies. No model runs. The command prints the name of a
@@ -286,7 +335,7 @@ new file in `~/.cache/forkwing-bench/data/next` and exits nonzero for a
 loss, a new alarm or an incomplete comparison.
 
 ```sh
-python3.11 -m bench.check_replay
+python3.11 -B -m bench.check_replay
 ```
 
 ## Repeat the pairs

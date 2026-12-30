@@ -55,8 +55,7 @@ CODE = re.compile(r'\.(py|go|[cm]?[jt]sx?|vue|svelte)$')
 SOURCE = re.compile(CODE.pattern + r'|\.(rs|rb|php|java|kt|swift|cs|c|cc|cpp|h|hpp|scala|dart|sh|sql|html|css)$')
 TEST = re.compile(r'_test\.go$|(^|/)(tests?|test_[^/]*|[^/]*_test)\.py$|(^|/)(__tests__/.*|test-[^/]*|[^/]*[._-](test|spec))\.[cm]?[jt]sx?$')
 WORD = re.compile(r'''(?:[^\s'"\\]|'[^']*'|"(?:\\.|[^"\\])*"|\\.)+''')
-RUNNER = re.compile(r'(?:^|[\s/])(-m pytest|pytest|py\.test|-m unittest|jest|vitest|mocha|ava|node(?=.*\s--test\b)|bun test|'
-                    r'(?:npm|pnpm|yarn)(?: run)? test[\w:-]*)(?=\s|$)')
+RUNNER = re.compile(r'(?:^|[\s/])(-m pytest|pytest|py\.test|-m unittest|jest|vitest|mocha|ava|node(?=.*\s--test\b)|bun test)(?=\s|$)')
 RUNNERS = dict(pytest='python3 -m pytest', unittest='python3 -m unittest', node='node --test',
                jest='jest', vitest='vitest run', mocha='mocha', ava='ava', go='go test')
 # A command is only used again for other tests if every word in it is known here. Otherwise an option
@@ -71,7 +70,8 @@ VALUED = dict.fromkeys(('pytest', 'py.test'), {'-c', '-p', '-n', '-o', '-r', '-W
                                                 '--import-mode'})
 VALUED.update(node={'--import', '--require', '-r', '--loader'}, mocha={'--require', '-r', '--timeout', '--config'},
               jest={'-c', '--config'}, vitest={'-c', '--config', '--reporter'})
-DROPPED = re.compile(r"-x|-f|--(exitfirst|failfast|bail|coverage)|--(cov|junit|html|json|coverage|outputFile|maxfail|bail)[\w.-]*=\S+")
+FAST = re.compile(r'-[qvslbi]*[xf][qvslbixf]*|--(?:exitfirst|failfast|bail|maxfail)(?:=\w+)?')
+DROPPED = re.compile(r"--coverage|--(cov|junit|html|json|coverage|outputFile)[\w.-]*=\S+")
 FILTERS = {'-k', '-t', '-g', '-m', '--testNamePattern', '--test-name-pattern', '--grep', '--deselect', '--ignore', '--lf', '--last-failed'}
 # These may touch real services.
 APART = re.compile(r'(?i)(^|[/_.-])(e2e(tests?)?|end[_-]?(2|to)[_-]?end|integration|functional|acceptance|smoke|live)([/_.-]|$)'
@@ -228,6 +228,7 @@ def read(text, command, status=None, expected=()):
     if expected or re.search(r'\bgo\s+test\b.*\s-json\b', command) or re.search(r'(?m)^\{.*"Action":\s*"(start|build-output)"', text):
         return go_report(text, status, expected)
     failed, broken = {}, set()  # name: message; names that stand for a whole file or package
+    reported, passed_files = set(), set()
     seen, ran, claimed, skipped, stopped = False, 0, 0, 0, False
 
     def total(line, *words):
@@ -246,6 +247,13 @@ def read(text, command, status=None, expected=()):
     vitest = any(re.match(r'\s*Test Files\s', x) for x in lines)
     for i, line in enumerate(lines):
         before, last = last, line.strip() or last
+        # Match runner results, never a command echo or a path in a traceback.
+        if m := re.match(r'^(\S+\.py)(?:::\S+ (?:PASSED|FAILED|XPASS|XFAIL)\b| +[.FExX]+ +\[ *\d+%\])', line):
+            reported.add(m[1])
+        elif m := re.match(r'^(?:FAIL: |ERROR: )?(test\w*) \(([\w.]+)\.\w+\.\1\)(?: \.\.\. \w+|$)', line):
+            reported.add(m[2].replace('.', '/') + '.py')
+        elif m := re.match(r'^\s*(?:PASS\s+|✓ +|ok \d+ - )(\S+\.[cm]?[jt]sx?)(?:\s|$)', line):
+            passed_files.add(m[1])
         if line.strip() == '✖ failing tests:':
             repeats = True  # node --test lists its failures again, without their group
             continue
@@ -258,6 +266,8 @@ def read(text, command, status=None, expected=()):
         summary = summary or 'short test summary info' in line
         if summary and (m := re.match(r'(FAILED|ERROR) (.+?)(?: - (.*))?$', line)):  # pytest
             add(m[2], m[3], '::' not in m[2])
+            if '::' in m[2]:
+                reported.add(m[2].split('::')[0])
         elif m := re.match(r'(?:=+ )?(\d+ (?:passed|failed|errors?|skipped|deselected|warnings?|x\w+)\b.*?'
                            r'|no tests ran) in [\d.]+s', line):
             seen = True
@@ -285,6 +295,7 @@ def read(text, command, status=None, expected=()):
             add(m[1] if whole else m[1] + m[2], whole=whole)
         elif m := re.match(r'\s*(?:FAIL|PASS)\s+(\S+\.[cm]?[jt]sx?)\b', line):  # jest
             source = m[1]
+            reported.add(source)
         elif (m := re.match(r'\s+● (.+)', line)) and source and m[1] != 'Console':
             whole = m[1].startswith('Test suite failed')
             add(source if whole else f'{source} > {m[1]}', whole=whole)
@@ -340,7 +351,11 @@ def read(text, command, status=None, expected=()):
         if not body:
             partial.add(name)
         failed[name] = '\n'.join(filter(None, (body, failed[name])))
-    return dict(failed=failed, skipped=skipped, partial=partial, broken=broken, seen=seen, ran=ran, unnamed=max(0, claimed - len(failed)),
+    # The failure itself can be halfway through a file. Run that file again too.
+    if status or failed or claimed:
+        stopped |= any(FAST.fullmatch(unquote(w)) for w in WORD.findall(command))
+    return dict(reported=passed_files if stopped else reported | passed_files,
+                failed=failed, skipped=skipped, partial=partial, broken=broken, seen=seen, ran=ran, unnamed=max(0, claimed - len(failed)),
                 stopped=stopped, go_text=go_text)
 
 
@@ -546,16 +561,18 @@ def operators(command):
 class Plan:
     """Which test files a command covers, and the same command for other test files."""
 
-    def __init__(self, check):
+    def __init__(self, check, result=None):
         command, self.folder = check['command'].strip(), Path(check['folder'])
         self.head, self.keep, self.paths, self.runner, self.part = [], [], [], None, False
         while first := re.match(rf'cd\s+({WORD.pattern}?)\s*(&&|;)\s*', command):
             self.head.append(first[0].strip())
             self.folder = Path(os.path.realpath(self.folder / unquote(first[1])))
             command = command[first.end():]
+        self.reported = {self.folder / name for name in (result or {}).get('reported', ())}
+        self.stopped = bool(result and result.get('stopped'))
         if check.get('runner') and not (check['runner'] == 'go' and re.match(r'go\s+test\b', command)):
             # No flags, paths or shell fragments from a wrapper go into the new command.
-            self.head, self.part = ['cd ' + shlex.quote(str(self.folder)) + ' &&'], True
+            self.head = ['cd ' + shlex.quote(str(self.folder)) + ' &&']
             command = RUNNERS[check['runner']]
         if re.match(r'go\s+test(?:\s|$)', command) and not operators(command):
             self.runner = 'go'
@@ -580,7 +597,7 @@ class Plan:
         known = RUNNER.search(' '.join(re.sub(r'\s', '_', w) for w in words))
         clear = known and not set(operators(command)) - {'|'} and not re.search(r'[`\n]|\$\(', command) and not any(
             re.search(r'[;|<>()#]|(?<!&)&(?!&)', w) for w in bare)
-        if not clear:  # it covers nothing, so the related tests are at least listed
+        if not clear:  # only the report can tell us what ran
             return
         count = len(known.string[:known.end()].split())
         self.keep = words[:count]
@@ -588,15 +605,19 @@ class Plan:
         clear = clear and 'PYTEST_ADDOPTS' not in ' '.join([*self.keep, *(n for n, _ in check.get('env', ()))])
         self.part |= not clear
         name = known[1].split()[-1]
-        clear = clear and not APART.search(name.replace(':', '_'))
         if name in ('pytest', 'py.test'):
             self.keep.append('--continue-on-collection-errors')
         rest = [(w, unquote(w)) for w in words[count:]]
-        discover = name == 'unittest' and rest and rest[0][1] == 'discover'
-        while rest and not discover:
+        while rest:
             word, text = rest.pop(0)
+            if name == 'unittest' and text == 'discover':
+                self.part |= any(value.startswith('-k') for _, value in rest)
+                break  # direct runs take files instead of discovery options
             option, path, inner = text.split('=')[0], *self.find(text, name)
-            if option in FILTERS:  # it selects tests by name
+            if FAST.fullmatch(text):
+                if text in ('--maxfail', '--bail') and rest and rest[0][1].isdigit():
+                    rest.pop(0)
+            elif option in FILTERS:  # it selects tests by name
                 self.part = True
                 value = text if '=' in text else rest.pop(0)[1] if rest and option not in ('--lf', '--last-failed') else ''
                 # Without its filter the command could run what somebody left out on purpose.
@@ -613,14 +634,7 @@ class Plan:
             elif not DROPPED.fullmatch(text):
                 clear = False
                 self.part = True
-        if discover:
-            options = [t for _, t in rest[1:] if t not in ('-v', '-q', '-b', '-f')]
-            if options[:1] == ['-s'] and len(options) == 2 and self.find(options[1], '')[0]:
-                self.paths = [self.find(options[1], '')[0]]
-            else:
-                self.part |= bool(options)
         self.runner = name if clear else None
-        self.paths = self.paths or [self.folder]
 
     def find(self, text, runner):
         name, _, rest = text.partition('::')
@@ -633,10 +647,12 @@ class Plan:
         return (path if path.exists() else None), rest
 
     def covers(self, file):
-        if self.runner == 'go':
+        if self.part or self.runner == 'go':
             return False
-        python = self.runner in PYTHON
-        return not self.part and (not self.runner or python == (file.suffix == '.py')) and any(p in (file, *file.parents) for p in self.paths)
+        if file in self.reported:
+            return True
+        return (not self.stopped and self.runner is not None and
+                (self.runner in PYTHON) == (file.suffix == '.py') and file in self.paths)
 
     def runs(self, file, tests):
         """True if this command can run the file and nothing that may touch real services."""
@@ -851,9 +867,10 @@ def go_related(root, changed, checks, limit, base, limited=at_limit):
     return more, left
 
 
-def related(root, commit, changed, checks, limited=at_limit):
+def related(root, commit, changed, checks, limited=at_limit, results=None):
     """Return batches, omitted paths and projects without a known runner."""
-    plans, groups, left, more = [Plan(c) for c in checks], {}, [], []
+    plans = [Plan(c, (results or {}).get(i)) for i, c in enumerate(checks)]
+    groups, left, more = {}, [], []
     areas = {}  # several projects in one repository may have files of the same name
     for status, name in changed:
         if name.endswith('.go'):
@@ -1408,7 +1425,7 @@ def main():
             files_ready = copier.submit(base_files, root, commit, copy, temp)  # while the search goes on
         if commit and whole:
             try:
-                more, left, lost = related(root, commit, changes, checks, limited)
+                more, left, lost = related(root, commit, changes, checks, limited, now)
                 missing = list(removed_tests(root, commit, changes))
                 if missing:
                     failed_search = 'old test names not checked: ' + ', '.join(missing)

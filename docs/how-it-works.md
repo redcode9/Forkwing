@@ -78,6 +78,13 @@ tell whether a replacement checks the same thing.
 
 For Python and JavaScript it looks for imports, callers, changed names and
 data file names, including untracked files. It tries the closest matches first.
+A related file counts if a direct test command names it or the runner
+reports the file or a test in it. A folder or a test count alone tells us
+too little. Forkwing runs the other files directly or lists what it missed.
+If a command stops at the first failure, even the failing file may have
+more tests. Forkwing retries related files without that flag. Repeat the
+original command without the flag to finish the whole suite.
+
 Related tests share 60 seconds on each version by default.
 Use `--related-seconds` to change this.
 The default limit is 40 files per project or 40 Go packages per module.
@@ -94,7 +101,8 @@ individual tests in a passing file. The result adds those skips across batches.
 
 ## Tests behind a wrapper
 
-If `make test` runs only part of the suite, tell Forkwing how to run other tests.
+For wrappers such as `npm test` or `make test`, tell Forkwing how to run other tests.
+If the project uses Node's test runner, use `python3 check.py --runner node "npm test"`.
 For example, if they run with `python3 -m unittest`, use this command.
 
 ```sh
