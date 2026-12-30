@@ -189,47 +189,33 @@ The old caps were 45 minutes for Ornith development, 60 for Qwen4
 development and 11 hours per final machine. Sessions had at most 210
 seconds in development and 300 in the original final plan.
 
-Here is the revised plan for two T4s. Both final runs use two sessions
-at once. Ornith has one server per card. Qwen4 shares one server across
-both cards. For Ornith development we need two slots per card to fit
-all 40 pairs. One per card would take 40 half waves, or 8,400 seconds
-even at the old 210 seconds before setup.
+The second plan gave Ornith 300 seconds in development and 320 in the
+final. We ran that development and only 19 of 40 plain sessions finished
+normally, below the 75% target set beforehand. Both ways lost 21 sessions
+to the limit after a median of about 4,900 written tokens. So Ornith now
+gets 900 seconds each way. We repeat development at that limit before any
+new task runs. No final run had started. Scoring and win rules stay the same.
+
+Here is the current plan for two T4s. Ornith has one server per card with
+two slots each. Qwen4 shares one server with two slots across both cards.
 
 | Model | Run | Slots total | Half waves | Seconds per side | Machine estimate | Hard cap |
 |---|---|---:|---:|---:|---:|---:|
-| Ornith 9B | Development | 4 | 20 | 300 | 118 min | 2 h |
-| Ornith 9B | Final | 2 | 60 | 320 | 345 min | 6 h |
+| Ornith 9B | Development | 4 | 20 | 900 | 318 min | 6 h |
+| Ornith 9B | Final | 4 | 30 | 900 | 470 min | 9 h |
 | Qwen4 35B A3B | Development | 2 | 16 | 340 | 119 min | 2 h |
 | Qwen4 35B A3B | Final | 2 | 60 | 310 | 345 min | 6 h |
 
 Multiply half waves by the session limit plus ten seconds for setup and
 grading. Add 850 seconds for Ornith or 1,500 for Qwen4 and round up to
-minutes. In the logs, setup through the old calibration took 338 and
-761 seconds. The extra allowance covers longer probes and variation.
-The estimate assumes every half wave takes the full limit. It excludes
-queue time and retries. The runner reserves time for both sides before
-starting a wave. If the machine runs out of time, report incomplete.
+minutes. The estimate assumes every half wave takes the full limit. It
+excludes queue time and retries. The runner reserves time for both sides
+before starting a wave. If the machine runs out of time, report incomplete.
+Each final cap leaves room to repeat both sides of one wave.
 
-Before the final runs we cut both sides by ten seconds to allow one
-full retry. Repeating both halves adds 660 seconds for Ornith or 640
-for Qwen4. That leaves 290 or 260 seconds inside six hours. If another
-machine must finish one wave, allow for setup again. With setup, that
-wave takes up to an estimated 26 minutes for Ornith or 36 for Qwen4.
-
-Ornith's 29 plain timeouts had a median of 2,119 written tokens and
-10.08 written tokens/s including reads and tools. Short probes averaged
-16.15 written tokens/s per slot at four slots per card and 23.89 at
-two. If the same proportion holds, 300 seconds gives about 4,470 written
-tokens per session (10.08 × 23.89 / 16.15 × 300). The one-slot probe was
-cold, so we lack a clean rate for the final load. Only 11/40 plain
-sessions exited before the limit. Reaching 30/40 needs at least 19 more
-to finish. The logs end at the cutoff and cannot tell us whether they
-will. All 15 plain Qwen4 sessions exited in time.
-
-Charging two cards separately, one development job costs up to four GPU
-hours and one final job up to twelve. All four caps total 32 GPU hours,
-above the 29.4 available before these runs. Check quota before each job.
-Model API charges are $0.
+All 15 plain Qwen4 sessions exited in time. The four jobs need at most
+23 machine hours. Kaggle counts a machine with two cards once. Check quota
+before each job. Model API charges are $0.
 
 ## The first two development runs
 

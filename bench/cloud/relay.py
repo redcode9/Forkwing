@@ -16,9 +16,9 @@ def budget(plan):
     """Slots per server, seconds per session and seconds per machine."""
     split = plan['model'] == 'qwen'
     if plan['suite'] == 'relay-dev':
-        return 2, 340 if split else 300, 7200
+        return (2, 340, 7200) if split else (2, 900, 21600)
     # Leave room for both sides of one retry.
-    return (2, 310, 21600) if split else (1, 320, 21600)
+    return (2, 310, 21600) if split else (2, 900, 32400)
 
 
 def tasks(plan):

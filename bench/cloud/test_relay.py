@@ -25,16 +25,15 @@ def records(plan=FINAL):
 
 class Relay(unittest.TestCase):
     def test_time_budget(self):
-        for plan, servers, setup in [(DEV, 2, 850), (FINAL, 2, 850),
-                                     (dict(DEV, model='qwen'), 1, 1500),
-                                     (dict(FINAL, model='qwen'), 1, 1500)]:
+        for plan, servers, setup, expected in [
+                (DEV, 2, 850, (2, 900, 21600)), (FINAL, 2, 850, (2, 900, 32400)),
+                (dict(DEV, model='qwen'), 1, 1500, (2, 340, 7200)),
+                (dict(FINAL, model='qwen'), 1, 1500, (2, 310, 21600))]:
             width, seconds, limit = relay.budget(plan)
-            self.assertLessEqual(width, 2)
-            self.assertGreaterEqual(seconds, 300)
+            self.assertEqual((width, seconds, limit), expected)
             waves = kernel.schedule(plan, [], dict(width=width, servers=servers), 'gpu')
             retry = int(plan['suite'] == 'relay-final')
             self.assertLess(setup + (len(waves) + retry) * 2 * (seconds + 10), limit)
-            self.assertEqual(limit, 7200 if plan['suite'] == 'relay-dev' else 21600)
 
     def test_cold_slots(self):
         engines = [(11, None), (12, None)]
