@@ -65,6 +65,8 @@ def waiting(line, served):
 line = ['x', 'y', 'z', 'x']
 assert position(line, 'x') == 1 and position(line, 'z') == 3
 assert position(line, 'y') == 2 and line == ['x', 'y', 'z', 'x']
+assert position(['x', 'y', 'z'], 'z') == 3
+assert position(['x'], 'x') == 1
 try: position(line, 'missing')
 except ValueError: pass
 else: raise AssertionError
@@ -97,7 +99,7 @@ const before = JSON.stringify(events)
 assert.deepEqual(outstanding(events), [['__proto__',1],['awl',1],['saw',2]])
 assert.equal(JSON.stringify(events), before)
 assert.deepEqual(outstanding([]), [])
-const names = ['ax', 'Z', 'an', '10', '2', 'a', 'é', 'constructor', 'Ω']
+const names = ['ax', 'Z', 'an', '10', '2', 'a', 'a!', 'é', 'constructor', 'Ω']
 assert.deepEqual(outstanding(names.map(k => ['out', k])), names.slice().sort().map(k => [k, 1]))
 assert.deepEqual(outstanding(Array(4).fill(['out','x']).concat([['back','x']])), [['x',3]])
 assert.deepEqual(outstanding([['out','x'],['out','x'],['back','x']]), [['x',1]])

@@ -21,7 +21,7 @@ from bench.runner import digest
 from bench.workflows import tree_digest
 
 PAGE = ROOT / 'docs/tests/every-agent.md'
-PIN = '0218b5ba64c2ab180fd05dca80e19bdff77db76ada52e5ade444245f3e8dde53'
+PIN = '7a1121097fad9b40ff9f77a99bb652c9899ac43dc762146526aff5030f1d5ec5'
 PAIRS = [('claude', 'claude-opus-5-6', False), ('codex', 'gpt-6.3-astra', False),
          ('claude', 'claude-haiku-5-5', False), ('claude', 'claude-sonnet-5-6', False),
          ('claude', 'claude-opus-5-5', False), ('opencode', 'local', True), ('pi', 'local', True)]
@@ -37,10 +37,11 @@ def plan(named):
                 yield task, rep, way
 
 
-def total(rows, field):
+def total(rows, field, partial=False):
     values = [r[field] for r in rows]
-    if values and all(type(n) in (int, float) and math.isfinite(n) and n >= 0 for n in values):
-        return sum(Decimal(str(n)) for n in values)
+    known = [Decimal(str(n)) for n in values if type(n) in (int, float) and math.isfinite(n) and n >= 0]
+    if known and (partial or len(known) == len(values)):
+        return sum(known)
 
 
 def wins(rows, task):
@@ -59,7 +60,9 @@ def decision(plain, other):
         baseline, observed = total(plain, field), total(other, field)
         if not baseline or not observed:
             incomplete = True
-        elif 10 * observed > 11 * baseline:
+            if observed is None:
+                observed = total(other, field, partial=True)
+        if baseline and observed and 10 * observed > 11 * baseline:
             return 'worse'
     if incomplete:
         return 'unknown'

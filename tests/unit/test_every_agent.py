@@ -80,6 +80,16 @@ class FixedTasks(unittest.TestCase):
         test[0]['seconds'] = 76
         self.assertEqual(study.decision(plain, test), 'unknown')
 
+    def test_partial_total_can_prove_a_loss(self):
+        for field in ('tokens', 'seconds'):
+            with self.subTest(field=field):
+                other = rows()
+                for r in other:
+                    r[field] = 125
+                other[0][field] = None
+                self.assertEqual(study.decision(rows(), other), 'worse')
+                self.assertEqual(study.decision(other, rows()), 'unknown')
+
     def test_log_and_table(self):
         with tempfile.TemporaryDirectory() as tmp:
             log = Path(tmp) / 'runs.jsonl'
@@ -135,6 +145,24 @@ class FixedTasks(unittest.TestCase):
             self.assertIsNone(host.receipt('codex', 'fixture', text, top)['tokens'])
             (folder / 'rollout-child.jsonl').write_text(json.dumps(event))
             self.assertEqual(host.receipt('codex', 'fixture', text, top)['tokens'], 100)
+
+    def test_codex_savings_below_quarter(self):
+        from bench.codex_check import PLAN
+        with tempfile.TemporaryDirectory() as tmp:
+            top = Path(tmp)
+            folder = top / 'home/.codex/sessions'
+            folder.mkdir(parents=True)
+            text = '{"type":"thread.started","thread_id":"lead"}\n{"type":"turn.completed"}'
+            plain, other = rows(), rows()
+            for side, count in ((plain, 12500), (other, 9376)):
+                data = dict(input_tokens=count, output_tokens=0)
+                event = dict(payload=dict(type='token_count', info=dict(total_token_usage=data)))
+                (folder / 'rollout-lead.jsonl').write_text(json.dumps(event))
+                bill = host.receipt('codex', PLAN['model'], text, top)
+                self.assertIsNotNone(bill['usd'])
+                for r in side:
+                    r.update(bill)
+            self.assertEqual(study.decision(plain, other), 'never worse')
 
     def test_resume_never_retries_a_reserved_session(self):
         def fake(row, url, path):
@@ -249,8 +277,21 @@ class FixedTasks(unittest.TestCase):
                 db.execute("delete from session_v2 where id='child'")
             self.assertIsNone(host.receipt('opencode', 'fixture', text, top, True)['tokens'])
 
+    def test_failed_worker_without_usage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            step = dict(type='step_finish', sessionID='lead', part=dict(tokens=dict(total=100)))
+            for tool in ('task', 'subagent'):
+                part = dict(tool=tool, state=dict(status='error', input={}))
+                text = json.dumps(step) + '\n' + json.dumps(dict(type='tool_use', part=part))
+                row = host.receipt('opencode', 'fixture', text, Path(tmp), True)
+                self.assertIn('missing worker usage', row['errors'])
+                self.assertIsNone(row['tokens'])
+
     def test_estimates(self):
         page = study.PAGE.read_text()
+        records = study.PAGE.with_name('codex-check.jsonl').read_text().splitlines()
+        seconds = sum(json.loads(line)['seconds'] for line in records)
+        self.assertIn(f'in {seconds:.1f} seconds for four sessions', page)
         self.assertIn('ten-ticket sessions', page)
         for usd, minutes in ((14.77, 51), (.88, 16), (5.52, 23)):
             self.assertIn(f'${usd * 54 / 20:.2f} and {round(minutes * 54 / 20)} minutes', page)

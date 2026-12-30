@@ -410,7 +410,7 @@ def worker_usage(top, lead, expected, unnamed):
 
 def receipt(host, model, text, top, local=False):
     """Count only final usage events. Do not retain tool arguments or model text."""
-    from bench.codex_check import PLAN, dollars, usages
+    from bench.codex_check import PLAN, unrounded_dollars, usages
     from bench.codex_read import agents
     from bench.hosted_check import events, parse
     from bench.final_check import complete
@@ -450,7 +450,7 @@ def receipt(host, model, text, top, local=False):
                 all(any(f.name.endswith('-' + t + '.jsonl') for f in files) for t in {lead, *children})):
             tokens = [u['input_tokens'] + u['output_tokens'] for u in bills]
             if model == PLAN['model'] and all(u['input_tokens'] <= 272000 for u in bills):
-                costs = [dollars(u) for u in bills]
+                costs = [unrounded_dollars(u) for u in bills]
         if not any(r.get('type') == 'turn.completed' for r in rows):
             errors.append('no turn')
     if host == 'pi' and not any(r.get('type') == 'agent_end' for r in rows):
@@ -491,7 +491,7 @@ def receipt(host, model, text, top, local=False):
         if host == 'opencode' and kind == 'tool_use':
             state = part['state']
             tools = [(part['tool'], state['input'], state.get('status') == 'completed')]
-            if part['tool'] in ('task', 'subagent') and state.get('status') != 'error':
+            if part['tool'] in ('task', 'subagent'):
                 meta = state.get('metadata') or {}
                 meta = meta.get('metadata') or meta
                 child = meta.get('sessionID') or meta.get('sessionId') or state['input'].get('sessionID')

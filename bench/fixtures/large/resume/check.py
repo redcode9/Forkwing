@@ -24,6 +24,7 @@ def check_typed_voucher():
 
 
 def check_voucher_is_capped():
+    assert invoice.total(BOOK, dict(percent=125)) == dict(net=0, tax=0, total=0)
     assert invoice.total(BOOK, dict(euros=50)) == dict(net=0, tax=0, total=0)
 
 

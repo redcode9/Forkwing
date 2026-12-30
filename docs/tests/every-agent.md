@@ -45,7 +45,7 @@ These are known development tasks. Three tries can expose a repeatable failure. 
 
 ## Reproduce
 
-Use Python 3.11, Git, Node and the four CLIs. Pi needs a recent Node. The free checks require no login. The first runs the [frozen fixtures](../../bench/every_task.py) before and after the reference edits and checks the partial queue repair. The second sends the spelling request through each installed CLI to a scripted server on loopback. It checks Claude Bash and compares OpenCode lead and worker tokens with the server count. Neither adds a result. The [grader tests](../../tests/unit/test_every_task.py) also try three wrong and two unusual correct solutions per task.
+Use Python 3.11, Git, Node and the four CLIs. Pi needs a recent Node. The free checks require no login. The first runs the [frozen fixtures](../../bench/every_task.py) before and after the reference edits and checks the partial queue repair. The second sends the spelling request through each installed CLI to a scripted server on loopback. It checks Claude Bash and compares OpenCode lead and worker tokens with the server count. Neither adds a result. The [grader tests](../../tests/unit/test_every_task.py) also try at least three wrong and two unusual correct solutions per task.
 
 ```sh
 python3.11 -m bench.hosted_check matrix --verify
@@ -64,7 +64,7 @@ For Claude Code we used **per-ticket averages from ten-ticket sessions**. The fi
 - [Opus and Haiku](small-first.md) cost $14.77 in 51 minutes and $0.88 in 16 minutes. We used the same Opus figures for both versions.
 - [Sonnet](public-check.md) cost $5.52 in 23 minutes.
 - Starting 30 sessions adds overhead. These small tasks may take less work than the old tickets. Claude Code gets a $4 limit per session.
-- [Codex](codex-check.md) cost $5.39 at list price in 591 seconds for four sessions. We scaled that to 30 sessions. The runner sets no dollar cap for Codex.
+- [Codex](codex-check.md) cost $5.39 at list price in 590.2 seconds for four sessions. We scaled that to 30 sessions. The runner sets no dollar cap for Codex.
 
 ```sh
 # About $39.88 and 138 minutes

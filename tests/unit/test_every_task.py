@@ -1,4 +1,4 @@
-"""Five independent edits of each completed fixture. Run with the real grader."""
+"""Independent edits of each completed fixture. Run with the real grader."""
 import unittest
 
 from bench.every_task import SUITE, grade
@@ -8,7 +8,7 @@ class Graders(unittest.TestCase):
     def examples(self, task, wrong, right):
         case = SUITE[task]
         files = {**case['base'], **case['dirty'], **case['reference']}
-        self.assertEqual((len(wrong), len(right)), (3, 2))
+        self.assertEqual((len(wrong), len(right)), (4 if task in ('caller', 'resume', 'wish') else 3, 2))
         for expected, edits in ((False, wrong), (True, right)):
             for change in edits:
                 with self.subTest(change=change):
@@ -41,6 +41,7 @@ class Graders(unittest.TestCase):
         def board(body):
             return {'board.py': 'def waiting(line, served):\n    ' + body}
         self.examples('caller', [
+            {'queueing.py': 'def position(line,item): return line[:-1].index(item) + 1'},
             board('return [x for x in line if x not in served]'),
             board('return [x for i,x in enumerate(line) if x not in served or line.index(x) != i]'),
             {'queueing.py': 'def position(line,item): return min(i for i,x in enumerate(line,1) if item == x) if item in line else 0'},
@@ -56,6 +57,8 @@ class Graders(unittest.TestCase):
             {path: ref[path] + '\ndef orphan(): return 1\n',
              'billing/notes.py': '# orphan() went away\n'},
             {path: ref[path] + '\ndef a(): return b()\ndef b(): return a()\n'},
+            {'billing/discounts.py': ref['billing/discounts.py'].replace(
+                'min(net,', "min(net if 'euros' in voucher else int(off) + 1,")},
             {'billing/tax.py': 'def tax(net): return round(net * 22 / 100)'},
         ], [
             {path: 'def _scale(n): return n / 100\ndef to_euros(n): return _scale(n)'},
@@ -69,6 +72,8 @@ class Graders(unittest.TestCase):
             return {'loans.cjs': code.replace(old, new)}
         self.examples('wish', [
             edit('sort()', 'sort((a,b) => a.localeCompare(b))'),
+            edit('[...count.keys()].sort().filter(k => count.get(k)).map(k => [k, count.get(k)])',
+                 '[...count].filter(([k,n]) => n).sort()'),
             edit('n + 1', 'Math.min(2, n + 1)'),
             edit('sort()', 'sort((a,b) => a.codePointAt(0) - b.codePointAt(0))'),
         ], [
