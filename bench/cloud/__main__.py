@@ -1,0 +1,228 @@
+"""Prepare or collect a private Kaggle kernel or a free Colab T4 run."""
+import argparse, base64, fcntl, hashlib, io, json, os, re, secrets, signal, subprocess, sys, tarfile, tempfile, time
+from pathlib import Path
+from . import pack, restore, unpack
+
+ROOT = Path(__file__).resolve().parents[2]
+CACHE = Path.home() / '.cache/forkwing-bench'
+STORE = CACHE / 'data/next/kaggle'
+BIN = Path.home() / '.local/bin'
+TOTAL = dict(smoke=8, matrix=120, weak=48)
+MODULES = """__init__ activation_sandbox agent_host revisions betting paired runner report efficiency
+competitive compare isolated workflows hosted_check every_task every_agent real_bugs arms quality
+backlog_check broken_results trap_tickets codex_check final_check codex_read pi_activation
+opencode_activation common_host local_pilot""".split()
+FILES = ['bin/forkwing.mjs', 'package.json', 'skills/forkwing/SKILL.md',
+         'skills/forkwing/references', 'skills/forkwing/scripts/check.py', 'skills/forkwing/scripts/look.py',
+         'bench/fixtures/activation_tasks.json', 'bench/fixtures/large', 'tests/unit/test_every_task.py',
+         *['bench/manifests/' + m + '.json' for m in
+           ('arms', 'workflows', 'codex-check', 'final-check', 'trap-tickets', 'local-pilot')]]
+BOOT = r'''import base64, hashlib, io, os, subprocess, sys, tarfile, tempfile
+data = base64.b64decode({archive!r}, validate=True)
+if hashlib.sha256(data).hexdigest() != {digest!r}: raise ValueError('archive')
+with tempfile.TemporaryDirectory(dir='/tmp') as root:
+    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+        tar.extractall(root, **({{"filter": "data"}} if hasattr(tarfile, "data_filter") else {{}}))
+    with open(os.path.join(root, 'job.py'), 'w') as script:
+        script.write("from bench.cloud import kernel, unpack\nkernel.run(*unpack('{config}'))")
+    with subprocess.Popen([sys.executable, '-u', 'job.py'], cwd=root, stdout=subprocess.PIPE, text=True) as job:
+        for line in job.stdout:
+            print(line, end='', flush=True)
+        if job.wait(): raise RuntimeError('kernel stopped', job.returncode)
+'''
+
+def archive(ref, suite, preview=False):
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=ROOT)
+    commit = git('rev-parse', '--verify', '--end-of-options', ref + '^{commit}').decode().strip()
+    modules = MODULES + (['local_compare', 'local_driver', 'local_tasks'] if suite == 'weak' else [])
+    files = FILES + ['bench/' + m + '.py' for m in modules]
+    if git('ls-tree', commit, 'bench/cloud'):
+        files += ['bench/cloud/' + m + '.py' for m in ('__init__', 'kernel', 'machine', 'hosts')]
+    elif preview:
+        print('Preview only. This commit lacks bench/cloud.')
+    else:
+        raise ValueError('choose a commit that includes bench/cloud')
+    data = git('archive', '--format=tar.gz', commit, '--', *files)
+    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+        for member in tar:
+            path = Path(member.name)
+            if not member.isdir() and (not member.isfile() or any(p.startswith('.') for p in path.parts)
+                    or path.suffix not in ('.md', '.py', '.txt', '.json', '.mjs')
+                    or re.search(rb'/(Users|home)/[\w.-]+/|-----BEGIN .*PRIVATE KEY-----', tar.extractfile(member).read())):
+                raise ValueError('review archive member ' + member.name)
+    return commit, data
+
+def owner():
+    name = os.environ.get('KAGGLE_USERNAME')
+    if not name:
+        probe = CACHE / 'next/kaggle/probe/kernel-metadata.json'
+        name = json.loads(probe.read_text())['id'].split('/')[0]
+    if not re.fullmatch('[a-z0-9_-]+', name):
+        raise ValueError('invalid Kaggle account')
+    return name
+
+def kaggle(*args):
+    return subprocess.check_output([BIN / 'kaggle', 'kernels', *args], text=True)
+
+def remote(folder):
+    if not re.fullmatch('forkwing-(smoke|matrix|weak)-(ornith|small|qwen)-[a-f0-9]{16}', folder.name):
+        raise ValueError('invalid run')
+    key = owner() + '/' + folder.name
+    with tempfile.TemporaryDirectory(dir=STORE) as tmp:
+        kaggle('pull', key, '-m', '-p', tmp)
+        meta = json.loads((Path(tmp) / 'kernel-metadata.json').read_text())
+        if meta['id'] != key or meta['is_private'] is not True:
+            raise ValueError('expected our private kernel')
+    return key
+
+def events(folder):
+    return [unpack(line) for line in (folder / 'records').read_text().splitlines()]
+
+def receive(folder, plan, lines, raw=False):
+    seen = events(folder)
+    for line in lines:
+        if not raw and 'FW1 ' not in line:
+            print(line.rstrip(), flush=True)
+            continue
+        line = line.strip() if raw else line.split('FW1 ', 1)[1].strip()
+        event = unpack(line)
+        i = event['seq']
+        if 0 <= i < len(seen) and event == seen[i]:
+            continue
+        if i != len(seen) or event['machine'].split('/')[-1] != folder.name:
+            raise ValueError('missing or conflicting record')
+        seen.append(event)
+        rows = restore(plan, seen)
+        with (folder / 'records').open('a') as out:
+            print(line, file=out, flush=True)
+            os.fsync(out.fileno())
+        print('record', i, 'sessions', len(rows), flush=True)
+
+def export(folder, plan):
+    seen = events(folder)
+    rows = restore(plan, seen)
+    for name, items in [('runs', rows), ('events', seen)]:
+        (folder / (name + '.jsonl')).write_text(''.join(json.dumps(r) + '\n' for r in items))
+    print(folder.name, len(rows), 'sessions reserved')
+    return seen, len(rows)
+
+def stream(folder, plan, cmd, cwd=None):
+    with subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, text=True, start_new_session=True,
+                          env=dict(os.environ, PYTHONUNBUFFERED='1')) as proc:
+        try:
+            receive(folder, plan, proc.stdout)
+            return proc.wait()
+        except BaseException:
+            if proc.poll() is None:
+                proc.send_signal(signal.SIGINT)
+            raise
+
+def collect(folder, plan, follow=False):
+    key = remote(folder)
+    if follow:
+        stream(folder, plan, [BIN / 'kaggle', 'kernels', 'logs', key, '-f'])
+    status = kaggle('status', key).lower()
+    if not re.search(r'\b(complete|error|cancelled|canceled)\b', status):
+        raise SystemExit('Kaggle still running. Pull again later.')
+    if 'complete' not in status:
+        receive(folder, plan, kaggle('logs', key).splitlines())
+        return
+    with tempfile.TemporaryDirectory(dir=STORE) as tmp:
+        for _ in range(4):
+            try:
+                kaggle('output', key, '-p', tmp, '--file-pattern', '^records$')
+                receive(folder, plan, (Path(tmp) / 'records').read_text().splitlines(), True)
+                return
+            except (subprocess.CalledProcessError, FileNotFoundError):
+                time.sleep(5)
+        raise SystemExit('Output unavailable. Live records kept. Pull again later.')
+
+def push(a, pointer, plan, data, prior):
+    slug = pointer.name + '-' + secrets.token_hex(8)
+    folder = STORE / slug
+    folder.mkdir(mode=0o700)
+    (folder / 'plan.json').write_text(json.dumps(plan))
+    (folder / 'records').write_text(''.join(pack(e) + '\n' for e in prior))
+    state = folder / 'status'
+    print(slug, flush=True)
+    with tempfile.TemporaryDirectory(dir=STORE) as tmp:
+        (Path(tmp) / 'run.py').write_text(BOOT.format(archive=base64.b64encode(data).decode(),
+            digest=plan['archive'], config=pack([plan, prior, a.on, slug])))
+        if a.on == 'kaggle':
+            meta = dict(id=owner() + '/' + slug, title=slug, code_file='run.py', language='python',
+                        kernel_type='script', is_private=True, enable_gpu=True, enable_internet=True,
+                        dataset_sources=[], competition_sources=[], kernel_sources=[], model_sources=[])
+            (Path(tmp) / 'kernel-metadata.json').write_text(json.dumps(meta))
+            msg = kaggle('push', '-p', tmp, '--accelerator', 'NvidiaTeslaT4')
+            if slug not in msg or 'error' in msg.lower():
+                raise SystemExit('check Kaggle push for ' + slug)
+        link = folder / 'latest'
+        link.write_text(a.on + ' ' + slug)
+        link.replace(pointer)
+        try:
+            if a.on == 'kaggle':
+                return collect(folder, plan, True)
+            state.write_text('running')
+            cmd = [BIN / 'colab', '--config', folder / 'session.json', 'run', '-s', slug,
+                   '--gpu', 'T4', '--timeout', '0', 'run.py']
+            if stream(folder, plan, cmd, tmp):
+                raise SystemExit('Colab refused the card or stopped. Saved records kept. No fallback.')
+            state.write_text('complete')
+        finally:
+            if state.exists() and state.read_text() == 'running':
+                state.write_text('stopped')
+            export(folder, plan)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['plan', 'push', 'pull', 'status'])
+    parser.add_argument('--on', choices=['kaggle', 'colab'], default='kaggle')
+    parser.add_argument('--suite', choices=TOTAL, default='smoke')
+    parser.add_argument('--model', choices=['ornith', 'qwen', 'small'], default='ornith')
+    parser.add_argument('--commit', default='HEAD')
+    parser.add_argument('--resume', action='store_true', help='continue the counted queue on this target')
+    parser.add_argument('--follow', action='store_true', help='follow Kaggle logs on pull')
+    a = parser.parse_args()
+    if a.resume and (a.action != 'push' or a.suite == 'smoke'):
+        parser.error('resume applies to counted pushes only')
+    if a.suite == 'weak' and a.model != 'ornith' or a.model == 'qwen' and a.on == 'colab':
+        parser.error('weak needs Ornith. Qwen4 needs two cards')
+    pointer = STORE / f'forkwing-{a.suite}-{a.model}'
+    if a.action in ('push', 'plan'):
+        commit, data = archive(a.commit, a.suite, a.action == 'plan')
+        plan = dict(commit=commit, archive=hashlib.sha256(data).hexdigest(), suite=a.suite, model=a.model)
+        print(a.on, plan, len(data), 'bytes', TOTAL[a.suite], 'sessions')
+        if a.action == 'plan':
+            return
+    STORE.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with pointer.with_suffix('.lock').open('a') as lock:
+        if a.action == 'push':
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        prior = []
+        if a.action != 'push' or a.resume:
+            target, slug = pointer.read_text().split()
+            if target not in ('kaggle', 'colab') or not re.fullmatch(pointer.name + '-[a-f0-9]{16}', slug):
+                parser.error('invalid run')
+            folder = STORE / slug
+            original = json.loads((folder / 'plan.json').read_text())
+            if a.action == 'status':
+                return print(kaggle('status', remote(folder)) if target == 'kaggle' else (folder / 'status').read_text())
+            if target == 'kaggle':
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                collect(folder, original, a.follow)
+            prior, count = export(folder, original)
+            if a.action == 'pull':
+                return
+            if original != plan:
+                parser.error('resume requires the original commit')
+            if count == TOTAL[a.suite]:
+                parser.error('all sessions already reserved')
+        elif pointer.exists() and a.suite != 'smoke':
+            parser.error('existing comparison. Use --resume')
+        push(a, pointer, plan, data, prior)
+
+
+if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    main()

@@ -1,0 +1,206 @@
+"""Pinned Linux tools, weights and local HTTP endpoints."""
+import base64, hashlib, http.client, json, os, socket, subprocess, tarfile, tempfile, threading, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, ExitStack
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+# Repository, relative file, SHA-256. Select a whole group, including both shards.
+MODELS = {
+    'ornith': ('ornith-ai/Ornith-1.5-9B-GGUF', [
+        ('Ornith-1.5-9B-Q4_K_M.gguf', '70c112196e0b7023803c9762752e46d29e612a92c83f995bc3ba1ceb07e8fab6')]),
+    'qwen': ('unsloth/Qwen4-35B-A3B-GGUF', [
+        ('UD-IQ2_M/Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf', '8d1e8959bfc6d8311ddb67caf71b3334fccff0d74550abccf89b92babd1327cd'),
+        ('UD-IQ2_M/Qwen4-35B-A3B-UD-IQ2_M-00002-of-00002.gguf', '419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4')]),
+    'small': ('unsloth/Qwen3-4B-Instruct-2507-GGUF', [
+        ('Qwen3-4B-Instruct-2507-Q4_K_M.gguf', '3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597')]),
+}
+GH = 'https://github.com/'
+NPM = 'https://registry.npmjs.org/'
+LLAMA = GH + 'ggml-org/llama.cpp/releases/download/b13747/'
+CUDA = 'llama-b13747-bin-ubuntu-cuda-12.8-x64.tar.gz'
+TOOLS = {
+    'node': (NPM + 'node-linux-x64/-/node-linux-x64-24.14.0.tgz',
+             'BW+LjMox8A7Dh632x6aMw793/davUra1+JatUmW9abd62tlpzpTQGVL2ZqTRC2WNjnGyh91eWxZOpZOy4AK7KA=='),
+    'claude': (NPM + '@anthropic-ai/claude-code-linux-x64/-/claude-code-linux-x64-2.1.355.tgz',
+               'CSrXimA9mQr3AwlocgHq2Z0lIgEx23ISql434RXyrbVCVShcg5UWKJc0whjK9r5rrqsnTHjNV8lUPGOm6u+tjQ=='),
+    'codex': (NPM + '@openai/codex/-/codex-0.180.0-linux-x64.tgz',
+              'J4NDVus5omTCK+onN+a8KFUcXmP2ddc3FB/FPikrGQfIU5eJyMZ/5gu5bvp49+9pbbvx2YwO6VDMqmT+arcyQg=='),
+    'opencode': (GH + 'anomalyco/opencode/releases/download/v2.7.0/opencode-linux-x64.tar.gz',
+                 'da3079ad0a80fa2c4c751ac5a14e1d6f7877f2529cbc417a039fe563e7171c60'),
+    'pi': (GH + 'earendil-works/pi/releases/download/v1.11.0/pi-linux-x64.tar.gz',
+           '347e2f9f2a33eca08b60587e227ea9262772bf1f344708a9b7fc31f7d2bcb6ba'),
+    'rg': (GH + 'BurntSushi/ripgrep/releases/download/15.1.0/ripgrep-15.1.0-x86_64-unknown-linux-musl.tar.gz',
+           '1c9297be4a084eea7ecaedf93eb03d058d6faae29bbc57ecdaf5063921491599'),
+    'legacy': (NPM + 'opencode-linux-x64/-/opencode-linux-x64-1.19.6.tgz',
+               'SUQS023u46+2+wMUej1Cm8VSFpHUd2c6cO4m2r7suRaCgrdIjR1iXr7ebl31xb/gHzaYS65xnj1fxRqHpzhU1A=='),
+    'cuda': (LLAMA + 'cudart-' + CUDA, 'c0f67d997ca7fbccdd3cfc3c632e9b80eab93e977298dbfb400b67c8403bf76d'),
+    'llama-server': (LLAMA + CUDA, 'd34fed968cd261cc224afcc4e69a77c7e4201edc6442debca5a248e3767c0050'),
+}
+
+def fetch(path, url, expected):
+    sha = hashlib.sha256() if len(expected) == 64 else hashlib.sha512()
+    with urllib.request.urlopen(url, timeout=90) as src, path.open('xb') as out:
+        for chunk in iter(lambda: src.read(2**20), b''):
+            sha.update(chunk)
+            out.write(chunk)
+    if expected != (sha.hexdigest() if len(expected) == 64 else base64.b64encode(sha.digest()).decode()):
+        raise ValueError('digest mismatch: ' + path.name)
+
+def install(folder, weak):
+    folder.chmod(0o755)
+    for name, (url, checksum) in TOOLS.items():
+        if name == 'legacy' and not weak or name in ('claude', 'codex', 'opencode', 'pi') and weak:
+            continue
+        print('install', name, flush=True)
+        path = folder / 'download'
+        fetch(path, url, checksum)
+        dest = folder / ('libs' if name in ('cuda', 'llama-server') else name + '-files')
+        with tarfile.open(path) as tar:
+            tar.extractall(dest, **({'filter': 'data'} if hasattr(tarfile, 'data_filter') else {}))
+        path.unlink()
+        if name != 'cuda':
+            exe = next(p for p in dest.rglob('opencode' if name == 'legacy' else name) if p.is_file())
+            exe.chmod(0o755)
+            (folder / name).symlink_to(exe)
+    os.environ['PATH'] = str(folder) + ':' + os.environ['PATH']
+    libs = {str(p.parent) for p in (folder / 'libs').rglob('*.so*')}
+    os.environ['LD_LIBRARY_PATH'] = ':'.join(sorted(libs) + [os.getenv('LD_LIBRARY_PATH', '')])
+
+def check_wire(port):
+    for wire in sorted(set(WIRE.values())):
+        body = dict(model='local', id_slot=0)
+        if wire == WIRE['codex']:
+            body.update(input='Say OK', max_output_tokens=16, extra_params=dict(id_slot=0))
+        else:
+            body.update(messages=[dict(role='user', content='Say OK')], max_tokens=16)
+        reply = request(port, wire, body)
+        if not any(reply.get(key) for key in ('content', 'output', 'choices')):
+            raise RuntimeError('invalid reply from ' + wire)
+        print('checked', wire, port, flush=True)
+
+def weights(model):
+    repo, files = MODELS[model]
+    for name, sha in files:
+        fetch(Path(Path(name).name), f'https://huggingface.co/{repo}/resolve/main/{name}', sha)
+
+def request(port, path, body=None, timeout=180):
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(f'http://127.0.0.1:{port}' + path, data, {'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return json.load(response)
+
+@contextmanager
+def servers(model, width, cards):
+    with ExitStack() as stack:
+        engines = []
+        for gpu in (['0,1'] if model == 'qwen' else map(str, range(cards))):
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1', 0))
+                port = sock.getsockname()[1]
+            cmd = ['llama-server', '-m', Path(MODELS[model][1][0][0]).name, '--alias', 'local',
+                   '--port', str(port), '--host', '127.0.0.1', '--offline', '--no-webui', '--jinja',
+                   '--slots', '--slot-save-path', stack.enter_context(tempfile.TemporaryDirectory()),
+                   '--cache-ram', '0', '-c', str(32768 * width), '-np', str(width), '-ngl', '99',
+                   '-fa', 'on', '-ctk', 'q8_0', '-ctv', 'q8_0']
+            log = stack.enter_context(tempfile.TemporaryFile())
+            proc = subprocess.Popen(cmd, env=dict(os.environ, CUDA_VISIBLE_DEVICES=gpu),
+                                    stdout=log, stderr=subprocess.STDOUT)
+            stack.callback(proc.wait)
+            stack.callback(proc.kill)
+            engines.append((port, proc, log))
+        for port, proc, log in engines:
+            for _ in range(240):
+                if proc.poll() is not None:
+                    log.seek(max(0, log.tell() - 1500))
+                    raise RuntimeError(log.read().decode(errors='replace'))
+                try:
+                    if request(port, '/health', timeout=2)['status'] == 'ok':
+                        break
+                except OSError:
+                    pass
+                time.sleep(1)
+            else:
+                raise TimeoutError('server startup')
+            slots = request(port, '/slots')
+            if len(slots) != width or any(s['n_ctx'] < 32768 for s in slots):
+                raise RuntimeError('short context')
+        yield [(p, proc) for p, proc, _ in engines]
+
+def measure(engines, width, fixture):
+    slots = [(p, i) for p, _ in engines for i in range(width)]
+    ready = threading.Barrier(2 * len(slots))
+
+    def probe(pair):
+        port, i = pair
+        body = dict(prompt=f'{width} {i}' + ' test' * 312, id_slot=i, n_predict=128, temperature=0,
+                    ignore_eos=True, cache_prompt=False)
+        ready.wait(timeout=10)
+        then = time.monotonic()
+        result = request(port, '/completion', body)
+        t = result['timings']
+        if result['id_slot'] != i or t['predicted_n'] != 128 or t['prompt_n'] < 300:
+            raise RuntimeError('incomplete calibration')
+        return dict(elapsed=time.monotonic() - then, read=t['prompt_per_second'],
+                    write=t['predicted_per_second'], port=port, slot=i)
+
+    with ThreadPoolExecutor(ready.parties) as pool:
+        tests = [pool.submit(fixture, ready) for _ in slots]
+        return [dict(row, fixture_s=test.result()) for row, test in zip(pool.map(probe, slots), tests)]
+
+
+WIRE = dict(claude='/v1/messages', codex='/v1/responses', pi='/v1/chat/completions',
+            opencode='/v1/chat/completions', driver='/v1/chat/completions')
+
+@contextmanager
+def proxy(port, slot, host):
+    """One local URL per session. Never forward a key, header or arbitrary path."""
+    wire = WIRE[host]
+    calls = []
+
+    class Relay(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            if self.path != '/props':
+                return self.send_error(403)
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps(request(port, self.path)).encode())
+
+        def do_POST(self):
+            path = self.path.split('?')[0]
+            if path == '/slots/0' and self.path.endswith('?action=erase'):
+                path = f'/slots/{slot}?action=erase'
+                body = {}
+            elif path in (wire, wire + '/count_tokens', wire + '/input_tokens'):
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                body.update(model='local', id_slot=slot)
+                if wire != '/v1/chat/completions':
+                    body['extra_params'] = dict(id_slot=slot)
+            else:
+                return self.send_error(403)
+            link = http.client.HTTPConnection('127.0.0.1', port, timeout=1800)
+            try:
+                link.request('POST', path, json.dumps(body).encode(), {'Content-Type': 'application/json'})
+                result = link.getresponse()
+                if path == wire:
+                    calls.append(result.status)
+                self.send_response(result.status)
+                self.send_header('Content-Type', result.getheader('Content-Type', 'application/json'))
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                while data := result.read1(65536):
+                    self.wfile.write(data)
+            except OSError:
+                self.close_connection = True
+            finally:
+                link.close()
+
+    with ThreadingHTTPServer(('127.0.0.1', 0), Relay) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield server.server_port, calls
+        finally:
+            server.shutdown()
