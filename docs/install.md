@@ -16,7 +16,7 @@ On Linux you can use `sha256sum -c -` in place of `shasum -a 256 -c -`.
 Stop if the check fails.
 
 ```sh
-echo "a7a516d1d299255a19a516151bb8dc3787370d4b90256be7f4277f0e8448ca79  forkwing-1.12.0.tgz" | shasum -a 256 -c -
+echo "336d14a41fd5d41bacd433b68ae6d648c6931abc009130d3e74d0c6ed21bfa63  forkwing-1.12.0.tgz" | shasum -a 256 -c -
 ```
 
 Take that file to the offline machine. From the project root run

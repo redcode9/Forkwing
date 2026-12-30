@@ -1,4 +1,4 @@
-# Replay the README pictures
+# Replay the Forkwing pictures
 
 Run from this checkout with Git and Python 3.11.
 
@@ -7,7 +7,7 @@ python3.11 -m bench.demo.visuals
 python3.11 -m unittest tests.integration.test_readme -v
 ```
 
-The first command [draws the eight animations](../../bench/demo/visuals.py). The second fails if a replay, a record or a number in the README changes. The animations stop on the complete result, and with reduced motion they show it at once. The films repeat, and with reduced motion the page shows their last picture. The [paper](../../bench/demo/paper.py) and the birds are drawn by code, the two fonts are [free](../../bench/demo/fonts/OFL.txt).
+The first command [draws the eight animations](../../bench/demo/visuals.py). The second fails if a replay, a record or a number in the captions changes. The animations stop on the complete result, and with reduced motion they show it at once. The films repeat, and with reduced motion the page shows their last picture. The [paper](../../bench/demo/paper.py) and the birds are drawn by code, the two fonts are [free](../../bench/demo/fonts/OFL.txt).
 
 ## The list that becomes a page
 
@@ -67,6 +67,22 @@ No agent or model runs. In Claude Code the gate stops an agent once. It cannot f
 
 The first ribbon of the public tickets is the way called `low-again`, the second round with the corrected formula. In the twelve-program chart Forkwing is the way called `guide` in the records. The lines on the receipts are decoration, their number follows the price.
 
+### Twelve programs and five programs
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/twelve.svg" width="830" alt="Animated chart. Two paper birds pull ribbons as long as the work took. Forkwing needed 59 minutes and $9.86 for twelve programs, Claude Code alone 75 minutes and $11.53. A heart stands for each time a tester liked a program best: 17 of 24 for Forkwing, 7 for Claude Code alone."></p>
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/five.svg" width="830" alt="Animated chart. Four paper birds pull ribbons as long as five programs took. Forkwing 23 minutes, $3.73 and 2 of 10 hearts. mattpocock/skills 42 minutes, $8.03 and 1 heart. Superpowers 44 minutes, $5.23 and 1 heart. Claude Code alone 52 minutes, $5.88 and 6 hearts."></p>
+
+### Two more ticket lists
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/receipts.svg" width="830" alt="Five till receipts, each exactly as long as its price, for ten tickets done twice. Opus alone $14.77 with 19 of 20 solved. Opus, asked for low cost, $11.49 with 19. Forkwing, asked for low cost, $4.88 with 20. Forkwing with only Haiku $0.87 with 18. Haiku alone $0.88 with 17."></p>
+
+On [ten tickets twice](../tests/small-first.md), we asked both Opus and Forkwing to keep costs low. Opus with the same sentence was faster, 40 minutes against 48.
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/tape.svg" width="830" alt="Three folded paper tapes with the minutes for 65 real tickets. Forkwing 36, 35 and 9. Claude Code alone 38, 41 and 21. Superpowers 70, 46 and 26. The parts are 40 new tickets, 12 new ones done twice and 13 that were mostly known."></p>
+
+Each workflow missed one of 65 tickets. On the [40 new tickets](../tests/backlog-check.md), Forkwing's time lead over Claude Code alone was too small to count and it cost more, $11.74 against $8.70.
+
 ## The films
 
 The programs in the films were built by real sessions. Except for the pictures of the four growing games, no film shows a session at work. We started the finished programs again later in a closed folder with made-up data, used them with a script and took a picture after each step. The paper, the captions, the moving point, the birds and the red circles were added afterwards, and the films enlarge or crop some parts so that a phone can show them.
@@ -84,6 +100,14 @@ The notes show the first words of each request, five to eight numbered points fo
 - [Three programs](wishes.webp): the family tree, the shift planner and the café orders that Forkwing built in the [test with twelve wishes](../tests/new-programs.md). With our made-up bakery the planner leaves five places empty and says so.
 - [One game, four ways](race.webp): pictures taken while four sessions worked, played faster, then the same keys in all four games. From the [first comparison](../tests/showcase.md#the-game). A clock stands where a game had no picture yet. The unfinished game of Claude Code alone gave a black picture for a while, and the clock stands for that too.
 - [It tries what it built](look.webp) and [the clumsy user](clumsy.webp): two programs from the test with twelve wishes, each as it was before and after the repair.
+
+### One request, four ways
+
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/race-still.webp"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/race.webp" width="830" alt="Film. The same request for a small browser game goes to four agents. Four clocks run until the first pictures of the games appear, then the same keys play all four games. Forkwing took 6:33 and $0.94, Claude Code alone 8:07 and $1.29, Superpowers 11:21 and $1.18, mattpocock/skills 9:39 and $1.40. The tester liked the game by Claude Code alone best."></picture></p>
+
+### What happens if you forget to save?
+
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/clumsy-still.webp"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/clumsy.webp" width="830" alt="Film. The clumsy user changes a number in the freezer list from 3 to 6, forgets to save, goes elsewhere and comes back. In the program as first built the number is 3 again, without a word. After the repair the 6 is still there."></picture></p>
 
 **Where the two "before" programs come from.** During the test a script copied the project folder of each session whenever it changed, and named the copy after the seconds since the start. Nothing was rebuilt. The session log holds the whole text of `web/app.js` that the session wrote, and its hash is the one of the copy in the film. Times are UTC on 28 December 2026.
 
