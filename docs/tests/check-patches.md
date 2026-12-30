@@ -41,6 +41,12 @@ After the second review we repeated all 60 again. The counts and the
 three misses stayed the same. Median extra seconds were -0.026 for
 Python, -0.0195 for JavaScript, +0.7495 for Go and -0.0095 overall.
 
+After fixing the task lists, exit codes, untracked files and Go reports,
+we ran all 60 again against the saved baseline. The checker caught 9 of 10
+in each language, kept every earlier catch and raised no clean alarms.
+The same three changes slipped through. Median extra seconds were +0.107
+for Python, -0.061 for JavaScript, +0.7325 for Go and +0.093 overall.
+
 Five tests failed before the first repair. The checker ran an external test despite
 `-short`, missed a different error on the second run of a test, let `GOFLAGS`
 hide a caller, stopped looking for callers when a package disappeared and
@@ -130,10 +136,12 @@ verdict. The comparison is inconclusive.
 
 The old checker timed out on the same ten patches. The revised checker
 caught `small 2-weak` and all five broken changes for `f8ef34672b961a95`.
-It missed `public 2-superpowers`. It kept every earlier catch and failure
-name. Its one timeout was on the clean control `small 1-same`.
+It returned `UNKNOWN` on `public 2-superpowers`. It kept every earlier catch
+and failure name. Its one timeout was on the clean control `small 1-same`.
 
-Two clean alarms were new. On `small 2-same` a test name disappeared.
+None of the seven clean controls produced `NEW FAIL`. All seven checks
+were incomplete or uncertain. Each counted as an alarm under the rule.
+Two alarms were new. On `small 2-same` a test name disappeared.
 On `public 2-alone` two related groups returned UNKNOWN. The other five
 clean controls had already timed out on the old checker. Only the comparison
 on `small 2-weak` finished without gaps. **13 of 14 comparisons remain
@@ -142,6 +150,8 @@ incomplete.** The record is `check-replay-yfgmphvv.jsonl`.
 The second replay used the [six second budget](#development-replay) for
 related tests on each version of the code. It predates the changes to task
 records, skip counts and installed files. Those changes still need a replay.
+For a large project, [repeat the check without the file and time limits](../how-it-works.md#when-a-check-is-incomplete).
+The replay keeps its original limits.
 
 ### Where the time went
 

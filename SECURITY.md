@@ -16,7 +16,10 @@ own network requests. Forkwing does not sandbox them.
 
 - `check.py` runs shell commands with your rights. Review saved commands before
   replaying them. The temporary directory can hold logs in `fw-check-*` and
-  commands and environment values in `fw-tasks-*`. Git holds reports in
+  commands and environment values in `fw-tasks-*`. This includes the last clean
+  round so you can repeat `--all` after a repair. If a limited check used
+  `--env`, the retry command and values stay in `retry.sh` in the private logs.
+  Git holds reports in
   `.git/forkwing` and optional counts in `.git/forkwing-models.json`.
 - `look.py` clicks and types in a fresh browser profile. A local page can still
   contact real services. Use disposable data. Alerts get OK. Other dialogs get

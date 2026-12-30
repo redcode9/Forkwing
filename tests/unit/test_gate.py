@@ -241,6 +241,31 @@ class Gate(unittest.TestCase):
         (self.root / '.git').chmod(0o700)  # only the agent had no access
         self.assertIn('nobody tested', self.gate())
 
+    def test_gate_sees_a_private_task_after_git_access_returns(self):
+        git = self.root / '.git'
+        git.chmod(0o500)
+        self.addCleanup(git.chmod, 0o700)
+        self.assertEqual(self.check('--task', 'private', 'false'), 1)
+        git.chmod(0o700)
+        self.task()
+        self.assertIn('private', self.gate())
+        self.assertEqual(self.gate(), '')
+        self.assertEqual(self.check('--all'), 1)
+        self.assertIn('did not pass', self.gate())
+        self.check('--task', 'private', 'true')
+        self.assertEqual(self.check('--all'), 0)
+        self.assertEqual(self.gate(), '')
+
+    def test_all_sees_both_task_lists(self):
+        git = self.root / '.git'
+        git.chmod(0o500)
+        self.addCleanup(git.chmod, 0o700)
+        self.assertEqual(self.check('--task', 'private', 'false'), 1)
+        git.chmod(0o700)
+        self.task()
+        self.assertEqual(self.check('--all'), 1)
+        self.assertIn('did not pass', self.gate())
+
     def test_a_private_task_list_cannot_prove_the_whole_round_ran(self):
         (self.root / '.git').chmod(0o500)
         self.addCleanup((self.root / '.git').chmod, 0o700)

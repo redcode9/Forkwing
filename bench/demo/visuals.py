@@ -17,9 +17,9 @@ NAMES = {"guide": "Forkwing", "named": "Forkwing", "installed": "Forkwing", "wit
 # What the skill tells the agent to do in the scene that a picture shows.
 QUOTES = {
     "hero.svg": ("In one message start one agent per group", "Put tasks together if they share a file",
-                 "Send new failures, with output, to the agent that made the change"),
+                 "Otherwise send them with output to their agents once."),
     "cart.svg": ("runs other tests that use the changed files and names what fails only now",),
-    "receipts.svg": ("For low cost, start all tasks on the host's small model. You check all changes together and repair what fails.",),
+    "receipts.svg": ("For low cost use the host's small model for all workers.", "At low cost the lead repairs all new failures."),
     "look.webp": ("It uses computer and phone size", "Repair the worst in one go, look again"),
     "clumsy.webp": ("Leaves something half done, goes elsewhere and comes back.",),
 }

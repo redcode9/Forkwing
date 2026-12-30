@@ -212,7 +212,7 @@ def stopped():
 
         def check(*words):
             run = subprocess.run([sys.executable, "-B", str(CHECK), *words], cwd=root, capture_output=True, text=True, timeout=60,
-                                 input="{}", env={**os.environ, "TMPDIR": temp})
+                                 input="{}", env={**os.environ, "TMPDIR": temp, "FORKWING_SESSION_ID": "shop"})
             return dict(status=run.returncode, output=run.stdout + run.stderr)
 
         return dict(alone=check("--task", "prices", ONLY_PRICES), first=check("--gate"), together=check("--all"), second=check("--gate"))

@@ -95,7 +95,6 @@ def some(items, most=8):
 
 
 def start_tracked(command, **options):
-    """Start a program that stop() can end."""
     with lock:
         if stopping.is_set():
             raise OSError('stopped')
@@ -105,7 +104,6 @@ def start_tracked(command, **options):
 
 
 def finish(process, timeout=None):
-    """Wait for a tracked program. Return its status and its output."""
     out = process.communicate(timeout=timeout)[0]
     with lock:
         running.discard(process.pid)
@@ -113,7 +111,6 @@ def finish(process, timeout=None):
 
 
 def stop():
-    """End every program that this script started. Nothing new starts afterwards."""
     with lock:
         stopping.set()
         for pid in running:
@@ -228,7 +225,6 @@ def go_report(text, status, expected):
 
 
 def read(text, command, status=None, expected=()):
-    """Read the reports of common test runners. Unknown output gives seen=False."""
     if expected or re.search(r'\bgo\s+test\b.*\s-json\b', command) or re.search(r'(?m)^\{.*"Action":\s*"(start|build-output)"', text):
         return go_report(text, status, expected)
     failed, broken = {}, set()  # name: message; names that stand for a whole file or package
@@ -244,6 +240,7 @@ def read(text, command, status=None, expected=()):
 
     lines = text.splitlines()
     summary, source, go, groups, last = False, '', [], [], ''
+    go_text = bool(re.search(r'\bgo\s+test\b', command))
     repeats = False
     traces, partial = set(), set()
     vitest = any(re.match(r'\s*Test Files\s', x) for x in lines)
@@ -307,11 +304,14 @@ def read(text, command, status=None, expected=()):
             ran += int(m[2]) * dict(tests=1, fail=0, skipped=-1)[m[1]]
             claimed += int(m[2]) if m[1] == 'fail' else 0
             skipped += int(m[2]) if m[1] == 'skipped' else 0
+        elif re.match(r'\s*--- SKIP: ', line):
+            go_text = True
+            skipped += 1
         elif m := re.match(r'\s*--- FAIL: (\S+)', line):  # go
             go.append(m[1])
         elif m := re.match(r'(ok|FAIL|\?)\s+(\S+)(?:\s+\[?(.*?)\]?)?$', line):
             if m[2].startswith(('example', 'command-line')) or re.match(r'\S+\.\S+/', m[2]) or go or '\t' in line:
-                seen = True
+                seen = go_text = True
                 for name in go:
                     add(f'{m[2]} {name}')
                 if 'failed' in (m[3] or ''):
@@ -341,7 +341,7 @@ def read(text, command, status=None, expected=()):
             partial.add(name)
         failed[name] = '\n'.join(filter(None, (body, failed[name])))
     return dict(failed=failed, skipped=skipped, partial=partial, broken=broken, seen=seen, ran=ran, unnamed=max(0, claimed - len(failed)),
-                stopped=stopped)
+                stopped=stopped, go_text=go_text)
 
 
 def reasons(name, lines, headers):
@@ -363,10 +363,7 @@ def titled(name):
 
 
 def qt_messages(name, lines, names):
-    """All messages below the title of exactly this test, if pytest-qt let it fail. None for any other failure.
-
-    Each message can be the reason. So the list is empty, and the answer UNKNOWN, unless the end of the block is sure.
-    """
+    """Return all Qt messages, [] for an unclear block or None for other failures."""
     title = titled(name)
     titles = {f' {title}', f' ERROR at setup of {title}', f' ERROR at teardown of {title}'}
     # The title has no file name. If another failing test shares it, the messages may belong to that one.
@@ -439,7 +436,6 @@ def kill(pid):
 
 
 def judge(now, old, new_file, links=(), no_base=None):
-    """Return the verdict for one command and the lines that explain it."""
     status, failed = now['status'], now['failed']
     links = [*links, *now['links']]
     if status is None:
@@ -448,6 +444,8 @@ def judge(now, old, new_file, links=(), no_base=None):
         return 'NOT RUN', ['the shell could not start it', *now['tail']]
     if now.get('invalid'):
         return 'UNKNOWN', ['Go not checked: incomplete or inconsistent go test report', *now['tail']]
+    if now.get('go_text') and not failed:
+        return 'UNKNOWN', ['Go not checked: use go test -json to see which tests ran', *now['tail']]
     if now['seen'] and now['ran'] <= 0 and not failed:
         return 'NOT RUN', ['ran no tests', *now['tail']]
     # A base run is a reference only if it passed or named what failed.
@@ -505,6 +503,10 @@ def judge(now, old, new_file, links=(), no_base=None):
         return 'NEW FAIL', detail
     if unknown or other or now['unnamed']:
         return 'UNKNOWN', detail
+    if status != old['status']:
+        return 'UNKNOWN', [f"exit {status}, before {old['status']}", *detail]
+    if now.get('go_text'):
+        return 'UNKNOWN', ['Go not checked: use go test -json', *detail]
     if now['stopped'] or now['ran'] <= 0:
         reason = [now['why']] if now['why'] else []
         return 'NOT RUN', ['an old failure stops the run before the other tests', *reason, *detail]
@@ -519,7 +521,7 @@ def plain(text):
 
 
 def operators(command):
-    """List what joins the parts of a shell command: && || ; or |. Leading cd and export parts do not count."""
+    """Shell operators after cd and export."""
     lexer = shlex.shlex(command.strip(), posix=True, punctuation_chars='();<>|&\n')
     lexer.whitespace, lexer.commenters, first, links = ' \t\r', '', None, []
     try:
@@ -621,7 +623,6 @@ class Plan:
         self.paths = self.paths or [self.folder]
 
     def find(self, text, runner):
-        """The file or folder that a word names, and what it selects inside."""
         name, _, rest = text.partition('::')
         parts = name.split('.') if runner == 'unittest' and not (self.folder / name).exists() else []
         for end in range(len(parts), 0, -1):
@@ -668,12 +669,10 @@ def key(path):
 
 
 def endings(keys):
-    """Every shorter form of these paths that starts after a slash."""
     return {k[i + 1:] for k in keys for i, letter in enumerate(k) if letter == '/'}
 
 
 def uses(path, text, keys, ends):
-    """True if a file imports or names one of the keys. ends are their endings()."""
     found, here = set(), os.path.dirname(path)
     for token in re.findall(r'(?<![\w@~./-])[\w@~-]*(?:[./]+[\w@~-]+)+', text):
         if '/' in token or CODE.search(token):
@@ -689,16 +688,14 @@ def uses(path, text, keys, ends):
 
 
 def users(root, area, paths, names_used=()):
-    """Read the code files below area that use one of these files."""
     keys = {key(p) for p in paths}
     # Without a package around it, a Python file is imported by its bare name.
     keys |= {Path(p).stem for p in paths if p.endswith('.py') and not (root / p).with_name('__init__.py').exists()}
     names = sorted({Path(k).name for k in keys} | {Path(p).stem for p in paths if '/index.' in p} | set(names_used))
     words = [w for name in names for w in ('-e', name)]
-    # One pattern with all names. Git tries a list of names one by one, which took minutes for hundreds of them.
+    # Git tries separate patterns one by one.
     lists = ['|'.join(map(re.escape, names[i:i + 500])) for i in range(0, len(names), 500)]
     patterns = [w for text in lists for w in ('-e', f'(?<![A-Za-z0-9_])(?:{text})(?![A-Za-z0-9_])')]
-    # The present code always has the names that were searched, unless Git cannot search at all.
     listed = git(root, '--literal-pathspecs', 'grep', '-lzP', '--untracked', *patterns, '--', area)
     if listed is None:  # not every Git knows -P
         listed = git(root, '--literal-pathspecs', 'grep', '-lzwF', '--untracked', *words, '--', area)
@@ -750,9 +747,8 @@ def removed_tests(root, commit, changed):
 
 
 def affected(root, area, commit, changed):
-    """The test files that changed or use a changed file, the most likely to break first."""
     tests = [n for _, n in changed if TEST.search(n) and (root / n).is_file()]
-    sources = [n for status, n in changed if status != 'new' and not TEST.search(n) and not n.endswith(('.md', '.rst'))]
+    sources = [n for _, n in changed if not TEST.search(n) and not n.endswith(('.md', '.rst'))]
     if not sources:
         return tests
     names = changed_names(root, commit, sources)
@@ -768,7 +764,11 @@ def affected(root, area, commit, changed):
     return tests + sorted((n for n in found if TEST.search(n) and n not in tests), key=rank)
 
 
-def go_related(root, changed, checks, limit, base):
+def at_limit(count):
+    return count >= MOST
+
+
+def go_related(root, changed, checks, limit, base, limited=at_limit):
     """Follow imports in the module. For a deleted package, also read the old graph."""
     modules, more, left = {}, [], []
     for _, name in changed:
@@ -839,7 +839,7 @@ def go_related(root, changed, checks, limit, base):
                                         for task, _ in plans for p in task.paths):
                 continue
             path = str(paths[name].relative_to(root))
-            if len(chosen) >= MOST or APART.search(path) or any(APART.search(f.name) for f in paths[name].glob('*_test.go')):
+            if APART.search(path) or any(APART.search(f.name) for f in paths[name].glob('*_test.go')) or limited(len(chosen)):
                 left.append(path)
             else:
                 chosen.append(name)
@@ -851,9 +851,8 @@ def go_related(root, changed, checks, limit, base):
     return more, left
 
 
-def related(root, commit, changed, checks):
-    """Commands for the related test files that no check covers, the files that no command can run,
-    and the folders with old tests that did not run because no command there is a known test command."""
+def related(root, commit, changed, checks, limited=at_limit):
+    """Return batches, omitted paths and projects without a known runner."""
     plans, groups, left, more = [Plan(c) for c in checks], {}, [], []
     areas = {}  # several projects in one repository may have files of the same name
     for status, name in changed:
@@ -864,7 +863,7 @@ def related(root, commit, changed, checks):
     if not areas:
         return [], [], []
     tests = [n for n in (git(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard') or '').split('\0') if TEST.search(n)]
-    with ThreadPoolExecutor(4) as pool:  # Git searches outside of Python, so several projects gain from it
+    with ThreadPoolExecutor(4) as pool:
         try:
             found = list(pool.map(lambda area: affected(root, str(area), commit, areas[area]), areas))
         except SystemExit:  # leaving the pool waits for its searches
@@ -876,14 +875,13 @@ def related(root, commit, changed, checks):
     todo = [f for row in zip_longest(*todo) for f in row if f]  # the best of every project first
     for file in dict.fromkeys(f for f in todo if not any(p.covers(f) for p in plans)):
         fit = [n for n, p in enumerate(plans) if p.runs(file, tests)]
-        if fit and used.get(home[file], 0) < MOST:  # the command that already runs the nearest tests
+        if fit and not limited(used.get(home[file], 0)):
             groups.setdefault(max(fit, key=lambda n: max(
                 len(os.path.commonpath([file, p])) for p in plans[n].paths or [plans[n].folder])), []).append(file)
             used[home[file]] = used.get(home[file], 0) + 1
         else:
             left.append(str(file.relative_to(root)))
     def reached(file):
-        """True if a known test command works above this file, so there was another reason to leave it out."""
         return any(p.runner not in (None, 'go') and p.folder in file.parents and (p.runner in PYTHON) == (file.suffix == '.py') for p in plans)
 
     lost = []
@@ -902,7 +900,7 @@ def related(root, commit, changed, checks):
 
 
 def above(paths, cwd, root):
-    """Explain paths that are missing here and exist in the main folder. It is only a hint: the path may be deleted here."""
+    """Suggest paths relative to the project root."""
     names = [p for p in dict.fromkeys(paths) if p and not os.path.isabs(p) and '..' not in Path(p).parts
              and not os.path.lexists(cwd / p) and os.path.exists(root / p)] if root in cwd.parents else []
     return [f'no {some([cut(n, 40) for n in names], 2)} in {cut(str(cwd.relative_to(root)), 60)}, where you are. '
@@ -944,7 +942,6 @@ def reason_against_base(command, root, cwd, env):
 
 
 def base_files(root, commit, target, scratch):
-    """Write the files of the base commit to target. It only reads Git objects, so other work can go on."""
     target.mkdir()
     parallel = f'-c checkout.workers={min(os.cpu_count() or 1, 8)}'.split()  # halves the time for many files
     for args in (['read-tree', commit], ['checkout-index', '-a', '-f', f'--prefix={target}/']):
@@ -959,7 +956,6 @@ def remove(folder):
 
 
 def base_copy(root, commit, target, scratch):
-    """Complete the files of the base commit, without touching the repository. Return notes."""
     index = str(scratch / 'index')
     # Some tests read the Git state. The copy gets a repository of its own that only borrows the objects.
     env = {k: v for k, v in os.environ.items() if k not in PLACE}
@@ -1017,16 +1013,17 @@ def points_back(folder, root):
 
 
 def moved(text, root, copy):
-    """Point absolute paths into the project at the base copy instead."""
     for path in (str(root), str(root)[len('/private'):] if str(root).startswith('/private/') else str(root)):
         text = re.sub(r'(?<![\w.-])' + re.escape(path) + r'(?![\w.-])', lambda _: str(copy), text)
     return text
 
 
 def shared_folder(key, parent=None):
-    """A private folder that all agents on the same checkout and commit find again."""
     folder = Path(parent or tempfile.gettempdir()) / f'fw-tasks-{os.getuid()}-{hashlib.sha256(key.encode()).hexdigest()[:16]}'
-    folder.mkdir(mode=0o700, exist_ok=True)
+    if not parent:
+        folder.mkdir(mode=0o700, exist_ok=True)
+    elif not folder.exists():
+        return folder
     info = folder.lstat()  # the commands in it will run, so nobody else may write here
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
         raise SystemExit(f'{folder} is not a private folder of yours')
@@ -1053,13 +1050,10 @@ def round_folder(root, scope, write=False):
         return shared_folder(f'round {root} {scope}'), False
 
 
-def round_to_judge(root, scope):
-    """The gate runs outside of the sandbox, so it also looks where a sandboxed agent had to write."""
-    folder, _ = round_folder(root, scope)
-    for parent in () if folder.is_dir() else (tempfile.gettempdir(), f'/tmp/claude-{os.getuid()}'):
-        if Path(parent).is_dir() and any((found := shared_folder(f'round {root} {scope}', parent)).iterdir()):
-            return found
-    return folder
+def task_lists(root, scope, folder):
+    """Git access can return between two tasks."""
+    return {folder, *(shared_folder(f'round {root} {scope}', p)
+                      for p in (tempfile.gettempdir(), f'/tmp/claude-{os.getuid()}'))}
 
 
 def inventory(root, names):
@@ -1134,7 +1128,7 @@ def store(file, value):
 
 
 def gate():
-    """For the hook that a host calls when the agent wants to stop. Exit status 2 keeps the agent at work, once."""
+    """Exit 2 to remind the lead once."""
     try:
         said = json.loads(sys.stdin.read() or '{}')
         folder = Path(said.get('cwd') or '.').resolve()
@@ -1144,8 +1138,9 @@ def gate():
         scope = session(said)
         if not scope or os.getenv('FORKWING_GATE_ROOT', str(root)) != str(root):
             return 0
-        kept = round_to_judge(root, scope)
-        ready = [p for p in sorted(kept.glob('*.open')) if time.time() - p.stat().st_mtime < 12 * 3600]
+        kept, _ = round_folder(root, scope)
+        ready = sorted(p for d in task_lists(root, scope, kept) for p in d.glob('*.open')
+                       if time.time() - p.stat().st_mtime < 12 * 3600)
         last = stored(kept / 'last.json', {})
         path = Path(__file__).resolve()
         script = "the skill's check.py"
@@ -1197,7 +1192,6 @@ def results(file):
 
 
 def learn(file, model, passed):
-    """Add the first complete check of these tasks."""
     kept = results(file)
     done, tried = kept.get(model, (0, 0))
     store(file, {**kept, model: [done + sum(passed), tried + len(passed)]})
@@ -1220,9 +1214,20 @@ def main():
     add('--env', action='append', default=[], nargs=2, metavar=('NAME', 'VALUE'), help='set a variable for every run')
     add('--serial', action='store_true', help='run one command at a time')
     add('--related-seconds', type=float, default=RELATED, help='time for related tests per version (default 60 seconds)')
+    add('--full-related', action='store_true', help='lift the file and total time limits for related tests')
     add('--timeout', type=float, default=600, help='seconds per command (default 600)')
     add('commands', nargs='*', metavar='COMMAND', help='one quoted shell command per check')
     args = parser.parse_args()
+    capped = False
+
+    def limited(count):
+        nonlocal capped
+        if not args.full_related and at_limit(count):
+            capped = True
+            return True
+
+    if args.full_related:
+        args.related_seconds = float('inf')
     if os.name != 'posix':
         parser.error('check.py needs Linux or macOS. On Windows run it inside WSL.')
     if args.all == bool(args.commands) or args.task and (args.all or not re.fullmatch(r'[\w.-]{1,40}', args.task)):
@@ -1248,21 +1253,30 @@ def main():
     hints = above([*(unquote(s[1]) or '' for s in starts if s), *args.allow], cwd, root)
     whole = found and not (args.task or args.alone)
 
+    folders = task_lists(root, scope, rounds) if found else set()
+
     def pending():
         if not whole:
             return {}
-        return {p: tag for suffix in ('*.open', '*.sent') for p in rounds.glob(suffix)
+        return {p: tag for d in folders for suffix in ('*.open', '*.sent') for p in d.glob(suffix)
                 if (tag := stored(p, '')).partition(':')[0] == commit}
 
-    ready, files, covered = pending(), {}, set()
+    ready, files, covered, repeat = pending(), {}, set(), False
     if args.task or args.all or ready:
         kept = shared_folder(f'{root} {commit} {scope}')
+        saved = kept / 'repeat'
         if args.task:
+            saved.unlink(missing_ok=True)
             file = kept / f'{args.task}.json'
             tag = f'{commit}:{args.task}:{time.time_ns()}'
             if rounds:
                 store(rounds / f'{args.task}.open', tag)
-                (rounds / f'{args.task}.sent').unlink(missing_ok=True)
+                for d in folders:
+                    for suffix in (['sent'] if d == rounds else ['open', 'sent']):
+                        path = d / f'{args.task}.{suffix}'
+                        other = stored(path, '')
+                        if other != tag and other.startswith(commit + ':'):
+                            path.unlink(missing_ok=True)
             previous = [] if any(Plan(c).runner for c in checks) else [c for c in stored(file, []) if c.get('passed') and Plan(c).runner]
             checks = [dict(c, name=args.task, tag=tag) for c in checks]
             store(file, checks)
@@ -1284,11 +1298,15 @@ def main():
                     covered.add(tag)
                     files[path] = stamp
     if args.all:
+        if not ready and not checks and saved.is_file():
+            repeat = True
+            age = (time.time() - saved.stat().st_mtime) // 60
+            checks = [dict(c, age=age + c['age']) for c in stored(saved, [])]
         tasks = {c['name'] for c in checks} | {p.stem for p in ready}
         if unknown := set(args.missed) - tasks:
             parser.error(f"--missed knows no task {', '.join(sorted(unknown))}, only {', '.join(sorted(tasks))}")
         if not checks and not ready:
-            parser.error('no --task since the last commit or the last clean --all; give the commands instead')
+            parser.error('no --task since the last commit; give the commands instead')
     if whole and args.model:
         memory = root / git(root, 'rev-parse', '--git-common-dir').strip() / 'forkwing-models.json'
     changed, code, installed = snapshot(root, commit) if found and not args.task else ({}, {}, {})
@@ -1297,7 +1315,6 @@ def main():
     changes = [(s, n) for n, s in changed.items()]
 
     def new_path(path, check):
-        """True for a file that the base lacks, seen from a folder that the command names."""
         command, folder = check['command'], os.path.relpath(check['folder'], root)
         inside = '' if folder == '.' else folder + '/'
         words = [w.strip('\'"./') for w in command.replace(f'{root}/', '').split()]
@@ -1356,6 +1373,8 @@ def main():
             if number in moved_home:
                 env['HOME'] = str(scratch)
             result = run(command, folder, env, log, limit, top, check.get('packages'))
+            if check.get('runner') == 'go' and 'packages' not in result:
+                result['go_text'] = True
             if side == 'base' or number in moved_home or not result or result['status'] in (0, None) or not result['denied']:
                 return result
             moved_home.add(number)  # retry once with a writable home
@@ -1389,14 +1408,14 @@ def main():
             files_ready = copier.submit(base_files, root, commit, copy, temp)  # while the search goes on
         if commit and whole:
             try:
-                more, left, lost = related(root, commit, changes, checks)
+                more, left, lost = related(root, commit, changes, checks, limited)
                 missing = list(removed_tests(root, commit, changes))
                 if missing:
                     failed_search = 'old test names not checked: ' + ', '.join(missing)
             except OSError as error:
                 more, failed_search = [], f'related tests were not searched: {cut(str(error))}'
             try:
-                go, skipped = go_related(root, changes, checks, args.timeout, base)
+                go, skipped = go_related(root, changes, checks, args.timeout, base, limited)
                 more += go
                 left += skipped
             except OSError as error:
@@ -1404,9 +1423,7 @@ def main():
             checks += more
             until = time.monotonic() + args.related_seconds
             now.update(run_all('now', range(given, len(checks))))
-        # Without a base, a failure that the base could explain is UNKNOWN.
         failing = [i for i in now if now[i] and unclear(i)] if not args.task else []
-        # A related test that hangs is new only if the old code finishes in the same time.
         failing += [i for i in range(given, len(checks)) if now[i] and now[i]['status'] is None and now[i]['limit'] > .8 * min(args.related_seconds, args.timeout)]
         for i in failing:
             no_base[i] = blocked(i)
@@ -1465,12 +1482,15 @@ def main():
                 if 'packages' in check:
                     failed_search = failed_search or 'Go not checked: ' + detail[-1]
                 continue
-            ran += len(check['files'])
+            if number - 1 in old and (not before or before['status'] is None):
+                slow.extend(check['files'])
+            else:
+                ran += len(check['files'])
             if verdict == 'OLD FAIL':
                 again.extend(after['failed'])
             if verdict in ('OK', 'OLD FAIL'):
                 continue
-        if args.task and verdict in ('NEW FAIL', 'UNKNOWN'):
+        if args.task and verdict in ('NEW FAIL', 'UNKNOWN') and not after.get('go_text'):
             text = (logs / f'{number}-now.log').read_text('utf-8', 'replace').splitlines()
             verdict, detail = 'FAIL', text[-40:]
         verdicts.append(verdict)
@@ -1520,6 +1540,13 @@ def main():
     if slow or left:
         (logs / 'skipped.txt').write_text(''.join(f'{path}\n' for path in [*slow, *left]))
         print('All skipped paths are in skipped.txt in the log folder.')
+        if not args.full_related and (slow or capped):
+            retry = shlex.join([sys.executable, sys.argv[0], '--full-related', *sys.argv[1:]])
+            if args.env:
+                script = logs / 'retry.sh'
+                script.write_text(retry + '\n')
+                retry = shlex.join(['sh', str(script)])
+            print('To run all eligible related tests:', retry, sep='\n')
     if moved_home:
         moved_names = ', '.join(dict.fromkeys(checks[n - 1]['name'] for n in sorted(moved_home)))
         print(f'Note: {moved_names} ran with a temporary home folder, because the real one is not writable here')
@@ -1540,7 +1567,7 @@ def main():
     if args.task and stored(file, []) == checks:
         store(file, previous + [dict(c, passed=v == 'OK' and not now[i].get('skipped'))
                                 for i, (c, v) in enumerate(zip(checks, verdicts))])
-    if whole and args.all:
+    if whole and args.all and not repeat:
         counted = stored(rounds / 'counted.json', {})
         kept_names = counted.get('names', []) if counted.get('base') == commit else []
         # A shared failure does not tell us which of several tasks caused it.
@@ -1565,14 +1592,18 @@ def main():
         store(rounds / 'counted.json', dict(base=commit, names=[*kept_names, *first] if status else args.missed))
     if whole and not (missing or failed_search) and (args.all or ready or
             (rounds / 'last.json').exists() and any(Plan(c).runner for c in checks[:given])):
-        for name in ready:
+        for name, tag in ready.items():
+            if stored(name, '') != tag:
+                continue
             if status:
                 name.replace(name.with_suffix('.sent'))
             else:
                 name.unlink(missing_ok=True)
         finished(rounds, commit, code, verdicts[:given], checks[:given], problem, outside, args.allow, args.all)
     if not status:
-        for file, written in files.items():  # the round is over; the next one starts empty
+        if args.all and not repeat:
+            store(saved, checks[:given])
+        for file, written in files.items():
             if file.exists() and file.stat().st_mtime_ns == written:
                 file.unlink()
     return status
@@ -1582,7 +1613,7 @@ STOPPED = []
 
 
 def finish_first(number, _frame):
-    """The first signal during the cleanup lets it end, a later one stops it at once. Some programs send each signal twice."""
+    """Finish cleanup on the first signal. Stop on a later one."""
     STOPPED.append((number, time.monotonic()))
     if STOPPED[-1][1] - STOPPED[0][1] > .5:
         os._exit(128 + number)

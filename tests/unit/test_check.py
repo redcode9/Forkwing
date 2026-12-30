@@ -137,6 +137,19 @@ class Check(unittest.TestCase):
         selected = CHECK.affected(self.repo, str(self.repo), 'HEAD', [('M', 'fees.py'), ('M', 'rates.json')])
         self.assertEqual(set(selected), {'test_data.py', 'test_lookup.py', 'test_extra.py'})
 
+    def test_untracked_data_reaches_the_same_caller_as_staged_data(self):
+        self.commit(test_ping=CASE + '    def test_ping(self): pass\n',
+                    test_tax=CASE + '    def test_rate(self):\n        from pathlib import Path\n'
+                                    '        self.assertFalse(Path("rates.json").exists())\n')
+        self.write('rates.json', '{}')
+        for staged in (False, True):
+            if staged:
+                self.git('add', 'rates.json')
+            with self.subTest(staged=staged):
+                code, out = self.check(UNITTEST + ' test_ping')
+                self.assertEqual(code, 1, out)
+                self.assertIn('new: test_rate', out)
+
     def test_nearest_first(self):
         self.commit(fees='class Tax:\n    def refund(self): return 1\n',
                     test_z='from fees import Tax\nTax().refund()', test_a='from fees import Tax\nTax()')
@@ -311,7 +324,13 @@ class Check(unittest.TestCase):
                 self.git('add', '-A')
                 self.git('commit', '-q', '-m', 'Report')
                 code, out = self.check(command)
-                self.assertEqual(code, 0, out)
+                if runner == 'go':
+                    # The error is readable, but a text summary can hide skipped tests.
+                    self.assertEqual(code, 1, out)
+                    self.assertIn('failed before too', out)
+                    self.assertIn('go test -json', out)
+                else:
+                    self.assertEqual(code, 0, out)
                 self.output(text.format(3))
                 code, out = self.check(command)
                 self.assertEqual(code, 1, out)
@@ -325,6 +344,16 @@ class Check(unittest.TestCase):
             code, out = self.check(form.format(f'{sys.executable} -m unittest'))
             self.assertEqual(code, 1, out)
         self.assertIn('OLD FAIL', self.check(f'cd . && {sys.executable} -m unittest test_a')[1])
+
+    def test_old_assertion_with_a_new_exit_status(self):
+        self.write('run.sh', f'{UNITTEST} test_a\nexit 1\n')
+        self.commit(test_a=CASE + '    def test_a(self): self.fail("same")\n')
+        self.write('run.sh', f'{UNITTEST} test_a\nexit 3\n')
+        code, out = self.check('sh run.sh')
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+        self.assertIn('exit 3', out)
+        self.assertNotIn('OLD FAIL', out)
 
     def test_a_lost_exit_status_is_not_ok(self):
         self.commit()
@@ -472,13 +501,26 @@ FAILED (errors=1)
         self.assertEqual(code, 1, out)
         self.assertIn('NOT RUN', out)
 
-    def test_a_finished_round_is_forgotten(self):
-        self.commit()
-        self.check('--task', '1', 'true')
+    def test_repeat_clean_round_until_a_new_task(self):
+        self.commit(test_a=ADD.replace('self.fail()', 'pass').format('True'))
+        self.check('--task', 'first', '--env', 'MARK', 'x y', '--', 'test "$MARK" = "x y"')
+        self.check('--task', 'second', UNITTEST + ' test_a')
+        for _ in range(2):
+            code, out = self.check('--serial', '--all', '--model', 'small')
+            self.assertEqual(code, 0, out)
+            self.assertIn('ago', out)
+            self.assertIn('[first]', out)
+        self.write('test_a.py', ADD.replace('self.fail()', 'pass').format('False'))
+        code, out = self.check('--serial', '--all', '--model', 'small')
+        self.assertEqual(code, 1, out)
+        self.assertIn('NEW FAIL [second]', out)
+        self.assertEqual(json.loads((self.repo / '.git/forkwing-models.json').read_text()), {'small': [2, 2]})
+        self.write('test_a.py', ADD.replace('self.fail()', 'pass').format('True'))
+        self.check('--task', 'third', 'true')
         code, out = self.check('--all')
         self.assertEqual(code, 0, out)
-        self.assertIn('ago', out)
-        self.assertEqual(self.check('--all')[0], 2)
+        self.assertNotIn('[first]', out)
+        self.assertNotIn('[second]', out)
 
     def test_folder_with_a_quote_works_for_tasks(self):
         self.commit()
@@ -643,7 +685,7 @@ FAILED (errors=1)
             code, out = self.check(*args)
             self.assertEqual(code, 0, out)
             self.assertTrue(out.startswith('OK '), out)
-        self.assertEqual(self.check('--all')[0], 2)
+        self.assertEqual(self.check('--all')[0], 0)
 
     def test_wrong_base_is_an_error(self):
         self.commit()
@@ -676,8 +718,12 @@ FAILED (errors=1)
         self.git('commit', '-q', '-m', 'Tests')
         self.write('a/tests/new_test.py', '')
         code, out = self.check('--', 'cd a && sh run.sh tests/old_test.py tests/new_test.py')
-        self.assertEqual(code, 0, out)
-        self.assertIn('OLD', out)
+        # The wrapper reports the old failure but only checks that the new file exists.
+        # Without a known runner we cannot say its tests ran.
+        self.assertEqual(code, 3, out)
+        self.assertTrue(out.startswith('INCOMPLETE'), out)
+        self.assertIn('OLD FAIL', out)
+        self.assertIn('not run (1): a/tests/new_test.py', out)
 
     def test_new_test_file_that_cannot_load_is_new(self):
         self.commit()
@@ -988,10 +1034,37 @@ FAILED (errors=1)
         self.assertIn('shop.test/cart', out)
         self.assertIn('NEW FAIL', out)
 
+    @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
+    def test_go_needs_json_to_report_coverage(self):
+        self.write('go.mod', 'module shop.test\n\ngo 1.20\n')
+        self.write('fee_test.go', 'package fee\nimport "testing"\nfunc TestOK(t *testing.T) {}\n'
+                   'func TestTax(t *testing.T) { t.Skip("later") }')
+        self.commit()
+        for flags in ('-v', '', '-json'):
+            with self.subTest(flags=flags):
+                code, out = self.check(f'go test {flags} .')
+                self.assertTrue(out.startswith('INCOMPLETE'), out)
+                self.assertNotEqual(code, 0)
+                if flags:
+                    self.assertIn('1 skipped', out)
+                if flags != '-json':
+                    self.assertIn('go test -json', out)
+        code, out = self.check('--task', 'fee', 'go test -v .')
+        self.assertIn('go test -json', out)
+
+    def test_quiet_go_wrapper_cannot_prove_coverage(self):
+        self.commit()
+        code, out = self.check('--runner', 'go', 'true')
+        self.assertEqual(code, 1, out)
+        self.assertIn('go test -json', out)
+
     def test_go_incomplete_keeps_round(self):
+        events = [dict(Package='p', Action=a, Test=t) for a, t in
+                  [('start', ''), ('run', 'TestA'), ('pass', 'TestA'), ('pass', '')]]
+        self.write('report', '\n'.join(map(json.dumps, events)))
         self.commit()
         self.write('fee.go', 'package fee')
-        self.check('--task', 'fee', '--runner', 'go', 'true')
+        self.check('--task', 'fee', '--runner', 'go', 'cat report')
         code, out = self.check('--all')
         self.assertIn('Go not checked', out)
         again, text = self.check('--all')
@@ -1000,7 +1073,7 @@ FAILED (errors=1)
         self.assertEqual(len(list((self.repo / '.git/forkwing').rglob('fee.open'))), 1)
         (self.repo / 'fee.go').unlink()
         self.assertEqual(self.check('--all')[0], 0)
-        self.assertEqual(self.check('--all')[0], 2)
+        self.assertEqual(self.check('--all')[0], 0)
 
     @unittest.skipUnless(shutil.which('go'), 'Go SDK missing')
     def test_go_callers(self):
@@ -1243,6 +1316,44 @@ FAILED (errors=1)
         code, out = self.related(end2end__test_b=self.USER.format(1), test_c=self.USER.format(2))
         self.assertEqual(code, 3, out)
         self.assertIn('Related, not run (1): end2end/test_b.py', out)
+
+    def test_finish_many_related_files_with_the_printed_command(self):
+        self.related('--task', 'shop', UNITTEST + ' test_a',
+                     **{f'test_{i:02}': self.USER.format(2) for i in range(47)})
+        for args, count in [(('--all',), 7), (('--related-seconds', '0', '--', UNITTEST + ' test_a'), 47)]:
+            with self.subTest(args=args):
+                code, out = self.check('--serial', '--allow', 'm.py', *args)
+                self.assertEqual(code, 3, out)
+                self.assertIn(f'{count} related files unfinished', out)
+                command = next((s for s in out.splitlines() if '--full-related' in s), '')
+                self.assertIn('--allow m.py', command, out)
+                done = subprocess.run(shlex.split(command), cwd=self.repo, env=dict(os.environ, TMPDIR=str(self.tmp)),
+                                      capture_output=True, text=True, timeout=30)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn('Related: ran 47 more', done.stdout)
+
+    def test_retry_keeps_env_values_out_of_the_report(self):
+        body = self.USER.replace('m.one(), {}', '__import__("os").environ["FLAG"], "private value"')
+        code, out = self.related('--related-seconds', '0', '--env', 'FLAG', 'private value',
+                                 '--', UNITTEST + ' test_a', test_b=body)
+        self.assertEqual(code, 3, out)
+        self.assertNotIn('private value', out)
+        command = out.split('To run all eligible related tests:\n')[1].splitlines()[0]
+        done = subprocess.run(shlex.split(command), cwd=self.repo, env=dict(os.environ, TMPDIR=str(self.tmp)),
+                              capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('Related: ran 1 more', done.stdout)
+
+    def test_base_timeout_lists_unfinished_files(self):
+        self.commit(m='V = 1\n', test_a=CASE + '    def test_a(self): pass\n',
+                    test_b=CASE + '    def test_b(self):\n        import m, time\n'
+                                  '        if m.V == 1: time.sleep(8)\n        self.fail()\n')
+        self.write('m.py', 'V = 2\n')
+        code, out = self.check('--related-seconds', '2', UNITTEST + ' test_a')
+        self.assertEqual(code, 1, out)
+        self.assertIn('UNKNOWN', out)
+        self.assertIn('not finished in time (1): test_b.py', out)
+        self.assertIn('--full-related', out)
 
     def test_late_batches_stay_out(self):
         self.commit(m='def total(): return 1\n', test_main=CASE + '    def test_a(self): pass\n',
@@ -1558,7 +1669,11 @@ FAILED (errors=1)
         for locked in self.tmp.glob('fw-check-*/base'):
             locked.chmod(0o700)
         self.assertIn('Result:', out)
-        self.assertNotIn('Traceback', out)
+        # Locking the copy can hide the source line in unittest's traceback.
+        # The checker may quote both reports, but must never crash itself.
+        self.assertNotRegex(out, r'(?m)^Traceback')
+        self.assertNotIn('check.py", line', out)
+        self.assertNotIn('NEW FAIL', out)
 
     def slow_git(self, words, wait):
         """A PATH whose git first runs something else for the commands with these words."""

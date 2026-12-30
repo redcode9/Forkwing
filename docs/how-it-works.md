@@ -52,7 +52,9 @@ for both commands and hooks. This overrides host IDs. Never reuse it across sess
 | `INCOMPLETE` | 1 | A task command is missing, a command did not run, a result is unknown or the search failed. |
 | `PROBLEMS` | 1 | A task failed, a failure is new or a file is outside `--allow`. The report also lists gaps. |
 
-A nonzero `--all` keeps commands for another try. Exit 2 means bad arguments.
+Run `--all` again after a repair, even after a clean check. It repeats the
+last round in the same session, temporary folder and base. A new `--task`
+after a clean check starts a new round. Exit 2 means bad arguments.
 Only `--gate` uses 2 for a reminder. A clean check cannot show that every requirement
 has a test. Read the changes too.
 
@@ -69,15 +71,25 @@ count against `--allow`, even when Git ignores the file.
 
 ## When a check is incomplete
 
-If the same test fails twice, Forkwing compares the full error messages.
-If they differ, it shows both and says UNKNOWN. A passing Python test file
+If the same test fails twice, Forkwing compares the full error messages
+and exit codes. A difference leaves the result UNKNOWN. A passing Python test file
 can still lose tests. Forkwing lists missing test names for review. It cannot
 tell whether a replacement checks the same thing.
 
 For Python and JavaScript it looks for imports, callers, changed names and
-data file names. It tries the closest matches first. By default related tests
-share 60 seconds on each version. Use `--related-seconds` to change this.
-Read `skipped.txt` in the logs for the files left out. A runner can also skip
+data file names, including untracked files. It tries the closest matches first.
+Related tests share 60 seconds on each version by default.
+Use `--related-seconds` to change this.
+The default limit is 40 files per project or 40 Go packages per module.
+If either limit leaves work unfinished, read `skipped.txt` in the logs,
+then copy the command printed by the checker. For a joint check it looks like this.
+
+```sh
+python3 check.py --full-related --all
+```
+
+This repeats the check without either limit. Each command still has its own
+`--timeout`. Tests that may use real services still need review. A runner can skip
 individual tests in a passing file. The result adds those skips across batches.
 
 ## Tests behind a wrapper
@@ -90,6 +102,7 @@ python3 check.py --runner unittest "make test"
 ```
 
 The wrapper runs as given. Forkwing calls the named runner directly for related files.
+Naming a changed test file in a wrapper command does not prove its tests ran.
 It does not copy options from the wrapper. Set any needed variables with `--env`.
 With `--task`, the choice stays with that task for `--all`.
 Use `--help` for the list of runners. If you do not know which works, leave it out.
@@ -100,11 +113,13 @@ Run `check.py "go test -json ./cart"` inside the changed module.
 For a wrapper, use `check.py --runner go ".bench/test ./cart"`.
 Forkwing uses `go list` to find changed packages and their callers, including imports
 in tests. If a package disappears, it looks up its callers on the base commit.
-It runs up to 40 more packages per module with the installed SDK and local
-dependencies. It keeps `-short` and a positive `-count=N` from a direct
+It uses the installed SDK and local dependencies.
+It keeps `-short` and a positive `-count=N` from a direct
 command. The default for extra tests is `-count=1`.
 If a folder or a test file has a name like `integration`, run that package by hand.
 
+Use `go test -json` even for a wrapper. Plain output can hide skipped tests.
+Forkwing counts skips it sees with `-v` but needs JSON for a complete check.
 A complete cached report can show which tests ran. A package summary alone cannot.
 Forkwing compares each repeat with the same repeat on the base.
 A crash, a time limit or an incomplete report leaves the result open. If Go is
