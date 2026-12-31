@@ -190,7 +190,7 @@ Local builds on 31 December 2026 with `npm pack --ignore-scripts` and `python3.1
 
 | File | SHA-256 |
 |---|---|
-| `forkwing-1.12.1.tgz` | `7fd94004124be8219bf517ff7054c3dc15fde47f57e802bb38f0e6875ee685b2` |
+| `forkwing-1.12.1.tgz` | `cb72fd1598e68084cfe0cc8d52c171f126e23c179edfe62c7427be0896783676` |
 | `forkwing-v1.12.1.zip` | `c03ce73d606dc4f043dc48d2811661e5e33fd1a346d195256f6d2464ef06cf96` |
 
 ## Distribution 1.12.0
