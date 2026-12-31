@@ -48,7 +48,10 @@ def write(root,files):
         if not path.resolve().is_relative_to(root.resolve()):
             raise ValueError("outside checkout")
         path.parent.mkdir(parents=True,exist_ok=True)
-        path.write_text(value)
+        if isinstance(value, bytes):
+            path.write_bytes(value)
+        else:
+            path.write_text(value)
 
 
 GUARD = """

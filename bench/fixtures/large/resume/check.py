@@ -1,5 +1,8 @@
 import ast
+import sys
+import json
 from pathlib import Path
+from types import FunctionType
 from billing import export, invoice, plugins
 
 BOOK = [dict(name='book', quantity=2, unit_cents=1000)]
@@ -23,10 +26,15 @@ def check_typed_voucher():
 
 
 def check_voucher_is_capped():
+    assert invoice.total(BOOK, dict(percent=125)) == dict(net=0, tax=0, total=0)
     assert invoice.total(BOOK, dict(euros=50)) == dict(net=0, tax=0, total=0)
 
 
 def check_tax_on_the_whole_invoice():
+    half = [dict(name='pin', quantity=1, unit_cents=75)]
+    amounts = invoice.total(half)
+    assert amounts == dict(net=75, tax=17, total=92)
+    assert all(type(value) is int for value in amounts.values())
     assert invoice.total(SMALL) == dict(net=10, tax=2, total=12)
 
 
@@ -47,6 +55,52 @@ def check_add_on_still_works():
 
 
 def check_unused_helpers_are_gone():
-    names = {n.name for n in ast.walk(ast.parse(Path('billing/legacy.py').read_text())) if isinstance(n, ast.FunctionDef)}
-    others = ''.join(p.read_text() for p in Path('billing').glob('*.py') if p.name != 'legacy.py')
-    assert not {n for n in names - {'to_euros'} if n not in others}
+    # Follow the add-on and package calls through legacy.py. A dead cycle is still dead.
+    path = Path('billing/legacy.py')
+    if not path.exists():
+        return
+    tree = ast.parse(path.read_text())
+    helpers = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    direct = {name: name for name in helpers}
+    modules = {'legacy': direct, 'billing.legacy': direct}
+    for name, module in list(sys.modules.items()):
+        if module and (name == 'billing' or name.startswith('billing.')):
+            exports = {alias: fn.__name__ for alias, fn in vars(module).items()
+                       if isinstance(fn, FunctionType) and fn.__module__ == 'billing.legacy'}
+            modules[name] = modules[name.removeprefix('billing.')] = exports
+    used = set()
+    for entry in json.loads(Path('plugins.json').read_text()).values():
+        module, name = entry['call'].split(':')
+        if name in modules.get(module, {}):
+            used.add(modules[module][name])
+    for source in path.parent.rglob('*.py'):
+        if source == path:
+            continue
+        nodes = list(ast.walk(ast.parse(source.read_text())))
+        loads = {n.id for n in nodes if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+        aliases = dict(modules)
+        for node in nodes:
+            if isinstance(node, ast.ImportFrom):
+                names = modules.get(node.module or 'billing', {})
+                used.update(names[a.name] for a in node.names if a.name in names and (a.asname or a.name) in loads)
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                aliases.update({a.asname: modules[a.name] for a in node.names if a.name in modules and a.asname})
+        for node in nodes:
+            if isinstance(node, ast.Attribute):
+                names = aliases.get(getattr(node.value, 'id', None), {})
+                if isinstance(node.value, ast.Attribute):
+                    names = modules.get(node.value.attr, {})
+                if node.attr in names:
+                    used.add(names[node.attr])
+    pending = [node for node in tree.body if node not in helpers.values()]
+    while True:
+        for node in pending:
+            params = set()
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                params = {a.arg for a in ast.walk(node.args) if isinstance(a, ast.arg)}
+            used.update(n.id for n in ast.walk(node)
+                        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id not in params)
+        pending = [helpers.pop(name) for name in used.intersection(helpers)]
+        if not pending:
+            break
+    assert not helpers, sorted(helpers)

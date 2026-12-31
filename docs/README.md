@@ -13,6 +13,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 
 ## Does it work?
 
+- [The same five tasks on four hosts](tests/every-agent.md) Rules, free checks and commands for each model
 - [One wish, four ways](tests/showcase.md), with films. Start here
 - [Public tickets, five ways of working](tests/public-check.md) Asked to keep costs low, Forkwing solved 20 known tickets for $2.08. Claude Code alone solved 19 for $5.52. Without that request Forkwing cost 9% more. The original test missed its speed and price goals.
 - [One session, ten tickets](tests/backlog-check.md), against the agent alone and other workflows
