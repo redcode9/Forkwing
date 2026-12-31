@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.12.0 · 2026-12-30
+## v1.12.0 · 2026-12-31
 
 **We kept the existing checker.** The new checker [failed the last Ansible replay](docs/tests/check-patches.md#last-linux-replay). It cleared only 2 of 7 clean changes. We required 5. The new checker and a copy of the old one without its 40-file limit each caught 6 of 7 broken changes and raised no alarms. The shipped checker caught 20 of 30 broken [shop changes](docs/tests/check-patches.md) with no false alarms on 30 clean ones.
 
@@ -12,11 +12,9 @@
 
 **Half the price of Claude Code alone on [20 known Ansible tickets](docs/tests/public-check.md).** With the low-cost request, Forkwing solved 20 for $2.08. The ticket tests found no new failures. Haiku started each ticket and Sonnet checked the changes. Claude Code alone solved 19 for $5.52. We ran each list once per configuration.
 
-**Run Qwen or another local model.** Start a model that can use tools. Run `npx forkwing --local pi` or [replace `pi`](docs/install.md#run-with-a-local-model) with `opencode` (OpenCode 1 or 2), `claude` or `codex`. The relay supplies a file list and any test command it finds. It asks the server to limit thinking, retries a looping reply once and can remind the agent once about a missing edit or test. The relay uses only local connections and leaves your settings unchanged. Servers, plugins and commands can still go online.
+**Try a local model (experimental).** Start a model that can use tools. Run `npx forkwing --local pi` or [replace `pi`](docs/install.md#run-with-a-local-model) with `opencode` (OpenCode 1 or 2), `claude` or `codex`. The relay supplies a file list and any test command it finds. It asks the server to limit thinking, retries a looping reply once and can remind the agent once about a missing edit or test. The relay uses only local connections and leaves your settings unchanged. Servers, plugins and commands can still go online.
 
-<!-- LOCAL -->
-We are measuring how much it helps.
-<!-- /LOCAL -->
+The relay is experimental and we have not shown that it helps. On [known development tasks](docs/tests/local-relay.md) Ornith solved 19 of 40 with the relay and 17 alone, but four relay sessions broke working code and none did without it. On tasks solved both ways the median time was 23% lower. Qwen4 solved all 15 both ways in the same time.
 
 **We left out the [second reader](docs/tests/second-reader.md#can-the-reader-show-a-failure).** It found at most one of nine faulty results and raised 26 false alarms on 94 good ones.
 

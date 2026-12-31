@@ -56,19 +56,23 @@ Claude Code includes the [reminder](docs/install.md#ask-once-for-the-last-check)
 
 One passing command can silence reminders for failed tasks. Have your agent run `check.py --all` and verify each task number and result.
 
-## Run Qwen or another local model
+## Try a local model (experimental)
 
 Start a model that can use tools. Run `npx forkwing --local pi` or [replace `pi`](docs/install.md#run-with-a-local-model) with `opencode`, `claude` or `codex`.
 
 The relay shares file names and test commands, requests a thinking limit and retries a looping reply once. It can flag missing edits or tests.
 
-<p align="center"><a href="docs/assets/local.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/0000000000000000000000000000000000000000000000000000000000000000/docs/assets/local.svg" width="640" alt="Illustration. The local model stops without an edit. With the relay it edits cart.py and tests the total."></a></p>
-
 The relay stays local and leaves settings alone. Servers, plugins and commands can go online.
 
-<!-- LOCAL -->
-We are measuring how much it helps.
-<!-- /LOCAL -->
+**Experimental. We have not shown that it helps.** We ran [known development tasks](docs/tests/local-relay.md) in five agents, each with and without the relay.
+
+| | With the relay | Agent alone |
+|---|---|---|
+| Ornith, tasks solved | 19 of 40 | 17 of 40 |
+| Ornith, sessions that broke working code | **4** | 0 |
+| Qwen4, tasks solved | 15 of 15 | 15 of 15 |
+
+On tasks solved both ways, Ornith’s median time was 23% lower with the relay, but Claude Code took 12% longer. Qwen4 took the same time. The two extra solves could be luck. Commit your work before you try it.
 
 ## When you will not notice a difference
 
@@ -77,7 +81,7 @@ We are measuring how much it helps.
 - [Other low-cost setups](docs/tests/public-check.md#result) on the same tickets ranged from $1.77 with 19 solved to $5.68 with 20 solved.
 - We’d seen all 20 tickets before this test.
 - On [the first five programs](docs/tests/showcase.md) and [the repeat](docs/tests/five-again.md), testers preferred Claude Code alone more often.
-- Our [small local model test](docs/tests/local-hardware.md) found no gain and didn’t include this relay.
+- An earlier [test on a 16 GB Mac](docs/tests/local-hardware.md) without this relay found no gain for a small local model.
 - In large projects, Forkwing can [skip related tests](docs/how-it-works.md#which-tests-can-it-miss) even when the check passes.
 
 ## Install

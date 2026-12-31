@@ -133,7 +133,7 @@ class Page(unittest.TestCase):
         self.assertEqual(len(images), PICTURES.count("<img "))
         self.assertLessEqual(README.count("<img "), 7)
         self.assertEqual(re.findall(rf'<img src="{SOURCE}([^"]+)"', README),
-                         ["hero.svg", "public.svg", "cart.svg", "wishes.webp", "look.webp", "gate.svg", "local.svg"])
+                         ["hero.svg", "public.svg", "cart.svg", "wishes.webp", "look.webp", "gate.svg"])
         self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS, *FILMS})
         for source, alt in images:
             # A full commit id, so that npm and old releases keep showing the same picture.
@@ -251,15 +251,6 @@ class Page(unittest.TestCase):
                 sonnet = sum(run["by_model"]["claude-sonnet-5-6"] for run in mine)
                 self.assertIn(f"| Both | {solved} | {clean} | ${haiku:.4f} | ${sonnet:.4f} | **{price}** |", page)
                 self.assertIn(f"Haiku cost ${haiku:.2f} ({haiku / total:.0%}) and Sonnet ${sonnet:.2f} ({sonnet / total:.0%})", page)
-
-    def test_local_picture_is_an_illustration(self):
-        svg = ElementTree.parse(ASSETS / "local.svg")
-        for layer in ("live", "still"):
-            labels = svg.findall(f".//{{*}}g[@class='{layer}']//{{*}}text")
-            words = " ".join(node.text for node in labels)
-            self.assertIn("Illustration", words)
-            self.assertNotRegex(words, r"\d")
-        self.assertRegex(README, r'/local\.svg" width="\d+" alt="Illustration\.')
 
     def test_each_receipt_is_as_long_as_its_price(self):
         svg = (ASSETS / "receipts.svg").read_text(encoding="utf-8")

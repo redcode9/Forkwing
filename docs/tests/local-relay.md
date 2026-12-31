@@ -4,6 +4,10 @@
 Ornith solved 19 of 40 cases with the relay and 17 alone. The relay
 broke checks in four sessions. The hosts alone broke none.
 
+Forkwing 1.12.0 ships the relay as an experiment, before the final results.
+Since this run it only gained a guard for malformed tool references.
+The finals use the same relay as 1.12.0.
+
 On 31 December we submitted the Ornith final. Another Qwen4 development
 run is queued after [a startup timeout](#qwen4-stopped-before-the-first-session).
 

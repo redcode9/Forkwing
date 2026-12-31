@@ -55,10 +55,6 @@ The script repairs the prices and the cart in one go, tests only the prices as a
 
 No agent or model runs. In Claude Code the gate stops an agent once. It cannot force it to repair anything.
 
-## The local relay
-
-[Fix the cart total](local.svg) is an illustration. Both sides show the same agent and local model. The relay supplies a file name and a test command. We scripted the edit and the test. This picture contains no measurements. [How to try the relay](../install.md#run-with-a-local-model)
-
 ## The charts
 
 | Picture | Records | Method |

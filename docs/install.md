@@ -52,6 +52,9 @@ the host lists Forkwing. Pi needs project trust. Existing skills and hooks stay 
 
 ### Run with a local model
 
+**This is experimental.** [Our development runs](tests/local-relay.md) have not shown that
+it helps, and four of 40 Ornith sessions broke working code. Commit your work first.
+
 Start a model that can call tools. Give it at least 16,384 tokens of context.
 Run one command in your project with Python 3.9+ and your agent on `PATH`.
 You need no provider account. This starts a chat without installing the skill

@@ -270,39 +270,6 @@ def cart():
     return card
 
 
-def local():
-    """Illustrate a possible exchange. No model session is replayed here."""
-    card = Scene("Fix the cart total", "Illustration. The same agent and local model try the same task. "
-                 "On the left the model thinks and stops without an edit. On the right the relay supplies "
-                 "a file and a test command. The agent edits cart.py and runs the test.", 640, 380, 10, 1, ("print",))
-    page = (sheet(16, 12, 608, 56) + text(36, 50, "Fix the cart total", 32)
-            + text(604, 49, "Illustration", 26, PENCIL, anchor="end"))
-    for x, label in ((16, "Agent alone"), (328, "With relay")):
-        page += (sheet(x, 84, 296, 276) + text(x + 148, 126, label, 30, anchor="middle")
-                 + f'<path d="M{x + 20} 144h256" stroke="{EDGE}" stroke-width="2"/>')
-    page += (f'<path d="M104 212a60 20 0 1 1 120 0a60 20 0 1 1-120 0M384 212h184" '
-             f'fill="none" stroke="{PENCIL}" stroke-width="2" stroke-dasharray="5 8"/>')
-    card.live.append(page)
-    card.still.append(page)
-
-    def line(x, y, words, color=INK):
-        return text(x, y, words, 29, color, anchor="middle")
-
-    loop = ["104 212", "122 198", "164 192", "206 198", "224 212", "206 226", "164 232", "122 226", "104 212"]
-    for path in ([(i * .4, point) for i, point in enumerate(loop)] + [(4, "164 212")],
-                 [(0, "396 212"), (1.6, "396 212"), (3.2, "476 212"), (5.6, "552 212")]):
-        flight = flying("lime", .64, .8, until=path[-1][0], low=-8, high=24, phase=.5)
-        card.live.append(card.moved(flight, "translate", path, "0 0 1 1"))
-        card.still.append(f'<g transform="translate({path[-1][1]})">{bird("lime", .64, 24)}</g>')
-    stopped = line(164, 292, "Stopped") + line(164, 336, "No change", RED)
-    edit, ran = line(476, 292, "Edited cart.py"), line(476, 336, "Test ran")
-    card.live += [card.show(line(164, 292, "Thinking..."), (0, 4), fade=0), card.show(stopped, (4, None), fade=0),
-                  card.show(line(476, 292, "cart.py", PENCIL), (0, 3.2), fade=0), card.show(edit, (3.2, None), fade=0),
-                  card.show(line(476, 336, "make test", PENCIL), (0, 5.6), fade=0), card.show(ran, (5.6, None), fade=0)]
-    card.still += [stopped, edit, ran]
-    return card
-
-
 def gate():
     """A bird that wants to leave with work that nobody tested as a whole."""
     run = stopped()
@@ -342,7 +309,7 @@ def gate():
 
 
 VISUALS = {"gate.svg": gate, "public.svg": public, "hero.svg": hero, "twelve.svg": twelve, "five.svg": five,
-           "receipts.svg": receipts, "tape.svg": tape, "cart.svg": cart, "local.svg": local}
+           "receipts.svg": receipts, "tape.svg": tape, "cart.svg": cart}
 
 if __name__ == "__main__":
     for name, draw in VISUALS.items():
