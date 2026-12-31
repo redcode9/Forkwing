@@ -25,6 +25,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [Which changes did the check catch?](tests/check-patches.md) The shipped checker caught 20 of 30 with no false alarms. The experimental checker failed the last Ansible replay. Only 2 of 7 clean changes met the rule. We required 5.
 - [Does it help an agent to repair what it breaks?](tests/trap-tickets.md) Not in this test
 - [Does the lead run the complete check?](tests/final-check.md) Since 1.8.10 in 36 of 36 sessions
+- [Which model should start?](tests/model-choice.md) The table behind the optional model comparison
 - [Can a small model do every ticket first?](tests/small-first.md) Same quality as Opus alone for a third of the price, on ten known tickets
 - [Look at the result before you say it is done](tests/look.md) One command shows the agent what the user will see. The first version failed its test, the second one passed
 - [Think like the user before a new program](tests/new-programs.md) Twelve new wishes, 17 of 24 times the favourite. Two earlier versions failed their tests
@@ -50,6 +51,7 @@ Start with the [project page](../README.md). This list has everything else, sort
 
 ## Small and local models
 
+- [Does the relay help a local model?](tests/local-relay.md) Not shown yet. One model solved 19 of 40 runs with it and 17 without, and four runs with it broke working code
 - [A small model on a normal laptop](tests/local-hardware.md) It solves small tasks only. Neither Superpowers nor our own plugin helped, so we left the plugin out
 - [What happened when we asked a local model to edit orders.py?](tests/local-pair.md)
 - [Does a file hint help a local coding agent?](tests/checked-edits.md)
