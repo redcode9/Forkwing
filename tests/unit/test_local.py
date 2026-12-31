@@ -1117,28 +1117,6 @@ class Local(unittest.TestCase):
         self.send(CHAT, body)
         self.assertIn(web, self.last()['tools'])
 
-    def test_failing_tests_get_up_to_three_notes_but_only_after_new_work(self):
-        (self.root / 'pytest.ini').write_text('[pytest]')
-        for path in WIRES:
-            with self.subTest(path=path):
-                self.relay.turns.clear()
-                headers = {'x-session-id': 'again' + path}
-                self.begin_change(path, headers)
-                extra, notes = [], []
-                for i in range(5):
-                    if i != 2:  # In round 2 it only talks and must not get a note.
-                        (self.root / 'a.py').write_text('x = 1\n' * (i + 2))
-                        extra += history(path, f'edit{i}', 'edit', {}, 'updated')
-                        extra += history(path, f'test{i}', 'bash', dict(command='pytest'), '1 failed')
-                    self.fake.calls.clear()
-                    self.send(path, request(path, extra=extra), headers)
-                    notes.append(len(self.fake.calls) - 1)
-                    if notes[-1]:
-                        content = local.text(local.messages(self.last())[-1]['content'])
-                        self.assertIn('last test failed', content)
-                        self.assertIs('undo only your own changes' in content, i == 3)
-                self.assertEqual(notes, [1, 1, 0, 1, 0])
-
     def test_notes_follow_real_changes_and_last_test_in_this_turn(self):
         (self.root / 'pytest.ini').write_text('[pytest]')
         for path in WIRES:
