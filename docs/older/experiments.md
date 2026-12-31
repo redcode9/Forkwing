@@ -184,11 +184,20 @@ At 10:04:52 UTC on 22 December 2026, within 23.13 seconds of the registry timest
 
 On 22 December 2026 a second reader received the pinned date-fns and Zod entry files without the expected targets. The reader independently identified three and six direct paths respectively but could not access the tree listings. The [tree replay](../../bench/js_imports.py) verified every path against both immutable inventories and reproduced 9 hits, 0 missing and 0 extra. The two selected files and the [synthetic controls](context-study.md) are development cases. Repeating the 30 context exchanges yielded 0 failed final checks and one cold dynamic omission. The [blind session handoff](session.md#blind-handoff-control) recovered the chosen compatibility constraint and both checks.
 
+## Distribution 1.12.1
+
+Local builds on 31 December 2026 with `npm pack --ignore-scripts` and `python3.11 bench/package_skill.py`. Only the README and the version differ from 1.12.0. The tag build and public downloads still need verification.
+
+| File | SHA-256 |
+|---|---|
+| `forkwing-1.12.1.tgz` | `414a3acea7c8c0596b164f117385adc34be55954c37fb49e5f27b3ca5832616a` |
+| `forkwing-v1.12.1.zip` | `c03ce73d606dc4f043dc48d2811661e5e33fd1a346d195256f6d2464ef06cf96` |
+
 ## Distribution 1.12.0
 
 Local builds on 31 December 2026 with `npm pack --ignore-scripts` under Node 20 and 24 gave the same tarball. `python3.11 bench/package_skill.py` built the zip. All 53 files in the tarball and all 50 files in the zip matched the working tree.
 
-GitHub published the release on 31 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/52968573518). They have the checksums below. All 53 files in the tarball are the same as in the tag. The downloaded tarball installed for Codex, Claude Code, OpenCode and Pi with an empty cache and removed every file again. `npx 'redcode9/Forkwing#v1.12.0'` installed for Claude Code. npm has not published this version yet.
+GitHub published the release on 31 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/52968573518). They have the checksums below. All 53 files in the tarball are the same as in the tag. The downloaded tarball installed for Codex, Claude Code, OpenCode and Pi with an empty cache and removed every file again. `npx 'redcode9/Forkwing#v1.12.0'` installed for Claude Code. npm serves the same tarball since 31 December 2026.
 
 | File | SHA-256 |
 |---|---|

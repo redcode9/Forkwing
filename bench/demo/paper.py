@@ -145,11 +145,6 @@ class Scene:
         return (f'<animate attributeName="{attribute}" dur="{self.seconds}s" repeatCount="{self.plays}" fill="freeze" calcMode="discrete" '
                 f'keyTimes="{times}" values="{";".join(str(v) for _, v in marks)}"/>')
 
-    def at(self, moments, length, values):
-        """A short change of the corners that starts at each of the moments, in every round."""
-        begins = ";".join(f"{n(moment + self.seconds * round_)}s" for round_ in range(self.plays) for moment in moments)
-        return f'<animate attributeName="points" begin="{begins}" dur="{length}s" fill="freeze" values="{";".join(values)}"/>'
-
     def seen(self, *spans, fade=.12):
         """An opacity track that is 1 inside the spans. A span that ends with None lasts."""
         if fade < .05:  # no fade, only on and off
@@ -180,22 +175,3 @@ class Scene:
             "@media(prefers-reduced-motion:reduce){.live{display:none}.still{display:inline}}</style>",
             f'<defs>{"".join(self.defs)}</defs>', f'<g class="live">{"".join(self.live)}</g>',
             f'<g class="still">{"".join(self.still)}</g>', "</svg>", ""])
-
-
-def smooth(points, step=.2):
-    """Positions along a soft curve through (second, x, y, ...) points, for a track without easing."""
-    out = []
-    for i in range(len(points) - 1):
-        a, b, c, d = points[max(0, i - 1)], points[i], points[i + 1], points[min(len(points) - 1, i + 2)]
-        count = max(1, round((c[0] - b[0]) / step))
-        for k in range(count):
-            u = k / count
-            span = c[0] - b[0]
-            row = [b[0] + u * span]
-            for j in range(1, len(b)):
-                enter = (c[j] - a[j]) / (c[0] - a[0]) * span
-                leave = (d[j] - b[j]) / (d[0] - b[0]) * span
-                row.append((2 * u**3 - 3 * u**2 + 1) * b[j] + (u**3 - 2 * u**2 + u) * enter
-                           + (3 * u**2 - 2 * u**3) * c[j] + (u**3 - u**2) * leave)
-            out.append(row)
-    return [*out, list(points[-1])]
