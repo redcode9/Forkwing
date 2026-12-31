@@ -267,6 +267,8 @@ def error_message(data):
     message = error.get('message') if isinstance(error, dict) else error
     if not isinstance(message, str):
         return ''
+    # Template errors name their cause after an excerpt of the template.
+    message = message.rpartition('Jinja Exception: ')[2].strip()
     return re.split(r"""["'`“‘{\r\n]""", message[:200], 1)[0].rstrip()
 
 

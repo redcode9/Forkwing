@@ -517,6 +517,8 @@ class Relay(unittest.TestCase):
             data = json.dumps(dict(error=dict(message='parse error: ' + quote + 'request text')))
             self.assertEqual(machine.error_message(data), 'parse error:')
         self.assertEqual(machine.error_message(json.dumps(dict(message='a' * 201))), 'a' * 200)
+        template = '\n---\nWhile executing at line 33 in source:\n...e %}\nError: Jinja Exception: Unexpected item type.'
+        self.assertEqual(machine.error_message(json.dumps(dict(error=dict(message=template)))), 'Unexpected item type.')
         for data in (b'raw text', b'{"content":"model reply"}', b'{"error":{"message":["file text"]}}'):
             self.assertEqual(machine.error_message(data), '')
 
