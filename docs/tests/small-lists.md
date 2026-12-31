@@ -53,3 +53,17 @@ In Codex every list runs once each way, 24 sessions with GPT-6.3 Astra at medium
 
 **Change before the first Claude session.** A reviewer found that the instructions of `679724b` were 215 bytes too long together with the reminder for Claude Code, and that two sentences contradicted each other for agents that work alone. We repaired both in `943d7b9`. All Claude sessions use that version. The Codex sessions had already started, so they show `679724b`.
 
+## Result in Codex, first round
+
+24 sessions with GPT-6.3 Astra at medium effort on 31 December 2026, each list once. [All sessions](small-lists-codex.jsonl)
+
+| | Lists right | Tokens | Seconds | Agents started |
+|---|---:|---:|---:|---:|
+| Codex alone | 8 of 8 | 577,741 | 326 | 0 |
+| Forkwing 1.12.1 | 8 of 8 | 1,943,457 | 785 | 14 |
+| Forkwing with the new instructions (`679724b`) | 8 of 8 | 682,433 | 321 | 0 |
+
+The new instructions start no agent for these lists. They use 18% more tokens than Codex alone and about a third of the tokens of 1.12.1. The log leaves out the tokens of started agents, so the number for 1.12.1 is too low rather than too high. No session read a path of the hidden files. Eight small lists with every result right cannot show a difference in quality.
+
+We repeat the 24 sessions with the repaired instructions of `943d7b9`. This was decided after we saw the first round. We publish it whatever comes out.
+
