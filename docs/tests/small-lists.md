@@ -2,6 +2,25 @@
 
 In the test on [one shared file](same-file.md) Forkwing started three agents for four tiny tickets in 6 of 8 lists. It cost 2.2 times as much as Claude Code alone, for the same result. The new instructions (`af9a4ec`) tell the lead to do up to five small tasks itself, one after the other. Six or more tasks, or two long ones, are still shared out.
 
+**The first correction failed its test.** We ran 48 sessions on 31 December 2026. Every list ended right in every way, so only the price differs.
+
+| Way | Right | Price | Agents started |
+|---|---:|---:|---:|
+| Claude Code alone | 16 of 16 | $2.61 | 0 |
+| Forkwing 1.12.1 | 16 of 16 | $4.86 | 33 |
+| Forkwing, first correction | 16 of 16 | $3.74 | 15 |
+
+It cost 1.43 times as much as Claude Code alone, and we had allowed 1.25. It cost 0.77 times as much as 1.12.1, and we had allowed 0.75.
+
+| Lists | Claude Code alone | Forkwing 1.12.1 | First correction |
+|---|---:|---:|---:|
+| Three to five tickets | $1.86 | $3.09 | $1.99 |
+| Eight tickets | $0.75 | $1.77 | $1.75 |
+
+We had chosen the wrong measure. With up to five tickets the lead now worked alone and cost 7% more than Claude Code alone. With eight tiny tickets it still started five agents in three of four sessions. The size of the tasks matters, not their number.
+
+[Every session](small-lists.jsonl) · [All lists](../../bench/fixtures/small-lists) · [Program](../../bench/small_lists.py)
+
 ## Rules, fixed before the lists were finished
 
 1. Eight new small projects with lists of three to eight tickets, six in Python and two in JavaScript. An agent that did not see our instructions writes them. Every ticket has a hidden test, and one more hidden test covers old behaviour that must survive.
@@ -15,3 +34,7 @@ In the test on [one shared file](same-file.md) Forkwing started three agents for
 6. Every run counts. Only a session that ends at the limit of the account or by a fault of our program runs again. We publish all of it. If a rule fails, the old instructions stay until a better change passes with other new lists.
 
 The eight lists were finished and closed before the first session. A second agent found two hidden tests unfair (list 4 asked for a copied record, list 8 for an exact decimal number). We repaired both before the first session. Checksum of all files of the lists: `5d00612b95e7e4029478ed522516088ad0b2dc04f666d9176a39c098ee4e21bc`.
+
+## Second correction, rules fixed before its lists were written
+
+The lead now does small tasks itself, however many there are, and shares out only long ones (`37b3e80`). We test it with eight other new lists of three to twelve small tickets, written and checked in the same way. Rules 2 to 6 stay as they are. The twenty larger tickets of rule 5 must still be shared out among agents.
