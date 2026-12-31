@@ -535,8 +535,8 @@ def slim(body):
 
 
 class Turn:
-    reminded = changed = edited = False
-    seen = 0
+    changed = edited = news = False
+    seen = reminded = 0
     command = ''
     failed = running = None
 
@@ -555,7 +555,7 @@ class Turn:
     def observe(self, files, history=None):
         changed = files != self.files
         if changed:
-            self.files, self.changed = files, True
+            self.files, self.changed, self.news = files, True, True
             if not self.running:
                 self.edited, self.failed = False, None
         if history is not None:
@@ -571,10 +571,12 @@ class Turn:
             cmd = self.command or test_command(root, self.files)
             if cmd and self.failed is not False:
                 why = 'the last test failed' if self.failed else 'no test ran since then'
+                last = ('This is the last note. If you cannot repair it, undo only your own changes, '
+                        'so that the old tests pass again, and say so. ' if self.reminded == 2 else '')
                 return (NOTE + f'Files changed, but {why}. Test command: `{cmd}`. '
-                        'If the user allowed it, run it and repair what fails. '
+                        'If the user allowed it, run it and repair what fails. ' + last +
                         'Otherwise end with one short sentence.')
-        elif eligible and len(said) < 400 and not said.rstrip().endswith(('?', '？', '؟')):
+        elif not self.reminded and eligible and len(said) < 400 and not said.rstrip().endswith(('?', '？', '؟')):
             return NO_EDIT
 
 
@@ -674,7 +676,7 @@ class Handler(BaseHTTPRequestHandler):
                          if t.key == key and (session or ids & t.calls)), None)
             if turn:
                 server.turns.remove(turn)
-                if 'finish' in parts and not turn.reminded:
+                if 'finish' in parts and turn.reminded < 3:
                     turn.observe(snapshot(server.root), history)
             elif ids and not session:
                 return  # No matching turn for an anonymous tool result.
@@ -695,13 +697,16 @@ class Handler(BaseHTTPRequestHandler):
     def remind(self, body, path, said):
         turn, server = self.turn, self.server
         with server.lock:
-            if self.plan or turn.reminded:
+            if self.plan or turn.reminded >= 3:
                 return
             turn.observe(snapshot(server.root))
+            if turn.reminded and not turn.news:  # It tried nothing since the last note.
+                return
             note = turn.note(server.root, said, self.eligible)
             if not note or (self.limit and time.monotonic() - turn.began >= .8 * self.limit):
                 return
-            turn.reminded = True
+            turn.reminded += 1
+            turn.news = False
         server.count(finishes=1, characters_added=len(note))
         items = messages(body)
         if said and path == RESPONSES:
