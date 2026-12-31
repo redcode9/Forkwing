@@ -35,6 +35,14 @@ We had chosen the wrong measure. With up to five tickets the lead now worked alo
 
 The eight lists were finished and closed before the first session. A second agent found two hidden tests unfair (list 4 asked for a copied record, list 8 for an exact decimal number). We repaired both before the first session. Checksum of all files of the lists: `5d00612b95e7e4029478ed522516088ad0b2dc04f666d9176a39c098ee4e21bc`.
 
-## Second correction, rules fixed before its lists were written
+## Second correction, rules fixed before its first session
 
-The lead now does small tasks itself, however many there are, and shares out only long ones (`37b3e80`). We test it with eight other new lists of three to twelve small tickets, written and checked in the same way. Rules 2 to 6 stay as they are. The twenty larger tickets of rule 5 must still be shared out among agents.
+The lead now does small tasks itself, however many there are, and shares out only long ones. A [study of our saved sessions](repeat.md) led to three more changes, and we test them all together (`679724b`) to save sessions:
+
+- Long tasks go to the small model of the host by themselves. Until now the user had to ask for low cost.
+- The lead reads the changed logic once with less text around it. In the $2.08 run about 38% of the money of the lead went into reading changes, but all five repairs of the program came from it.
+- If one change uses what another one alters, one test must check both together.
+
+We test it with eight other new lists of three to twelve small tickets, written and checked in the same way. Rules 2, 3, 4 and 6 stay as they are. Rule 5 changes, because low cost is now the normal way: one round of the twenty larger tickets **without** the sentence about low cost must be shared out among small-model agents, solve at least 18 and cost at most $2.72.
+
+We also run the eight lists once in Codex 0.180 with GPT-6.3 Astra. Its log leaves out the tokens of agents that it starts. So we only ask whether every list is right and whether the new instructions start no agent there. This run decides nothing about the price.
