@@ -9,7 +9,7 @@
 
 Forkwing splits your tickets among several agents. They work at the same time, each on its own files. Then it tests all their changes together and sends mistakes back for repair.
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/0000000000000000000000000000000000000000000000000000000000000000/docs/assets/hero.svg" width="700" alt="Scripted replay. Six tickets go to five agents. Two tickets for one file share an agent. The combined test finds that anyone can download the orders. The same agent repairs it and all nine tests pass."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/40c3a5c2640a8b2c4c759a14d5deea13920170a150cb86ac65ff137b2d69c7c4/docs/assets/hero.svg" width="700" alt="Scripted replay. Six tickets go to five agents. Two tickets for one file share an agent. The combined test finds that anyone can download the orders. The same agent repairs it and all nine tests pass."></p>
 
 - **It can cost less than half.** We gave it 20 known Ansible tickets and asked for low cost. It solved [all 20 for $2.08](docs/tests/public-check.md). Claude Code alone solved 19 for $5.52.
 - **It finds what else broke.** It also runs older tests that use the changed code.
