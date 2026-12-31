@@ -2,80 +2,136 @@
 
 Run one installation method from the target project. Review the skill before granting tools.
 
-## Install with npm
+[redcode9](https://github.com/redcode9/Forkwing) maintains Forkwing. It sends no telemetry.
+npm contacts its registry. Your host may send code, commands, results, pictures and reminders
+to your model provider. [Local files and private reports](../SECURITY.md)
 
-Run the [Forkwing installer](https://www.npmjs.com/package/forkwing) with Node.js 20+.
+## Pin a release and install offline
+
+Download
+[forkwing-1.12.0.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.12.0/forkwing-1.12.0.tgz).
+In its folder check the SHA-256.
+On Linux you can use `sha256sum -c -` in place of `shasum -a 256 -c -`.
+Stop if the check fails.
 
 ```sh
-npx forkwing@latest
+echo "b0f7ed55e820df64e7b1aa8538ca82a2f4da193eac6f9201c594d0cc90686b54  forkwing-1.12.0.tgz" | shasum -a 256 -c -
 ```
 
-The [npm page](https://www.npmjs.com/package/forkwing) shows the version on npm.
+Take that file to the offline machine. From the project root run
 
-For a reproducible installation, replace `@latest` with `@1.11.0`. To select another host, append `--agent claude-code` or `--agent opencode`.
+```sh
+npx --offline --yes --ignore-scripts --package=/path/to/forkwing-1.12.0.tgz -- forkwing install
+```
 
-The installer writes one project directory, leaves global settings alone and refuses to replace an existing installation.
+This installs Forkwing 1.12.0 for Codex. For another host, add the same
+`--agent` option as below after `install`. To remove it offline, replace
+`install` with `--remove` and keep the agent option.
 
-| Option | Project directory |
+## Install with npm
+
+| Host | Command | Start with | Skill directory |
+|---|---|---|---|
+| Codex | `npx forkwing` | `$forkwing` | `.agents/skills/forkwing` |
+| Claude Code | `npx forkwing --agent claude-code` | `/forkwing` | `.claude/skills/forkwing` |
+| OpenCode 2 | `npx forkwing --agent opencode` | [`@forkwing`](https://opencode.ai/docs/skills/#loading) | `.opencode/skills/forkwing` |
+| Pi | `npx forkwing --agent pi` | `/skill:forkwing` | `.agents/skills/forkwing` |
+
+Choose one installation for Codex and Pi. Reopen the project and check that
+the host lists Forkwing. Pi needs project trust. Existing skills and hooks stay in place.
+
+| Command | What it needs |
 |---|---|
-| Default or `--agent codex`, also for Pi | `.agents/skills/forkwing` |
-| `--agent claude-code` | `.claude/skills/forkwing` |
-| `--agent opencode` | `.opencode/skills/forkwing` |
+| Install, `--remove`, `add-helpers` | Node.js 20+. For npx use npm too. |
+| `check.py` | Python 3.9+ on macOS or Linux and your test tools. Git for comparisons, related tests, `--task`, `--all` and `--allow`. |
+| `check.py --gate` | Python 3.9+ and Git. Without either the reminder stays quiet. |
+| `look.py` | Python 3.9+ on macOS or Linux and Chrome, Chromium, Brave or Edge. On Linux print pictures need `pdftoppm`. |
+| Run optional helpers | Python 3.11+. |
+
+### Run with a local model
+
+**This is experimental.** [Our development runs](tests/local-relay.md) have not shown that
+it helps, and four of 40 Ornith sessions broke working code. Commit your work first.
+
+Start a model that can call tools. Give it at least 16,384 tokens of context.
+Run one command in your project with Python 3.9+ and your agent on `PATH`.
+You need no provider account. This starts a chat without installing the skill
+or saving provider settings. The relay passes a short file list, excerpts
+from files you name and any test command it finds to the model. It can retry a looping reply and remind the
+agent once about a missing edit or test.
+
+| Agent | Command |
+|---|---|
+| Pi 1.11 | `npx forkwing --local pi` |
+| OpenCode 1.19 (`opencode-ai`) | `npx forkwing --local opencode` |
+| OpenCode 2.7 (`@opencode/cli`) | `npx forkwing --local opencode` |
+| Claude Code 2.1.355 | `npx forkwing --local claude` |
+| Codex 0.180.0 | `npx forkwing --local codex` |
+
+Both OpenCode packages provide `opencode`. Check `opencode --version` if you have both.
+Forkwing looks for `/v1/models` on 127.0.0.1 at ports 8080 (llama.cpp),
+11434 (Ollama) and 1234 (LM Studio). For another port, including MLX,
+add `--upstream http://127.0.0.1:8000`. If several models match, choose a
+number in the terminal. In a script, give both `--upstream URL` and
+`--model NAME` with the exact ID from the list. Put agent arguments after
+`--`, as in `npx forkwing --local pi -- --print "What does this project do?"`.
+
+The relay asks for up to 1,024 thinking tokens at first and 256 after a
+tool result. Change both with `--think 384,64` or leave the server's limits
+alone with `--think none`. If the relay cannot set a token limit, it warns
+you once. [Relay options and counts](../skills/forkwing/references/local-models.md#compare-settings)
+
+The server must accept requests without a key. Pi and OpenCode use Chat Completions,
+Claude Code uses Messages and Codex uses Responses. Check that your server supports
+the route your agent needs. A local address alone cannot keep a server, plugin or
+shell command from sending data elsewhere. Review project plugins first, especially
+on [OpenCode 2](compatibility.md#one-more-turn).
+
+[What fits in memory and which settings change](../skills/forkwing/references/local-models.md)
+
+### Ask once for the last check
+
+Claude Code includes a Stop hook. To leave it out, install with
+`npx forkwing --agent claude-code --no-gate`. For Codex, OpenCode 2 and Pi add `--gate` to opt in.
+Review the file and `scripts/check.py` before trusting them. A reminder can cost
+one model turn. Another session in the same checkout can get the reminder. [Gate limits](how-it-works.md#the-three-tools)
+
+| Host | What runs and how to enable it |
+|---|---|
+| Codex 0.180.0 | The gate is opt-in. Review the project first. Each user must review and trust the Stop command from `.codex/hooks.json` in `/hooks`. Review changes there too. [Four gate checks passed](compatibility.md#one-more-turn) |
+| OpenCode 2.7 | Read `.opencode/plugins/forkwing.js` before starting OpenCode. In our test `opencode run --standalone` ran it without asking. Leave out `--gate` on 1.x. |
+| Pi 1.11 | Trust the project to load `.pi/extensions/forkwing.js`. Pi and Codex share the skill directory. Choose the host that should run the gate. |
+| Claude Code | Review the Stop hook at the top of `.claude/skills/forkwing/SKILL.md` when asked. |
+
+If a file such as `.codex/hooks.json` already exists, install without `--gate`. Forkwing does not merge hook files. Copying a skill or using the Skills CLI alone adds no gate.
+
+For Codex, install at the Git root. The command stores a hash of that directory's path. It skips nested repositories and other checkouts. If you move the project, remove the old hook and [reinstall](#upgrade-or-remove) with `--gate`. Review the new command before trusting it.
+
+To disable the gate, move only the file the installer added outside the project. If you have since added other hooks to that file, remove only the Forkwing entry. In Claude Code remove the lines from `hooks:` through `timeout: 30`. Restart the host.
 
 ### Claude Code with many other skills
 
-Type `/forkwing` once after the installation if you have dozens of other skills. Forkwing loads by itself because the model reads its description. Claude Code gives the list of all skills [1% of the model's context](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short) and drops descriptions beyond that, first those of the skills that you use least. A new skill then shows only its name.
-
-We checked the requests of Claude Code 2.1.358 with a local server, without a model. With 60 more skills of a public pack every description was there, and with 80 the first ones were missing. With 293 Forkwing had lost its own, and then it [loaded by itself in 1 of 48 paid sessions](tests/activation-rate.md#result-only-with-its-description) instead of 47. After one `/forkwing` it was back, also in the next session. These numbers are for Sonnet 5.6. A model with a smaller context has room for fewer skills: with Sonnet 4.5 and Haiku 4.5 the description was gone with 20 more.
-
-The description can disappear again if you use many other skills more often. If Forkwing stops loading by itself, call it by name. You can also raise `skillListingBudgetFraction` in your settings, which costs context in every session.
+Type `/forkwing` if Claude Code hides the description. With 293 other skills and no
+description Forkwing loaded in [1 of 48 paid sessions](tests/activation-rate.md#result-only-with-its-description).
+After one explicit use we saw its description again.
 
 ### Codex shows only names
 
-Start your request with `$forkwing`. Since version 0.176.0 Codex gives the model [only the name and place of each skill](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli), not what it is for, even if Forkwing is your only skill. We saw the same in the requests of Codex 0.179.0 with a local server and without a model. With `$forkwing` the whole skill was in the request.
+In Codex 0.179.0 we saw only skill names and paths in the model request.
+Typing `$forkwing` included the whole skill. To give Codex a hint, install with
+`npx forkwing --hint`. Only this option creates or appends to `AGENTS.md`.
+It adds one line to the project rules. We have no activation rate for it.
 
-We have not measured how often a model picks Forkwing by its name alone in Codex. In Claude Code that happened in [1 of 48 sessions](tests/activation-rate.md#result-only-with-its-description). To put descriptions back into the list, add this to `~/.codex/config.toml` and restart Codex. It applies to all your skills and costs context in every session. With hundreds of skills Codex still cuts them short, and next to 293 others only the first words of ours were left.
-
-```toml
-[features]
-omit_skill_descriptions = false
-```
-
-### Claude Code asks about a hook
-
-The installed skill holds one hook. When your agent wants to finish, it runs `check.py --gate`, which reads the last test results and can keep the agent at work once. [What it looks at](how-it-works.md#the-three-tools). To turn it off, delete the lines from `hooks:` to `timeout: 30` at the top of `.claude/skills/forkwing/SKILL.md`. Other agents have no such hook yet, there the skill only asks for the last test.
+> Use $forkwing for lists of independent tasks that need a joint check.
 
 ### Optional helpers
 
-The installer adds only `SKILL.md`, the guides, the notices and two scripts, `scripts/check.py` and `scripts/look.py`. That is all an agent needs for normal work. Versions through 1.6.0 installed everything.
-
-`check.py` runs your test commands now and on the last commit and says which failures are new. It needs Python 3.9 or newer on Linux or macOS. Run it with `--help` for the options.
-
-Some guides offer optional Python tools, for example to move from another workflow or to recover an interrupted integration. Add them to an existing installation when you want them.
-
-```sh
-npx forkwing@latest add-helpers
-```
-
-Use the version that you installed. For 1.11.0 that is `npx forkwing@1.11.0 add-helpers`. Append the same `--agent` option as for the installation. The command never replaces a file. Upgrading from 1.6.0 with the [steps below](#upgrade-or-remove) and then running it gives you all previous tools again. The ZIP archive and the Skills CLI still include them.
+Run `npx forkwing add-helpers` with the same version and `--agent` as the install.
+The ZIP and Skills CLI already include the helpers.
 
 ## Move from another workflow
 
 Already using Superpowers or Oh My OpenAgent? The [migration guide](../skills/forkwing/references/migration.md) records your open tasks, permissions and test commands without editing your files. You can preview it and undo it.
-
-## Offline or Git installation
-
-For a local archive, use the absolute path to the downloaded file.
-
-```sh
-npx --offline --yes --package=/path/to/forkwing-1.11.0.tgz -- forkwing install
-```
-
-Install the [v1.11.0 release](https://github.com/redcode9/Forkwing/releases/tag/v1.11.0) directly from its Git tag.
-
-```sh
-npx redcode9/Forkwing#v1.11.0 install --agent claude-code
-```
 
 ## Skills CLI
 
@@ -89,14 +145,19 @@ Omit `-a codex` to choose agents interactively. To use a checkout instead of fet
 
 ## Upgrade or remove
 
-For an installation made by the Forkwing installer, move the directory outside the skills search path before reinstalling. This preserves local edits.
+Run `npx forkwing --remove` with the same agent option, for example
+`npx forkwing --remove --agent pi`. The installer uses `installed.json` in
+the skill directory to remove unchanged files, including helpers and the gate.
+It restores an unchanged `AGENTS.md` to its previous state. If you edited the file,
+it keeps it and tells you. Remove the hint yourself in that case.
 
-```sh
-backup="$HOME/forkwing-backup-$(date +%Y%m%d-%H%M%S)"
-mkdir "$backup" && mv .agents/skills/forkwing "$backup/" && echo "Saved in $backup"
-```
+[Logs, reports and pictures](../SECURITY.md) stay on disk. Check them before
+deleting anything. Restart the host. For an upgrade, move remaining edits outside
+the skill directory, reinstall and compare your edits with the new files.
 
-For rollback, move the new installation aside and restore the backup to the original path. Replace the directory with the one from the table if necessary. For Skills CLI installations, use its removal command and review the selected agents.
+Older installs have no record. Move their skill directory outside the skills folder
+and [disable any separate gate](#ask-once-for-the-last-check). For the Skills CLI,
+use its own removal command.
 
 ## Release policy
 
@@ -108,11 +169,3 @@ The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` i
 python3.11 bench/package_skill.py
 npm pack --ignore-scripts --pack-destination out
 ```
-
-## Check the installation
-
-Open `SKILL.md` in the project directory listed above. Check that the front matter contains `name: forkwing`. Reopen the project in a fresh session and ask the host to list project skills. An installed file alone cannot prove the agent loaded it.
-
-If the skill is missing, check the project root and host column first. If the installer reports an existing directory, review the [backup steps](#upgrade-or-remove). If a parent is a symlink, inspect the destination before choosing a real project directory. Avoid installing globally to work around discovery failures.
-
-The host controls tools, network access and workers. Review each request for access. Forkwing needs no separate provider key. The optional helper requires Python 3.11 or newer. Without it, the agent can follow the same checks manually.

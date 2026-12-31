@@ -13,17 +13,19 @@ Start with the [project page](../README.md). This list has everything else, sort
 
 ## Does it work?
 
+- [The same five tasks on four hosts](tests/every-agent.md) Rules, free checks and commands for each model
 - [One wish, four ways](tests/showcase.md), with films. Start here
-- [Public tickets, five ways of working](tests/public-check.md) A third of the price with the wish for low cost, in a second try. Without it no advantage, and our goals for speed and price were missed
+- [Public tickets, five ways of working](tests/public-check.md) Asked to keep costs low, Forkwing solved 20 known tickets for $2.08. Claude Code alone solved 19 for $5.52. Without that request Forkwing cost 9% more. The original test missed its speed and price goals.
 - [One session, ten tickets](tests/backlog-check.md), against the agent alone and other workflows
 - Several tickets in one repository, [first check](tests/shared-check.md) and [second check](tests/shared-check-2.md)
+- [What will the next developer have to change?](tests/maintainability.md) Saved patches, test strength and rules for blind review
 - [How good are the results, beyond the hidden tests?](tests/result-quality.md)
 - [Does it load when you do not name it?](tests/activation-rate.md)
 - [Does it leave fewer broken tests behind?](tests/broken-results.md)
+- [Which changes did the check catch?](tests/check-patches.md) The shipped checker caught 20 of 30 with no false alarms. The experimental checker failed the last Ansible replay. Only 2 of 7 clean changes met the rule. We required 5.
 - [Does it help an agent to repair what it breaks?](tests/trap-tickets.md) Not in this test
 - [Does the lead run the complete check?](tests/final-check.md) Since 1.8.10 in 36 of 36 sessions
 - [Can a small model do every ticket first?](tests/small-first.md) Same quality as Opus alone for a third of the price, on ten known tickets
-- [Which model should start?](tests/model-choice.md) Price, time and the results in your own project decide
 - [Look at the result before you say it is done](tests/look.md) One command shows the agent what the user will see. The first version failed its test, the second one passed
 - [Think like the user before a new program](tests/new-programs.md) Twelve new wishes, 17 of 24 times the favourite. Two earlier versions failed their tests
 - [Does the program do all that the person meant?](tests/whole-wish.md) 17 faults instead of 29 in twelve new programs, and 15 of 24 times the favourite

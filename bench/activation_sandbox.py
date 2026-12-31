@@ -50,12 +50,19 @@ def sandbox(home, port, project, env):
     return profile
 
 
-def run_host(profile, project, env, command, timeout):
-    with subprocess.Popen(['/usr/bin/sandbox-exec', '-p', profile, *command],
+def run_host(profile, project, env, command, timeout, *, capture=False, stdin=None):
+    output = subprocess.PIPE if capture else subprocess.DEVNULL
+    prefix = ['/usr/bin/sandbox-exec', '-p', profile] if profile else []
+    with subprocess.Popen([*prefix, *command],
                           cwd=project, env=env, start_new_session=True,
-                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                          stderr=subprocess.DEVNULL) as process:
+                          stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
+                          stdout=output, stderr=output) as process:
         try:
+            if capture or stdin is not None:
+                stdout, stderr = process.communicate(stdin, timeout=timeout)
+                if capture:
+                    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+                return process.returncode
             return process.wait(timeout=timeout)
         finally:
             # A deliberately detached child is outside this process group.

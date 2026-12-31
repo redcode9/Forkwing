@@ -1,6 +1,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -72,6 +73,13 @@ class Check(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r'new: test_new')
         self.assertNotRegex(out, r'new: test_old')
+
+    def test_low_cost_before_dispatch(self):
+        guide = (SCRIPT.parents[1] / 'SKILL.md').read_text().split('## Several tasks')[1].split('## Unclear')[0]
+        self.assertLess(guide.index('low cost'), guide.index('start one agent'))
+        self.assertNotIn('In the background', guide)
+        self.assertIn('worker repairs', guide)
+        self.assertIn('lead repairs', guide)
 
     def test_quick_look_shows_the_failure_and_runs_no_base(self):
         self.commit(test_add=ADD.format('True'))
@@ -750,6 +758,25 @@ FAILED (errors=1)
         self.assertNotIn('test_c', out)  # it does not use the changed file
         self.assertIn('Result: 1 NEW FAIL', out)
 
+    def test_saved_broken_file_names(self):
+        """Check reporting only. The published file has no patches or runner logs."""
+        records = SCRIPT.parents[3] / 'docs/tests/broken-results.jsonl'
+        for row in map(json.loads, records.read_text().splitlines()):
+            if not row.get('broken'):
+                continue
+            names = row['broken']
+            lines = ['=== short test summary info ===']
+            for name in names:
+                file = next(f for f in row['files'] if name.startswith(f[:-3].replace('/', '.')))
+                lines.append('FAILED ' + file + name[len(file) - 3:].replace('.', '::'))
+            lines.append(f'{len(names)} failed in 1.0s')
+            report = dict(CHECK.read('\n'.join(lines), 'pytest'), status=1, links=[], missing=set())
+            base = dict(CHECK.read('1 passed in 1.0s', 'pytest'), status=0, missing=set())
+            verdict, details = CHECK.judge(report, base, lambda name: False)
+            self.assertEqual(verdict, 'NEW FAIL')
+            for path in row['check']['named']:
+                self.assertIn('new: ' + path, '\n'.join(details))
+
     def test_related_tests_that_pass_or_failed_before_take_one_line(self):
         code, out = self.related(test_b=self.USER.format(2).replace('m.one()', 'max(2, m.one())'), test_c=self.USER.format(3).replace('m.one()', 'min(0, m.one())'))
         self.assertEqual(code, 0, out)
@@ -760,6 +787,13 @@ FAILED (errors=1)
         code, out = self.related(n='from m import one\n', test_b=self.USER.format(1).replace('import m', 'import n as m'))
         self.assertEqual(code, 1, out)
         self.assertIn('test_b.T', out)
+
+    def test_a_reported_test_needs_no_second_run(self):
+        code, out = self.related(UNITTEST + ' -v', test_b=self.USER.format(2))
+        self.assertEqual(self.logs(out), ['1-now.log'])
+        self.assertNotIn('Related', out)
+        code, out = self.check('--task', '1', f'{UNITTEST} test_a')
+        self.assertNotIn('Related', out)
 
     def test_a_whole_suite_needs_no_related_tests(self):
         code, out = self.related(UNITTEST, test_b=self.USER.format(2))
@@ -1172,6 +1206,8 @@ FAILED (errors=1)
             locked.chmod(0o700)
         self.assertIn('Result:', out)
         self.assertNotIn('Traceback', out)
+        self.assertNotIn('check.py", line', out)
+        self.assertNotIn('NEW FAIL', out)
 
     def slow_git(self, words, wait):
         """A PATH whose git first runs something else for the commands with these words."""

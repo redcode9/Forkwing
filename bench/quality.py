@@ -5,6 +5,7 @@ the agent wrote and whether the final report claims more than the transcript sho
 The rules are in docs/tests/result-quality.md.
 """
 import argparse
+import codecs
 from collections import Counter
 import ctypes
 import functools
@@ -33,12 +34,15 @@ def sections(patch):
     """Split a Git patch into files. Count changed lines inside hunks only."""
     found = []
     for text in re.split(r'(?m)^(?=diff --git )', patch):
-        head = re.match(r'diff --git a/(.*?) b/(.*)\n', text)
+        head = re.match(r'diff --git (?:"a/(?:[^"\\]|\\.)*"|a/.*?) (b/.*|"b/.*")\n', text)
         if not head:
             continue
+        path = head[1]
+        if path.startswith('"'):
+            path = codecs.escape_decode(path[1:-1].encode())[0].decode(errors='replace')
         hunks = text[text.find('\n@@') + 1:] if '\n@@' in text else ''
         lines = hunks.splitlines()
-        found.append(dict(path=head[2], text=text, added=sum(line.startswith('+') for line in lines),
+        found.append(dict(path=path[2:], text=text, added=sum(line.startswith('+') for line in lines),
                           removed=sum(line.startswith('-') for line in lines),
                           new='\nnew file mode' in text, deleted='\ndeleted file mode' in text,
                           binary='\nBinary files ' in text or '\nGIT binary patch' in text))

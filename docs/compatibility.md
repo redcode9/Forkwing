@@ -43,6 +43,93 @@ The [Codex controls](older/experiments.md#native-child-follow-up) observed skill
 
 In [eight local coding runs](tests/local-pair.md), OpenCode sent requests through a loopback proxy to a fresh llama.cpp process with pinned Qwen weights. The proxy recorded model-server token counts, including auxiliary calls. The host could not spawn workers in this configuration. Independent billing reconciliation and descendant coverage remain open. The [negative controls](older/activation-controls.md) check the skill tool separately from explicit instruction loading.
 
+## One more turn
+
+On 30 December 2026 we ran [the installer with the gate](install.md#ask-once-for-the-last-check) in temporary Git projects on macOS arm64. A [local server](../bench/host_gate.py) answered every request with a final reply. No model ran. We counted requests and checked for the reason from `check.py --gate` in the second request.
+
+| Host | Unfinished list | No shared list | Python missing | Git missing |
+|---|---|---|---|---|
+| OpenCode 2.7.0, standalone | 2 requests, reason in the second | 1 | 1 | 1 |
+| Pi 1.11.0, Node 24.14.0 | 2 requests, reason in the second | 1 | 1 | 1 |
+| Codex 0.179.0 and 0.180.0, untrusted project | 1 request, report left in place | Untested | Untested | Untested |
+| Codex 0.180.0, trusted project and hook | 2 requests, reminder in the second | 1 | 1 | 1 |
+| Codex Stop command alone | Exit 2 once, then 0 | Silent | Silent | Silent |
+
+The probe ran the installed `check.py --task 01 true` to leave work open. Before replying a second time it checked that the gate had consumed the report and wrote another. OpenCode and Pi left that report alone. With either tool missing from PATH the first report stayed in place. Both output streams matched the empty case, with no gate errors. For Codex we masked the session ID before comparing them.
+
+**Without approval.** We started OpenCode with a fresh home, an unfinished list, closed standard input and no trust settings. `run --standalone` loaded the project plugin without asking. The second of two requests carried the reminder. Pi with `--no-approve` and Codex in an untrusted project each made one request and left the report alone. We did not test the OpenCode interactive interface.
+
+**Final runs at `ea60032`.** All 14 cases passed. The gate, installer and probe hashes match that commit in all three records. Each run used the probe's own macOS sandbox (`outer_sandbox: false`).
+
+| Host | Cases passed | Record |
+|---|---|---|
+| Pi 1.11.0 | 5 of 5 | `20261230T112455479220Z-pi.jsonl` |
+| OpenCode 2.7.0 | 5 of 5 | `20261230T112444662999Z-opencode.jsonl` |
+| Codex 0.180.0 | 4 of 4 | `20261230T112414648044Z-codex.jsonl` |
+
+**Codex 0.180.0.** The gate is opt-in. Each user must trust the hook in `/hooks`. The temporary home saved project trust and a hook hash. The record cannot tell us who approved the hook or whether they compared the full command. With an unfinished list, Codex logged `Started, Blocked, Started, Completed`. The gate consumed the marker and the second request carried the reminder. With no shared list, no Python or no Git, Codex logged `Started, Completed` and sent no reminder.
+
+Earlier Codex runs passed all four cases at 10:51 UTC (commit `1b650a9`) and 11:00 UTC (updated gate). At 10:43 UTC three cases passed. The unfinished list failed. Codex sent one request and left the report in place. That run recorded neither trust nor Stop events. A [separate test](../tests/unit/test_host_gate.py) reproduced a likely explanation. The old sandbox blocked writes to `/dev/null`, so the shell skipped the gate. Allowing that redirect let the command stop once.
+
+The [installer tests](../tests/npm/installer.test.mjs) sent Stop input directly to the Codex and Claude Code commands, including a second stop with `stop_hook_active` set and fresh work waiting. The old Codex command could start a different script in a nested Git repository. The tests now cover that case, a redirected script and a Stop event from another root. [Gate tests](../tests/unit/test_gate.py) cover failed and stale checks.
+
+**Failures and limits.** The first probes saved no records. The first interactive Codex launch failed to start its daemon. The next stopped at the folder trust prompt. The review command now uses `--no-daemon`. Two later attempts at 10:42:23 and 10:42:43 UTC recorded `CalledProcessError` during review. Neither reached the cases.
+
+At 11:01 UTC both OpenCode and Pi failed the version check. Retries through 11:04 UTC also failed with the older gate. The sandbox may have blocked writes to `/dev/null` or kept OpenCode from reaching its own server. The records do not establish the cause.
+
+In the earlier 08:55 to 08:58 UTC series, macOS refused a nested sandbox during the network check. We used `--outer-sandbox` for the repeats inside the existing sandbox with temporary homes, dummy credentials and a loopback provider. We could not verify network isolation for those repeats.
+
+On the repeat, the version check first missed the `v` in OpenCode's `v2.7.0`. We fixed the parser. Two Pi runs failed all four approved cases because the temporary package lacked its loader, `jiti`. Both untrusted cases passed. We added the declared `jiti@2.7.0` and repeated all cases. The repeats started at 08:58:21 UTC for OpenCode, 08:58:31 for Pi and 08:58:38 for Codex 0.179.0. These checks say nothing about Linux, live model behavior or repair quality.
+
+### Repeat the host checks
+
+The probe uses a temporary home and a fake model. Its macOS sandbox blocks internet access. Before starting the host, the probe checks that the final rules deny a connection to an external test address. Codex and Pi can connect only to the fake model. **OpenCode can reach other local servers** because it starts its own server on a random port and the probe allows every localhost port.
+
+Run these commands one at a time outside the agent sandbox. They use local replies
+and cost $0 in model calls. The probe copies native binaries from the home folder.
+Its sandbox cannot read under `/Users`, so copy the Pi package with its dependencies
+to a temporary folder too. This example uses a cache with OpenCode 2.7 in `oc/`,
+Node in `node/` and Pi 1.11 in `pi/`. Codex and Claude Code must be on PATH.
+
+```sh
+tools="$HOME/.cache/forkwing-bench/hosts-cli"
+python3.11 -B -m bench.claude_activation "$(command -v claude)"
+python3.11 -B -m bench.host_gate opencode "$tools/oc/opencode"
+python3.11 -B - "$tools" <<'PYTHON'
+from pathlib import Path
+import shutil, subprocess, sys, tempfile
+tools = Path(sys.argv[1])
+with tempfile.TemporaryDirectory() as work:
+    modules = Path(work) / 'node_modules'
+    shutil.copytree(tools / 'pi/node_modules', modules, symlinks=True)
+    cli = modules / '@earendil-works/pi-coding-agent/dist/bundle/cli.js'
+    subprocess.run([sys.executable, '-B', '-m', 'bench.host_gate', 'pi',
+                    tools / 'node/node_modules/.bin/node', '--cli', cli], check=True)
+PYTHON
+python3.11 -B -m bench.host_gate codex
+python3.11 -B -m bench.host_gate codex --review
+```
+
+The first command after setting `tools` checks Claude Code activation. Look for
+`content`, `request` and `completed` all true. The installer tests exercise its Stop
+command directly. The other commands check the installed gates.
+
+Reports belong to the checkout. A second session there can receive the first
+session's reminder. The installer tests run the installed checker through
+both Stop commands and the OpenCode and Pi event handlers.
+
+The last command opens Codex in a temporary home. Review the project and the Stop command in `/hooks`. If you trust both, accept them there and exit without sending a prompt. The probe then runs the four cases and deletes the temporary home. All four now require evidence that the hook ran. No trust setting is copied from your own home.
+
+Each attempt writes a dated JSONL file in `~/.cache/forkwing-bench/data/next/host-gate/`, including failed attempts. Each entry in `reminders` stands for one request. Only the second request for unfinished work should say `true`. For missing tools we check both output streams against the empty case and scan for errors. The comparison masks the Codex session ID. The records keep counts, diagnostic labels and hashes, with no transcripts.
+
+For Codex, `project_trusted` and `hook_hash_saved` show what the temporary home saved. A separate shell checks the paths, tools, Git root and write access before the cases. Only Codex supplies [`stop_events`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/exec/src/event_processor_with_human_output.rs#L331-L347). We require `Started, Blocked, Started, Completed` for open work and `Started, Completed` for the other three cases. With no trust we require no Stop events. The untrusted run on 0.180.0 passed at 10:48 UTC.
+
+### Why these events
+
+- [Codex hooks](https://developers.openai.com/codex/hooks/) can come from trusted project files, inline configuration or enabled plugins. [Discovery in 0.180](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/hooks/src/engine/discovery.rs) skips skill front matter and checks [saved trust](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/hooks/src/config_rules.rs#L8-L40). [Ephemeral runs](https://developers.openai.com/codex/noninteractive/) keep project trust. The [Stop handler](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/hooks/src/events/stop.rs#L332-L342) accepts exit 2 with a reason on standard error. The [turn loop](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/session/turn.rs#L954-L996) sets `stop_hook_active` before asking again.
+- In OpenCode 1.19.6 the [run command](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/cli/cmd/run.ts#L783-L789) can exit on idle status before [session.idle](https://github.com/anomalyco/opencode/blob/v1.19.6/packages/opencode/src/session/status.ts#L39-L45). We found no safe stop there. The 2.7 [project plugin](https://opencode.ai/docs/plugins/) uses [experimental.idle](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/plugin/src/promise/session.ts#L193-L239) and [session.synthetic](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/plugin/goal.ts#L272-L280) in the same run. It skips child sessions and pending background jobs. The API can change.
+- Pi [extensions](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/extensions.md) can return a message and request another turn at [agent_before_settle](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/src/core/agent-session.ts#L2181-L2202). The extension waits for a successful finish and resets after the run settles.
+
 ## Scripted activation checks
 
 On macOS arm64 with Python 3.11, use trusted native binaries. OpenCode also needs ripgrep on PATH. The probes copy the binaries and project skill into temporary directories.
@@ -151,7 +238,7 @@ For a future authorized check, install in a clean fixture, confirm discovery, is
 - [OpenCode skills](https://opencode.ai/docs/skills/) use .opencode/skills and support .agents/skills. The [agent guide](https://opencode.ai/docs/agents/) describes inheritance.
 - [GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) documents .agents/skills. [Cline](https://docs.cline.bot/features/skills) uses .cline/skills. Consult the current [Gemini CLI](https://geminicli.com/docs/cli/skills/) and [Cursor](https://cursor.com/docs/context/skills) guides for the installed surface. These hosts have no dedicated adapter.
 
-The host guides are moving references reviewed on 2026-12-21. The only locally probed Codex build is 0.179.0.
+The host guides are moving references reviewed on 2026-12-21. We also tested the [gate](#one-more-turn) on Codex 0.180.0.
 
 ## Optional host probes
 

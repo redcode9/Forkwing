@@ -39,3 +39,29 @@ Some findings on solved results may be real mistakes that the hidden tests do no
 The [records](second-reader.jsonl) hold the number of findings for each reading. The findings themselves quote tickets and are not published.
 
 **What stays.** For work that is hard to undo, or for security and money without a clear specification, the skill still points to [verification.md](../../skills/forkwing/references/verification.md). This test did not cover such work.
+
+## Can the reader show a failure?
+
+**No.** On 30 December 2026 we tried a stricter reader. It reads all changes of a session once and may report a fault only with a small test that really fails. It found at most one of nine faulty results and raised 26 false alarms on 94 good ones. It stays out of Forkwing.
+
+| Rule, fixed before the run | Needed | Result |
+|---|---:|---:|
+| Faults found | 57% (6 of 9) | at most 1 of 9 |
+| False alarms on good results | at most 14% (13 of 94) | 28% (26 of 94) |
+| Time for ten tickets | at most 90 seconds | too slow in 16 of 18 sessions |
+
+- **Data.** 18 saved sessions with 103 ticket results of earlier tests, the first nine of 23 pairs in the order of a fixed hash. Each pair has one session with a fault and one without. Four of the five faulty tickets occur twice. We knew these tickets, so this can rule a reader out and prove nothing more.
+- **Reader.** Sonnet 5.6 in Claude Code, without tools, with the requests, the whole change and the test output. Each small test ran on a copy with the change and on a copy with the reference fix, in a sandbox without a network.
+- **What it reported.** 27 of its small tests failed on the change. We ran those again with the reference fix: 14 gave the same value there, six another wrong value, four stopped with an error, one gave no result and two passed. Those two are on results that the hidden tests accept. Ten more tests were not valid, and two sessions had an error.
+- **By ticket.** Confirmed faults: none on the five faulty tickets. False alarms: 26% on average over the 39 good ones. The one possible catch was not confirmed.
+- **Cost.** $4.67 for 18 readings, 19% of what the sessions had cost to build. 12 of 18 readings were above their own limit of 20%.
+
+**What did not go to plan.** The first plan needed 18 old changes that are gone, so we chose other saved sessions before any paid call. A first start did not reach the model, because our runner was not logged in. On the second start the first reading ran out of time, which already failed the rules. The table comes from one more run with five times the time, to see if the idea is worth another try. We did not check whether some alarms are real faults outside the hidden tests. We did not run the planned Codex reader, because we expected 16 of its 18 readings to cost more than their limit.
+
+The runner and its instructions are in commit `96c4a92`.
+
+### Why test this
+
+[Independent review, section 5.4](https://arxiv.org/pdf/2610.34577#page=8) compared critics who saw the changes with critics who saw the full work history. The history cost critics 29% to 43% more on the two coding benchmarks. One critic found a missed match by moving a date before an address. That led us to ask for a small example and leave out the builder's reasoning.
+
+[SATISFIX, sections 3 and 4](https://arxiv.org/pdf/2611.16289#page=4) asked agents to name choices and reconsider alternatives against the request. On DeepSWE the full method solved 50.22% against 44.25% for the base agent over four runs. It intervened before coding. Here we borrow one question after coding. Which input separates two readings of the request?
