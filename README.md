@@ -12,7 +12,7 @@
 
 With the low-cost request, Forkwing solved [**20 for $2.08**](docs/tests/public-check.md). The ticket tests found no new failures. Claude Code alone solved 19 for $5.52. We ran each list once per configuration.
 
-<p align="center"><a href="docs/assets/public.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/0000000000000000000000000000000000000000000000000000000000000000/docs/assets/public.svg" width="640" alt="20 known Ansible tickets. Forkwing (low-cost request) $2.08 with 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing (default settings) $6.04 with 19. mattpocock/skills $9.08 with 20."></a></p>
+<p align="center"><a href="docs/assets/public.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/2c060f8655e06a1046d824412a9261b43606b7455dd2f277b4b53c5cbd9e14ac/docs/assets/public.svg" width="640" alt="20 known Ansible tickets. Forkwing (low-cost request) $2.08 with 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing (default settings) $6.04 with 19. mattpocock/skills $9.08 with 20."></a></p>
 
 Add this line to start each task with a small model.
 
@@ -24,7 +24,7 @@ Your main agent checks and fixes the work. By default, workers use your model.
 
 Change `4.5` to `4.50 EUR`. The price test passes. The cart can’t add text.
 
-<p align="center"><a href="docs/assets/cart.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/0000000000000000000000000000000000000000000000000000000000000000/docs/assets/cart.svg" width="640" alt="Scripted replay. The price passes. Forkwing finds a TypeError in test_cart.py. A retry runs zero tests. Forkwing prints Result: 1 NOT RUN."></a></p>
+<p align="center"><a href="docs/assets/cart.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/2c060f8655e06a1046d824412a9261b43606b7455dd2f277b4b53c5cbd9e14ac/docs/assets/cart.svg" width="640" alt="Scripted replay. The price passes. Forkwing finds a TypeError in test_cart.py. A retry runs zero tests. Forkwing prints Result: 1 NOT RUN."></a></p>
 
 After a fix, a typo selects zero tests. Python says `Ran 0 tests` and `OK`. Forkwing says `Result: 1 NOT RUN`. Hidden output can give `OK` with `test count unknown`. [Replay it](docs/assets/replay.md#the-old-test-and-the-empty-run)
 
