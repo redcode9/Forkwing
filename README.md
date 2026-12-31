@@ -1,3 +1,5 @@
+> **This is the laboratory of Forkwing.** It keeps every test program, raw result and older document, also the bad ones. To use Forkwing, go to the [main page](https://github.com/redcode9/Forkwing). To repeat a test, start with the [list of tests](docs/README.md). Everything here is as it was on 31 December 2026. To test a newer version, run `git checkout origin/main -- skills bin` first.
+
 <h1 align="center">Forkwing</h1>
 <h3 align="center">Give your AI coding agent the whole to-do list,<br>not one task at a time.</h3>
 
