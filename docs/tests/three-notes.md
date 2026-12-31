@@ -15,3 +15,19 @@ The change stays if all of this is true for both rounds together:
 3. It takes at most 1.5 times as long in total.
 
 We know these tasks. The result decides about the change and proves nothing about new tasks. We publish it whatever comes out.
+
+## Result
+
+Both rounds are complete, 96 sessions. **The change failed, so we took it back.** [All sessions](three-notes.jsonl)
+
+| | Solved, Mac | Solved, Colab | Solved, both | Projects broken | Changed nothing | Seconds |
+|---|---:|---:|---:|---:|---:|---:|
+| Agent alone | 0 of 16 | 0 of 16 | 0 of 32 | 4 of 32 | 16 of 32 | 1,585 |
+| Relay, one note | 2 of 16 | 2 of 16 | 4 of 32 | 10 of 32 | 6 of 32 | 3,543 |
+| Relay, up to three notes | 1 of 16 | 2 of 16 | 3 of 32 | 10 of 32 | 5 of 32 | 3,800 |
+
+Rule 1 asked for at least three broken projects fewer. There was no difference. Rules 2 and 3 were met.
+
+The relay gave a second note in only 2 of 32 sessions, and never a third. In the other sessions one of the conditions for another note was missing. So this test says little about what more notes would do if the model got them. Both sessions with a second note still ended with a broken project.
+
+With either relay the model again broke more projects than alone: 10 instead of 4. Alone it changed nothing in half of the sessions.
