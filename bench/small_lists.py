@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import threading
 
+from bench import quota
 from bench.agent_host import environment, guard
 from bench.same_file import SKIP, git, passes, session, start
 
@@ -105,6 +106,7 @@ def main():
         case, way, rep = step
         if limit or f'{case.name}-{way}-{rep}' in done:
             return
+        quota.wait(private.parent)
         try:
             row = trial(case, way, rep, private, repositories, hide)
         except RuntimeError as problem:
