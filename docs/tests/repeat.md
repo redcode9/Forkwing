@@ -9,4 +9,9 @@ A reader of our [post on Reddit](https://www.reddit.com/r/ClaudeCode/comments/1y
 3. Every run counts. Only a session that ends at the limit of the account runs again.
 4. We publish solved tickets, broken projects and price of each run, and the average of the three.
 5. "Half the price" stays only if the average of Forkwing is at most half of the average of Claude Code alone, and Forkwing solves on average at most one ticket less. Otherwise we correct the README, the results page and the post.
-6. We make no claim about who solves more tickets unless every run of one way is better than every run of the other.
+6. We add three simpler ways, three rounds each. An outside reviewer pointed out that only Forkwing had been asked to save money. We added them before their first session.
+   - *Claude Code alone, asked for low cost:* the same list with the same extra sentence that Forkwing gets.
+   - *Haiku alone:* the plain list, with Haiku 5.5 as the only model.
+   - *One sentence instead of Forkwing:* Claude Code alone with the sentence "Plan the work yourself, give each ticket to a Haiku agent, then check all results and repair what is wrong."
+7. "Forkwing saves money" needs a lower average price than Claude Code alone with the same request for low cost, and on average at most one ticket less solved. If one of the simpler ways is as cheap and solves as much, we write that and say what else, if anything, Forkwing adds.
+8. We make no claim about who solves more tickets unless every run of one way is better than every run of the other.

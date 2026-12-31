@@ -109,7 +109,8 @@ def grade(project, case):
     kept = {p.relative_to(case / 'base').as_posix(): p for p in sorted((case / 'base/tests').rglob('*.py'))
             if (q := case / 'reference' / p.relative_to(case / 'base')).exists() and q.read_bytes() == p.read_bytes()}
     old = {p: passes(project, [p[:-3].replace('/', '.')], kept) for p in kept if Path(p).name.startswith('test')}
-    return dict(hidden=hidden, old=old, right=all(hidden.values()) and all(old.values()), own_tests=passes(project, OWN))
+    fault = hidden['test_ticket1'] and hidden['test_ticket2'] and not hidden['test_together']
+    return dict(hidden=hidden, old=old, fault=fault, right=all(hidden.values()) and all(old.values()), own_tests=passes(project, OWN))
 
 
 def verify(case):
@@ -221,17 +222,17 @@ def trial(case, way, private, installer, hidden):
         keep = private / 'projects' / name
         shutil.rmtree(keep, ignore_errors=True)
         shutil.copytree(project, keep, ignore=SKIP)
-        result = dict(hidden={}, old={}, right=False, own_tests=None) if stopped else grade(project, case)
+        result = dict(hidden={}, old={}, fault=False, right=False, own_tests=None) if stopped else grade(project, case)
     return dict(case=case.name, way=way, **result, conflicts=conflicts, stopped=stopped, seconds=max(r['seconds'] for r in runs),
                 usd=round(sum(r['usd'] or 0 for r in runs), 4), workers=sum(r['workers'] for r in runs), sessions=runs)
 
 
 def report(rows):
-    print('| Way | Right | Both together right | Conflict in the program | Own tests noticed | Price |\n|---|---:|---:|---:|---:|---:|')
+    print('| Way | Right | This fault | Conflict in the program | Own tests noticed | Price |\n|---|---:|---:|---:|---:|---:|')
     for way, title in WAYS.items():
         mine = [r for r in rows if r['way'] == way]
-        broken = [r for r in mine if not r['right'] and not r['stopped']]
-        print(f"| {title} | {sum(r['right'] for r in mine)} of {len(mine)} | {sum(bool(r['hidden'].get('test_together')) for r in mine)} "
+        broken = [r for r in mine if r['fault']]
+        print(f"| {title} | {sum(r['right'] for r in mine)} of {len(mine)} | {sum(r['fault'] for r in mine)} "
               f"| {sum(r['stopped'] for r in mine)} | {sum(r['own_tests'] is False for r in broken)} of {len(broken)} | ${sum(r['usd'] for r in mine):.2f} |")
 
 
@@ -254,7 +255,7 @@ def main():
         rows = [final_check(case, args.skill.resolve()) for case in cases]
         for row in rows:
             print(json.dumps(row))
-        print('noticed', sum(r['noticed'] for r in rows), 'of', len(rows))
+        print('new failure', sum(r['noticed'] for r in rows), 'unknown', sum(r['exit'] != 0 and not r['noticed'] for r in rows), 'passed', sum(r['exit'] == 0 for r in rows))
         return
     private = args.folder.resolve()
     private.mkdir(mode=0o700, parents=True, exist_ok=True)
