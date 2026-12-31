@@ -186,7 +186,9 @@ On 22 December 2026 a second reader received the pinned date-fns and Zod entry f
 
 ## Distribution 1.12.0
 
-Local builds on 31 December 2026 with `npm pack --ignore-scripts` under Node 20 and 24 gave the same tarball. `python3.11 bench/package_skill.py` built the zip. All 53 files in the tarball and all 50 files in the zip matched the working tree. The tag build and public downloads still need verification.
+Local builds on 31 December 2026 with `npm pack --ignore-scripts` under Node 20 and 24 gave the same tarball. `python3.11 bench/package_skill.py` built the zip. All 53 files in the tarball and all 50 files in the zip matched the working tree.
+
+GitHub published the release on 31 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/52968573518). They have the checksums below. All 53 files in the tarball are the same as in the tag. The downloaded tarball installed for Codex, Claude Code, OpenCode and Pi with an empty cache and removed every file again. `npx 'redcode9/Forkwing#v1.12.0'` installed for Claude Code. npm has not published this version yet.
 
 | File | SHA-256 |
 |---|---|
