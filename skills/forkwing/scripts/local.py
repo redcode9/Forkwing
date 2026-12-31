@@ -121,7 +121,7 @@ def messages(body):
 def repair(items, path, no_vision):
     # Keep requests readable even with all steps off.
     changed = False
-    for item in items:
+    for item in objects(items):
         for block in objects(item.get('content', item.get('output'))):
             kind = block.get('type')
             if kind == 'tool_result':
@@ -130,7 +130,10 @@ def repair(items, path, no_vision):
             if no_vision and kind in ('image', 'image_url', 'input_image'):
                 value = 'This model cannot see images.'
             elif kind == 'tool_reference' and path == MESSAGES and item.get('type') == 'tool_result':
-                value = f"You can now call {block['tool_name']}."
+                name = block.get('tool_name')
+                if not isinstance(name, str) or not name:
+                    continue
+                value = f"You can now call {name}."
             else:
                 continue
             block.clear()
