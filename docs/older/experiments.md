@@ -186,7 +186,9 @@ On 22 December 2026 a second reader received the pinned date-fns and Zod entry f
 
 ## Distribution 1.12.1
 
-Local builds on 31 December 2026 with `npm pack --ignore-scripts` and `python3.11 bench/package_skill.py`. Only the README and the version differ from 1.12.0. The tag build and public downloads still need verification.
+Local builds on 31 December 2026 with `npm pack --ignore-scripts` and `python3.11 bench/package_skill.py`. Only the README and the version differ from 1.12.0.
+
+GitHub published the release on 31 December 2026 with the files of the [tag build](https://github.com/redcode9/Forkwing/actions/runs/52978383199). They have the checksums below. The downloaded tarball installed for Codex, Claude Code, OpenCode and Pi with an empty cache and removed every file again. npm has not published this version yet.
 
 | File | SHA-256 |
 |---|---|
