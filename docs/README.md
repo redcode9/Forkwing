@@ -16,6 +16,8 @@ Start with the [project page](../README.md). This list has everything else, sort
 - [The same five tasks on four hosts](tests/every-agent.md) Rules, free checks and commands for each model
 - [One wish, four ways](tests/showcase.md), with films. Start here
 - [Public tickets, five ways of working](tests/public-check.md) Asked to keep costs low, Forkwing solved 20 known tickets for $2.08. Claude Code alone solved 19 for $5.52. Without that request Forkwing cost 9% more. The original test missed its speed and price goals.
+- [Two tickets, one file, a clean merge and a broken result](tests/same-file.md) Separate agents and a merge by Git got 3 of 8 lists right. Forkwing, Claude Code alone and Ultracode got all 8
+- [Forkwing and Ultracode on twenty tickets](tests/ultracode.md) and [how much the price test moves by itself](tests/repeat.md). Rules only, the sessions are running
 - [One session, ten tickets](tests/backlog-check.md), against the agent alone and other workflows
 - Several tickets in one repository, [first check](tests/shared-check.md) and [second check](tests/shared-check-2.md)
 - [What will the next developer have to change?](tests/maintainability.md) Saved patches, test strength and rules for blind review

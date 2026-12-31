@@ -1,0 +1,1 @@
+Weight parsing changes the numeric type from float to Decimal. The resizing code multiplies the parsed weight by a float before converting the product. Decimal supports integer factors but raises TypeError for a float factor.

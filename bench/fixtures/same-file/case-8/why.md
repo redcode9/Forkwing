@@ -1,0 +1,1 @@
+The stop lookup tightens its accepted index range. Outbound signs still use negative indexing to select the final stop, which now raises IndexError. Inbound signs keep working because the first stop has index zero.

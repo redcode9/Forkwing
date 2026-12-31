@@ -4,6 +4,23 @@ A reader of our [post on Reddit](https://www.reddit.com/r/ClaudeCode/comments/1y
 
 Our [public tickets](public-check.md) could not answer that, because each ticket had its own copy of the project.
 
+**Yes, it breaks.** We ran it on 31 December 2026. With one agent per ticket and a plain merge by Git, only 3 of 8 lists ended right. In four lists Git reported no conflict in the program, and the program was still wrong. With Forkwing all 8 were right. Claude Code alone and Ultracode also got all 8 right, so this is no reason to choose Forkwing over them.
+
+| Way | Right | This fault | Conflict in the program | Price |
+|---|---:|---:|---:|---:|
+| One agent per ticket, then a merge by Git | 3 of 8 | 3 | 1 | $2.55 |
+| Claude Code alone | 8 of 8 | 0 | 0 | $1.12 |
+| Forkwing | 8 of 8 | 0 | 0 | $2.49 |
+| Ultracode | 8 of 8 | 0 | 0 | $2.89 |
+
+- **The fourth broken list.** In case 6 the merge also failed the hidden test of ticket 2, for the same reason: one ticket changed weights to `Decimal`, the other one still handled them as `float`. By our rules it does not count as this fault, but it is the same mistake.
+- **The tests noticed it, if somebody runs them.** In all four broken lists the tests that the agents had written failed on the merged project. Each agent had seen only its own tests pass.
+- **Forkwing was expensive here.** These lists are small. It still started three agents in 6 of 8 lists, and cost 2.2 times as much as Claude Code alone for the same result. It gave tickets 1 and 2 to the same agent each time, or did everything itself. For four small tickets it should not start agents at all. We will change that and test it with new lists.
+- **The final check alone is not enough.** On the eight prepared merges `check.py` named two as a new failure and called two unknown. It passed four, because no existing test covered both changes together.
+- **Conflicts in tests.** In cases 3, 6 and 7 Git found a conflict in a test file and we kept both sides. In cases 3 and 7 one of the project's tests fails afterwards, although the program is right.
+
+No session ended early and none was repeated. We ran each list once per way. [Every session](same-file.jsonl) · [All cases](../../bench/fixtures/same-file) · [Program](../../bench/same_file.py)
+
 ## Rules, fixed before the cases were written
 
 1. **Cases.** Eight small Python projects with their own tests. Each has four tickets. Tickets 1 and 2 change different functions of the same file, and together they need care: one changes what a function returns or expects, the other one uses it. Tickets 3 and 4 are independent and in other files. The text of the tickets never says that two of them are linked. An agent that did not see our instructions writes the cases, and another one checks that every demand can be read in the tickets or the code.
