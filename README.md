@@ -49,6 +49,10 @@ To have a cheaper model start each task, add this sentence to your list.
 
 Two AI testers compared programs for [12 requests](docs/results.md#new-programs) without knowing who had made them. They preferred the ones made with Forkwing **17 times out of 24** over those from Claude Code alone. We have improved the instructions since, but haven’t [repeated this comparison](docs/results.md#new-programs).
 
+### Do I need it if I have Ultracode?
+
+[Ultracode](https://code.claude.com/docs/en/workflows) shares work among many agents too. It is made for big jobs in Claude Code, and its guide says that it uses more tokens. Forkwing is made for a normal list and lets you ask for low cost. It also works in Codex, OpenCode and Pi, and its final test shows which failures are new. We haven’t compared the two yet.
+
 ## When you will not notice a difference
 
 - For one small change, just ask your agent. You don’t need Forkwing.
