@@ -425,13 +425,13 @@ def snapshot(root):
     return files
 
 
-def read(root, name, size):
+def read(root, name, size, errors='ignore'):
     try:
         path = root / name
         if path.resolve() == path and path.is_file() and path.stat().st_nlink == 1:
             with path.open('rb') as f:
-                return f.read(size).decode('utf-8', 'ignore')
-    except (OSError, RuntimeError):
+                return f.read(size).decode('utf-8', errors)
+    except (OSError, RuntimeError, UnicodeDecodeError):
         pass
     return ''
 
@@ -466,17 +466,53 @@ def test_command(root, files):
     return ''
 
 
+SOURCE = re.compile(r'\.(py|[cm]?[jt]sx?|go|rs|md|java|swift|css|html|c|h|cpp)$')
+
+
+def matches(root, names, task):
+    quoted = [s for _, s in re.findall(r"""(?<!\w)(["'`])(.{2,80}?)\1""", task)]
+    common = 'please change update replace remove should function return class const import value heading'.split()
+    words = [w for w in re.findall(r'\b[^\W\d]\w{2,79}\b', task)
+             if (len(w) >= 5 or not w.isalpha()) and w.lower() not in common]
+    if not quoted and not words:
+        return ''
+    sources = [n for n in names if SOURCE.search(n)]
+    texts = {n: read(root, n, 16384, 'strict') for n in sources[:1000]}
+    found = {}
+    for word in list(dict.fromkeys(quoted + words))[:12]:
+        pattern = re.compile(re.escape(word) if word in quoted else rf'\b{word}\b')
+        hits = [(n, m.start()) for n, s in texts.items()
+                if word in s and '\0' not in s and (m := pattern.search(s))]
+        # Count each word once per file. Prefer literal quotes and rarer matches.
+        if len(hits) <= 4:
+            weight = (10 if word in quoted else 5) - len(hits)
+            for name, pos in hits:
+                found.setdefault(name, []).append((weight, pos))
+    scores = {n: sum(w for w, _ in hits) for n, hits in found.items()}
+    top = max(scores.values(), default=0)
+    best = sorted(n for n in scores if scores[n] == top)
+    if len(best) != 1 or len(sources) > 1000:  # Unread files may match too, so only name these.
+        return 'Matches: ' + ', '.join(best[:3]) if best else ''
+    name = best[0]
+    pos = max(found[name])[1]
+    before = '\n'.join(texts[name][:pos].split('\n')[-2:])[-240:]
+    after = '\n'.join(texts[name][pos:].split('\n')[:2])[:400]
+    return f'File {name}:\n{before}{after}'
+
+
 def facts(root, files, task):
     names = sorted(n for n in files if re.fullmatch(r'[\w./-]+', n))
-    mentions = set(re.findall(r'[\w./-]+\.\w+', task))
+    mentions = {s.removeprefix('./').rstrip('.') for s in re.findall(r'[\w./-]+', task)}
     named = [n for n in names if n in mentions or os.path.basename(n) in mentions]
     cmd = test_command(root, files)
     info = f'Test command: {cmd}\n' if cmd else ''
     listing = ', '.join(named + sorted(set(names) - set(named)))
     if listing:
         info += 'Project files: ' + (listing if len(listing) <= 460 else listing[:456].rsplit(', ', 1)[0] + '...') + '\n'
+    if not named:
+        info += matches(root, names, task)
     for name in named:
-        if len(info) > 1050 or not re.search(r'\.(py|[cm]?[jt]sx?|go|rs|md|java|swift|css|html|c|h|cpp)$', name):
+        if len(info) > 1050 or not SOURCE.search(name):
             continue
         code = read(root, name, 1200)
         if code:
