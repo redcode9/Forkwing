@@ -9,7 +9,7 @@
 
 Forkwing is a free add-on for Claude Code, Codex, OpenCode and Pi. You write down everything you want changed in your project. Several agents then work on it at the same time. Forkwing keeps them out of each other’s way and tests the finished result as a whole.
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/40c3a5c2640a8b2c4c759a14d5deea13920170a150cb86ac65ff137b2d69c7c4/docs/assets/hero.svg" width="640" alt="Scripted replay. Six tickets go to five agents. Two tickets for one file share an agent. The combined test finds that anyone can download the orders. The same agent repairs it and all nine tests pass."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/554796da807ee30d823c8f3fdf02e71bc1a6e2201bc0734f4747371bf71190ca/docs/assets/hero.svg" width="640" alt="Scripted replay. Six tickets go to five agents. Two tickets for one file share an agent. The combined test finds that anyone can download the orders. The same agent repairs it and all nine tests pass."></p>
 
 ## What you can do with it
 
@@ -23,7 +23,7 @@ You don’t have to plan who does what. Two tasks that change the same file go t
 
 A price now says `4.50 EUR` instead of `4.5`. It looks right, but the shopping cart can’t add it up anymore. Forkwing also runs older tests that depend on what changed, and finds the broken cart.
 
-<p align="center"><a href="docs/assets/cart.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/2c060f8655e06a1046d824412a9261b43606b7455dd2f277b4b53c5cbd9e14ac/docs/assets/cart.svg" width="640" alt="Scripted replay. A new price passes its own test. The cart uses the price too. Forkwing also tests the cart and finds that it cannot add up the prices."></a></p>
+<p align="center"><a href="docs/assets/cart.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/554796da807ee30d823c8f3fdf02e71bc1a6e2201bc0734f4747371bf71190ca/docs/assets/cart.svg" width="640" alt="Scripted replay. A new price passes its own test. The cart uses the price too. Forkwing also tests the cart and finds that it cannot add up the prices."></a></p>
 
 ### Turn an idea into a program
 
