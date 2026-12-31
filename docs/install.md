@@ -9,22 +9,22 @@ to your model provider. [Local files and private reports](../SECURITY.md)
 ## Pin a release and install offline
 
 Download
-[forkwing-1.12.0.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.12.0/forkwing-1.12.0.tgz).
+[forkwing-1.12.1.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.12.1/forkwing-1.12.1.tgz).
 In its folder check the SHA-256.
 On Linux you can use `sha256sum -c -` in place of `shasum -a 256 -c -`.
 Stop if the check fails.
 
 ```sh
-echo "b0f7ed55e820df64e7b1aa8538ca82a2f4da193eac6f9201c594d0cc90686b54  forkwing-1.12.0.tgz" | shasum -a 256 -c -
+echo "414a3acea7c8c0596b164f117385adc34be55954c37fb49e5f27b3ca5832616a  forkwing-1.12.1.tgz" | shasum -a 256 -c -
 ```
 
 Take that file to the offline machine. From the project root run
 
 ```sh
-npx --offline --yes --ignore-scripts --package=/path/to/forkwing-1.12.0.tgz -- forkwing install
+npx --offline --yes --ignore-scripts --package=/path/to/forkwing-1.12.1.tgz -- forkwing install
 ```
 
-This installs Forkwing 1.12.0 for Codex. For another host, add the same
+This installs Forkwing 1.12.1 for Codex. For another host, add the same
 `--agent` option as below after `install`. To remove it offline, replace
 `install` with `--remove` and keep the agent option.
 

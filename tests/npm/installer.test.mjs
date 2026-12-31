@@ -148,9 +148,13 @@ test('an interrupted installation leaves no second skill to discover', t => {
 
 test('README commands point to the installed skill and preserve an existing project', t => {
   const readme = readFileSync(join(root, 'README.md'), 'utf8');
-  const rows = [...readme.matchAll(/^\| ([^|]+) \| `npx forkwing@latest([^`]*)`[^|]*\| `([^`]+SKILL\.md)` \|$/gm)];
+  const rows = [...readme.matchAll(/^\| ([^|]+) \| `npx forkwing@latest([^`]*)` \| `([^`]+)` \|$/gm)];
   const commands = rows.map(([line, host, flags]) => [line, host, flags]);
-  const targets = new Map(rows.map(([, host, , path]) => [host, path]));
+  assert.deepEqual(Object.fromEntries(rows.map(([, host, , start]) => [host, start])),
+    {'Claude Code': '/forkwing', Codex: '$forkwing', OpenCode: '@forkwing', Pi: '/skill:forkwing'});
+  // The page names no folders. The installer has to know them.
+  const targets = new Map([['Claude Code', '.claude'], ['Codex', '.agents'], ['OpenCode', '.opencode'], ['Pi', '.agents']]
+    .map(([host, folder]) => [host, folder + '/skills/forkwing/SKILL.md']));
   assert.deepEqual(commands.map(([, host]) => host).sort(), ['Claude Code', 'Codex', 'OpenCode', 'Pi']);
   assert.equal(new Set(targets.values()).size, 3);
   for (const [, host, flags] of commands) {

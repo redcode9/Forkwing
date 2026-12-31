@@ -1,6 +1,6 @@
 {
   "name": "forkwing",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "description": "Split a list of tasks among coding agents and test their changes together.",
   "author": "redcode9",
   "license": "Apache-2.0",

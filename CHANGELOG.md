@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.12.1 · 2026-12-31
+
+**A project page for everybody.** It now says in plain words what Forkwing lets you do, shows three examples, compares the results and tells you when you don’t need it. The first animation gives every agent a lane. You see the tasks, the work, the test that fails and the repair. Technical details moved to the [documentation](docs/README.md). The skill and its programs are the same as in 1.12.0.
+
 ## v1.12.0 · 2026-12-31
 
 **We kept the existing checker.** The new checker [failed the last Ansible replay](docs/tests/check-patches.md#last-linux-replay). It cleared only 2 of 7 clean changes. We required 5. The new checker and a copy of the old one without its 40-file limit each caught 6 of 7 broken changes and raised no alarms. The shipped checker caught 20 of 30 broken [shop changes](docs/tests/check-patches.md) with no false alarms on 30 clean ones.
