@@ -47,8 +47,9 @@ def probe(upstream, path):
     return {}
 
 
-def engine(upstream):
-    props = probe(upstream, '/props')
+def engine(upstream, props=None):
+    if props is None:
+        props = probe(upstream, '/props')
     if props.keys() & {'model_path', 'chat_template_caps', 'default_generation_settings'}:
         return 'llama'
     if probe(upstream, '/api/version').get('version'):
@@ -117,6 +118,27 @@ def messages(body):
     return [dict(role='user', content=items)] if isinstance(items, str) else objects(items)
 
 
+def repair(items, path, no_vision):
+    # Keep requests readable even with all steps off.
+    changed = False
+    for item in items:
+        for block in objects(item.get('content', item.get('output'))):
+            kind = block.get('type')
+            if kind == 'tool_result':
+                changed |= repair([block], path, no_vision)
+                continue
+            if no_vision and kind in ('image', 'image_url', 'input_image'):
+                value = 'This model cannot see images.'
+            elif kind == 'tool_reference' and path == MESSAGES and item.get('type') == 'tool_result':
+                value = f"You can now call {block['tool_name']}."
+            else:
+                continue
+            block.clear()
+            block.update(type='input_text' if path == RESPONSES else 'text', text=value)
+            changed = True
+    return changed
+
+
 NOTE = 'Automatic note from the computer, not from the user. '
 NO_EDIT = (NOTE + 'No project file has changed yet. If the user asked for a change now, make it '
            'and run the tests. If they asked you to wait, plan or only answer, or something blocks '
@@ -159,9 +181,11 @@ def can_edit(body, names):
 
 
 CHAR = r'''(?:[^;&|\s'"\\]|'[^']*'|"(?:[^"\\]|\\.)*"|\\.)'''
+VALUE_OPTION = r'-(?:[pCu]|-(?:project|python|directory|package|with|group|extra|env-file|unset))(?= )'
 TEST = re.compile(
     rf'(?:^|[;&|\n])\s*((?:cd +{CHAR}+ *&& *)?(?:(?:[a-zA-Z_]\w*={CHAR}*|'
-    r'(?:env|npx|bunx|(?:uv|poetry|pipenv) run|(?:pnpm|npm|bundle) exec)(?: +-[^\s;&|]+)*) +)*'
+    r'(?:env|npx|bunx|(?:uv|poetry|pipenv) run|(?:pnpm|npm|bundle) exec)'
+    rf'(?: +(?:{VALUE_OPTION} +{CHAR}+|(?!{VALUE_OPTION})-[^\s;&|]+))*) +)*'
     r'(?:[\w./-]+/)?(?:python[\d.]*[ \t]+-m[ \t]+)?'
     r'(?:pytest|unittest|(?:npm|yarn|pnpm|bun)(?: run)? test|node --test|'
     r'vitest|jest|(?:cargo|go|swift|deno|dotnet|gradlew?|mvn|mix) test|make (?:check|test)|rspec|phpunit)'
@@ -528,7 +552,10 @@ class Relay(ThreadingHTTPServer):
                            finishes=0, tools_removed=0, characters_added=0)
         self.turns = deque(maxlen=32)
         self.lock = threading.Lock()
-        self.engine = engine(upstream) if self.parts & {'think', 'loop'} else ''
+        props = probe(upstream, '/props')
+        modes = props.get('modalities')
+        self.no_vision = isinstance(modes, dict) and modes.get('vision') is False
+        self.engine = engine(upstream, props) if self.parts & {'think', 'loop'} else ''
         super().__init__(('127.0.0.1', port), Handler)
 
     @property
@@ -574,11 +601,10 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def prepare(self, path, body):
+    def prepare(self, path, body, items):
         server = self.server
-        items = messages(body)
         self.turn = None
-        if not body.get('tools') or not items:
+        if not server.parts or not body.get('tools') or not items:
             return
         parts = server.parts
         server.limit(body, path, bool(results(items[-1])))
@@ -639,7 +665,10 @@ class Handler(BaseHTTPRequestHandler):
             turn.reminded = True
         server.count(finishes=1, characters_added=len(note))
         items = messages(body)
-        if said:
+        if said and path == RESPONSES:
+            block = dict(type='output_text', text=said, annotations=[])
+            items.append(dict(type='message', role='assistant', status='completed', content=[block]))
+        elif said:
             items.append(dict(role='assistant', content=said))
         items.append(dict(role='user', content=note))
         body['input' if path == RESPONSES else 'messages'] = items
@@ -767,8 +796,10 @@ class Handler(BaseHTTPRequestHandler):
                     del body[key]
                 if server.model:
                     body['model'] = server.model
-                self.prepare(path, body)
-                if keys or server.model or server.parts:
+                items = messages(body)
+                changed = (server.no_vision or path == MESSAGES) and repair(items, path, server.no_vision)
+                self.prepare(path, body, items)
+                if changed or keys or server.model or server.parts:
                     raw = json.dumps(body).encode()
             self.forward(path, raw, body)
         except NETWORK_ERRORS:
