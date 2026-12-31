@@ -195,7 +195,7 @@ def trial(job, port, proc, folder):
 
 
 @contextmanager
-def endpoint(job, port, top, env, deadline):
+def endpoint(job, port, top, env, deadline, scripts=None):
     """Start the reviewed script under the session uid, outside the project."""
     from . import machine
     upstream = f'http://127.0.0.1:{port}'
@@ -207,11 +207,13 @@ def endpoint(job, port, top, env, deadline):
             yield f'http://127.0.0.1:{other}/v1'
         return
 
-    scripts = Path('skills/forkwing/scripts')
+    mac = scripts is not None and sys.platform == 'darwin'
+    scripts = scripts or Path('skills/forkwing/scripts')
     for name in ('local.py', 'local_hosts.py'):
         if (scripts / name).is_file():
             shutil.copyfile(scripts / name, top / name)
-    cmd = prefix(top) + [sys.executable, str(top / 'local.py'), 'serve', '--upstream', upstream,
+    guard_cmd = agent_host.guard(top, port=port, server=True) if mac else prefix(top)
+    cmd = guard_cmd + [sys.executable, str(top / 'local.py'), 'serve', '--upstream', upstream,
                          '--port', '0', '--model', 'local', '--project', str(top / 'project'),
                          '--timeout', str(deadline - time.monotonic())]
     if job['without']:
@@ -276,7 +278,7 @@ def tested(text):
     return found
 
 
-def relay_trial(job, port, case):
+def relay_trial(job, port, case, *, relays=None, rg=None):
     from . import relay
     host = job['host']
     name = 'opencode' if host == 'opencode1' else host
@@ -286,12 +288,15 @@ def relay_trial(job, port, case):
         top = Path(tmp).resolve()
         work = top / 'project'
         env, _, prompt = agent_host.setup(top, name, 'plain', case)
+        if rg:
+            shutil.copy2(rg, top / 'bin/rg')
         if host == 'claude':
             env['ENABLE_TOOL_SEARCH'] = 'false'
         start = time.monotonic()
         deadline = start + job['rate']['seconds']
         try:
-            with endpoint(job, port, top, env, deadline) as url:
+            scripts = relays.get(job['way']) if relays is not None else None
+            with endpoint(job, port, top, env, deadline, scripts) as url:
                 cmd = (legacy(top, env, url, prompt) if host == 'opencode1'
                        else agent_host.command(name, 'local', prompt, top, env, url))
                 prefix_cmd = agent_host.isolation(name, cmd, top, env, urlsplit(url).port, None)
@@ -302,7 +307,8 @@ def relay_trial(job, port, case):
                     code, output = 'timeout', exc.stdout or b''
                 elapsed = time.monotonic() - start
         finally:
-            leftovers()
+            if relays is None:  # Only the disposable cloud kernel owns entire UIDs.
+                leftovers()
         ran_test = None
         try:
             if code == 'timeout' and output and not output.endswith(b'\n'):

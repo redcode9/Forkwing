@@ -122,8 +122,10 @@ def gpu_memory(cards):
         raise ValueError(f'nvidia-smi could not measure GPU {cards}') from exc
 
 @contextmanager
-def servers(model, width, cards):
+def servers(model, width, cards, *, binary='llama-server', weights=None, metal=False):
     files = [Path(Path(name).name) for name, _ in MODELS[model][1]]
+    if weights is not None:
+        files[0] = weights
     # Qwen4's second file holds one lookup table (per_layer_token_embd, 10,986 MiB). It stays off the cards.
     size = files[0].stat().st_size
     with ExitStack() as stack:
@@ -132,7 +134,7 @@ def servers(model, width, cards):
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1', 0))
                 port = sock.getsockname()[1]
-            cmd = ['llama-server', '-m', files[0].name, '--alias', 'local',
+            cmd = [binary, '-m', str(files[0]), '--alias', 'local',
                    '--port', str(port), '--host', '127.0.0.1', '--offline', '--no-webui', '--jinja',
                    '--slots', '--slot-save-path', stack.enter_context(tempfile.TemporaryDirectory()),
                    '--cache-ram', '0', '-c', str(32768 * width), '-np', str(width), '-ngl', '99',
@@ -140,9 +142,12 @@ def servers(model, width, cards):
                    '--lazy-mode', 'off']  # By default Qwen4's table is read from disk on demand.
             log = stack.enter_context(tempfile.TemporaryFile())
             env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu)
-            subprocess.run(['llama-server', '--list-devices'], env=env, check=True, timeout=30,
-                           stderr=subprocess.STDOUT)
-            before = gpu_memory(gpu)
+            devices = subprocess.check_output([binary, '--list-devices'], env=env, timeout=30,
+                                              stderr=subprocess.STDOUT)
+            print(devices.decode(errors='replace'), flush=True)
+            if metal and b'MTL0:' not in devices:
+                raise RuntimeError('Metal unavailable')
+            before = None if metal else gpu_memory(gpu)
             proc = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT)
             stack.callback(proc.wait)
             stack.callback(proc.kill)
@@ -165,9 +170,10 @@ def servers(model, width, cards):
                 print(log.read().decode(errors='replace'), flush=True)
                 raise TimeoutError('server startup')
             print(f'Server ready after {time.monotonic() - then:.0f} s', flush=True)
-            used = gpu_memory(gpu) - before
-            print(f'GPU {gpu} added {used} MiB for {size} model bytes', flush=True)
-            if used * 2**20 * 5 < size * 4:
+            if before is not None:
+                used = gpu_memory(gpu) - before
+                print(f'GPU {gpu} added {used} MiB for {size} model bytes', flush=True)
+            if before is not None and used * 2**20 * 5 < size * 4:
                 # Capacity retries catch RuntimeError. A CPU fallback must stop the run.
                 log.seek(max(0, log.seek(0, 2) - 3000))
                 print(log.read().decode(errors='replace'), flush=True)

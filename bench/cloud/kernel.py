@@ -81,7 +81,7 @@ def fixture(ready=None):
         raise RuntimeError('caller reference failed under load')
     return time.monotonic() - then
 
-def execute(job, engines, barrier, output):
+def execute(job, engines, barrier, output, **trial_options):
     port, proc = engines[job['gpu']]
     paired = 'seed' in job
     usage = [] if paired else None
@@ -102,7 +102,7 @@ def execute(job, engines, barrier, output):
             barrier.wait(timeout=20)
         if paired:
             job['http'] = calls
-            result = hosts.relay_trial(job, url, output[job['task']])
+            result = hosts.relay_trial(job, url, output[job['task']], **trial_options)
         else:
             result = hosts.trial(job, url, proc, output)
     if result is None:
