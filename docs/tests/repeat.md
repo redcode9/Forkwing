@@ -31,7 +31,7 @@ Eight new sessions, all finished. [All of them](repeat.jsonl) · First runs: [pu
 
 - **"Half the price" stays (rule 5).** Forkwing cost 44% of what Claude Code alone cost, and it solved 0.7 tickets fewer on average. The dearest run of Forkwing cost less than the cheapest run of Claude Code alone.
 - **The reader was right about the 20 against 19.** In both new rounds Claude Code alone solved more. Neither way won every run, so we claim nothing about who solves more (rule 8).
-- One ticket (`ansible-cd9c4eb5a6b2bfaf`) failed in both new rounds of Forkwing, and never in those of Claude Code alone. That may be more than chance.
+- One ticket (`ansible-cd9c4eb5a6b2bfaf`) failed in both new rounds of Forkwing, and never in those of Claude Code alone. We read both answers and ran the hidden test again. The test replaces `get_file_content` with a function that takes one argument. Both answers also passed the optional default value, so the call failed inside the test. We found no difference from the ticket in the code itself. Both still count as not solved, because we do not change tests or results afterwards.
 - "First run" of Forkwing is the published $2.08 run. Two earlier low-cost runs with other versions of the instructions cost $1.77 and $2.72 and solved 19 each. With them the average is $2.31 and 19 solved.
 - In the new rounds Forkwing also took longer, 72 and 48 minutes against 31 and 27. Two sessions ran side by side, so these times are rough.
 
