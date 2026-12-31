@@ -86,6 +86,13 @@ def request(path=CHAT, task='Fix a.py', extra=()):
     return body
 
 
+def assistant(path, value):
+    if path == RESPONSES:
+        return dict(type='message', role='assistant', status='completed',
+                    content=[dict(type='output_text', text=value, annotations=[])])
+    return dict(role='assistant', content=value)
+
+
 def codex(mode='workspace-write', plan=False):
     """Shortened Responses input and tool list from Codex CLI 0.180.0."""
     def message(role, *blocks):
@@ -165,7 +172,11 @@ class Fake(BaseHTTPRequestHandler):
     def do_POST(self):
         raw = self.rfile.read(int(self.headers['Content-Length']))
         self.server.calls.append((self.path, self.headers, raw))
-        answer = self.server.answer(self, json.loads(raw))
+        body = json.loads(raw)
+        if self.path == RESPONSES and any(m.get('role') == 'assistant' and m.get('type') != 'message'
+                                          for m in local.messages(body)):
+            return self.respond(400, b"Cannot determine type of 'item'")
+        answer = self.server.answer(self, body)
         if answer:
             self.respond(*answer)
 
@@ -257,7 +268,7 @@ class Local(unittest.TestCase):
                     retry = self.last()
                     self.assertEqual(retry['instructions'], skill)
                     self.assertEqual(local.messages(retry)[:-2], local.messages(body))
-                    self.assertEqual(local.messages(retry)[-2]['content'], answer)
+                    self.assertEqual(local.messages(retry)[-2], assistant(path, answer))
                     note = local.messages(retry)[-1]['content']
                     for phrase in ('not from the user', 'If the user asked', 'wait', 'plan', 'blocks', 'change nothing'):
                         self.assertIn(phrase, note)
@@ -284,7 +295,7 @@ class Local(unittest.TestCase):
                 with self.subTest(path=path, answer=answer[:10]):
                     self.unchanged(path, request(path, 'How does it work?'), ended(path, visible(path, answer)))
             for reply in ('stop', 'wait for my go-ahead', 'x' * 39, 'x' * 40):
-                body = request(path, extra=[dict(role='assistant', content='OK'), dict(role='user', content=reply)])
+                body = request(path, extra=[assistant(path, 'OK'), dict(role='user', content=reply)])
                 self.fake.calls.clear()
                 self.fake.answer = lambda *_: (200, plain_text(path, 'OK'))
                 self.send(path, body)
@@ -293,7 +304,7 @@ class Local(unittest.TestCase):
     def test_codex_shell_and_context(self):
         done = codex_reply(dict(type='message', role='assistant', content=[dict(type='output_text', text='Done.')]))
         follow = codex()
-        follow['input'].extend([dict(role='assistant', content='OK'), dict(role='user', content='stop')])
+        follow['input'].extend([assistant(RESPONSES, 'OK'), dict(role='user', content='stop')])
         for body in (codex('read-only'), codex(plan=True), follow, dict(codex(), tool_choice='none'),
                      dict(codex(), tool_choice=dict(type='function', name='view_image'))):
             self.unchanged(RESPONSES, body, done)
@@ -308,11 +319,16 @@ class Local(unittest.TestCase):
         self.assertEqual(self.relay.counts['tool_answers_kept'], 0)
         self.send(RESPONSES, body, {'session-id': 'one'})
         self.assertEqual(len(self.fake.calls), 3)
+        body['input'][1]['content'].pop(0)  # Only the environment, no AGENTS.md.
+        self.send(RESPONSES, body, {'session-id': 'two'})
+        self.assertEqual(len(self.fake.calls), 5)
+        self.assertEqual(self.last()['input'], body['input'] + [
+            assistant(RESPONSES, 'Done.'), dict(role='user', content=local.NO_EDIT)])
 
     def test_codex_returns_to_default_mode(self):
         body = codex(plan=True)
         default = '<collaboration_mode># Collaboration Mode: Default\n...</collaboration_mode>'
-        body['input'].extend([dict(role='assistant', content='OK'),
+        body['input'].extend([assistant(RESPONSES, 'OK'),
                               dict(role='developer', content=[dict(type='input_text', text=default)]),
                               dict(role='user', content='Fix a.py and run all the tests in tests/test_a.py.')])
         self.fake.answer = lambda *_: (200, plain_text(RESPONSES, 'Done.'))
@@ -756,7 +772,7 @@ class Local(unittest.TestCase):
             self.assertIn('Done', reply.decode())
             self.assertIn('Checking.', reply.decode())
             self.assertIn('read', reply.decode())
-            self.assertEqual(local.messages(self.last())[-2], dict(role='assistant', content='Done'))
+            self.assertEqual(local.messages(self.last())[-2], assistant(path, 'Done'))
             events = frames(reply)
             kinds = [e.get('type') for e in events]
             if path == CHAT:
@@ -811,6 +827,85 @@ class Local(unittest.TestCase):
                         self.assertFalse(params['chat_template_kwargs']['enable_thinking'])
                     else:
                         self.assertEqual(local.messages(self.last())[-1]['content'], local.NO_EDIT)
+
+    def test_tool_search_results_in_history_and_reminder(self):
+        extra = []
+        for key in ('a', 'b'):
+            blocks = [dict(type='tool_reference', tool_name=name) for name in ('Read', 'Edit')]
+            blocks.insert(1, dict(type='text', text='keep'))
+            extra += history(MESSAGES, key, 'ToolSearch', dict(query='files'), blocks)
+        body = request(MESSAGES, extra=extra + [dict(role='user', content='Fix the bug in a.py and run all the tests.')])
+        self.fake.answer = lambda *_: (200, plain_text(MESSAGES, 'Done'))
+        self.send(MESSAGES, body)
+        self.assertEqual(len(self.fake.calls), 2)
+        self.assertEqual(self.last()['messages'][-1]['content'], local.NO_EDIT)
+        self.relay.parts = set()
+        del body['tools']
+        self.send(MESSAGES, body)
+        self.assertEqual(len(self.fake.calls), 3)
+        for i in range(3):
+            for index in (2, 4):
+                result = self.last(i)['messages'][index]['content'][0]
+                self.assertEqual(result['content'], [dict(type='text', text=t) for t in
+                                                     ('You can now call Read.', 'keep', 'You can now call Edit.')])
+
+    def test_images_in_messages_and_tool_results(self):
+        for vision in (False, True, None, 'false', 0):
+            props = {} if vision is None else dict(modalities=dict(vision=vision))
+            self.fake.catalog['/props'] = json.dumps(props).encode()
+            self.relay = self.start(local.Relay(self.fake.server_address, project=self.root, without=local.PARTS))
+            for path, image in [(CHAT, dict(type='image_url', image_url=dict(url='data:image/png;base64,AA=='))),
+                                (MESSAGES, dict(type='image', source=dict(type='base64', data='AA=='))),
+                                (RESPONSES, dict(type='input_image', file_id='file-a'))]:
+                with self.subTest(path=path, vision=vision):
+                    kind = 'input_text' if path == RESPONSES else 'text'
+                    keep = dict(type=kind, text='keep')
+                    blocks = [image, keep, image]
+                    extra = history(path, 'a', 'read', dict(content=[image]), blocks)
+                    body = request(path, blocks, extra)
+                    del body['tools']
+                    self.unchanged(path, body, plain_text(path, 'OK'))
+                    if vision is False:
+                        note = dict(type=kind, text='This model cannot see images.')
+                        fixed = [note, keep, note]
+                        expected = history(path, 'a', 'read', dict(content=[image]), fixed)
+                        self.assertEqual(local.messages(self.last()), [dict(role='user', content=fixed), *expected])
+                    else:
+                        self.assertEqual(self.fake.calls[-1][2], json.dumps(body, indent=2).encode())
+
+    def test_streamed_reminders_keep_repaired_tool_results(self):
+        self.fake.catalog['/props'] = b'{"model_path":"small","modalities":{"vision":false}}'
+        self.relay = self.start(local.Relay(self.fake.server_address, project=self.root))
+        for path, kind in zip(WIRES, ('image_url', 'image', 'input_image')):
+            with self.subTest(path=path):
+                blocks = [dict(type=kind)]
+                if path == MESSAGES:
+                    blocks.append(dict(type='tool_reference', tool_name='Read'))
+                extra = history(path, 'a', 'ToolSearch' if path == MESSAGES else 'read', {}, blocks)
+                body = dict(request(path, extra=extra), stream=True)
+                answers = iter([ended(path, visible(path, 'Done')), stream(path, TOOLS[path])])
+                self.fake.answer = lambda *_: (200, next(answers))
+                self.fake.calls.clear()
+                reply = self.send(path, body, {'session-id': 'images'})
+                self.assertIn(b'read', reply[1])
+                self.assertEqual(len(self.fake.calls), 2)
+                first = local.messages(self.last(0))
+                self.assertIn('cannot see images', str(first))
+                if path == MESSAGES:
+                    self.assertIn('call Read', str(first))
+                self.assertEqual(local.messages(self.last()), first + [
+                    assistant(path, 'Done'), dict(role='user', content=local.NO_EDIT)])
+
+    def test_valid_blocks_keep_original_bytes_without_parts(self):
+        self.fake.catalog['/props'] = b'{"modalities":{"vision":false}}'
+        self.relay = self.start(local.Relay(self.fake.server_address, project=self.root, without=local.PARTS))
+        for path in WIRES:
+            kind = 'input_text' if path == RESPONSES else 'text'
+            blocks = [dict(type=kind, text='  image_url, tool_reference, 请  ')]
+            extra = history(path, 'a', 'read', dict(type='image'), blocks)
+            body = request(path, blocks, extra)
+            self.unchanged(path, body, plain_text(path, 'OK'))
+            self.assertEqual(self.fake.calls[-1][2], json.dumps(body, indent=2).encode())
 
     def test_disable_and_unknown_engine(self):
         self.relay.parts = set()
@@ -1023,11 +1118,16 @@ class Local(unittest.TestCase):
             'npx vitest run a.test.js',
             'npx --yes jest a.test.js',
             'uv run --frozen pytest -q',
+            'uv run --project api pytest',
+            "uv run --project 'my app' --python 3.11 --frozen pytest -q",
+            'npx --package vitest@latest vitest run',
             'pnpm exec jest --runInBand',
             'env PATH=bin .venv/bin/pytest -q',
         ]
         for path in WIRES:
-            for i, cmd in enumerate(commands + ['env A=1 echo pytest', 'uv run pytest-helper']):
+            for i, cmd in enumerate(commands + ['env A=1 echo pytest', 'uv run pytest-helper',
+                                                'uv run --project api echo pytest', 'npx --yes echo jest',
+                                                'npx --package jest echo ok']):
                 for code in (0, 1):
                     with self.subTest(path=path, cmd=cmd, code=code):
                         headers = {'x-session-id': f'{i}-{code}'}
@@ -1072,7 +1172,7 @@ class Local(unittest.TestCase):
             with self.subTest(path=path):
                 args = dict(command=['python3', '-m', 'unittest', 'test_a.Case.test_one'])
                 extra = history(path, 'old', 'shell', args, 'FAILED')
-                extra += [dict(role='assistant', content='Failed.'), dict(role='user', content='Fix it.')]
+                extra += [assistant(path, 'Failed.'), dict(role='user', content='Fix it.')]
                 self.begin_change(path, before=extra)
                 extra += history(path, 'a', 'edit', {}, 'updated')
                 self.send(path, request(path, extra=extra))
