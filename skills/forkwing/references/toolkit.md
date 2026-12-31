@@ -273,5 +273,5 @@ Each row must match the task and fit the limits. For automatic changes, use held
 Reproduce a synthetic example from a source checkout. The fixture supplies made-up observations. Never use it to authorize work.
 
 ```sh
-python3.11 -m bench.local_controls | python3.11 skills/forkwing/scripts/forkwing.py recommend-local
+python3.11 -m tests.fixtures.local_controls | python3.11 skills/forkwing/scripts/forkwing.py recommend-local
 ```

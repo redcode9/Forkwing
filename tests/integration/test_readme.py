@@ -54,6 +54,15 @@ class Pages(unittest.TestCase):
             for page in (README, RESULTS):
                 self.assertTrue(any(part in page for part in text.split("|")), text)
 
+    def test_the_pictures_show_what_the_skill_says(self):
+        skill = " ".join((ROOT / "skills/forkwing/SKILL.md").read_text(encoding="utf-8").split())
+        for quote in ("In one message start one agent per group", "Put tasks together if they share a file",
+                      "Otherwise send them with output to their agents once.", "It repeats saved commands and tests callers.",
+                      "Read the Related lines even on exit 0.", "It uses computer and phone size", "Repair the worst in one go, look again",
+                      "For low cost use the host's small model for all workers.", "At low cost the lead repairs all new failures."):
+            with self.subTest(quote):
+                self.assertIn(quote, skill)
+
     def test_guides_never_pipe_into_an_interpreter(self):
         # Hermes hides a skill that does, even in a project that the user trusts.
         for guide in (ROOT / "skills/forkwing").rglob("*.md"):

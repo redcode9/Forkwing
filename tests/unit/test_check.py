@@ -758,6 +758,22 @@ FAILED (errors=1)
         self.assertNotIn('test_c', out)  # it does not use the changed file
         self.assertIn('Result: 1 NEW FAIL', out)
 
+    def test_every_newly_broken_file_is_named(self):
+        """The way pytest printed them in recorded sessions."""
+        for names in (['test/units/galaxy/test_token.py::test_client_id'],
+                      ['test/units/galaxy/test_collection.py::test_timeout_server_config[30-20-10-30]',
+                       'test/units/galaxy/test_collection.py::test_timeout_server_config[None-None-10-10]',
+                       'test/units/galaxy/test_token.py::test_token_from_file[file]', 'test/units/galaxy/test_token.py::test_token_none[file]'],
+                      ['test/units/plugins/lookup/test_password.py::TestFormatContent::test_encrypt',
+                       'test/units/plugins/lookup/test_password.py::TestRandomPassword::test_default']):
+            text = '\n'.join(['=== short test summary info ===', *('FAILED ' + name for name in names), f'{len(names)} failed in 1.0s'])
+            report = dict(CHECK.read(text, 'pytest'), status=1, links=[], missing=set())
+            base = dict(CHECK.read('1 passed in 1.0s', 'pytest'), status=0, missing=set())
+            verdict, details = CHECK.judge(report, base, lambda name: False)
+            self.assertEqual(verdict, 'NEW FAIL')
+            for path in {name.split('::')[0] for name in names}:
+                self.assertIn('new: ' + path, '\n'.join(details))
+
     def test_related_tests_that_pass_or_failed_before_take_one_line(self):
         code, out = self.related(test_b=self.USER.format(2).replace('m.one()', 'max(2, m.one())'), test_c=self.USER.format(3).replace('m.one()', 'min(0, m.one())'))
         self.assertEqual(code, 0, out)

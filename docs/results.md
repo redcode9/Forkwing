@@ -1,6 +1,6 @@
 # Test results
 
-We ran all of these tests ourselves, and nobody else has repeated them yet. The programs, raw data and rules are on the [`lab` branch](https://github.com/redcode9/Forkwing/tree/lab). The bad results are there too. [Every test page](https://github.com/redcode9/Forkwing/blob/lab/docs/README.md)
+We ran all of these tests ourselves, and nobody else has repeated them yet. The programs, raw data and rules are on the [`lab` branch](https://github.com/redcode9/Forkwing/tree/lab). The bad results are there too. [List of tests](https://github.com/redcode9/Forkwing/blob/lab/docs/README.md)
 
 ## Known tasks from a public list
 

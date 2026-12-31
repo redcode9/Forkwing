@@ -29,3 +29,11 @@ def request():
                 tokens=4096, max_latency_ms=75, max_cost_units=4, floor=.88,
                 options=[option('a', 3), option('b', 1), option('c', 2, 20)])
 
+
+if __name__ == '__main__':
+    import json
+    import time
+    data = request()
+    for row in data['options']:
+        row['policy']['policy_observed_at'] = row['observation']['observed_at'] = time.time()
+    print(json.dumps(data))
