@@ -30,6 +30,15 @@ REQUEST = ('The folder tickets/ has {count} for this project. Complete {all}. Ad
 SKIP = shutil.ignore_patterns('__pycache__', '.git', '.claude', 'tickets', '.forkwing', '.look')
 
 
+def python_first(env):
+    """The cases need the Python that runs this program, under the name python3."""
+    folder = Path(tempfile.gettempdir()).resolve() / 'fw-same-python'
+    folder.mkdir(exist_ok=True)
+    if not (folder / 'python3').exists():
+        (folder / 'python3').symlink_to(sys.executable)
+    return dict(env, PATH=f"{folder}:{env['PATH']}")
+
+
 def git(folder, *args, check=True):
     return subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=x', '-c', 'user.email=x@example.org', '-c', 'gc.auto=0',
                            '-c', 'maintenance.auto=false', '-c', 'commit.gpgsign=false', *args], cwd=folder, check=check, capture_output=True, text=True)
@@ -143,7 +152,7 @@ def final_check(case, skill):
         merge(repo, ['ticket-1', 'ticket-2'])
         git(repo, 'checkout', '-q', 'start')
         git(repo, 'checkout', '-q', 'merged', '--', '.')  # not committed yet, as in a session
-        env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+        env = python_first(dict(os.environ, PYTHONDONTWRITEBYTECODE='1'))
         run = subprocess.run([sys.executable, str(skill / 'scripts/check.py'), *commands], cwd=repo, env=env, capture_output=True, text=True, timeout=300)
     lines = [line for line in run.stdout.split('\n') if re.match(r'(NEW FAIL|OLD FAIL|UNKNOWN|NOT RUN|Result)', line)]
     return dict(case=case.name, exit=run.returncode, noticed=run.returncode == 1 and 'NEW FAIL' in run.stdout, lines=lines)
@@ -151,7 +160,7 @@ def final_check(case, skill):
 
 def session(project, prompt, private, name, hidden):
     env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
-    env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', PYTHONDONTWRITEBYTECODE='1')
+    env = python_first(dict(env, CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', PYTHONDONTWRITEBYTECODE='1'))
     command = agent_command('claude', prompt, MODEL, hidden)
     command[command.index('--max-budget-usd') + 1] = str(LIMITS['usd'])
     started = time.monotonic()
