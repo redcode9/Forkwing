@@ -21,10 +21,10 @@ def fixture(name):
     return json.loads((ROOT / f'tests/fixtures/{name}.json').read_text())
 
 
-def helper(command, request, cwd=ROOT):
+def helper(command, request, cwd=ROOT, exit=0):
     run = subprocess.run([sys.executable, SCRIPTS / 'forkwing.py', command], input=json.dumps(request), cwd=cwd, capture_output=True, text=True, timeout=20)
-    if run.returncode not in (0, 1):
-        raise AssertionError(run.stderr)
+    if run.returncode != exit:
+        raise AssertionError(f'exit {run.returncode}, not {exit}: {run.stderr}')
     return json.loads(run.stdout)
 
 
@@ -137,7 +137,7 @@ class Reports(unittest.TestCase):
 
 
 class Review(unittest.TestCase):
-    def review(self, source, verdict='approve', exit=0, **extra):
+    def review(self, passes, source, verdict='approve', exit=0, **extra):
         """Commit a change, ask for the packet, then give it a verdict."""
         with tempfile.TemporaryDirectory() as root:
             def git(*args):
@@ -153,22 +153,25 @@ class Review(unittest.TestCase):
                 commits.append(git('rev-parse', 'HEAD'))
             request = dict(schema_version=1, base=commits[0], candidate=commits[1], scope=['orders.py'], required=['external'],
                            author='author', rollback='Discard the checkout', risks=['none'], **extra)
-            draft = helper('review', request, root)
+            draft = helper('review', request, root, exit=1)
             self.assertFalse(draft['passed'])
             request['review'] = dict(reviewer='reviewer', digest=draft['digest'], verdict=verdict,
                                      checks=[dict(id='external', command=['python', 'check.py'], exit=exit)])
-            result = helper('review', request, root)
+            self.assertEqual(helper('review', request, root, exit=int(not passes))['passed'], passes)
             self.assertEqual(git('status', '--porcelain'), '')
-            return result['passed']
 
     def test_approve_reject_and_a_failed_check(self):
-        self.assertTrue(self.review('x = 2\n'))
-        self.assertFalse(self.review('x = 2\n', verdict='reject'))
-        self.assertFalse(self.review('x = 2\n', exit=1))
+        self.review(True, 'x = 2\n')
+        self.review(False, 'x = 2\n', verdict='reject')
+        self.review(False, 'x = 2\n', exit=1)
 
     def test_code_that_does_not_parse_is_blocked_when_asked(self):
-        self.assertFalse(self.review('def broken(:\n', python_syntax=True))
-        self.assertTrue(self.review('def good(): return 2\n', python_syntax=True))
+        self.review(False, 'def broken(:\n', python_syntax=True)
+        self.review(True, 'def good(): return 2\n', python_syntax=True)
+
+    def test_a_required_function_must_stay(self):
+        for source, passes in (('pass\n', False), ('def app(): return 42\n', True)):
+            self.review(passes, source, python_syntax=True, python_keep={'orders.py': ['app']})
 
 
 if __name__ == '__main__':

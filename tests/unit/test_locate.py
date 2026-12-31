@@ -52,4 +52,7 @@ class Locate(unittest.TestCase):
         result = subprocess.run([sys.executable, path, "repository.focus"], cwd=self.root,
                                 input=json.dumps(dict(paths=["a"], literal="Ordres")),
                                 text=True, capture_output=True, check=True)
-        self.assertEqual(json.loads(result.stdout)["action"], "read")
+        hint = json.loads(result.stdout)
+        self.assertEqual((hint["action"], hint["path"]), ("read", "a"))
+        self.assertIn("File: a.", hint["instructions"])
+        self.assertNotIn("Ordres", hint["instructions"])

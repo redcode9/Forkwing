@@ -765,7 +765,9 @@ FAILED (errors=1)
                        'test/units/galaxy/test_collection.py::test_timeout_server_config[None-None-10-10]',
                        'test/units/galaxy/test_token.py::test_token_from_file[file]', 'test/units/galaxy/test_token.py::test_token_none[file]'],
                       ['test/units/plugins/lookup/test_password.py::TestFormatContent::test_encrypt',
-                       'test/units/plugins/lookup/test_password.py::TestRandomPassword::test_default']):
+                       'test/units/plugins/lookup/test_password.py::TestRandomPassword::test_default'],
+                      ['test/units/galaxy/test_token.py::test_token_none[file]',
+                       *(f'test/units/plugins/lookup/test_password.py::TestFormatContent::test_{n:02}' for n in range(17))]):
             text = '\n'.join(['=== short test summary info ===', *('FAILED ' + name for name in names), f'{len(names)} failed in 1.0s'])
             report = dict(CHECK.read(text, 'pytest'), status=1, links=[], missing=set())
             base = dict(CHECK.read('1 passed in 1.0s', 'pytest'), status=0, missing=set())

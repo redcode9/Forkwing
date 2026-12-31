@@ -55,10 +55,11 @@ class Pages(unittest.TestCase):
                 self.assertTrue(any(part in page for part in text.split("|")), text)
 
     def test_the_pictures_show_what_the_skill_says(self):
-        skill = " ".join((ROOT / "skills/forkwing/SKILL.md").read_text(encoding="utf-8").split())
+        skill = " ".join(" ".join((ROOT / "skills/forkwing" / name).read_text(encoding="utf-8") for name in ("SKILL.md", "references/new-program.md")).split())
         for quote in ("In one message start one agent per group", "Put tasks together if they share a file",
                       "Otherwise send them with output to their agents once.", "It repeats saved commands and tests callers.",
-                      "Read the Related lines even on exit 0.", "It uses computer and phone size", "Repair the worst in one go, look again",
+                      "Read the Related lines even on exit 0.", "For UNKNOWN or NOT RUN, read the reason.",
+                      "Leaves something half done, goes elsewhere and comes back.", "It uses computer and phone size", "Repair the worst in one go, look again",
                       "For low cost use the host's small model for all workers.", "At low cost the lead repairs all new failures."):
             with self.subTest(quote):
                 self.assertIn(quote, skill)
