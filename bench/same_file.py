@@ -279,7 +279,7 @@ def main():
                 print(json.dumps(row), file=stream)
         print(row['case'], row['way'], 'right' if row['right'] else [k for k, v in {**row['hidden'], **row['old']}.items() if not v],
               'conflicts', row['conflicts'], f"${row['usd']:.2f}", f"{row['seconds']:.0f} s", 'agents', row['workers'], flush=True)
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(2) as pool:
         list(pool.map(one, plan))
     rows.sort(key=lambda r: (r['case'], list(WAYS).index(r['way'])))
     report(rows)

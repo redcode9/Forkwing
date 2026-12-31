@@ -20,3 +20,5 @@ Our [public tickets](public-check.md) could not answer that, because each ticket
 8. We publish every session and all cases, whatever comes out. We expect about $10, and more for Ultracode.
 
 Eight small cases that somebody wrote for this fault say nothing about how often it happens in real projects.
+
+The eight cases were finished, checked by a second agent and closed before the first session. Checksum of all their files: `f6983efd0cc7bafa0d10d365d156be67e49538aa555e74184d7eab0d36a22f05`.
