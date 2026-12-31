@@ -67,3 +67,4 @@ The new instructions start no agent for these lists. They use 18% more tokens th
 
 We repeat the 24 sessions with the repaired instructions of `943d7b9`. This was decided after we saw the first round. We publish it whatever comes out.
 
+**The second round stopped early.** Our Codex credits ran out after 7 of 24 sessions, all right. Only 2 lists ran all three ways. There the repaired instructions of `943d7b9` used 177,982 tokens, Codex alone 126,870 and Forkwing 1.12.1 424,243. That is too little for a conclusion. [Sessions](small-lists-codex-2.jsonl)
