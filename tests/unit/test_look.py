@@ -28,6 +28,12 @@ class Look(unittest.TestCase):
             self.assertNotIn('--no-sandbox', str(browser.call_args))
             self.assertIn('FORKWING_BROWSER', str(end.exception))
 
+    def test_only_the_first_browser_gets_more_time(self):
+        with patch.object(look, 'browsers', return_value=['cold', 'next']), patch.object(look, 'Browser') as browser:
+            browser.return_value.call.side_effect = look.Failed('slow')
+            self.assertRaises(SystemExit, look.start, '.')
+            self.assertEqual([call.kwargs['seconds'] for call in browser.return_value.call.call_args_list], [45, 15])
+
     def test_keep_every_file_and_print_the_new_path(self):
         out = Path('.look')
         out.mkdir()

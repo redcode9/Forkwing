@@ -72,7 +72,7 @@ The relay stays local and leaves settings alone. Servers, plugins and commands c
 | Ornith, runs that broke working code | **4** | 0 |
 | Qwen4, runs solved | 15 of 15 | 15 of 15 |
 
-On the 16 pairs that Ornith solved both ways, the relay cut the median pair’s time by 23%. In Claude Code it took 12% longer on two pairs. The two extra solves could be luck. Both ways left passing files in 19 sessions, but two of the agents alone ran out of time.
+Ornith solved 16 pairs both ways. The median of their 16 time ratios was 23% lower with the relay. For the two pairs in Claude Code it was 12% higher. The two extra solves could be luck. Both ways left passing files in 19 sessions, but Claude Code alone ran out of time in two of them.
 
 Qwen4 tried three easy tasks with an earlier version of the relay. Overall the time hardly changed, and Claude Code took longer. Commit your work before you try it.
 

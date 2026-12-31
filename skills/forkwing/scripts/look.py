@@ -477,6 +477,7 @@ def start(folder, works=[]):
     for program in works or browsers()[:4]:
         browser = Browser(program, Path(tempfile.mkdtemp(dir=folder)) / 'profile')
         try:
+            browser.call('Target.getTargets', seconds=15 if tried else 45)  # the first start after a boot is slow
             until = time.monotonic() + 8
             while not (pages := [t for t in browser.call('Target.getTargets')['targetInfos'] if t['type'] == 'page']):
                 if time.monotonic() > until:

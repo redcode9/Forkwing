@@ -67,9 +67,12 @@ If there is none, the relay uses a command it finds in the project.
 Without a known command it stays quiet.
 
 The reminder can be wrong in two known cases. If a command only writes a test
-command into a file, the relay counts it as a test run. If a pipe such as
-`pytest | tail` hides the failed exit code, the relay counts the test as
-passed. A missing reminder proves nothing. Read the test output yourself.
+command into a file, the relay counts it as a test run. A later note can
+then tell the model to run that command, even one like
+`pytest --update-snapshots`. Use `--without finish` when you write shell
+examples. If a pipe such as `pytest | tail` hides the failed exit code, the
+relay counts the test as passed. A missing reminder proves nothing. Read the
+test output yourself.
 
 If no file changed, the relay can send a note when the agent offers an edit
 tool or a shell that can write files. It skips plan and read-only modes.

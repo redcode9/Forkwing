@@ -190,8 +190,8 @@ Local builds on 31 December 2026 with `npm pack --ignore-scripts` under Node 20 
 
 | File | SHA-256 |
 |---|---|
-| `forkwing-1.12.0.tgz` | `1e9617ab18a95552721f1d4f2a2cbddada6d298924ea4d97b27a87a6e2f3dbd5` |
-| `forkwing-v1.12.0.zip` | `32fd2fc78f2aef01bcd86c600e3f20f6b04cc11e2b32af216dc4194abe295b3d` |
+| `forkwing-1.12.0.tgz` | `b0f7ed55e820df64e7b1aa8538ca82a2f4da193eac6f9201c594d0cc90686b54` |
+| `forkwing-v1.12.0.zip` | `c03ce73d606dc4f043dc48d2811661e5e33fd1a346d195256f6d2464ef06cf96` |
 
 ## Distribution 1.11.0
 
