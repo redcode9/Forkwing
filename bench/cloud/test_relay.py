@@ -321,11 +321,13 @@ class Relay(unittest.TestCase):
             return {'status': 'ok'}
         def proxy(port, slot, host, seed, usage, errors):
             usage.append(dict(read=1, written=1))
-            return nullcontext((10, [503 if failing(port, slot) else 200]))
+            # On the second side the host recovers after a failed call.
+            return nullcontext((10, ([503] if failing(port, slot) else []) + [200] * side or [200]))
         with patch.object(machine, 'proxy', proxy), patch.object(machine, 'request', request), \
                 patch.object(hosts, 'relay_trial', new=lambda *_: dict(exit=0, errors=[], solved=True)), \
                 patch('builtins.print'):
-            for side, erase, count in [(0, False, 2), (1, True, 2), (0, False, 1), (1, True, 1)]:
+            for side, erase, count in [(0, False, 2), (1, True, 2), (1, False, 2),
+                                       (0, False, 1), (1, True, 1), (1, False, 1)]:
                 events = []
                 save(clock=rate)
                 stopped = kernel.dispatch(waves, engines, 1, False, save, time.monotonic() + 60, {'case00': {}, 'case01': {}})

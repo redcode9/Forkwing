@@ -142,7 +142,7 @@ def parallel(group, engines, save, output):
             save(finish=row)
             if 'seed' in job:
                 calls = row.get('http', [])
-                failed = row.get('clear_failed') or (calls and 500 <= calls[-1] < 600)
+                failed = row.get('clear_failed') or any(500 <= c < 600 for c in calls)
                 failures.setdefault(job['gpu'], []).append(failed)
             else:
                 stop |= failed_host(row)
