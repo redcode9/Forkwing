@@ -163,7 +163,7 @@ use its own removal command.
 
 Finished work collects on `develop` until it is worth a release. An urgent fix gets a release of its own.
 
-The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` in package.json, update the changelog and examples, and run `npm test` and `python3.11 -m unittest discover -s tests -v`. The ZIP builder and tag CI reject noncanonical versions and mismatched tags. A passing tag build uploads the ZIP, checksum and npm tarball as workflow artifacts. Publish only the verified tag artifacts after main and tag CI pass. Check both public channels with the [distribution verifier](https://github.com/redcode9/Forkwing/blob/lab/docs/older/experiments.md#fw-01--public-release-check).
+The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` in package.json, update the changelog and examples, and run `npm test` and `python3.11 -m unittest discover -s tests -v`. The ZIP builder and tag CI reject noncanonical versions and mismatched tags. A passing tag build uploads the ZIP, checksum and npm tarball as workflow artifacts. Publish only the verified tag artifacts after main and tag CI pass. Then download the package from GitHub and from npm and compare the SHA-256 of both with the tag build.
 
 ```sh
 python3.11 .github/package_skill.py

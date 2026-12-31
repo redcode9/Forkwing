@@ -48,45 +48,41 @@ Without a browser, say that nobody saw it.
 
 ## Several tasks
 
-Read all tasks first. If one changes what another uses, add and run one test that
-checks both changes together.
-Do small tasks (a few files each) yourself in order, however many. Run all tests once at
-the end. Do the same on a local model or without agents.
+Read all tasks first. Do small ones yourself in order, however many. On a local model or
+without agents, do them all so. If one changes what another uses, add and run one test
+that checks both changes together. At the end run every test command once:
+`python3 [skill folder]/scripts/check.py "[command]" "[command]"`.
 
-Share out only long tasks: two or more that each need much reading or work of their own,
-independent and in different files.
+Share out only long tasks: two or more independent ones that each need much work.
 
-1. Read the tasks. Review existing changes with `git status` and the diff.
-   Use `--allow` for approved install files like `.codex/hooks.json` and
-   `AGENTS.md` or ask the user to commit them first. Find a test with
-   `python3 [skill folder]/scripts/check.py "cd [folder] && [one small test]"`.
+1. Review existing changes with `git status` and the diff. Use `--allow` for approved
+   install files like `.codex/hooks.json` and `AGENTS.md` or ask the user to commit them
+   first. Find a test with `check.py "cd [folder] && [one small test]"`.
    Put tasks together if they share a file, database or port, or if one changes a function
    that another uses.
-2. Use the host's small model, if it has one, for every worker unless told otherwise.
-   Start one per group in one message, longest first, up to ten, foreground
-   (`run_in_background: false` in Claude Code). Send:
+2. Use the host's small model, if you can choose it, for every worker unless told
+   otherwise. Start one per group in one message, longest first, up to ten or the host's
+   limit, foreground (`run_in_background: false` in Claude Code). Send:
 
    > First read [skill folder]/references/worker.md and follow it.
    > Task [number]: [path of the task, or its exact words]. Change only [paths].
    > Test command: [command].
 
-   Each worker repairs its own task before reporting. After two failed repairs
-   in a row, take over that task.
-3. Without agents, use `--task [number]` per task in Git. Wait for all reports.
-   Run this next. Give it ten minutes. One passing command can clear all reminders.
+   After two failed repairs in a row, take over that task.
+3. Wait for all reports. Then give this ten minutes. One passing command can clear all
+   reminders.
 
    `python3 [skill folder]/scripts/check.py --all --allow [path] --allow [path]`
 
    It repeats saved commands and tests callers. Even if tests pass, review all changed
-   logic once (`git diff -U1` plus new files). Check edge cases. Trace suspect calls to real
-   APIs and callers. Expand only for a specific risk. In Git, finish
-   with `--all`. Match every task number and command to the reports. If any are
-   missing, save all tasks again with `--task [number] "[command]"` and repeat
-   `--all`. Outside Git, give all commands together without `--all` or `--allow`.
+   logic once (`git diff -U1 HEAD` plus new files). Trace suspect calls to real APIs and
+   callers. Match every task number and command to the reports. If any are missing, save
+   all again with `--task [number] "[command]"` and repeat `--all`. Outside Git, give all
+   commands together without `--all` or `--allow`.
 4. Report old failures. Read the Related lines even on exit 0.
    For UNKNOWN or NOT RUN, read the reason. Run missing tests if safe
-   or report the gap. The lead fixes new failures and review findings. Retest together. A
-   passing `--all` clears commands. Save them again before retesting. Report what remains.
+   or report the gap. The lead fixes new failures and review findings, then retests together.
+   A passing `--all` clears commands. Save them again before retesting.
 
 ## Unclear request
 

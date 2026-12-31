@@ -42,7 +42,8 @@ class Pages(unittest.TestCase):
     def test_the_pages_give_the_same_numbers(self):
         rows = {name: (solved, price) for name, solved, price in
                 re.findall(r"^\| ([^|]+?) \| (\d+) \| (\$[\d.]+) \|$", RESULTS.replace("**", ""), re.M)}
-        self.assertEqual(len(rows), 5)
+        self.assertEqual(rows, {"Forkwing, asked to save money": ("20", "$2.08"), "Superpowers": ("20", "$4.94"),
+                                "Claude Code alone": ("19", "$5.52"), "Forkwing": ("19", "$6.04"), "mattpocock/skills": ("20", "$9.08")})
         alt = re.search(r'/public\.svg" width="\d+" alt="([^"]+)"', README)[1]
         for solved, price in rows.values():
             self.assertRegex(alt, rf"\{price} with {solved}\b")
@@ -60,7 +61,7 @@ class Pages(unittest.TestCase):
                       "add and run one test that checks both changes together.", "It repeats saved commands and tests callers.",
                       "Read the Related lines even on exit 0.", "For UNKNOWN or NOT RUN, read the reason.",
                       "Leaves something half done, goes elsewhere and comes back.", "It uses computer and phone size", "Repair the worst in one go, look again",
-                      "Use the host's small model, if it has one, for every worker unless told otherwise.", "The lead fixes new failures and review findings."):
+                      "Use the host's small model, if you can choose it, for every worker unless told otherwise.", "The lead fixes new failures and review findings, then retests together."):
             with self.subTest(quote):
                 self.assertIn(quote, skill)
 

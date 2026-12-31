@@ -41,9 +41,7 @@ We gave the same 20 real tasks from Ansible, a large open-source project, to eac
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/2c060f8655e06a1046d824412a9261b43606b7455dd2f277b4b53c5cbd9e14ac/docs/assets/public.svg" width="640" alt="20 known Ansible tickets. Forkwing (low-cost request) $2.08 with 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing (default settings) $6.04 with 19. mattpocock/skills $9.08 with 20."></p>
 
-To have a cheaper model start each task, add this sentence to your list.
-
-> Keep the cost of this work as low as you can, but the results must not get worse.
+You don’t have to ask for this anymore. Small tasks need no extra agents. If long tasks are shared out, a cheaper model starts them and your main model checks the result.
 
 ### Programs that testers preferred
 

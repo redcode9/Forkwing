@@ -14,7 +14,7 @@ We ran all of these tests ourselves, and nobody else has repeated them yet. The 
 | Forkwing | 19 | $6.04 |
 | mattpocock/skills | 20 | $9.08 |
 
-The cheapest run used Haiku for the tasks and Sonnet for checks and repairs. The others used Sonnet. Other low-cost runs went from $1.77 with 19 solved to $5.68 with 20 solved. The first comparison missed its goals for speed and price.
+These runs used Forkwing 1.12.0, when a cheap model had to be asked for. The cheapest run used Haiku for the tasks and Sonnet for checks and repairs. The others used Sonnet. Other low-cost runs went from $1.77 with 19 solved to $5.68 with 20 solved. The first comparison missed its goals for speed and price.
 
 ## New programs
 
@@ -38,7 +38,7 @@ A reader of our [Reddit post](https://www.reddit.com/r/ClaudeCode/comments/1yy5m
 | Claude Code alone | 8 of 8 | $1.12 |
 | Ultracode | 8 of 8 | $2.89 |
 
-Forkwing gives such tasks to the same agent. For lists as small as these, one agent alone is just as good and costs less than half.
+Forkwing gives such tasks to the same agent, and that is what helped. Its final check alone is not enough: on eight merges that we broke on purpose it named two new failures, could not decide two and let four pass. The runs used the instructions of 1.12.1, which started three agents for six of the eight lists. For lists this small, one agent alone was just as good and cost less than half.
 
 ## Finding broken changes
 
@@ -56,7 +56,7 @@ In Claude Code, Forkwing [loaded in 48 of 48 sessions](https://github.com/redcod
 
 ## Models on your own computer
 
-**We have not shown that Forkwing helps here.** One model [solved 19 of 40 runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md) with Forkwing and 17 without. Four runs with Forkwing broke working code, and none did without it. Another model solved 15 of 15 both ways.
+**We have not shown that Forkwing helps here.** We tested only its relay, the part between the agent and the model, on tasks we knew. One model [solved 19 of 40 runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md) with it and 17 without. Four runs with it broke working code, and none did without it. Another model solved 15 of 15 both ways with an earlier version.
 
 ## Other agents
 
