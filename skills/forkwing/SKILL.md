@@ -48,10 +48,10 @@ Without a browser, say that nobody saw it.
 
 ## Several tasks
 
-Starting an agent costs more than a small task. So do small tasks (a few files each)
-yourself, one after the other, however many there are. Read all of them first, because one
-may change what another uses. Then run all tests once. Do the same on a local model or
-without agents.
+Read all tasks first. If one changes what another uses, add and run one test that
+checks both changes together.
+Do small tasks (a few files each) yourself in order, however many. Run all tests once at
+the end. Do the same on a local model or without agents.
 
 Share out only long tasks: two or more that each need much reading or work of their own,
 independent and in different files.
@@ -62,9 +62,9 @@ independent and in different files.
    `python3 [skill folder]/scripts/check.py "cd [folder] && [one small test]"`.
    Put tasks together if they share a file, database or port, or if one changes a function
    that another uses.
-2. For low cost use the host's small model for all workers. Otherwise use this
-   session's model. In one message start one agent per group, longest first, up to
-   ten. Use the foreground (`run_in_background: false` in Claude Code). Send:
+2. Use the host's small model, if it has one, for every worker unless told otherwise.
+   Start one per group in one message, longest first, up to ten, foreground
+   (`run_in_background: false` in Claude Code). Send:
 
    > First read [skill folder]/references/worker.md and follow it.
    > Task [number]: [path of the task, or its exact words]. Change only [paths].
@@ -77,16 +77,16 @@ independent and in different files.
 
    `python3 [skill folder]/scripts/check.py --all --allow [path] --allow [path]`
 
-   It repeats saved commands and tests callers. Read the diffs. In Git, finish
+   It repeats saved commands and tests callers. Even if tests pass, review all changed
+   logic once (`git diff -U1` plus new files). Check edge cases. Trace suspect calls to real
+   APIs and callers. Expand only for a specific risk. In Git, finish
    with `--all`. Match every task number and command to the reports. If any are
    missing, save all tasks again with `--task [number] "[command]"` and repeat
    `--all`. Outside Git, give all commands together without `--all` or `--allow`.
 4. Report old failures. Read the Related lines even on exit 0.
    For UNKNOWN or NOT RUN, read the reason. Run missing tests if safe
-   or report the gap. If everything passed, stop. At low cost
-   the lead repairs all new failures. Otherwise send them with output to their agents
-   once. Check repairs together. A successful `--all` clears the commands.
-   Save them again before retesting. Fix small leftovers and report the rest.
+   or report the gap. The lead fixes new failures and review findings. Retest together. A
+   passing `--all` clears commands. Save them again before retesting. Report what remains.
 
 ## Unclear request
 

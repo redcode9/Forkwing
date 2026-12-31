@@ -7,9 +7,11 @@ flowchart TD
     A["You ask"] --> B{"How big is it?"}
     B -->|"One change"| C["The lead just does it"]
     B -->|"A whole program"| D["It thinks about the person who will use it, builds it and tries it like a clumsy user"]
-    B -->|"Several tasks"| E["One agent for each group of tasks, all at the same time"]
+    B -->|"Small tasks"| C2["The lead does them one after the other"]
+    B -->|"Long tasks"| E["One agent with a small model for each group of tasks, all at the same time"]
+    C2 --> F
     E --> F["One check of all changes together, with old tests that use the changed files"]
-    F -->|"Something broke"| G["The lead repairs it at low cost. Otherwise the worker tries again"]
+    F -->|"Something broke"| G["The lead repairs it"]
     G --> F
     C --> H["Report: what changed, what was tested, what is open"]
     D --> H
@@ -97,10 +99,10 @@ skill files stay out. Review the diff again after tests.
 
 ## Which model does the work?
 
-Your session's model starts unless you ask for low cost. Then the host's small model
-starts each task. A worker hands its task back after two failed repairs in a row.
-The lead checks all changes together and reads the diff. At low cost the lead
-repairs new failures from this check. Otherwise workers get one more try.
+Your session's model does small tasks itself, however many there are. When long tasks are
+shared out, the host's small model starts each one, unless you ask for another. A worker
+hands its task back after two failed repairs in a row. The lead checks all changes together,
+reads the changed logic and repairs what is wrong.
 
 The optional [model comparison](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/model-choice.md) is still available.
 The guide does not use it to assign work.

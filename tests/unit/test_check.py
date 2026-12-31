@@ -74,12 +74,13 @@ class Check(unittest.TestCase):
         self.assertRegex(out, r'new: test_new')
         self.assertNotRegex(out, r'new: test_old')
 
-    def test_low_cost_before_dispatch(self):
+    def test_small_tasks_and_small_model_come_before_dispatch(self):
         guide = (SCRIPT.parents[1] / 'SKILL.md').read_text().split('## Several tasks')[1].split('## Unclear')[0]
-        self.assertLess(guide.index('low cost'), guide.index('start one agent'))
+        self.assertLess(guide.index('Do small tasks'), guide.index('Share out only long tasks'))
+        self.assertLess(guide.index('small model'), guide.index('Start one per group'))
         self.assertNotIn('In the background', guide)
         self.assertIn('worker repairs', guide)
-        self.assertIn('lead repairs', guide)
+        self.assertIn('lead fixes', guide)
 
     def test_quick_look_shows_the_failure_and_runs_no_base(self):
         self.commit(test_add=ADD.format('True'))
