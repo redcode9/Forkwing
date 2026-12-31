@@ -7,9 +7,9 @@ python3.11 -m bench.demo.visuals
 python3.11 -m unittest tests.integration.test_readme -v
 ```
 
-The first command [draws the nine animations](../../bench/demo/visuals.py). The second fails if a replay, a record or a number in the captions changes. The animations stop on the complete result, and with reduced motion they show it at once. The films repeat, and with reduced motion the page shows their last picture. The [paper](../../bench/demo/paper.py) and the birds are drawn by code, the two fonts are [free](../../bench/demo/fonts/OFL.txt).
+The first command [draws the eight animations](../../bench/demo/visuals.py). The second fails if a replay, a record or a number in the captions changes. The animations stop on the complete result, and with reduced motion they show it at once. The films repeat, and with reduced motion the page shows their last picture. The [paper](../../bench/demo/paper.py) and the birds are drawn by code, the two fonts are [free](../../bench/demo/fonts/OFL.txt).
 
-## The list that becomes a page
+## The list and its agents
 
 [Animation](hero.svg) · Run `python3.11 -m bench.demo.tickets`
 
@@ -20,7 +20,7 @@ The first command [draws the nine animations](../../bench/demo/visuals.py). The 
 | Six edits applied | 8 of 9 pass. A regular user can download the export |
 | Export fixed | 9 of 9 pass, one diff over five files |
 
-No agent or model runs. The names show the split that the skill asks for. The replay cannot show that a real agent splits the work this way or finds the mistake. The values on the page come from the replay, the page itself is drawn.
+No agent or model runs. The names show the split that the skill asks for. The replay cannot show that a real agent splits the work this way or finds the mistake. The names, files and test results come from the replay. We drew how fast each lane fills, so it says nothing about speed.
 
 The same script also replays what is not in the pictures: two agents that save the same file (`same_file`, one edit is lost) and a test that was already red (`two_red`, reported as OLD FAIL, not as new).
 

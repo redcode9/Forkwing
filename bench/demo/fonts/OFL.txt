@@ -1,7 +1,7 @@
 The three font files in this folder are subsets of two fonts under the SIL Open Font License 1.1.
 
 hand-list.woff2: Kalam. Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
-print.woff2, print-few.woff2: Gabarito. Copyright 2023 The Gabarito Project Authors (https://github.com/naipefoundry/gabarito)
+print.woff2: Gabarito. Copyright 2023 The Gabarito Project Authors (https://github.com/naipefoundry/gabarito)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

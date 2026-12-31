@@ -1,10 +1,27 @@
-**Forkwing** splits tickets among coding agents and tests their changes together.
+<h1 align="center">Forkwing</h1>
+<h3 align="center">Stop feeding your coding agent one ticket at a time.<br>Give it the whole list.</h3>
 
-<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/hero.svg" width="560" alt="Six tickets go to five agents. Two share a file. A test catches an open order download. All nine pass after repair."></p>
+<div align="center">
 
-**Install for Codex** `npx forkwing@latest`<br>
-**Remove** `npx forkwing --remove`<br>
-[Claude Code, OpenCode and Pi](#install)
+[![npm version](https://img.shields.io/npm/v/forkwing?label=npm&color=93c122)](https://www.npmjs.com/package/forkwing) [![Tests](https://img.shields.io/github/actions/workflow/status/redcode9/Forkwing/offline.yml?branch=main&label=tests)](https://github.com/redcode9/Forkwing/actions) [![Node.js 20 or newer](https://img.shields.io/badge/Node.js-20%2B-5fa04e?logo=nodedotjs&logoColor=white)](https://nodejs.org/en/download) [![Python 3.9 or newer](https://img.shields.io/badge/Python-3.9%2B-3776ab?logo=python&logoColor=white)](https://www.python.org/downloads/) [![Apache License 2.0](https://img.shields.io/badge/license-Apache%202.0-1b1830)](LICENSE) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/redcode9)
+
+</div>
+
+Forkwing splits your tickets among several agents. They work at the same time, each on its own files. Then it tests all their changes together and sends mistakes back for repair.
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/0000000000000000000000000000000000000000000000000000000000000000/docs/assets/hero.svg" width="700" alt="Scripted replay. Six tickets go to five agents. Two tickets for one file share an agent. The combined test finds that anyone can download the orders. The same agent repairs it and all nine tests pass."></p>
+
+- **It can cost less than half.** We gave it 20 known Ansible tickets and asked for low cost. It solved [all 20 for $2.08](docs/tests/public-check.md). Claude Code alone solved 19 for $5.52.
+- **It finds what else broke.** It also runs older tests that use the changed code.
+- **It works in the agent you have.** Use it in Claude Code, Codex, OpenCode or Pi. It is free, and one command removes it.
+
+Try it in your project. This is the command for Claude Code. [Other agents](#install)
+
+```sh
+npx forkwing@latest --agent claude-code
+```
+
+Then type `/forkwing` and paste your list.
 
 ## What you get
 
@@ -103,4 +120,4 @@ Use Python 3.9+ on macOS or Linux, Git for comparisons and a Chrome-based browse
 
 Codex `--hint` adds a line to `AGENTS.md`. Add `--remove` to uninstall. Edited files and logs stay.
 
-[Install guide](docs/install.md) · [Move from Superpowers](skills/forkwing/references/migration.md) · [Agent instructions](skills/forkwing/SKILL.md) · [All results](docs/README.md) · [Replay the pictures](docs/assets/replay.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Apache License 2.0](LICENSE) · [Buy me a coffee](https://buymeacoffee.com/redcode9)
+[Install guide](docs/install.md) · [Move from Superpowers](skills/forkwing/references/migration.md) · [Agent instructions](skills/forkwing/SKILL.md) · [All results](docs/README.md) · [Replay the pictures](docs/assets/replay.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Apache License 2.0](LICENSE)
