@@ -186,12 +186,12 @@ On 22 December 2026 a second reader received the pinned date-fns and Zod entry f
 
 ## Distribution 1.12.0
 
-Local builds on 30 December 2026 with `npm pack --ignore-scripts` and `python3.11 bench/package_skill.py`. All 53 files in the tarball and all 50 files in the zip matched the working tree. Both builds contained the experimental checker that failed the release rule. Rebuild both with the shipped checker after pinning the pictures and updating the results. The tag build and public downloads still need verification.
+Local builds on 31 December 2026 with `npm pack --ignore-scripts` under Node 20 and 24 gave the same tarball. `python3.11 bench/package_skill.py` built the zip. All 53 files in the tarball and all 50 files in the zip matched the working tree. The tag build and public downloads still need verification.
 
 | File | SHA-256 |
 |---|---|
-| `forkwing-1.12.0.tgz` | `cd0c3bbcec4dc77c4b620d8f254ec1b7619d7665c8c761a0979e1bae57d04f3d` |
-| `forkwing-v1.12.0.zip` | `494582fe9c088b00fac421195e977a799ec87ff8139fe9fceb7c661aff9140ca` |
+| `forkwing-1.12.0.tgz` | `1e9617ab18a95552721f1d4f2a2cbddada6d298924ea4d97b27a87a6e2f3dbd5` |
+| `forkwing-v1.12.0.zip` | `32fd2fc78f2aef01bcd86c600e3f20f6b04cc11e2b32af216dc4194abe295b3d` |
 
 ## Distribution 1.11.0
 

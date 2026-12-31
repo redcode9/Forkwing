@@ -8,16 +8,14 @@ to your model provider. [Local files and private reports](../SECURITY.md)
 
 ## Pin a release and install offline
 
-**The release checksum is pending.** Wait for it before installing offline.
-Once the tag build is verified, download
+Download
 [forkwing-1.12.0.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.12.0/forkwing-1.12.0.tgz).
 In its folder check the SHA-256.
 On Linux you can use `sha256sum -c -` in place of `shasum -a 256 -c -`.
 Stop if the check fails.
 
-<!-- SUM -->
 ```sh
-echo "SHA256_PENDING  forkwing-1.12.0.tgz" | shasum -a 256 -c -
+echo "1e9617ab18a95552721f1d4f2a2cbddada6d298924ea4d97b27a87a6e2f3dbd5  forkwing-1.12.0.tgz" | shasum -a 256 -c -
 ```
 
 Take that file to the offline machine. From the project root run
