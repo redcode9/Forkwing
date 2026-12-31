@@ -1,5 +1,5 @@
 """Pinned Linux tools, weights and local HTTP endpoints."""
-import base64, hashlib, http.client, json, os, socket, subprocess, tarfile, tempfile, threading, time, urllib.request
+import base64, hashlib, http.client, json, os, re, socket, subprocess, tarfile, tempfile, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, ExitStack, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -255,8 +255,23 @@ def stop_stream(port, slot, result, link, count):
     return True
 
 
+def error_message(data):
+    """Keep only the diagnostic before any quoted input or template excerpt."""
+    try:
+        reply = json.loads(data)
+    except (ValueError, RecursionError):
+        return ''
+    if not isinstance(reply, dict):
+        return ''
+    error = reply.get('error', reply)
+    message = error.get('message') if isinstance(error, dict) else error
+    if not isinstance(message, str):
+        return ''
+    return re.split(r"""["'`“‘{\r\n]""", message[:200], 1)[0].rstrip()
+
+
 @contextmanager
-def proxy(port, slot, host, seed=None, usage=None):
+def proxy(port, slot, host, seed=None, usage=None, server_errors=None):
     """One local URL per session. Never forward a key, header or arbitrary path."""
     wire = wire_for(host)
     calls = []
@@ -269,10 +284,7 @@ def proxy(port, slot, host, seed=None, usage=None):
         def do_GET(self):
             if self.path not in ('/props', '/v1/models', '/health'):
                 return self.send_error(403)
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/json')
-            self.end_headers()
-            self.wfile.write(json.dumps(request(port, self.path)).encode())
+            Relay.forward(self, self.path, None)
 
         def do_POST(self):
             path = self.path.split('?')[0]
@@ -296,13 +308,27 @@ def proxy(port, slot, host, seed=None, usage=None):
                 count = {}
                 usage.append(count)
             try:
-                link.request('POST', path, json.dumps(body).encode(), {'Content-Type': 'application/json'})
+                if body is None:
+                    link.request('GET', path)
+                else:
+                    link.request('POST', path, json.dumps(body).encode(), {'Content-Type': 'application/json'})
                 result = link.getresponse()
                 if path == wire:
                     calls.append(result.status)
                 self.send_response(result.status)
                 self.send_header('Content-Type', result.getheader('Content-Type', 'application/json'))
                 self.send_header('Connection', 'close')
+                if result.status != 200:
+                    error = dict(status=result.status, message='')
+                    if server_errors is not None:
+                        server_errors.append(error)
+                    if count is not None and 400 <= result.status < 500:
+                        count.update(read=0, written=0)
+                    data = result.read()
+                    error['message'] = error_message(data)
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
                 drain = False
                 try:
                     self.end_headers()

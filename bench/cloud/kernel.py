@@ -56,6 +56,9 @@ def schedule(plan, rows, clock, machine_id):
         if tuple(row[k] for k in ('host', 'task', 'rep', 'way')) != jobs[row['order']] or row['model'] != plan['model']:
             raise ValueError('schedule changed')
     waves = []
+    # Finish the first pass, including after a restart. Then schedule retries together.
+    if paired and len(scored) < len(jobs):
+        retries = []
     for i, order in enumerate(retries + list(range(len(scored), len(jobs)))):
         host, task, rep, way = jobs[order]
         if not waves or len(waves[-1]) == count or (weak and waves[-1][0]['rep'] != rep):
@@ -82,10 +85,16 @@ def execute(job, engines, barrier, output):
     port, proc = engines[job['gpu']]
     paired = 'seed' in job
     usage = [] if paired else None
-    with machine.proxy(port, job['slot'], job['host'], job.get('seed'), usage) as (url, calls):
-        if paired or job['way'] in every_agent.WAYS:
-            machine.request(port, f"/slots/{job['slot']}?action=erase", {})
-        barrier.wait(timeout=20)
+    server_errors = job.get('server_errors', [])
+    with ExitStack() as stack:
+        try:
+            proxy = machine.proxy(port, job['slot'], job['host'], job.get('seed'), usage, server_errors)
+            url, calls = stack.enter_context(proxy)
+            if paired or job['way'] in every_agent.WAYS:
+                machine.request(port, f"/slots/{job['slot']}?action=erase", {})
+        finally:
+            # A setup failure on one slot must still release its peers.
+            barrier.wait(timeout=20)
         if paired:
             result = hosts.relay_trial(job, url, output[job['task']])
         else:
@@ -96,18 +105,22 @@ def execute(job, engines, barrier, output):
     if paired:
         unknown = sum(not count for count in usage)
         normal = result['exit'] == 0 and not result['errors']
-        result.update(turns=len(usage), uncounted=unknown,
+        result.update(turns=len(usage), uncounted=unknown, server_errors=server_errors,
                       interruption=proc.poll() is not None or any(c >= 500 for c in calls)
+                      or any(e['status'] >= 500 for e in server_errors)
                       or normal and bool(unknown or not usage))
         for key in ('read', 'written'):
             result[key] = sum(count[key] for count in usage) if usage and not unknown else None
-    if 200 not in calls:
+    if 200 not in calls and not (paired and any(400 <= c < 500 for c in calls)):
         result.update(solved=False, errors=result.get('errors', []) + ['no local reply'])
     return {**result, **job}
 
 def parallel(group, engines, save, output):
     ready = threading.Barrier(len(group))
     stop = False
+    if 'seed' in group[0]:
+        # Keep diagnostics on launch failure without changing the saved reservation.
+        group = [dict(job, server_errors=[]) for job in group]
     with ThreadPoolExecutor(len(group)) as pool:
         jobs = {pool.submit(execute, job, engines, ready, output): job for job in group}
         for future in as_completed(jobs):
@@ -115,7 +128,8 @@ def parallel(group, engines, save, output):
             try:
                 row = future.result()
             except Exception as exc:
-                ready.abort()
+                if 'seed' not in job:
+                    ready.abort()
                 row = dict(job, exit='launch failed', solved=False, errors=[type(exc).__name__],
                            seconds=None, tokens=None, failed=None, broken=None, checked=None,
                            loaded=None, usd=None)
@@ -125,18 +139,26 @@ def parallel(group, engines, save, output):
 
 
 def dispatch(waves, engines, seconds, weak, save, deadline, output):
+    def dead():
+        return any(proc.poll() is not None for _, proc in engines)
+
     for wave in waves:
         paired = 'seed' in wave[0]
         budget = 2 * (seconds + 10) if paired else seconds + (240 if weak else 25)
         if time.monotonic() + budget >= deadline:
-            return
+            return True
         if paired:
+            if dead():
+                return True
             save(start=wave, reserved=wave[-1]['index'] + 1)
-            stop = parallel(wave[::2], engines, save, output)
-            stop |= parallel(wave[1::2], engines, save, output)
-        else:
-            save(start=wave)
-            stop = parallel(wave, engines, save, output)
+            for side in (wave[::2], wave[1::2]):
+                parallel(side, engines, save, output)
+                if dead():
+                    print('Stopped after a server died', flush=True)
+                    return True
+            continue
+        save(start=wave)
+        stop = parallel(wave, engines, save, output)
         if stop and not wave[0]['synthetic']:
             print('Stopped after a host or measurement failure', flush=True)
             return True
@@ -244,7 +266,7 @@ def run(plan, prior, target, slug, cases=None):
         stopped = dispatch(waves, engines, suite.SECONDS, weak, save, deadline, output)
         rows = restore(plan, prior)
         scored, retries = comparisons(plan, rows)
-        if paired and stopped and retries:
+        if paired and not stopped and retries:
             waves = schedule(plan, rows, clock, machine_id)
             dispatch(waves, engines, suite.SECONDS, weak, save, deadline, output)
             rows = restore(plan, prior)

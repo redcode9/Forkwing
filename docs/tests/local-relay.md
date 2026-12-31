@@ -1,16 +1,12 @@
 # Does Forkwing help a local model?
 
-**The relay has shown no gain so far.** In the
-[second development runs](#the-second-development-runs), Qwen4 solved
-the same three easy tasks on all five hosts in about the same time
-both ways. Ornith solved 15 of 40 with the relay and 14 alone. Five
-relay sessions broke checks that had passed at the start. No plain
-session did. That fails our rule.
+**No win yet.** The [longer Ornith run](#the-stopped-ornith-run)
+stopped after 23 of 40 pairs. The relay solved 18 and the host alone
+solved 16. The median time ratio on shared solves was 0.7837.
 
-The [first two runs](#the-first-two-development-runs) had cold starts
-and unreliable Claude Code receipts. A longer Ornith development run
-is under way on Kaggle. The twelve new tasks are still sealed. Only
-those tasks decide the result for each model.
+In the [last complete runs](#the-second-development-runs), Qwen4 tied
+15 to 15. Ornith gained one solve with the relay but broke five sessions.
+All these tasks were known. The twelve new tasks are still sealed.
 
 ## What counts
 
@@ -60,6 +56,14 @@ home and checkout, without any installed skill. The second way adds
 relay startup and the host, through host exit. It excludes checkout,
 slot clearing and grading.
 
+For future paired runs we set `ENABLE_TOOL_SEARCH=false` for Claude Code
+both ways. The local launcher already does this. It leaves out a case
+where Claude Code alone can fail, so Forkwing gets no credit for avoiding
+it. In a loopback probe with Claude Code 2.1.358 and no model, the first
+request offered ToolSearch. After the probe called it, the next request
+included a `tool_reference`. With the setting off we saw one request,
+21 tools and neither ToolSearch nor a tool reference.
+
 Run independent pairs side by side. The two sides of one pair take
 successive turns on the **same server and slot**. Clear it before each
 side. Alternate which way goes first across hosts and tasks. Both use
@@ -88,7 +92,7 @@ Since `3122c1d` the [server command](../../bench/cloud/machine.py) sets
 [`--lazy-mode off`](https://github.com/ggml-org/llama.cpp/blob/b13747/common/arg.cpp#L2703-L2714)
 for every model in development and final runs. This asks llama.cpp to
 keep [Qwen4's embedding table](https://github.com/ggml-org/llama.cpp/blob/b13747/src/models/qwen4exp.cpp#L231)
-in memory. Both sets of development results below predate that change.
+in memory. The four complete development runs predate that change.
 
 ## Reproduce it
 
@@ -154,6 +158,17 @@ If the relay stops a stream early, read the
 before closing the connection. Count any further tokens added to the slot
 until it goes idle. Only then can a retry use the slot. A missing count
 stays unknown. Turns count generation requests to the server.
+
+In new runs a generation request rejected with 4xx counts as one call
+with zero tokens. Judge the session as it ended. A 5xx response interrupts the
+pair. Both ways record each non-200 status in `server_errors` with up
+to 200 characters of the server message. Stop before quoted input or
+a new line. Leave the message empty without a readable diagnostic.
+
+Finish all other pairs before retrying interrupted pairs, including
+after a restart. If the retry also stops, show both attempts and mark
+the pair missing. Neither side enters the score. A dead model server
+still stops the machine.
 
 The first table reports solves and faults on all scored sessions. “Both” counts
 shared solves. Time, read, written and turns are totals on those pairs.
@@ -226,8 +241,131 @@ takes 640 seconds and leaves 260. If time runs out, report the run
 as incomplete.
 
 The four caps add up to 23 machine hours. Each new machine starts its
-own clock, so resuming can cost more. The logs do not show how much
-quota Kaggle charged. Check quota before each job. Model API charges are $0.
+own clock. To resume just one final wave, allow another 44 min 30 s
+for Ornith (850 + 1,820 seconds) or 35 min 40 s for Qwen4 (1,500 + 640).
+Each further wave covers up to four Ornith pairs or two Qwen4 pairs.
+The logs do not show how much quota Kaggle charged. Check quota before
+each job. Model API charges are $0.
+
+## The stopped Ornith run
+
+**Incomplete.** At `c183f25` we gave each side 900 seconds on the same
+known tasks. The job stopped after 23 of 40 pairs. The relay solved
+18 and the host alone solved 16. Neither broke a check. Across 16 shared
+solves the median of the paired time ratios was 0.7837. Only
+the relay solved Pi wish and the scored Claude Code caller attempt
+(p = 0.25). The run cannot establish a win.
+
+We decoded all 62 records of `93349b634404ee2c`. The report matched
+the log. There were 48 sessions in six waves, including one repeated
+pair. The last record came at 4,470 seconds. The job used two T4s,
+four slots, all relay parts and default thinking limits. The judge
+passed its controls. The machine could not confirm that it blocked
+outside traffic. All four slots passed warm-up in rounds 4 and 5.
+In round 5 they read 434.3 to 708.5 tokens/s and wrote 8.8 to 23.5.
+
+### Why it stopped
+
+1. **Claude Code caller, first attempt.** Plain solved it. The relay
+   side got ten HTTP 200 replies and then eleven HTTP 500 replies in
+   a row. It exited 1 without changing a file. Most likely ToolSearch
+   returned a `tool_reference` that the chat template could not handle
+   on later calls. The log lacks the error text. This can happen on
+   either side.
+2. **Claude Code caller, second attempt.** The relay solved it. Plain
+   exited 0 without changing a file. Only this second pair counts.
+3. **Codex resume.** Plain timed out with the starting files. The relay
+   sent a reminder in the wrong form. The log shows 14 HTTP 200 replies
+   and one HTTP 400. Codex exited 0 with five checks still failing.
+   Missing token counts for the rejection made the runner stop again.
+   It left this pair awaiting a retry and 17 pairs unstarted.
+
+### What changes with the 4xx fix
+
+Across the four complete runs, all 1,461 recorded generation replies
+were HTTP 200. No score would change. In the stopped run, the single
+400 would leave Codex resume as two misses with no retry. The eleven
+500s would still require the Claude Code retry. We cannot recover the
+missing token totals or predict results for a different order of runs.
+
+| Run | Original solves, plain / relay | With 4xx counted as zero tokens |
+|---|---:|---:|
+| Ornith 210 s | 9 / 9 | 9 / 9 |
+| Qwen4 210 s | 13 / 14 | 13 / 14 |
+| Ornith 300 s | 14 / 15 | 14 / 15 |
+| Qwen4 340 s | 15 / 15 | 15 / 15 |
+| Ornith 900 s, incomplete | 16 / 18 | 16 / 18 |
+
+### Scores in the stopped run
+
+Time, new input, written tokens and turns cover shared solves only.
+Of the 23 plain sessions, 22 finished normally. The totals below keep
+the original report, including both misses on Codex resume.
+
+| Host | Way | Solved | Broken | Faults | Both | Time (s) | Read | Written | Turns |
+|---|---|---|---|---|---|---|---|---|---|
+| pi | plain | 3/5 | 0 | 0 | 3 | 292.085 | 6223 | 5781 | 14 |
+| pi | relay | 4/5 | 0 | 0 | 3 | 205.561 | 7181 | 4869 | 26 |
+| opencode | plain | 4/5 | 0 | 0 | 4 | 598.16 | 23732 | 11720 | 27 |
+| opencode | relay | 4/5 | 0 | 0 | 4 | 416.048 | 22729 | 6859 | 26 |
+| opencode1 | plain | 4/5 | 0 | 0 | 4 | 578.149 | 45707 | 9948 | 28 |
+| opencode1 | relay | 4/5 | 0 | 0 | 4 | 574.621 | 33137 | 11205 | 34 |
+| claude | plain | 2/4 | 0 | 0 | 2 | 338.115 | 22884 | 7329 | 21 |
+| claude | relay | 3/4 | 0 | 0 | 2 | 218.487 | 21814 | 3922 | 15 |
+| codex | plain | 3/4 | 0 | 0 | 3 | 606.333 | 18789 | 12062 | 21 |
+| codex | relay | 3/4 | 0 | 0 | 3 | 305.182 | 19714 | 5831 | 23 |
+| All | plain | 16/23 | 0 | 0 | 16 | 2412.842 | 117335 | 46840 | 111 |
+| All | relay | 18/23 | 0 | 0 | 16 | 1719.899 | 104575 | 32686 | 124 |
+
+The relay sent one finish reminder each on Claude Code resume and
+Codex resume. It stopped no loops. The table includes misses. The
+first Claude Code caller attempt is separate.
+
+| Host | Counters received | characters_added | finishes | loops_stopped | requests | tool_answers_kept | tools_removed |
+|---|---|---|---|---|---|---|---|
+| pi | 5/5 | 13170 | 0 | 0 | 54 | 49 | 0 |
+| opencode | 5/5 | 18850 | 0 | 0 | 55 | 50 | 55 |
+| opencode1 | 5/5 | 14759 | 0 | 0 | 55 | 50 | 0 |
+| claude | 4/4 | 24802 | 1 | 0 | 52 | 48 | 0 |
+| codex | 4/4 | 10165 | 1 | 0 | 37 | 33 | 0 |
+| All | 23/23 | 81746 | 2 | 0 | 253 | 230 | 55 |
+| claude caller 1 | 1/1 | 1785 | 0 | 0 | 21 | 10 | 0 |
+
+### All 24 attempts in order
+
+Plain comes first in each cell. A question mark means the token count
+is unknown. “Wrong” means a change failed a check. The last two columns
+show the files at exit or timeout. “Pass” means a change passed every
+check, “edit” means a change failed and “start” means the files stayed
+unchanged. A plus sign marks a test command. Hidden and full check
+results agreed in all 48 sessions.
+
+| Host | Task | Plain | Relay | Seconds | Read | Written | Turns | Plain files | Relay files |
+|---|---|---|---|---:|---:|---:|---:|---|---|
+| pi | spelling | solved | solved | 14.990 / 22.841 | 1539 / 1625 | 171 / 378 | 3 / 5 | pass | pass |
+| opencode | spelling | solved | solved | 20.839 / 27.533 | 5175 / 5364 | 290 / 504 | 3 / 4 | pass | pass |
+| opencode1 | spelling | solved | solved | 48.710 / 45.588 | 7609 / 7635 | 487 / 443 | 5 / 5 | pass | pass |
+| claude | spelling | solved | solved | 94.049 / 58.128 | 10617 / 10175 | 1508 / 694 | 9 / 7 | pass | pass |
+| codex | spelling | solved | solved | 26.834 / 36.305 | 5342 / 5700 | 489 / 741 | 6 / 6 | pass | pass |
+| pi | list | solved | solved | 113.192 / 101.687 | 2581 / 3034 | 2534 / 2928 | 6 / 12 | pass+ | pass+ |
+| opencode | list | solved | solved | 207.645 / 140.036 | 6715 / 6160 | 3847 / 2206 | 9 / 9 | pass+ | pass |
+| opencode1 | list | solved | solved | 140.114 / 110.374 | 8266 / 8623 | 2219 / 1691 | 7 / 5 | pass | pass |
+| claude | list | solved | solved | 244.065 / 160.359 | 12267 / 11639 | 5821 / 3228 | 12 / 8 | pass+ | pass+ |
+| codex | list | solved | solved | 167.307 / 141.601 | 7352 / 7567 | 3432 / 2939 | 8 / 11 | pass+ | pass+ |
+| pi | caller | solved | solved | 163.903 / 81.033 | 2103 / 2522 | 3076 / 1563 | 5 / 9 | pass+ | pass+ |
+| opencode | caller | solved | solved | 162.028 / 126.322 | 6147 / 6048 | 3548 / 2195 | 9 / 10 | pass+ | pass+ |
+| opencode1 | caller | solved | solved | 218.718 / 308.404 | 22053 / 9118 | 4223 / 7278 | 11 / 21 | pass+ | pass+ |
+| claude | caller 1 | solved | HTTP 500 | 193.799 / 443.046 | 13296 / ? | 4128 / ? | 10 / 21 | pass+ | start+ |
+| codex | caller | solved | solved | 412.192 / 127.276 | 6095 / 6447 | 8141 / 2151 | 7 / 6 | pass+ | pass+ |
+| pi | resume | wrong | wrong | 233.701 / 260.758 | 4338 / 4098 | 4458 / 4821 | 16 / 19 | edit+ | edit+ |
+| claude | caller 2 | no change | solved | 60.758 / 398.518 | 10152 / 14765 | 1154 / 8693 | 4 / 17 | start | pass+ |
+| opencode | resume | wrong | wrong | 335.474 / 329.181 | 8240 / 9518 | 6766 / 8978 | 20 / 29 | edit+ | edit+ |
+| opencode1 | resume | wrong | wrong | 349.465 / 366.700 | 10068 / 11725 | 5614 / 6100 | 12 / 21 | edit+ | edit+ |
+| claude | resume | wrong | wrong | 685.633 / 541.711 | 15058 / 13221 | 12519 / 9579 | 20 / 21 | edit+ | edit+ |
+| codex | resume | timeout | wrong (400) | 900.060 / 194.511 | 15766 / ? | 23371 / ? | 8 / 15 | start+ | edit+ |
+| pi | wish | wrong | solved | 125.032 / 139.963 | 1675 / 2698 | 3122 / 3123 | 3 / 9 | edit | pass+ |
+| opencode | wish | solved | solved | 207.648 / 122.156 | 5695 / 5157 | 4035 / 1954 | 6 / 3 | pass | pass |
+| opencode1 | wish | solved | solved | 170.607 / 110.255 | 7779 / 7761 | 3019 / 1793 | 5 / 3 | pass | pass |
 
 ## The second development runs
 

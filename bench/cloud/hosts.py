@@ -286,6 +286,8 @@ def relay_trial(job, port, case):
         top = Path(tmp).resolve()
         work = top / 'project'
         env, _, prompt = agent_host.setup(top, name, 'plain', case)
+        if host == 'claude':
+            env['ENABLE_TOOL_SEARCH'] = 'false'
         start = time.monotonic()
         deadline = start + job['rate']['seconds']
         try:

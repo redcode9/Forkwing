@@ -213,15 +213,71 @@ class Relay(unittest.TestCase):
         rows = records()[:2]
         rows[0].update(exit='interrupted', solved=False)
         self.assertEqual(comparisons(FINAL, rows)[1], [0, 1])
-        again = kernel.schedule(FINAL, rows, RATE, 'kaggle/b')[0][:2]
-        self.assertEqual([j['index'] for j in again], [2, 3])
+        remaining = kernel.schedule(FINAL, rows, RATE, 'kaggle/b')
+        self.assertEqual([j['order'] for wave in remaining for j in wave], list(range(2, 120)))
+        done = rows + records()[2:]
+        again, = kernel.schedule(FINAL, done, RATE, 'kaggle/b')
+        self.assertEqual([j['index'] for j in again], [120, 121])
+        self.assertEqual([j['order'] for j in again], [0, 1])
         second = [dict(j, exit='launch failed', solved=False) for j in again]
-        self.assertEqual(comparisons(FINAL, rows + second), (second, []))
+        self.assertEqual(comparisons(FINAL, done + second), (second + done[2:], []))
         with self.assertRaises(ValueError):
-            comparisons(FINAL, rows + second + second)
+            comparisons(FINAL, done + second + second)
         for code in ('timeout', 1):
             rows[0]['exit'] = code
             self.assertEqual(comparisons(FINAL, rows)[1], [])
+
+    def test_finish_queue_before_one_retry(self):
+        events = []
+        def save(**fields):
+            events.append(dict(plan=FINAL, machine='kaggle/a', seq=len(events), **fields))
+        def execute(job, *_):
+            fail = job['order'] == 1 or job['index'] == 2
+            return dict(job, exit=0, solved=not fail, interruption=fail, errors=[], failed=[], broken=[],
+                        seconds=10, read=5, written=1, turns=1)
+        save(clock=RATE)
+        with patch.object(kernel, 'execute', execute):
+            for expected in [list(range(120)), [0, 1, 2, 3], []]:
+                rows = restore(FINAL, events)
+                waves = kernel.schedule(FINAL, rows, RATE, 'kaggle/a')
+                self.assertEqual([j['order'] for wave in waves for j in wave], expected)
+                self.assertFalse(kernel.dispatch(waves, [], 1, False, save, time.monotonic() + 60, {}))
+        result = relay.report(FINAL, *comparisons(FINAL, rows))
+        self.assertEqual(result['verdict'], 'incomplete')
+        self.assertEqual((result['plain_only'], result['relay_only']), (0, 0))
+        self.assertIn('Missing after retry: pi / case00. Neither side counts.', result['table'])
+        self.assertTrue(any('| All | plain | 59/59 |' in line for line in result['table']))
+
+    def test_dead_server_stops_queue(self):
+        waves = kernel.schedule(DEV, [], RATE, 'kaggle/a')
+        proc = Mock()
+        proc.poll.side_effect = [None, 1]
+        save = Mock()
+        with patch.object(kernel, 'parallel') as run, patch('builtins.print'):
+            self.assertTrue(kernel.dispatch(waves, [(17, proc)], 1, False, save, time.monotonic() + 60, {}))
+        self.assertEqual(run.call_count, 1)
+        save.assert_called_once_with(start=waves[0], reserved=len(waves[0]))
+
+    def test_one_slot_fails_to_start(self):
+        group = kernel.schedule(DEV, [], RATE, 'kaggle/a')[0][:6:2]
+        rows = []
+        def proxy(port, slot, host, seed, usage, errors):
+            if slot == 0:
+                raise OSError()
+            usage.append(dict(read=0, written=0))
+            errors.append(dict(status=400, message='invalid request'))
+            return nullcontext((10, [400]))
+        with patch.object(machine, 'proxy', proxy), patch.object(machine, 'request'), \
+                patch.object(hosts, 'relay_trial', side_effect=[RuntimeError(), dict(exit=1, errors=[], solved=False)]):
+            kernel.parallel(group, [(17, Mock(poll=lambda: None))], lambda finish: rows.append(finish), {'spelling': {}})
+        self.assertNotIn('server_errors', group[0])
+        self.assertCountEqual([r['exit'] for r in rows], ['launch failed', 'launch failed', 1])
+        for row in rows:
+            if row['slot']:
+                self.assertEqual(row['server_errors'], [dict(status=400, message='invalid request')])
+            if row['exit'] == 1:
+                self.assertFalse(row['interruption'])
+                self.assertEqual((row['turns'], row['read'], row['written']), (1, 0, 0))
 
     def test_exact_sign_and_limits(self):
         rows = records()
@@ -333,6 +389,19 @@ class Relay(unittest.TestCase):
             with self.assertRaises(ValueError):
                 hosts.tested(text + '{"type":')
 
+    def test_claude_tool_search_off_both_ways(self):
+        case = hosts.every_task.SUITE['spelling']
+        for job in records(DEV)[6:8]:
+            env = {}
+            with patch.object(hosts.agent_host, 'setup', return_value=(env, None, case['prompt'])), \
+                    patch.object(hosts, 'endpoint', return_value=nullcontext('http://127.0.0.1:10/v1')), \
+                    patch.object(hosts.agent_host, 'command', return_value=[]), \
+                    patch.object(hosts.agent_host, 'isolation', return_value=[]), patch.object(hosts, 'leftovers'), \
+                    patch.object(relay, 'grade', return_value=dict(failed=[], broken=[])), \
+                    patch.object(hosts, 'run_host', return_value=Mock(returncode=1, stdout=b'')) as run:
+                hosts.relay_trial(job, 10, case)
+            self.assertEqual(run.call_args.args[2]['ENABLE_TOOL_SEARCH'], 'false')
+
     def test_event_boundaries(self):
         # A status string is not an assistant message. Only LF separates JSON records.
         text = '{"type":"system","message":"line\u2028break"}\n{"type":"agent_end"}'
@@ -442,6 +511,44 @@ class Relay(unittest.TestCase):
             sent = connect.return_value.request.call_args.args
             self.assertEqual(json.loads(sent[2])['extra_params']['id_slot'], 3)
             self.assertEqual(sent[3], {'Content-Type': 'application/json'})
+
+    def test_server_message(self):
+        for quote in ('"', "'", '`', '“', '\n', '{'):
+            data = json.dumps(dict(error=dict(message='parse error: ' + quote + 'request text')))
+            self.assertEqual(machine.error_message(data), 'parse error:')
+        self.assertEqual(machine.error_message(json.dumps(dict(message='a' * 201))), 'a' * 200)
+        for data in (b'raw text', b'{"content":"model reply"}', b'{"error":{"message":["file text"]}}'):
+            self.assertEqual(machine.error_message(data), '')
+
+    def test_rejected_calls_both_ways(self):
+        def trial(*_):
+            handler = server.call_args.args[1]
+            reply = connect.return_value.getresponse.return_value
+            reply.status = 200
+            reply.read1.side_effect = [b'{"timings":{"prompt_n":20,"predicted_n":3}}', b'']
+            for status in (200, 400, last):
+                reply.status = status
+                reply.read.return_value = b'{"error":{"message":"bad input: \'private\'"}}'
+                client = Mock(headers={'Content-Length': '2'}, path=machine.wire_for(job['host']),
+                              rfile=io.BytesIO(b'{}'), wfile=io.BytesIO())
+                handler.do_POST(client)
+                if status != 200:
+                    self.assertEqual(client.wfile.getvalue(), reply.read.return_value)
+            return dict(exit=0, errors=[], solved=True)
+        with patch.object(machine, 'ThreadingHTTPServer') as server, patch.object(machine.threading, 'Thread'), \
+                patch.object(machine.http.client, 'HTTPConnection') as connect, patch.object(machine, 'request'), \
+                patch.object(hosts, 'relay_trial', trial):
+            for job in kernel.schedule(DEV, [], RATE, 'kaggle/a')[0][:10]:
+                for last in (422, 500):
+                    row = kernel.execute(job, [(17, Mock(poll=lambda: None)), (18, Mock(poll=lambda: None))],
+                                         Mock(), {'spelling': {}})
+                    self.assertEqual(row['http'], [200, 400, last])
+                    self.assertEqual(row['server_errors'], [dict(status=c, message='bad input:') for c in (400, last)])
+                    self.assertEqual(row['turns'], 3)
+                    self.assertEqual(row['interruption'], last == 500)
+                    if last == 422:
+                        self.assertEqual((row['read'], row['written'], row['uncounted']), (20, 3, 0))
+                        self.assertTrue(row['solved'])
 
     def test_cancel_and_retry(self):
         live = dict(id=3, id_task=82, is_processing=True, n_prompt_tokens_processed=20,
@@ -601,7 +708,7 @@ class Relay(unittest.TestCase):
             proc.terminate.assert_called_once()
 
     def test_each_call_counts(self):
-        def proxy(port, slot, host, seed, usage):
+        def proxy(port, slot, host, seed, usage, server_errors):
             count = {}
             machine.meter(b'{"usage":{"input_tokens":23,"input_tokens_details":{"cached_tokens":18},"output_tokens":6}}', count)
             usage.extend([count, dict(read=8, written=9)])

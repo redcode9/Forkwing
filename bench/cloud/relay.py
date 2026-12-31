@@ -160,12 +160,17 @@ def report(plan, rows, retries):
         pairs.setdefault(key[:2], {})[row['way']] = row
     if len(rows) != len(pairs) * 2:
         raise ValueError('partial or duplicate pair')
+    # Keep both attempts visible. A second interruption leaves no score for either side.
+    missing = {(r['host'], r['task']) for r in rows if failed_host(r) and r['order'] not in retries}
+    counted = [r for r in rows if (r['host'], r['task']) not in missing]
     both, gain, loss = [], 0, 0
-    for pair in pairs.values():
+    for key, pair in pairs.items():
         a, b = (pair[w] for w in WAYS)
         if (any(a[k] != b[k] for k in ('machine', 'gpu', 'slot', 'rate'))
                 or 'prompt' in a and 'prompt' in b and a['prompt'] != b['prompt']):
             raise ValueError('unmatched conditions')
+        if key in missing:
+            continue
         gain += b['solved'] and not a['solved']
         loss += a['solved'] and not b['solved']
         if a['solved'] and b['solved']:
@@ -182,7 +187,7 @@ def report(plan, rows, retries):
     for host in (*HOSTS, 'All'):
         counts = []
         for way in WAYS:
-            side = [r for r in rows if r['way'] == way and host in ('All', r['host'])]
+            side = [r for r in counted if r['way'] == way and host in ('All', r['host'])]
             shared = [pair[way] for pair in both if host in ('All', pair[way]['host'])]
             solved = sum(r['solved'] for r in side)
             broken = faults = None
@@ -215,7 +220,9 @@ def report(plan, rows, retries):
             seconds = row.get('seconds')
             cells.extend([reason(row) or 'solved', '?' if seconds is None else str(seconds)])
         lines.append('| ' + ' | '.join(cells) + ' |')
-    plain = [pair['plain'] for pair in pairs.values()]
+    for host, task in sorted(missing):
+        lines += ['', f'Missing after retry: {host} / {task}. Neither side counts.']
+    plain = [r for r in counted if r['way'] == 'plain']
     ended = sum(r['exit'] == 0 and not r.get('errors') for r in plain)
     lines += ['', f'{ended}/{len(plain)} plain sessions finished normally. The target is at least 75%.',
               '', 'Secondary results at exit or timeout', *secondary(plan, rows)]
