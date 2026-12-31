@@ -200,6 +200,14 @@ def agent_command(host, prompt, model, hidden=(), plugin=None, approve=False):
     return [*found[:2], '-c', 'web_search="disabled"', *found[2:]]
 
 
+def ultracode(command, env):
+    """Turn on Ultracode, allow its workflows and wait until all of its agents are done."""
+    place = command.index('--settings') + 1
+    command[place] = json.dumps(dict(json.loads(command[place]), ultracode=True))
+    command[command.index('--allowedTools') + 1] = 'Skill,Workflow'
+    env['CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS'] = '0'
+
+
 def trial(task, host, mode, rep, repo, python, private, model=None, plugin=None, approve=False):
     with tempfile.TemporaryDirectory(prefix='fw-real-') as name:
         project = Path(name).resolve() / 'project'

@@ -170,6 +170,8 @@ def trial(ids, mode, tasks, clones, venvs, private, name, model, source, hide=()
         prompt = (CALLS['claude'] if mode in ('named', 'previous') else arm.get('prefix', '')) + request.format(count=len(ids)) + (CHECKED if mode == 'checked' else '')
         env['CLAUDE_CODE_TMPDIR'] = str(state)  # the host's own notes, such as the output of long commands
         command = bounded(prompt, model, (*secrets(clones, venvs, private), *hide), plugin)
+        if mode == 'ultracode':
+            real_bugs.ultracode(command, env)
         started = time.monotonic()
         with (private / f'{name}.out').open('w+') as out, (private / f'{name}.err').open('w') as err:
             process = subprocess.Popen(command, cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err,

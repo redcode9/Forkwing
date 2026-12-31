@@ -20,11 +20,11 @@ import time
 
 from bench.agent_host import environment, guard
 from bench.hosted_check import events, parse
-from bench.real_bugs import agent_command
+from bench.real_bugs import agent_command, ultracode
 from bench.small_agents import by_model
 
-MODEL, LIMITS, STOP = 'claude-sonnet-5-6', dict(seconds=1800, usd=3), 30
-WAYS = {'split': 'Split and merge', 'alone': 'Claude Code alone', 'forkwing': 'Forkwing'}
+MODEL, LIMITS, STOP = 'claude-sonnet-5-6', dict(seconds=1800, usd=3), 60
+WAYS = {'split': 'Split and merge', 'alone': 'Claude Code alone', 'forkwing': 'Forkwing', 'ultracode': 'Ultracode'}
 REQUEST = ('The folder tickets/ has {count} for this project. Complete {all}. Add or update tests in tests/. '
            'Run them with `python3 -m unittest discover -s tests`. I cannot answer questions while you work.')
 SKIP = shutil.ignore_patterns('__pycache__', '.git', '.claude', 'tickets', '.forkwing', '.look')
@@ -158,16 +158,19 @@ def final_check(case, skill):
     return dict(case=case.name, exit=run.returncode, noticed=run.returncode == 1 and 'NEW FAIL' in run.stdout, lines=lines)
 
 
-def session(project, prompt, private, name, hidden):
+def session(project, prompt, private, name, hidden, way):
     env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'CODEX'))}
     env = python_first(dict(env, CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', PYTHONDONTWRITEBYTECODE='1'))
     command = agent_command('claude', prompt, MODEL, hidden)
-    command[command.index('--max-budget-usd') + 1] = str(LIMITS['usd'])
+    limits = dict(seconds=3600, usd=10) if way == 'ultracode' else LIMITS
+    command[command.index('--max-budget-usd') + 1] = str(limits['usd'])
+    if way == 'ultracode':
+        ultracode(command, env)
     started = time.monotonic()
     with (private / f'{name}.out').open('w+') as out, (private / f'{name}.err').open('w') as err:
         process = subprocess.Popen(command, cwd=project, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True)
         try:
-            ended = process.wait(LIMITS['seconds'])
+            ended = process.wait(limits['seconds'])
         except subprocess.TimeoutExpired:
             ended = 'timeout'
         seconds = round(time.monotonic() - started, 1)
@@ -206,7 +209,7 @@ def trial(case, way, private, installer, hidden):
             prompts.append('/forkwing ' * (way == 'forkwing') + (REQUEST.format(count='1 ticket', all='it') if way == 'split' else
                                                                  REQUEST.format(count='4 tickets', all='all 4 tickets')))
         with ThreadPoolExecutor(4) as pool:
-            runs = list(pool.map(lambda job: session(job[1], job[2], private, f'{name}-{job[0]}', hidden), zip(range(1, 5), places, prompts)))
+            runs = list(pool.map(lambda job: session(job[1], job[2], private, f'{name}-{job[0]}', hidden, way), zip(range(1, 5), places, prompts)))
         conflicts, project = [], places[0]
         if way == 'split':
             project = top / 'merged'
