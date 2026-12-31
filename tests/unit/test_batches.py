@@ -1,8 +1,9 @@
 import json
-from pathlib import Path
+import sys
 import unittest
+from pathlib import Path
 
-from bench.batches import compatible_batch, run
+sys.path.insert(0, "skills/forkwing/scripts")
 from core.engine import decide
 
 
@@ -37,17 +38,3 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(self.actions(), [('local', 'a')])
         self.state['states']['a'] = 'running'
         self.assertEqual(self.actions(), [('wait', None)])
-
-    def test_three_slots_and_bounds(self):
-        nodes = {k: dict(resources=[], reads=[], writes=[]) for k in range(33)}
-        weights = dict.fromkeys(nodes, 1)
-        self.assertEqual(compatible_batch(nodes, range(4), weights, 3, True), [0, 1, 2])
-        with self.assertRaises(ValueError):
-            compatible_batch(nodes, range(33), weights, 3, True)
-        with self.assertRaises(ValueError):
-            compatible_batch(nodes, range(4), weights, 4, True)
-
-    def test_seeded_ablation(self):
-        data = run()
-        self.assertEqual(data['improved'], 147)
-        self.assertEqual(data['summed_rank']['search'], 11303)

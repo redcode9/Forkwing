@@ -1,10 +1,12 @@
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
-from bench.package_skill import build, release_version
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github"))
+from package_skill import build, release_version  # noqa: E402
 
 
 class ReleaseVersionTests(unittest.TestCase):

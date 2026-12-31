@@ -523,12 +523,11 @@ test('both hosts see tracked edits to the Codex hint', t => {
   for (const path of ['AGENTS.md', gates.codex, '.agents/skills/forkwing/SKILL.md']) assert.ok(files[path]);
 });
 
-test('the offline example pins a recorded tarball and names the new options', () => {
+test('the offline example pins one tarball and names the new options', () => {
   const guide = readFileSync(join(root, 'docs/install.md'), 'utf8');
-  const log = readFileSync(join(root, 'docs/older/experiments.md'), 'utf8');
   const command = guide.match(/echo "([a-f0-9]{64})  (forkwing-[\d.]+\.tgz)" \| shasum -a 256 -c -/);
   assert.ok(command);
-  assert.ok(log.includes('| `' + command[2] + '` | `' + command[1] + '`'));
+  assert.ok(guide.includes('/releases/download/v' + command[2].slice(9, -4) + '/' + command[2]));
   for (const flag of ['--offline', '--remove', '--hint', '--no-gate']) assert.ok(guide.includes(flag), flag);
 });
 

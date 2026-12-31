@@ -13,10 +13,10 @@ Keep commit subjects short and plain, such as `Fix empty exports`. Leave keys, p
 
 ## Change what the agent reads
 
-Every word in [`SKILL.md`](skills/forkwing/SKILL.md) costs each user time and money. The file must stay below 6 KB. Say in the pull request which mistake of an agent your sentence prevents, and how you know. We test such changes with fixed [everyday wishes](docs/tests/scenarios.md) and [tickets](docs/tests/public-check.md), and drop them if the results do not get better.
+Every word in [`SKILL.md`](skills/forkwing/SKILL.md) costs each user time and money. The file must stay below 6 KB. Say in the pull request which mistake of an agent your sentence prevents, and how you know. We test such changes with fixed [everyday wishes](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/scenarios.md) and [tickets](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/public-check.md), and drop them if the results do not get better.
 
 ## Repeat a test
 
-The most useful thing you can give us is a result from another computer, model or project, also a bad one. Each [test page](docs/README.md) says how to run it.
+The most useful thing you can give us is a result from another computer, model or project, also a bad one. The test programs are on the [`lab` branch](https://github.com/redcode9/Forkwing/tree/lab), and each [test page](https://github.com/redcode9/Forkwing/blob/lab/docs/README.md) says how to run it.
 
 Releases follow the [release policy](docs/install.md#release-policy). Your work is published under the [Apache License 2.0](LICENSE).

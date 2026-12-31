@@ -3,9 +3,7 @@ import unittest
 
 sys.path.insert(0, 'skills/forkwing/scripts')
 from core.eligibility import eligible
-
-
-from bench.local_controls import fixture
+from tests.fixtures.local_controls import fixture
 
 
 class EligibilityTests(unittest.TestCase):

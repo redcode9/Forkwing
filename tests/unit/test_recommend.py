@@ -3,7 +3,7 @@ import unittest
 
 sys.path.insert(0, 'skills/forkwing/scripts')
 from core.recommend import recommend
-from bench.local_controls import request
+from tests.fixtures.local_controls import request
 
 
 class RecommendationTests(unittest.TestCase):

@@ -21,7 +21,7 @@ class Regression(unittest.TestCase):
                     changed=["app.py"], implementation=["app.py"], protected=["check.py"])
 
     def test_external_tenant_check(self):
-        fixture = json.loads(Path("bench/projects/tenant.json").read_text())
+        fixture = json.loads(Path("tests/fixtures/tenant.json").read_text())
         request = self.evidence()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

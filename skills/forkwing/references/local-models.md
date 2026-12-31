@@ -14,10 +14,10 @@ editor and the conversation. Longer conversations take more memory.
 | 32 GB | A 9B model such as Ornith | Estimate only |
 | 64 GB | A 35B model such as Qwen4-35B-A3B | Estimate only |
 
-[The 16 GB test](https://github.com/redcode9/Forkwing/blob/main/docs/tests/local-hardware.md)
+[The 16 GB test](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-hardware.md)
 used a 4.8 GB model file. It did not test this relay.
 
-The relay is experimental. [Our development runs](https://github.com/redcode9/Forkwing/blob/main/docs/tests/local-relay.md)
+The relay is experimental. [Our development runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md)
 have not shown that it helps. Four of 40 Ornith sessions with the relay broke
 working code. None did without it. Commit your work before you start.
 

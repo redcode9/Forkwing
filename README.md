@@ -23,7 +23,7 @@ You don’t have to plan who does what. Tasks that change the same file go to th
 
 A price now says `4.50 EUR` instead of `4.5`. It looks right, but the shopping cart can’t add it up anymore. Forkwing also runs older tests that depend on what changed, and finds the broken cart.
 
-<p align="center"><a href="docs/assets/cart.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/554796da807ee30d823c8f3fdf02e71bc1a6e2201bc0734f4747371bf71190ca/docs/assets/cart.svg" width="640" alt="Scripted replay. A new price passes its own test. The cart uses the price too. Forkwing also tests the cart and finds that it cannot add up the prices."></a></p>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/554796da807ee30d823c8f3fdf02e71bc1a6e2201bc0734f4747371bf71190ca/docs/assets/cart.svg" width="640" alt="Scripted replay. A new price passes its own test. The cart uses the price too. Forkwing also tests the cart and finds that it cannot add up the prices."></p>
 
 ### Turn an idea into a program
 
@@ -37,9 +37,9 @@ Your agent builds the program. With Chrome or a similar browser, it then tries t
 
 ### Half the price of Claude Code alone on 20 known tasks
 
-We gave the same 20 real tasks from Ansible, a large open-source project, to each of these. Asked to save money, Forkwing solved [20 for $2.08](docs/tests/public-check.md). Claude Code alone solved 19 for $5.52.
+We gave the same 20 real tasks from Ansible, a large open-source project, to each of these. Asked to save money, Forkwing solved [20 for $2.08](docs/results.md#known-tasks-from-a-public-list). Claude Code alone solved 19 for $5.52.
 
-<p align="center"><a href="docs/assets/public.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/2c060f8655e06a1046d824412a9261b43606b7455dd2f277b4b53c5cbd9e14ac/docs/assets/public.svg" width="640" alt="20 known Ansible tickets. Forkwing (low-cost request) $2.08 with 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing (default settings) $6.04 with 19. mattpocock/skills $9.08 with 20."></a></p>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/2c060f8655e06a1046d824412a9261b43606b7455dd2f277b4b53c5cbd9e14ac/docs/assets/public.svg" width="640" alt="20 known Ansible tickets. Forkwing (low-cost request) $2.08 with 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing (default settings) $6.04 with 19. mattpocock/skills $9.08 with 20."></p>
 
 To have a cheaper model start each task, add this sentence to your list.
 
@@ -47,15 +47,15 @@ To have a cheaper model start each task, add this sentence to your list.
 
 ### Programs that testers preferred
 
-Two AI testers compared programs for [12 requests](docs/tests/new-programs.md#third-try-passed) without knowing who had made them. They preferred the ones made with Forkwing **17 times out of 24** over those from Claude Code alone. We have improved the instructions since, but haven’t [repeated this comparison](docs/tests/whole-wish.md).
+Two AI testers compared programs for [12 requests](docs/results.md#new-programs) without knowing who had made them. They preferred the ones made with Forkwing **17 times out of 24** over those from Claude Code alone. We have improved the instructions since, but haven’t [repeated this comparison](docs/results.md#new-programs).
 
 ## When you will not notice a difference
 
 - For one small change, just ask your agent. You don’t need Forkwing.
-- If you don’t ask to save money, Forkwing [cost 9% more](docs/tests/public-check.md) than Claude Code alone, and both solved 19 of 20.
-- Prices vary. [Other low-cost runs](docs/tests/public-check.md#result) went from $1.77 with 19 solved to $5.68 with 20 solved. We ran each list once and knew these tasks from earlier tests.
-- For [five other programs](docs/tests/showcase.md), and [when we repeated them](docs/tests/five-again.md), testers preferred Claude Code alone more often.
-- It doesn’t find every mistake. In [our own examples](docs/tests/check-patches.md) it caught 20 of 30 broken changes and raised no false alarm on 30 good ones. It missed eight of ten mistakes in Go.
+- If you don’t ask to save money, Forkwing [cost 9% more](docs/results.md#known-tasks-from-a-public-list) than Claude Code alone, and both solved 19 of 20.
+- Prices vary. [Other low-cost runs](docs/results.md#known-tasks-from-a-public-list) went from $1.77 with 19 solved to $5.68 with 20 solved. We ran each list once and knew these tasks from earlier tests.
+- For [five other programs](docs/results.md#new-programs), and [when we repeated them](docs/results.md#new-programs), testers preferred Claude Code alone more often.
+- It doesn’t find every mistake. In [our own examples](docs/results.md#finding-broken-changes) it caught 20 of 30 broken changes and raised no false alarm on 30 good ones. It missed eight of ten mistakes in Go.
 
 ## Install
 
@@ -70,8 +70,8 @@ You need [Node.js](https://nodejs.org/en/download) 20+ and Python 3.9+ on macOS 
 
 Restart your agent, type the start word and paste your list. Pi needs an extension to share tasks among agents. To remove Forkwing, run the same line with `--remove`. Your own changes stay.
 
-**Do you run an AI model on your own computer?** You can [try it with Forkwing](docs/install.md#run-with-a-local-model). This is experimental and we have not shown that it helps. In [our tests](docs/tests/local-relay.md) one model solved 19 of 40 runs with Forkwing and 17 without. It broke working code in four runs with Forkwing and in none without. Another model did equally well both ways.
+**Do you run an AI model on your own computer?** You can [try it with Forkwing](docs/install.md#run-with-a-local-model). This is experimental and we have not shown that it helps. In [our tests](docs/results.md#models-on-your-own-computer) one model solved 19 of 40 runs with Forkwing and 17 without. It broke working code in four runs with Forkwing and in none without. Another model did equally well both ways.
 
 ## Learn more
 
-[Install guide](docs/install.md) · [How it works](docs/how-it-works.md) · [All test results](docs/README.md) · [Move from Superpowers](skills/forkwing/references/migration.md) · [What your agent reads](skills/forkwing/SKILL.md) · [Replay the pictures](docs/assets/replay.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [License](LICENSE)
+[Install guide](docs/install.md) · [How it works](docs/how-it-works.md) · [Test results](docs/results.md) · [Move from Superpowers](skills/forkwing/references/migration.md) · [What your agent reads](skills/forkwing/SKILL.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)

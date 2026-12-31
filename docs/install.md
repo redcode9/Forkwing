@@ -9,22 +9,22 @@ to your model provider. [Local files and private reports](../SECURITY.md)
 ## Pin a release and install offline
 
 Download
-[forkwing-1.12.1.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.12.1/forkwing-1.12.1.tgz).
+[forkwing-1.12.2.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.12.2/forkwing-1.12.2.tgz).
 In its folder check the SHA-256.
 On Linux you can use `sha256sum -c -` in place of `shasum -a 256 -c -`.
 Stop if the check fails.
 
 ```sh
-echo "414a3acea7c8c0596b164f117385adc34be55954c37fb49e5f27b3ca5832616a  forkwing-1.12.1.tgz" | shasum -a 256 -c -
+echo "6eba59384c8be45c09f422f0af4f0d8017b7303556114cfe3f4dcd187c195d95  forkwing-1.12.2.tgz" | shasum -a 256 -c -
 ```
 
 Take that file to the offline machine. From the project root run
 
 ```sh
-npx --offline --yes --ignore-scripts --package=/path/to/forkwing-1.12.1.tgz -- forkwing install
+npx --offline --yes --ignore-scripts --package=/path/to/forkwing-1.12.2.tgz -- forkwing install
 ```
 
-This installs Forkwing 1.12.1 for Codex. For another host, add the same
+This installs Forkwing 1.12.2 for Codex. For another host, add the same
 `--agent` option as below after `install`. To remove it offline, replace
 `install` with `--remove` and keep the agent option.
 
@@ -50,7 +50,7 @@ the host lists Forkwing. Pi needs project trust. Existing skills and hooks stay 
 
 ### Run with a local model
 
-**This is experimental.** [Our development runs](tests/local-relay.md) have not shown that
+**This is experimental.** [Our development runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md) have not shown that
 it helps, and four of 40 Ornith sessions broke working code. Commit your work first.
 
 Start a model that can call tools. Give it at least 16,384 tokens of context.
@@ -85,7 +85,7 @@ The server must accept requests without a key. Pi and OpenCode use Chat Completi
 Claude Code uses Messages and Codex uses Responses. Check that your server supports
 the route your agent needs. A local address alone cannot keep a server, plugin or
 shell command from sending data elsewhere. Review project plugins first, especially
-on [OpenCode 2](compatibility.md#one-more-turn).
+on [OpenCode 2](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md#one-more-turn).
 
 [What fits in memory and which settings change](../skills/forkwing/references/local-models.md)
 
@@ -98,7 +98,7 @@ one model turn. Another session in the same checkout can get the reminder. [Gate
 
 | Host | What runs and how to enable it |
 |---|---|
-| Codex 0.180.0 | The gate is opt-in. Review the project first. Each user must review and trust the Stop command from `.codex/hooks.json` in `/hooks`. Review changes there too. [Four gate checks passed](compatibility.md#one-more-turn) |
+| Codex 0.180.0 | The gate is opt-in. Review the project first. Each user must review and trust the Stop command from `.codex/hooks.json` in `/hooks`. Review changes there too. [Four gate checks passed](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md#one-more-turn) |
 | OpenCode 2.7 | Read `.opencode/plugins/forkwing.js` before starting OpenCode. In our test `opencode run --standalone` ran it without asking. Leave out `--gate` on 1.x. |
 | Pi 1.11 | Trust the project to load `.pi/extensions/forkwing.js`. Pi and Codex share the skill directory. Choose the host that should run the gate. |
 | Claude Code | Review the Stop hook at the top of `.claude/skills/forkwing/SKILL.md` when asked. |
@@ -112,7 +112,7 @@ To disable the gate, move only the file the installer added outside the project.
 ### Claude Code with many other skills
 
 Type `/forkwing` if Claude Code hides the description. With 293 other skills and no
-description Forkwing loaded in [1 of 48 paid sessions](tests/activation-rate.md#result-only-with-its-description).
+description Forkwing loaded in [1 of 48 paid sessions](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/activation-rate.md#result-only-with-its-description).
 After one explicit use we saw its description again.
 
 ### Codex shows only names
@@ -163,9 +163,9 @@ use its own removal command.
 
 Finished work collects on `develop` until it is worth a release. An urgent fix gets a release of its own.
 
-The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` in package.json, update the changelog and examples, and run `npm test` and `python3.11 -m unittest discover -s tests -v`. The ZIP builder and tag CI reject noncanonical versions and mismatched tags. A passing tag build uploads the ZIP, checksum and npm tarball as workflow artifacts. Publish only the verified tag artifacts after main and tag CI pass. Check both public channels with the [distribution verifier](older/experiments.md#fw-01--public-release-check).
+The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` in package.json, update the changelog and examples, and run `npm test` and `python3.11 -m unittest discover -s tests -v`. The ZIP builder and tag CI reject noncanonical versions and mismatched tags. A passing tag build uploads the ZIP, checksum and npm tarball as workflow artifacts. Publish only the verified tag artifacts after main and tag CI pass. Check both public channels with the [distribution verifier](https://github.com/redcode9/Forkwing/blob/lab/docs/older/experiments.md#fw-01--public-release-check).
 
 ```sh
-python3.11 bench/package_skill.py
+python3.11 .github/package_skill.py
 npm pack --ignore-scripts --pack-destination out
 ```

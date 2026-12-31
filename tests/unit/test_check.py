@@ -758,25 +758,6 @@ FAILED (errors=1)
         self.assertNotIn('test_c', out)  # it does not use the changed file
         self.assertIn('Result: 1 NEW FAIL', out)
 
-    def test_saved_broken_file_names(self):
-        """Check reporting only. The published file has no patches or runner logs."""
-        records = SCRIPT.parents[3] / 'docs/tests/broken-results.jsonl'
-        for row in map(json.loads, records.read_text().splitlines()):
-            if not row.get('broken'):
-                continue
-            names = row['broken']
-            lines = ['=== short test summary info ===']
-            for name in names:
-                file = next(f for f in row['files'] if name.startswith(f[:-3].replace('/', '.')))
-                lines.append('FAILED ' + file + name[len(file) - 3:].replace('.', '::'))
-            lines.append(f'{len(names)} failed in 1.0s')
-            report = dict(CHECK.read('\n'.join(lines), 'pytest'), status=1, links=[], missing=set())
-            base = dict(CHECK.read('1 passed in 1.0s', 'pytest'), status=0, missing=set())
-            verdict, details = CHECK.judge(report, base, lambda name: False)
-            self.assertEqual(verdict, 'NEW FAIL')
-            for path in row['check']['named']:
-                self.assertIn('new: ' + path, '\n'.join(details))
-
     def test_related_tests_that_pass_or_failed_before_take_one_line(self):
         code, out = self.related(test_b=self.USER.format(2).replace('m.one()', 'max(2, m.one())'), test_c=self.USER.format(3).replace('m.one()', 'min(0, m.one())'))
         self.assertEqual(code, 0, out)

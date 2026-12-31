@@ -1,0 +1,50 @@
+# Test results
+
+We ran all of these tests ourselves, and nobody else has repeated them yet. The programs, raw data and rules are on the [`lab` branch](https://github.com/redcode9/Forkwing/tree/lab). The bad results are there too. [Every test page](https://github.com/redcode9/Forkwing/blob/lab/docs/README.md)
+
+## Known tasks from a public list
+
+20 Ansible tasks from [SWE-bench Pro](https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro). We ran each list of ten once and had seen the tasks during development. Every task had its own copy of the project. [Full test](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/public-check.md)
+
+| | Solved | Price |
+|---|---:|---:|
+| **Forkwing, asked to save money** | 20 | **$2.08** |
+| Superpowers | 20 | $4.94 |
+| Claude Code alone | 19 | $5.52 |
+| Forkwing | 19 | $6.04 |
+| mattpocock/skills | 20 | $9.08 |
+
+The cheapest run used Haiku for the tasks and Sonnet for checks and repairs. The others used Sonnet. Other low-cost runs went from $1.77 with 19 solved to $5.68 with 20 solved. The first comparison missed its goals for speed and price.
+
+## New programs
+
+AI testers compared the programs without knowing who had made them.
+
+| Test | Result |
+|---|---|
+| [12 new requests](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/new-programs.md) | Forkwing preferred over Claude Code alone 17 of 24 times. Two earlier versions had failed this test |
+| [12 more, against our own older version](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/whole-wish.md) | 17 faults instead of 29, and preferred 15 of 24 times |
+| [Five programs, first round](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/showcase.md) | Forkwing was the fastest and cheapest, but the favourite only once. Claude Code alone was the favourite three times |
+| [The same five again](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/five-again.md) | Forkwing was the fastest and cheapest again, with 2 of 10 votes. Claude Code alone got 6 |
+
+## Finding broken changes
+
+In [our own examples](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/check-patches.md) the checker caught 20 of 30 broken changes and raised no false alarm on 30 good ones.
+
+| Language | Caught |
+|---|---:|
+| Python | 9 of 10 |
+| JavaScript | 9 of 10 |
+| Go | 2 of 10 |
+
+## Starting by itself
+
+In Claude Code, Forkwing [loaded in 48 of 48 sessions](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/activation-rate.md) with work for it, and in none of 48 with one clear change or a question. With many other skills installed, Claude Code can hide its description. Then type `/forkwing`.
+
+## Models on your own computer
+
+**We have not shown that Forkwing helps here.** One model [solved 19 of 40 runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md) with Forkwing and 17 without. Four runs with Forkwing broke working code, and none did without it. Another model solved 15 of 15 both ways.
+
+## Other agents
+
+Nearly all paid tests ran in Claude Code. We have [tried Codex, OpenCode and Pi](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md), but we can't promise the same numbers there.

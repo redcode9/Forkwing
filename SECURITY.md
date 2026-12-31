@@ -41,7 +41,7 @@ Claude Code includes a Stop hook unless you install with `--no-gate`. With [`--g
 
 - **OpenCode 2.7.0 ran project code without asking.** In a fresh home, `opencode run --standalone` loaded the plugin on its first run. Review project plugins before starting OpenCode.
 - Pi requires project trust. For the optional Codex gate, each user must trust the project and separately review and trust the hook in `/hooks`. The installer grants neither. The Codex probe uses a temporary home. Trust there does not carry over to your project. The probe records whether Codex saved project trust and a hook hash.
-- The Codex command checks the Git root against a hash of the installation path before starting the script. It skips a redirected script and the gate ignores events from another Git root. The hash does not protect the contents of the checkout. [What we tested](docs/compatibility.md#one-more-turn)
+- The Codex command checks the Git root against a hash of the installation path before starting the script. It skips a redirected script and the gate ignores events from another Git root. The hash does not protect the contents of the checkout. [What we tested](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md#one-more-turn)
 
 The gate runs `python3 -I .../check.py --gate` and Git. It reads checkout reports, Git state and changed files. It can remove reports it has used. It does not run the saved test commands. Another session in the same checkout can get your reminder.
 

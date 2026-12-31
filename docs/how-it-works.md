@@ -28,7 +28,7 @@ They are plain Python files without other packages. You can read them in `skills
 
 Claude Code calls the gate from the skill. OpenCode 2.7 and Pi 1.11 use an [optional project file](install.md#ask-once-for-the-last-check). It can run even when you did not name Forkwing. OpenCode ran it without asking in our command line test.
 
-The Codex gate is opt-in. Each user must trust the hook in `/hooks`. In our [test](compatibility.md#one-more-turn), Codex 0.180.0 stopped once for an unfinished list. The reminder gives the script path from the agent's working folder.
+The Codex gate is opt-in. Each user must trust the hook in `/hooks`. In our [test](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md#one-more-turn), Codex 0.180.0 stopped once for an unfinished list. The reminder gives the script path from the agent's working folder.
 
 The gate looks for reports from the last twelve hours in this Git checkout.
 **One passing command can clear every task reminder.** We saved two tasks,
@@ -39,7 +39,7 @@ run `--all` and match every task number to its command and result.
 **Another session in the same checkout can get your reminder.** Use separate
 checkouts for unrelated work. Without Git or Python the gate stays quiet.
 It runs no tests. After one reminder the lead can finish. Pi needs an extension
-to share tasks. [What we tested](compatibility.md#one-more-turn)
+to share tasks. [What we tested](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md#one-more-turn)
 
 ## Read the test report
 
@@ -102,11 +102,11 @@ starts each task. A worker hands its task back after two failed repairs in a row
 The lead checks all changes together and reads the diff. At low cost the lead
 repairs new failures from this check. Otherwise workers get one more try.
 
-The optional [model comparison](tests/model-choice.md) is still available.
+The optional [model comparison](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/model-choice.md) is still available.
 The guide does not use it to assign work.
 
 ## What it does not do
 
 The skill gives your agent no new permissions. The [local relay](install.md#run-with-a-local-model) requires a running model server.
 
-[Install](install.md) · [Supported agents](compatibility.md) · [All tests](README.md)
+[Install](install.md) · [Supported agents](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md) · [Test results](results.md)
