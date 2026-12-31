@@ -23,11 +23,15 @@ PLAN = json.loads((ROOT / 'bench/manifests/codex-check.json').read_text())
 SECONDS = 2400
 
 
-def dollars(usage, price=PLAN['usd_per_million']):
+def unrounded_dollars(usage, price=PLAN['usd_per_million']):
     """List price of the API. A ChatGPT plan pays with its allowance instead."""
     cached = usage.get('cached_input_tokens', 0)
-    return round(((usage['input_tokens'] - cached) * price['input'] + cached * price['cached']
-                  + usage['output_tokens'] * price['output']) / 1e6, 4)
+    return ((usage['input_tokens'] - cached) * price['input'] + cached * price['cached']
+            + usage['output_tokens'] * price['output']) / 1e6
+
+
+def dollars(usage, price=PLAN['usd_per_million']):
+    return round(unrounded_dollars(usage, price), 4)
 
 
 def usages(folder):

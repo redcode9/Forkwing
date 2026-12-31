@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.12.0 · 2026-12-31
+
+**We kept the existing checker.** The new checker [failed the last Ansible replay](docs/tests/check-patches.md#last-linux-replay). It cleared only 2 of 7 clean changes. We required 5. The new checker and a copy of the old one without its 40-file limit each caught 6 of 7 broken changes and raised no alarms. The shipped checker caught 20 of 30 broken [shop changes](docs/tests/check-patches.md) with no false alarms on 30 clean ones.
+
+**Install and remove.** The [installer](docs/install.md) tells you how to start in Claude Code, Codex, OpenCode or Pi. Add `--no-gate` to skip the reminder in Claude Code. In Codex, `--hint` adds one line to `AGENTS.md`. Run `npx forkwing --remove` with the same agent option to remove unchanged files. Your edits stay.
+
+**The browser keeps its sandbox.** If the browser fails to start, Forkwing no longer tries again without the sandbox. It keeps existing pictures and accepts confirmation prompts only with `--test-data`.
+
+**More time for a slow first start.** The first browser now has 45 seconds to start instead of 15.
+
+**How we assign tasks.** Workers use your session's model unless you ask for low cost. Then a small model starts every task. The lead takes over after two failed repairs and fixes new failures in the combined check. With the earlier formula, the first run solved 20 for $5.68 and the rerun solved 19 for $1.77.
+
+**Half the price of Claude Code alone on [20 known Ansible tickets](docs/tests/public-check.md).** With the low-cost request, Forkwing solved 20 for $2.08. The ticket tests found no new failures. Haiku started each ticket and Sonnet checked the changes. Claude Code alone solved 19 for $5.52. We ran each list once per configuration.
+
+**Try a local model (experimental).** Start a model that can use tools. Run `npx forkwing --local pi` or [replace `pi`](docs/install.md#run-with-a-local-model) with `opencode` (OpenCode 1 or 2), `claude` or `codex`. The relay supplies a file list, excerpts from files you name and any test command it finds. It asks the server to limit thinking, retries a looping reply once and can remind the agent once about a missing edit or test. The relay uses only local connections and leaves your settings unchanged. Servers, plugins and commands can still go online.
+
+The relay is experimental and we have not shown that it helps. On [known development tasks](docs/tests/local-relay.md) Ornith solved 19 of 40 with the relay and 17 alone, but four relay sessions broke working code and none did without it. On the 16 pairs solved both ways the median time ratio was 23% lower. Qwen4 solved 15 of 15 both ways with an earlier relay, and overall the time hardly changed.
+
+**We left out the [second reader](docs/tests/second-reader.md#can-the-reader-show-a-failure).** It found at most one of nine faulty results and raised 26 false alarms on 94 good ones.
+
 ## v1.11.0 · 2026-12-29
 
 **Programs with fewer faults.** Before it builds, your agent now looks at your wish once more as your adviser and asks where its plan gives you less than you expect. Its browser check notices typed text that gets lost and shows printed pages as they come out of the printer. In [our test](docs/tests/whole-wish.md) twelve new programs had 17 faults instead of 29, and AI testers who did not know which was which preferred them 15 of 24 times.
@@ -8,7 +28,7 @@
 
 **Free and open source.** Forkwing now has the [Apache License 2.0](LICENSE). You may use, change and share it, also at work.
 
-**A third of the price, also with Sonnet.** If you ask for low cost, Forkwing chooses who starts by price, time and how often each model got it right in your own project. On [twenty public tickets](docs/tests/public-check.md) Haiku worked and Sonnet checked for $1.77. Claude Code with Sonnet alone took $5.52, and both solved 19. This was the second round: after the first one we repaired a mistake in how the model is chosen. New tickets still have to confirm the result. [The formula and its limits](docs/tests/model-choice.md)
+**Low cost with Sonnet on a rerun.** The formula chose who started by price, time and past results in the project. Its first run on [twenty public tickets](docs/tests/public-check.md) solved all 20 for $5.68. After a correction, Haiku worked and Sonnet checked for $1.77. Claude Code with Sonnet alone cost $5.52. Both solved 19.
 
 **Compared in public, also where we do not win.** Without the wish for low cost, Forkwing was neither better nor clearly faster than Claude Code alone, Superpowers and mattpocock/skills on these tickets, and it cost 9% more than Claude Code alone.
 

@@ -129,7 +129,7 @@ def commit(project, env):
 
 
 def run(arm, prompt, *, binary, rg, sources, host_deps, files=None, forward=scripted, model=None,
-        permission=None, limit=8, timeout=90, customize=None, inspect=None):
+        permission=None, limit=8, timeout=90, customize=None, inspect=None, init_git=True):
     """Return every provider call. inspect(project) reads the result before cleanup.
 
     OpenCode installs its plugin library when a plugin loads. Offline that attempt
@@ -166,7 +166,8 @@ def run(arm, prompt, *, binary, rg, sources, host_deps, files=None, forward=scri
         if customize:
             customize(project)
         (project / 'opencode.json').write_text(json.dumps(config))
-        commit(project, env)
+        if init_git:
+            commit(project, env)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:

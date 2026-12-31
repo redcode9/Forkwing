@@ -17,7 +17,7 @@ from bench.hosted_check import failures, load, sources
 from bench.local_pilot import chunks, tool_calls
 
 WAYS = dict(alone='A', superpowers='B', forkwing='E', guided='A')
-SAMPLING = dict(temperature=.6, top_p=.95, top_k=20, min_p=0)
+SAMPLING = dict(top_p=.95, top_k=20, min_p=0)
 
 
 def ask(port, method, path, body=None):
@@ -42,11 +42,13 @@ def stream(port, body):
     return answer.status, answer.getheader('Content-Type'), lines()
 
 
-def forward(port, seed, output):
+def forward(port, seed, output, temperature=.6, *, thinking_off=False):
     """Fix the sampling, so that only the way of working differs."""
     def send(request):
         fixed = dict(request, model='local', seed=seed, max_tokens=output, cache_prompt=True,
-                     timings_per_token=True, **SAMPLING)
+                     timings_per_token=True, temperature=temperature, **SAMPLING)
+        if thinking_off:
+            fixed['chat_template_kwargs'] = dict(request.get('chat_template_kwargs') or {}, enable_thinking=False)
         if fixed.get('stream'):
             fixed['stream_options'] = {'include_usage': True}
             return stream(port, json.dumps(fixed))
@@ -95,7 +97,7 @@ def trial(task, way, rep, args):
         raise RuntimeError('the prompt cache could not be emptied')
     return run(WAYS[way], prompt, binary=args.opencode, rg=args.rg, files=base,
                sources={'superpowers': args.superpowers}, host_deps=args.host_deps,
-               forward=forward(args.port, seed, args.answer),
+               forward=forward(args.port, seed, args.answer, args.temperature),
                model=dict(limit=dict(context=args.context, output=args.answer)),
                limit=args.calls, timeout=args.seconds, customize=prepare, inspect=sources), checks
 
@@ -109,6 +111,7 @@ def main():
     parser.add_argument('--answer', type=int, default=8192, help='most tokens in one answer')
     parser.add_argument('--calls', type=int, default=80)
     parser.add_argument('--seconds', type=int, default=1200)
+    parser.add_argument('--temperature', type=float, default=.6, help='as the makers of the model recommend')
     parser.add_argument('--label', default='', help='name of the model')
     parser.add_argument('runs', nargs='+', help='task:way:repetition')
     args = parser.parse_args()

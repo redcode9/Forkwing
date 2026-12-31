@@ -57,7 +57,8 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.gate(), '')  # work without agents is never stopped
         self.task()
         self.assertEqual(self.gate(stop_hook_active=True), '')  # the host asks a second time: no endless loop
-        self.assertIn('--all', self.gate())
+        # The marker belongs to this checkout, even if a different session stops.
+        self.assertIn('--all', self.gate(session_id='another'))
         self.assertEqual(self.gate(), '')  # it says each thing once
         self.task()
         self.commit()
@@ -184,6 +185,16 @@ class Gate(unittest.TestCase):
         self.task()
         (self.root / '.git').chmod(0o700)  # only the agent had no access
         self.assertIn('nobody tested', self.gate())
+
+    def test_all_sees_both_task_lists(self):
+        git = self.root / '.git'
+        git.chmod(0o500)
+        self.addCleanup(git.chmod, 0o700)
+        self.assertEqual(self.check('--task', 'private', 'false'), 1)
+        git.chmod(0o700)
+        self.task()
+        self.assertEqual(self.check('--all'), 1)
+        self.assertIn('did not pass', self.gate())
 
     def test_a_file_that_nobody_may_read(self):
         self.write('secret.bin', 's')

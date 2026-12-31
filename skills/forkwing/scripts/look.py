@@ -12,12 +12,13 @@ Every step runs in both sizes at the same time. `shot` takes a picture in betwee
   hold KEY MILLISECONDS   wait MILLISECONDS   scroll PIXELS   reload   js EXPRESSION   shot
   print (first and last page on paper, in black and white, as a printer gives them)
 
-The last picture goes on below the first screen, for at most two more. Message boxes get OK, so use test data only.
+The last picture goes on below the first screen, for at most two more. Use disposable data. By default only alerts get OK.
 It opens only pages on this computer, and it does not look into frames or new windows. It needs Python 3.9+ and
 Chrome, Edge, Brave, Chromium or a browser of Playwright. It installs nothing.
 """
 import argparse
 import base64
+import contextlib
 import glob
 import json
 import os
@@ -163,9 +164,11 @@ class Failed(Exception):
 class Browser:
     """Speaks the protocol of Chrome over two pipes, so that it needs no port and no library."""
 
-    def __init__(self, program, profile, extra=()):
+    test_data = False
+
+    def __init__(self, program, profile):
         flags = ['--headless', '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--use-mock-keychain', '--password-store=basic', '--disable-gpu',
-                 '--disable-extensions', '--allow-file-access-from-files', '--autoplay-policy=no-user-gesture-required', f'--user-data-dir={profile}', *extra]
+                 '--disable-extensions', '--allow-file-access-from-files', '--autoplay-policy=no-user-gesture-required', f'--user-data-dir={profile}']
         self.folder = Path(profile).parent
         self.log = open(self.folder / 'browser.log', 'w+')
         self.process = subprocess.Popen(['/bin/sh', '-c', 'exec "$@" 3<&0 4>&1 >/dev/null', 'sh', program, *flags, 'about:blank'],
@@ -205,8 +208,9 @@ class Browser:
     def event(self, message):
         self.events.append(message)
         if message.get('method') == 'Page.javascriptDialogOpening':  # nobody is there to answer it
+            message['accepted'] = self.test_data or message['params']['type'] == 'alert'
             self.number += 1
-            self.process.stdin.write(json.dumps(dict(id=self.number, method='Page.handleJavaScriptDialog', params=dict(accept=True), sessionId=message.get('sessionId'))).encode() + b'\0')
+            self.process.stdin.write(json.dumps(dict(id=self.number, method='Page.handleJavaScriptDialog', params=dict(accept=message['accepted']), sessionId=message.get('sessionId'))).encode() + b'\0')
             self.process.stdin.flush()
 
     def wait(self, seconds):
@@ -468,12 +472,12 @@ def browsers():
 
 
 def start(folder, works=[]):
-    """A new browser with an empty profile. A strict sandbox stops the normal start, then one process without its own sandbox still works.
-    works remembers what did, so that it is searched only once."""
+    """Remember the first browser that works. Each visit gets a fresh profile."""
     tried = []
-    for program, extra in works or [(p, e) for p in browsers()[:4] for e in ((), ('--no-sandbox', '--single-process'))]:
-        browser = Browser(program, Path(tempfile.mkdtemp(dir=folder)) / 'profile', extra)
+    for program in works or browsers()[:4]:
+        browser = Browser(program, Path(tempfile.mkdtemp(dir=folder)) / 'profile')
         try:
+            browser.call('Target.getTargets', seconds=15 if tried else 45)  # the first start after a boot is slow
             until = time.monotonic() + 8
             while not (pages := [t for t in browser.call('Target.getTargets')['targetInfos'] if t['type'] == 'page']):
                 if time.monotonic() > until:
@@ -481,13 +485,13 @@ def start(folder, works=[]):
                 browser.wait(.1)
             browser.session = browser.call('Target.attachToTarget', targetId=pages[0]['targetId'], flatten=True)['sessionId']
             browser.call('Runtime.evaluate', browser.session, expression='1')
-            works[:] = [(program, extra)]
+            works[:] = [program]
             return browser
         except Failed as problem:
             tried.append(f'{Path(program).name}: {problem}')
             browser.close()
     raise SystemExit('No browser could start here' + (f" ({'; '.join(tried)})" if tried else '. I looked for Chrome, Edge, Brave, Chromium and Playwright')
-                     + '. Say in your report that nobody has seen the page.')
+                     + '. Set FORKWING_BROWSER to a browser that can run here. Say that nobody has seen the page.')
 
 
 def local(address):
@@ -527,7 +531,8 @@ def notes(events):
         elif kind == 'Log.entryAdded' and p['entry']['level'] == 'error':
             found.append(f"error: {p['entry']['text'][:160]} {p['entry'].get('url', '')[-80:]}")
         elif kind == 'Page.javascriptDialogOpening':
-            found.append(f"a message box said \"{p['message'][:160]}\" and got OK")
+            answer = 'OK' if e['accepted'] else 'Cancel'
+            found.append(f"a message box said \"{p['message'][:160]}\" and got {answer}")
         elif kind == 'Network.requestWillBeSent' and p['request']['url'].startswith('http') and not local(p['request']['url']):
             found.append('loads from the internet: ' + p['request']['url'][:120])
     kinds = {}
@@ -536,7 +541,7 @@ def notes(events):
     return [line for lines in kinds.values() for line in lines[:4] + [f'and {len(lines) - 4} more like this'] * (len(lines) > 4)]
 
 
-def sheet(browser, shots, target):
+def sheet(browser, shots):
     """Join all pictures into one, so that one look is enough."""
     figures = ''.join(f'<figure class={view}><figcaption>{view} {n}</figcaption><img src=data:image/jpeg;base64,{data}></figure>' for view, pictures in shots for n, data in pictures.items())
     few = sum(len(pictures) for _, pictures in shots) < 3
@@ -546,7 +551,7 @@ def sheet(browser, shots, target):
     page.browser.wait(.3)
     size = page.js('() => [document.body.scrollWidth, document.body.scrollHeight]')
     found = page.call('Page.captureScreenshot', format='png', captureBeyondViewport=True, clip=dict(x=0, y=0, width=size[0], height=size[1], scale=1))
-    target.write_bytes(base64.b64decode(found['data']))
+    return base64.b64decode(found['data'])
 
 
 def visit(browser, view, address, args, one):
@@ -597,10 +602,11 @@ def main():
     parser.add_argument('steps', nargs='*')
     parser.add_argument('--only', choices=[v[0].lower() for v in VIEWS])
     parser.add_argument('--other-folder', action='store_true', help='the server was started in another folder, and that is right')
+    parser.add_argument('--test-data', action='store_true', help='accept dialogs with OK only on disposable test data')
     parser.add_argument('--dark', action='store_true', help='ask the page for its dark colours')
     args = parser.parse_intermixed_args()
     if os.name == 'nt':
-        raise SystemExit('look.py does not run on Windows yet. Say in your report that nobody has seen the page.')
+        raise SystemExit('look.py does not run on Windows yet. Set FORKWING_BROWSER to a browser that can run here. Say that nobody has seen the page.')
     if '://' in args.page:
         address = args.page
         if not address.startswith('file:') and not local(address):
@@ -614,11 +620,9 @@ def main():
         address = Path(name).resolve().as_uri() + mark + rest
     for number in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(number, lambda *_: sys.exit(1))  # so that the clean-up below runs
-    # In the project, because an agent may not read pictures anywhere else. Git does not see it.
     out = Path('.look')
-    out.mkdir(exist_ok=True)
-    (out / '.gitignore').write_text('*\n')
-    (out / 'look.png').unlink(missing_ok=True)  # never show an old picture
+    if out.is_symlink() or (out.exists() and not out.is_dir()):
+        raise SystemExit('Expected a real directory at .look')
     views = [v for v in VIEWS if args.only in (None, v[0].lower())]
     folder, seen = tempfile.mkdtemp(prefix='look-'), []
     args.folder = folder
@@ -626,6 +630,7 @@ def main():
     try:
         for view in views:
             running.append(start(folder))
+            running[-1].test_data = args.test_data
             seen.append(dict(pictures=[], paper={}, found=['the visit did not end'], said=[]))
         # Both at once, because a visit is mostly waiting.
         work = [threading.Thread(target=visit, args=(browser, view, address, args, one), daemon=True) for browser, view, one in zip(running, views, seen)]
@@ -644,7 +649,21 @@ def main():
                 print(f'  - {line}')
         if shots:
             running.append(start(folder))
-            sheet(running[-1], shots, out / 'look.png')
+            out.mkdir(exist_ok=True)
+            with contextlib.suppress(FileExistsError):
+                with (out / '.gitignore').open('x') as ignore:
+                    ignore.write('*\n')
+            data = sheet(running[-1], shots)
+            picture = out / 'look.png'
+            number = 1
+            while True:
+                try:
+                    with picture.open('xb') as image:
+                        image.write(data)
+                    break
+                except FileExistsError:
+                    number += 1
+                    picture = out / f'look-{number}.png'
     finally:
         for browser in running:
             browser.close()
@@ -654,7 +673,7 @@ def main():
                 break
             time.sleep(.1)
     if shots:
-        print(f'Now look at {out / "look.png"} with the eyes of the user: what is hard to read, covered, ugly or unclear?')
+        print(f'Now look at {picture} with the eyes of the user: what is hard to read, covered, ugly or unclear?')
     return 1 if any(one['found'] for one in seen) else 0
 
 

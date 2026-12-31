@@ -1,6 +1,8 @@
-# Which model should start?
+# What does the optional model comparison do?
 
-If you ask for low cost, `check.py --pick haiku opus` names the model that does the tasks first. The strong model reads its changes and repairs what fails. The choice looks at price, time and quality together, and the quality comes from **your** project.
+The low-cost guide starts every worker on the small model. It does not call
+`check.py --pick`. This optional command still lets you compare models using
+the formula from our [earlier runs](public-check.md#rerun-with-the-corrected-formula).
 
 ## What it looks at
 

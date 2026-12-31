@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { chmodSync, cpSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, constants, rmdirSync, cpSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -14,15 +14,18 @@ const targets = new Map([
   ['opencode', '.opencode'],
 ]);
 const help = `Forkwing v${version}
-Usage: forkwing [install] [--agent codex|claude-code|opencode|pi] [--gate]
+Usage: forkwing [install] [--agent codex|claude-code|opencode|pi] [--gate|--no-gate] [--hint] [--remove]
        forkwing add-helpers [--agent codex|claude-code|opencode|pi]
+       forkwing --local pi|opencode|claude|codex [--upstream URL] [--model NAME] [--think FIRST,LATER|none] [-- host arguments]
        forkwing --version
 
 Run in the target project. The default agent is Codex.
 Installs the instructions, check.py and look.py. add-helpers adds the optional Python tools.
---gate runs check.py when the agent finishes. Built in for Claude Code.
+--gate runs check.py when the agent finishes. Claude Code includes it unless you use --no-gate.
 For Codex, OpenCode 2.7 or Pi 1.11 it adds one project file. Review it before trusting it.
-Existing files are never overwritten.`;
+--hint adds one line to AGENTS.md for Codex.
+--remove takes out this installation and keeps edited files.
+Existing skills and gates are never overwritten.`;
 const skill = join(root, 'skills', 'forkwing');
 const helpers = ['profiles', 'schemas', 'scripts'];
 const scripts = ['check.py', 'look.py']; // the scripts of the default installation
@@ -107,38 +110,131 @@ const gates = {
 `],
 };
 
-function copy(from, to, types, host) {
+function copy(from, to, types, host, generic = true) {
   cpSync(from, to, {
     recursive: true,
     filter(source) {
       const entry = lstatSync(source);
       if (entry.isSymbolicLink()) throw new Error('Unexpected link in the skill.');
       if (host && source.startsWith(join(from, 'hosts') + '/')) {
-        return source.endsWith('/generic.md') || source.endsWith('/' + host + '.md');
+        return generic && source.endsWith('/generic.md') || source.endsWith('/' + host + '.md');
       }
       return entry.isDirectory() ? !source.endsWith('__pycache__') : types.test(source);
     },
   });
 }
 
-function folder(agent, create, parts = [targets.get(agent), 'skills']) {
-  if (!targets.has(agent)) throw new Error('Unsupported agent. Run forkwing --help.');
-  let parent = process.cwd();
+function folder(agent, create, parts = [targets.get(agent), 'skills'], dirs = []) {
+  let parent = '';
   for (const component of parts) {
     parent = join(parent, component);
-    const entry = lstatSync(parent, { throwIfNoEntry: false });
-    if (!entry && create) mkdirSync(parent);
-    else if (!entry?.isDirectory()) throw new Error(`Expected a real directory at ${parent}`);
+    const current = entry(parent);
+    if (!current && create) {
+      mkdirSync(parent);
+      dirs.push(parent);
+    } else if (!current?.isDirectory()) throw new Error(`Expected a real directory at ${parent}`);
+    else if (!create) dirs.push(parent);
   }
-  return parent;
+  return join(process.cwd(), parent);
+}
+
+const receipt = 'installed.json';
+const skillPath = agent => join(targets.get(agent), 'skills/forkwing');
+const hint = 'Use $forkwing for lists of independent tasks that need a joint check.\n';
+const digest = data => createHash('sha256').update(data).digest('hex');
+const entry = path => lstatSync(path, {throwIfNoEntry:false});
+
+function inventory(dir, files, prefix = '') {
+  for (const item of readdirSync(dir, {withFileTypes:true})) {
+    const name = join(prefix, item.name);
+    const path = join(dir, item.name);
+    if (item.isDirectory()) inventory(path, files, name);
+    else if (item.isFile()) files[name] = digest(readFileSync(path));
+  }
+}
+
+function save(dir, record) {
+  const data = JSON.stringify(record);
+  writeFileSync(join(dir, receipt), JSON.stringify({...record, checksum:digest(data)}) + '\n');
+}
+
+function load(dest, agent) {
+  const path = join(dest, receipt);
+  if (!entry(dest)?.isDirectory() || !entry(path)?.isFile() || entry(path).nlink !== 1)
+    throw new Error('No safe Forkwing install record. Check the directory and agent.');
+  const raw = readFileSync(path, 'utf8');
+  const {checksum, ...record} = JSON.parse(raw);
+  if (record.agent !== agent || checksum !== digest(JSON.stringify(record)) || raw !== JSON.stringify({...record, checksum}) + '\n')
+    throw new Error('Wrong agent or changed install record. Kept all files.');
+  return record;
+}
+
+function readHint() {
+  const file = entry('AGENTS.md');
+  if (file && (!file.isFile() || file.nlink !== 1)) throw new Error('Expected a regular, unlinked AGENTS.md.');
+  return file && readFileSync('AGENTS.md');
+}
+
+function remove(agent) {
+  const dirs = [];
+  const dest = join(folder(agent, false, undefined, dirs), 'forkwing');
+  const record = load(dest, agent);
+  const {files} = record;
+  const kept = name => console.log('Kept edited or unknown file: ' + name);
+  if (record.hint) {
+    const file = entry('AGENTS.md');
+    const data = file?.isFile() && file.nlink === 1 && readFileSync('AGENTS.md');
+    const suffix = data && data.subarray(record.hint.size).toString();
+    if (data && digest(data) === files['AGENTS.md'] && [hint, '\n' + hint].includes(suffix)) {
+      if (record.hint.created && !record.hint.size) rmSync('AGENTS.md');
+      else writeFileSync('AGENTS.md', data.subarray(0, record.hint.size),
+        {flag:constants.O_WRONLY | constants.O_TRUNC | constants.O_NOFOLLOW});
+    } else if (file) kept('AGENTS.md');
+  }
+  const file = gates[agent]?.[0];
+  if (file && files[file]) {
+    let safe = true;
+    try {
+      folder(agent, false, file.split('/').slice(0, -1), dirs);
+    } catch {
+      safe = false;
+    }
+    if (!safe) kept(file);
+    else if (entry(file)?.isFile() && digest(readFileSync(file)) === files[file]) rmSync(file);
+    else if (entry(file)) kept(file);
+  }
+
+  // Walk the real tree. Never use a path from the record to delete a file.
+  function prune(name) {
+    const path = join(dest, name);
+    for (const item of readdirSync(path, {withFileTypes:true})) {
+      const child = join(name, item.name);
+      const key = join(skillPath(agent), child);
+      const file = join(dest, child);
+      if (item.isDirectory()) {
+        if (Object.keys(files).some(p => p.startsWith(key + '/'))) prune(child);
+        else kept(key);
+      } else if (child === receipt) continue;
+      else if (item.isFile() && files[key] && digest(readFileSync(file)) === files[key]) rmSync(file);
+      else kept(key);
+    }
+    if (!name) rmSync(join(dest, receipt));
+    if (!readdirSync(path).length) rmdirSync(path);
+  }
+  prune('');
+  for (const dir of [...new Set(dirs)].reverse()) {
+    if (record.dirs.includes(dir) && !readdirSync(dir).length) rmdirSync(dir);
+  }
+  console.log('Removed unchanged Forkwing files. Check .git/forkwing, .git/forkwing-models.json, .look/ and temporary fw-check-* logs and fw-tasks-* commands.');
 }
 
 function addHelpers(agent) {
   const parent = folder(agent, false);
   const dest = join(parent, 'forkwing');
-  const entry = lstatSync(dest, { throwIfNoEntry: false });
-  if (!entry) throw new Error('Install Forkwing first.');
-  if (!entry.isDirectory()) throw new Error(`Expected a real directory at ${dest}`);
+  const installed = entry(dest);
+  if (!installed) throw new Error('Install Forkwing first.');
+  if (!installed.isDirectory()) throw new Error(`Expected a real directory at ${dest}`);
+  const record = load(dest, agent);
   // A scripts folder that holds nothing but these scripts comes from the default installation.
   const base = name => name === 'scripts' && lstatSync(join(dest, name)).isDirectory()
     && readdirSync(join(dest, name)).every(file => [...scripts, '__pycache__'].includes(file));
@@ -150,14 +246,18 @@ function addHelpers(agent) {
     for (const name of missing) {
       copy(join(skill, name), join(staging, name), /\.(json|py)$/);
       chmodSync(join(staging, name), 0o755); // a read-only package store
-      if (lstatSync(join(dest, name), { throwIfNoEntry: false })) {
-        // Keep the installed scripts, which may hold your changes.
-        for (const file of scripts.map(script => join('scripts', script))) {
-          if (lstatSync(join(dest, file), { throwIfNoEntry: false })) cpSync(join(dest, file), join(staging, file));
+      const added = {};
+      inventory(join(staging, name), added, join(skillPath(agent), name));
+      if (entry(join(dest, name))) {
+        // Add siblings without touching the two scripts or local caches.
+        for (const file of readdirSync(join(staging, name))) {
+          const key = join(name, file);
+          if (entry(join(dest, key))) delete added[join(skillPath(agent), key)];
+          else renameSync(join(staging, key), join(dest, key));
         }
-        renameSync(join(dest, name), join(staging, 'replaced'));
-      }
-      renameSync(join(staging, name), join(dest, name));
+      } else renameSync(join(staging, name), join(dest, name));
+      Object.assign(record.files, added);
+      save(dest, record);
     }
   } finally {
     rmSync(staging, { recursive: true, force: true });
@@ -167,14 +267,17 @@ function addHelpers(agent) {
 }
 
 // Staging stays outside skills/, where hosts look for skills.
-function install(agent, withGate) {
+function install(agent, withGate, addHint) {
+  const original = addHint && readHint();
+  const append = addHint && !original?.includes(hint.trim()) ? (original?.length && original.at(-1) !== 10 ? '\n' : '') + hint : '';
   if (withGate && agent === 'codex') {
     const git = spawnSync('git', ['rev-parse', '--show-toplevel'], {encoding: 'utf8'});
     if (git.status !== 0 || git.stdout !== process.cwd() + '\n') {
       throw new Error('Run Codex --gate from the Git checkout root so the hook can find check.py. Git must be installed.');
     }
   }
-  const parent = folder(agent, true);
+  const dirs = [];
+  const parent = folder(agent, true, undefined, dirs);
   const dest = join(parent, 'forkwing');
   if (lstatSync(dest, { throwIfNoEntry: false })) {
     throw new Error(`Already exists: ${dest}. Back it up outside the skills directory before upgrading.`);
@@ -184,22 +287,32 @@ function install(agent, withGate) {
   if (file) {
     console.log(`Adding ${file} to run check.py --gate. This can add a model turn. Remove this file to disable it.`);
     if (agent === 'opencode') console.log('Review the plugin before starting OpenCode. It may run without asking.');
-    folder(agent, true, file.split('/').slice(0, -1));
+    folder(agent, true, file.split('/').slice(0, -1), dirs);
     if (lstatSync(file, { throwIfNoEntry: false })) throw new Error(`Already exists: ${file}. Install without --gate to keep it.`);
   }
   const staging = mkdtempSync(join(parent, '..', '.forkwing-'));
   try {
     const guide = readFileSync(join(skill, 'SKILL.md'), 'utf8');
     const head = guide.indexOf('\n---\n') + 1;
-    writeFileSync(join(staging, 'SKILL.md'), agent === 'claude-code' ? guide.slice(0, head) + gate + guide.slice(head) : guide);
-    copy(join(skill, 'references'), join(staging, 'references'), /\.md$/, file && agent);
+    writeFileSync(join(staging, 'SKILL.md'), withGate && agent === 'claude-code' ? guide.slice(0, head) + gate + guide.slice(head) : guide);
+    copy(join(skill, 'references'), join(staging, 'references'), /\.md$/, agent, !(file && append));
     mkdirSync(join(staging, 'scripts'));
     for (const script of scripts) copy(join(skill, 'scripts', script), join(staging, 'scripts', script), /\.py$/);
     for (const name of ['NOTICE', 'LICENSE']) {
       const notice = join(root, name);
       if (lstatSync(notice, { throwIfNoEntry: false })?.isFile()) cpSync(notice, join(staging, name));
     }
-    if (file) writeFileSync(join(staging, 'gate'), content);
+    const record = {agent, version, dirs, files:{}};
+    inventory(staging, record.files, skillPath(agent));
+    if (file) {
+      writeFileSync(join(staging, 'gate'), content);
+      record.files[file] = digest(content);
+    }
+    if (append) {
+      record.hint = {created:!original, size:original?.length || 0};
+      record.files['AGENTS.md'] = digest(Buffer.concat([original || Buffer.alloc(0), Buffer.from(append)]));
+    }
+    save(staging, record);
     renameSync(staging, dest);
     if (file) {
       // Publish a complete file. A link fails if another installer got there first.
@@ -211,6 +324,15 @@ function install(agent, withGate) {
       }
       rmSync(join(dest, 'gate'));
     }
+    if (append) {
+      try {
+        writeFileSync('AGENTS.md', append, {flag:original ? constants.O_WRONLY | constants.O_APPEND | constants.O_NOFOLLOW : 'wx'});
+      } catch (error) {
+        if (file) rmSync(file);
+        renameSync(dest, staging);
+        throw error;
+      }
+    }
   } catch (error) {
     rmSync(staging, { recursive: true, force: true });
     throw error;
@@ -218,23 +340,46 @@ function install(agent, withGate) {
   console.log(`Installed Forkwing v${version} for ${agent} in ${dest}`);
   if (file && agent === 'codex') console.log('Experimental. Review this project and the Stop hook in /hooks. It is bound to this directory.');
   if (file && agent !== 'codex') console.log('Review the project code before trusting it.');
-  if (agent === 'codex') console.log('In Codex, start your request with $forkwing. It shows the model only the names of skills.');
-  if (agent === 'claude-code') {
-    console.log('The Stop hook in SKILL.md runs check.py --gate. Review it before trusting it.');
-    console.log('With many other skills installed, type /forkwing once. Until then Claude Code may hide what it is for.');
+  if (agent === 'codex' && !addHint) console.log('Optional at install: --hint adds one line to AGENTS.md.');
+  if (agent === 'claude-code' && withGate) console.log('Review the Stop hook in SKILL.md before trusting it.');
+  const start = {codex:'$forkwing', 'claude-code':'/forkwing', opencode:'@forkwing', pi:'/skill:forkwing'};
+  console.log('Start with ' + start[agent]);
+}
+
+function local(args) {
+  const script = join(skill, 'scripts', 'local.py');
+  const child = spawn('python3', ['-E', '-s', '-B', script, 'run', ...args], {stdio: 'inherit'});
+  child.on('error', error => {
+    console.error(error.code === 'ENOENT' ? 'Local runs need Python 3.9 or newer.' : error.message);
+    process.exitCode = 1;
+  });
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(signal, () => child.kill(signal));
   }
+  child.on('exit', (code, signal) => {
+    process.exitCode = code ?? ({SIGINT: 130, SIGTERM: 143, SIGHUP: 129}[signal] ?? 1);
+  });
 }
 
 function main(args) {
+  if (args[0] === '--local') return local(args.slice(1));
   if (args.length === 1 && ['--version', '-v'].includes(args[0])) return console.log(`v${version}`);
   if (args.length === 1 && ['--help', '-h'].includes(args[0])) return console.log(help);
-  const action = args[0] === 'add-helpers' ? addHelpers : install;
-  if (['install', 'add-helpers'].includes(args[0])) args.shift();
-  const withGate = action === install && args.includes('--gate');
-  if (withGate) args.splice(args.indexOf('--gate'), 1);
-  if (!args.length) return action('codex', withGate);
-  if (args.length === 2 && args[0] === '--agent') return action(args[1], withGate);
-  throw new Error(help);
+  const helpersOnly = args[0] === 'add-helpers';
+  if (helpersOnly || args[0] === 'install') args.shift();
+  function take(flag) {
+    const pos = args.indexOf(flag);
+    if (pos >= 0) args.splice(pos, 1);
+    return pos >= 0;
+  }
+  const pos = args.indexOf('--agent');
+  const agent = pos < 0 ? 'codex' : args.splice(pos, 2)[1];
+  if (!targets.has(agent)) throw new Error(help);
+  if (helpersOnly && !args.length) return addHelpers(agent);
+  const uninstall = take('--remove'), gate = take('--gate'), off = take('--no-gate'), hint = take('--hint');
+  if (args.length || helpersOnly || gate && off || hint && agent !== 'codex') throw new Error(help);
+  if (uninstall) return remove(agent);
+  install(agent, gate || agent === 'claude-code' && !off, hint);
 }
 
 try {

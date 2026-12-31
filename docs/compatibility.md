@@ -85,14 +85,38 @@ On the repeat, the version check first missed the `v` in OpenCode's `v2.7.0`. We
 
 The probe uses a temporary home and a fake model. Its macOS sandbox blocks internet access. Before starting the host, the probe checks that the final rules deny a connection to an external test address. Codex and Pi can connect only to the fake model. **OpenCode can reach other local servers** because it starts its own server on a random port and the probe allows every localhost port.
 
-The macOS sandbox cannot read under `/Users`. Copy the native Codex and [OpenCode 2.7.0](https://github.com/anomalyco/opencode/releases/tag/v2.7.0) binaries, Node and the full Pi package with its dependencies (including `jiti`) outside `/Users`. The probe can copy individual binaries for you, but you must copy the Pi package yourself. Use the paths to those copies below. Run one command at a time.
+Run these commands one at a time outside the agent sandbox. They use local replies
+and cost $0 in model calls. The probe copies native binaries from the home folder.
+Its sandbox cannot read under `/Users`, so copy the Pi package with its dependencies
+to a temporary folder too. This example uses a cache with OpenCode 2.7 in `oc/`,
+Node in `node/` and Pi 1.11 in `pi/`. Codex and Claude Code must be on PATH.
 
 ```sh
-python3.11 -m bench.host_gate opencode /path/to/native/opencode
-python3.11 -m bench.host_gate pi /path/to/node --cli /path/to/pi/dist/bundle/cli.js
-python3.11 -m bench.host_gate codex /path/to/native/codex
-python3.11 -m bench.host_gate codex /path/to/native/codex --review
+tools="$HOME/.cache/forkwing-bench/hosts-cli"
+python3.11 -B -m bench.claude_activation "$(command -v claude)"
+python3.11 -B -m bench.host_gate opencode "$tools/oc/opencode"
+python3.11 -B - "$tools" <<'PYTHON'
+from pathlib import Path
+import shutil, subprocess, sys, tempfile
+tools = Path(sys.argv[1])
+with tempfile.TemporaryDirectory() as work:
+    modules = Path(work) / 'node_modules'
+    shutil.copytree(tools / 'pi/node_modules', modules, symlinks=True)
+    cli = modules / '@earendil-works/pi-coding-agent/dist/bundle/cli.js'
+    subprocess.run([sys.executable, '-B', '-m', 'bench.host_gate', 'pi',
+                    tools / 'node/node_modules/.bin/node', '--cli', cli], check=True)
+PYTHON
+python3.11 -B -m bench.host_gate codex
+python3.11 -B -m bench.host_gate codex --review
 ```
+
+The first command after setting `tools` checks Claude Code activation. Look for
+`content`, `request` and `completed` all true. The installer tests exercise its Stop
+command directly. The other commands check the installed gates.
+
+Reports belong to the checkout. A second session there can receive the first
+session's reminder. The installer tests run the installed checker through
+both Stop commands and the OpenCode and Pi event handlers.
 
 The last command opens Codex in a temporary home. Review the project and the Stop command in `/hooks`. If you trust both, accept them there and exit without sending a prompt. The probe then runs the four cases and deletes the temporary home. All four now require evidence that the hook ran. No trust setting is copied from your own home.
 

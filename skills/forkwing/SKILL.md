@@ -36,13 +36,13 @@ path, one typical mistake and the end.
 
 `python3 [skill folder]/scripts/look.py index.html "click New" "fill Name = Ann" shot "press Enter"`
 
-It uses computer and phone size, names faults and joins the pictures in
-`.look/look.png`. Steps: `click`, `fill LABEL = VALUE`, `press KEY`, `hold KEY 900`,
-`drag ONE to OTHER`, `choose LABEL = 3 pictures`, `reload`, `shot`; more in `--help`. Give
-a file or `http://localhost` address and test data only: it answers questions with OK.
+It uses computer and phone size. Open the picture it names in `.look/`.
+Steps: `click`, `fill LABEL = VALUE`, `press KEY`, `hold KEY 900`,
+`drag ONE to OTHER`, `choose LABEL = 3 pictures`, `reload`, `shot`; more in `--help`. Use only
+local files or localhost and fake data. Add `--test-data` to confirm dialogs.
 
-Call it two or three times, write no own browser script: rules and numbers belong in
-tests. Look at it like a picky user: what is hard to read, covered, empty or clumsy?
+Visit two or three times. Write no browser script. Keep rules and numbers in tests.
+Look at it like a picky user. What is hard to read, covered, empty or clumsy?
 Does every button show what it did? Repair the worst in one go, look again, stop.
 Without a browser, say that nobody saw it.
 
@@ -51,37 +51,37 @@ Without a browser, say that nobody saw it.
 For three or more tasks, or two long ones, independent and in different files. On a local
 model, or without agents, do them yourself in turn.
 
-1. Read all tasks and note `git status`. Find a working test command with
+1. Read the tasks. Review existing changes with `git status` and the diff.
+   Use `--allow` for approved install files like `.codex/hooks.json` and
+   `AGENTS.md` or ask the user to commit them first. Find a test with
    `python3 [skill folder]/scripts/check.py "cd [folder] && [one small test]"`.
    Put tasks together if they share a file, database or port, or if one changes a function
    that another uses.
-2. In one message start one agent per group, the longest first, up to ten, on this
-   session's model, in the foreground, in Claude Code with `run_in_background: false`.
-   They still run side by side and can ask to run tests. Send only this:
+2. For low cost use the host's small model for all workers. Otherwise use this
+   session's model. In one message start one agent per group, longest first, up to
+   ten. Use the foreground (`run_in_background: false` in Claude Code). Send:
 
    > First read [skill folder]/references/worker.md and follow it.
    > Task [number]: [path of the task, or its exact words]. Change only [paths].
-   > Test command that works here: [command]
+   > Test command: [command].
 
-   If the user wants low cost, `check.py --pick haiku [this session's model]`, with the
-   names of your host, says which model starts all tasks. Do on this session's model only
-   what is not done. Add `--model [name]` to step 3, and `--missed [task]` if your review
-   finds one incomplete.
-
-   In the background they wake you: no timer, no polling, no check before all report.
-3. Make this your next call after the reports, with ten minutes. Do not test by hand
-   first: that misses broken old tests.
+   Each worker repairs its own task before reporting. After two failed repairs
+   in a row, take over that task.
+3. Without agents, use `--task [number]` per task in Git. Wait for all reports.
+   Run this next. Give it ten minutes. One passing command can clear all reminders.
 
    `python3 [skill folder]/scripts/check.py --all --allow [path] --allow [path]`
 
-   It repeats every task's last command and last good test, runs other tests that use the
-   changed files and names what fails only now. In the same turn read the diffs and look
-   for missing tasks. Without agents, give the test commands instead of `--all`.
-4. If nothing new fails and nothing is missing, report and test no more. Only report old
-   failures and related tests that did not run. For UNKNOWN, NOT RUN or a request for a
-   test command, follow the reason and repeat that command. Send new failures, with
-   output, to the agent that made the change, all at once. After this one round check
-   again, fix small leftovers and report the rest.
+   It repeats saved commands and tests callers. Read the diffs. In Git, finish
+   with `--all`. Match every task number and command to the reports. If any are
+   missing, save all tasks again with `--task [number] "[command]"` and repeat
+   `--all`. Outside Git, give all commands together without `--all` or `--allow`.
+4. Report old failures. Read the Related lines even on exit 0.
+   For UNKNOWN or NOT RUN, read the reason. Run missing tests if safe
+   or report the gap. If everything passed, stop. At low cost
+   the lead repairs all new failures. Otherwise send them with output to their agents
+   once. Check repairs together. A successful `--all` clears the commands.
+   Save them again before retesting. Fix small leftovers and report the rest.
 
 ## Unclear request
 
