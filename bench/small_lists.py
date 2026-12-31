@@ -117,7 +117,7 @@ def main():
                 print(json.dumps(row), file=stream)
         print(row['run'], 'right' if row['right'] else [k for k, v in row['hidden'].items() if not v], f"${row['usd'] or 0:.2f}",
               f"{row['seconds']:.0f} s", 'agents', row['workers'], flush=True)
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(2) as pool:
         list(pool.map(one, [(c, w, r) for r in (1, 2) for c in cases for w in WAYS]))
     if len(rows) == len(cases) * len(WAYS) * 2:
         report(rows)

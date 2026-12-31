@@ -13,3 +13,5 @@ In the test on [one shared file](same-file.md) Forkwing started three agents for
    - they cost at most 0.75 times as much as the old instructions.
 5. After that, one round of the [twenty larger tickets](public-check.md) at low cost with the new instructions must solve at least 18 and stay within the prices that the old instructions had there ($1.77 to $2.72, or the highest price of the [repeated runs](repeat.md)).
 6. Every run counts. Only a session that ends at the limit of the account or by a fault of our program runs again. We publish all of it. If a rule fails, the old instructions stay until a better change passes with other new lists.
+
+The eight lists were finished and closed before the first session. A second agent found two hidden tests unfair (list 4 asked for a copied record, list 8 for an exact decimal number). We repaired both before the first session. Checksum of all files of the lists: `5d00612b95e7e4029478ed522516088ad0b2dc04f666d9176a39c098ee4e21bc`.
