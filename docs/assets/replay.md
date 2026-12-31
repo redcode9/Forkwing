@@ -26,7 +26,7 @@ The same script also replays what is not in the pictures: two agents that save t
 
 ## The old test and the empty run
 
-[Animation](cart.svg) · Run `python3.11 -m bench.demo.tickets` and read `old_test`
+[Animation](cart.svg) shows the first step · Run `python3.11 -m bench.demo.tickets` and read `old_test` for all three
 
 The script changes `price()` to return text and updates its test. That test passes.
 [Forkwing](../../skills/forkwing/scripts/check.py) also runs `test_cart.py` because
@@ -36,15 +36,16 @@ The script changes `price()` to return text and updates its test. That test pass
 |---|---|---|
 | Price format changed | `python3 -m unittest test_prices` | NEW FAIL in `test_cart.py`, TypeError |
 | Cart repaired, filter misspelled | `--alone "python3 -m unittest -k test_totla test_cart"` | `Result: 1 NOT RUN`, exit 1 |
-| Full check after the film ends | `python3 -m unittest test_prices` | Both tests pass |
+| Full check | `python3 -m unittest test_prices` | Both tests pass |
 
 The filter misses `test_total`. Python prints `Ran 0 tests` and `OK`.
-Forkwing prints `ran no tests`. The film ends before we run both tests again.
-No model runs. [Which changes the checker missed](../tests/check-patches.md)
+Forkwing prints `ran no tests`. No model runs. [Which changes the checker missed](../tests/check-patches.md)
 
 ## The gate
 
 [Animation](gate.svg) · Run `python3.11 -m bench.demo.tickets` and read `stopped`
+
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/a01fc8af67dad2ee9731dd7c228aef70e35c53dd34a08e77c70eb217f91c6721/docs/assets/gate.svg" width="640" alt="Forkwing asks the agent to test all changes together. The tests pass and the agent finishes."></p>
 
 The script repairs the prices and the cart in one go, tests only the prices as a task of its own and then calls the gate the way Claude Code does when an agent wants to finish.
 
@@ -100,6 +101,10 @@ The notes show the first words of each request, five to eight numbered points fo
 - [Three programs](wishes.webp): the family tree, the shift planner and the café orders that Forkwing built in the [test with twelve wishes](../tests/new-programs.md). With our made-up bakery the planner leaves five places empty and says so.
 - [One game, four ways](race.webp): pictures taken while four sessions worked, played faster, then the same keys in all four games. From the [first comparison](../tests/showcase.md#the-game). A clock stands where a game had no picture yet. The unfinished game of Claude Code alone gave a black picture for a while, and the clock stands for that too.
 - [It tries what it built](look.webp) and [the clumsy user](clumsy.webp): two programs from the test with twelve wishes, each as it was before and after the repair.
+
+### Is every question there?
+
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/look-still.webp"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/260469a3521923e59e44e9f190cf0e48ebaf697d740ea596627341c7f9aba491/docs/assets/look.webp" width="830" alt="The family tree on desktop and phone. A repair replaces object HTMLLabelElement with the missing question."></picture></p>
 
 ### One request, four ways
 

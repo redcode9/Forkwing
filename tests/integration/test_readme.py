@@ -133,7 +133,7 @@ class Page(unittest.TestCase):
         self.assertEqual(len(images), PICTURES.count("<img "))
         self.assertLessEqual(README.count("<img "), 7)
         self.assertEqual(re.findall(rf'<img src="{SOURCE}([^"]+)"', README),
-                         ["hero.svg", "public.svg", "cart.svg", "wishes.webp", "look.webp", "gate.svg"])
+                         ["hero.svg", "cart.svg", "wishes.webp", "public.svg"])
         self.assertEqual({source.rsplit("/", 1)[1] for source, _ in images}, {*VISUALS, *FILMS})
         for source, alt in images:
             # A full commit id, so that npm and old releases keep showing the same picture.

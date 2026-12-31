@@ -2,7 +2,7 @@
 
 ## v1.12.1 · 2026-12-31
 
-**A clearer start.** The project page now opens with what Forkwing does, the versions it needs and one command to try it. A new animation gives every agent a lane. You see the tickets, the work, the test that fails and the repair. The skill and its programs are the same as in 1.12.0.
+**A project page for everybody.** It now says in plain words what Forkwing lets you do, shows three examples, compares the results and tells you when you don’t need it. The first animation gives every agent a lane. You see the tasks, the work, the test that fails and the repair. Technical details moved to the [documentation](docs/README.md). The skill and its programs are the same as in 1.12.0.
 
 ## v1.12.0 · 2026-12-31
 

@@ -213,20 +213,18 @@ def tape():
 
 
 def cart():
-    """Follow a price into the cart, then read the test count on the receipt."""
+    """Follow a changed price into the cart that it breaks."""
     run = old_test()
-    broken, missed = (run[name]["output"] for name in ("broken", "missed"))
-    if not re.search(r"^OK .*test_prices$", broken, re.M) or not re.search(r"^NEW FAIL .*test_cart\.py$", broken, re.M) or not (
-            "Result: 1 NOT RUN" in missed and "Ran 0 tests" in missed and run["missed"]["status"] == 1):
+    broken = run["broken"]["output"]
+    if not re.search(r"^OK .*test_prices$", broken, re.M) or not re.search(r"^NEW FAIL .*test_cart\.py$", broken, re.M) or "TypeError" not in broken:
         raise SystemExit("The cart replay changed. Draw it again.")
-    error = re.search(r"new: test_total .* - (\w+):", broken)[1]
     price = re.search(r"4\.50 EUR", str(SHOW_EUR))[0]
     total = re.search(r"6\.49 EUR", PRICES["test_cart.py"])[0]
-    card = Scene("Did the cart pass?",
-                 f"The new price {price} passes its test. The cart cannot add text. Forkwing finds a {error} in test_cart.py. "
-                 "After a repair the test filter matches nothing. The runner says OK, but Forkwing says NOT RUN.",
-                 640, 396, 16, 2, ("print",))
-    change, passed, follow, fail, retry, count = 1.6, 3, 5, 7, 10, 12.5
+    card = Scene("What did the new price break?",
+                 f"The new price {price} passes its test. The cart cannot add text. Forkwing also runs "
+                 "the older test of the cart and finds the mistake.",
+                 640, 396, 12, 3, ("print",))
+    change, passed, follow, fail = 1.6, 3, 5, 7
 
     def slip(x, name, value, color=INK):
         return (sheet(x, 76, 232, 136) + text(x + 20, 118, name, 28, PENCIL)
@@ -240,16 +238,14 @@ def cart():
         return (card.show(side(front, at - .25, "1 1", "1 0"), (0, at), fade=0)
                 + card.show(side(back, at, "1 0", "1 1"), (at, None), fade=0))
 
-    left, right = slip(24, "prices.py", price), slip(384, "cart.py", error, RED)
+    left, right = slip(24, "prices.py", price), slip(384, "cart.py", "No total", RED)
     thread = f'<path d="M256 144Q320 224 384 144" fill="none" stroke="{RED}" stroke-width="4"/>'
     good, bad = sticker(236, 76, 21), sticker(596, 76, 21, False)
     card.live += [turn(slip(24, "prices.py", "4.5"), left, change), card.show(good, (passed, None)),
-                  card.show(turn(slip(384, "cart.py", total), right, fail), (0, retry), fade=0),
-                  card.show(bad, (fail + .3, retry)), card.show(thread, (follow, retry)),
-                  card.show(turn(slip(384, "test_cart.py", "OK"), slip(384, "test_cart.py", "0 tests", RED), count),
-                            (retry, None), fade=0)]
+                  card.show(turn(slip(384, "cart.py", total), right, fail), (0, None), fade=0),
+                  card.show(bad, (fail + .3, None)), card.show(thread, (follow, None))]
     flight = [(0, "140 66"), (follow - .5, "140 66"), (follow + .6, "320 138"), (fail, "492 66")]
-    card.live.append(card.moved(flying("lime", .85, .8, high=44, phase=.5, until=32), "translate", flight))
+    card.live.append(card.moved(flying("lime", .85, .8, high=44, phase=.5, until=36), "translate", flight))
     card.still += [left, right, thread, good, bad, f'<g transform="translate(492 66)">{bird("lime", .85, 20)}</g>']
 
     def receipt(first, second, color=INK):
@@ -258,15 +254,13 @@ def cart():
                 + text(48, 354, second, 29))
 
     for start, end, one, two in [
-        (0, passed, "Show prices in euros", "The number becomes text"),
-        (passed, follow, "The price test passes", "Who else uses prices.py?"),
-        (follow, fail, "The cart adds up prices", "Forkwing runs its old test"),
-        (fail, retry, "NEW FAIL   test_cart.py", "The cart cannot add text"),
-        (retry, count, "After a fix, try again", "The test runner says OK"),
-        (count, None, "Result: 1 NOT RUN", "Cart fixed? Forkwing cannot tell"),
+        (0, passed, "You want prices in euros", "An agent changes prices.py"),
+        (passed, follow, "The price looks right", "Its own test passes"),
+        (follow, fail, "The cart uses the price too", "Forkwing also tests the cart"),
+        (fail, None, "Forkwing finds the broken cart", "It can’t add up the prices"),
     ]:
-        card.live.append(card.show(receipt(one, two, RED if start in (fail, count) else INK), (start, end), fade=0))
-    card.still.append(receipt("NEW FAIL   test_cart.py", "0 tests. Result: 1 NOT RUN", RED))
+        card.live.append(card.show(receipt(one, two, RED if start == fail else INK), (start, end), fade=0))
+    card.still.append(receipt(one, two, RED))
     return card
 
 
