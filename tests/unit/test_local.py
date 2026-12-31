@@ -828,6 +828,15 @@ class Local(unittest.TestCase):
                     else:
                         self.assertEqual(local.messages(self.last())[-1]['content'], local.NO_EDIT)
 
+    def test_repair_keeps_invalid_tool_references(self):
+        blocks = [dict(type='tool_reference')]
+        blocks.extend(dict(type='tool_reference', tool_name=name) for name in (None, '', 7, ['Read']))
+        items = [dict(type='tool_result', content=blocks + [None, 'keep']),
+                 dict(type='tool_result', content=None), None]
+        before = json.dumps(items)
+        self.assertFalse(local.repair(items, MESSAGES, False))
+        self.assertEqual(json.dumps(items), before)
+
     def test_tool_search_results_in_history_and_reminder(self):
         extra = []
         for key in ('a', 'b'):
