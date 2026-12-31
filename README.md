@@ -52,7 +52,7 @@ Forkwing can remind your agent to test all changes together if it skipped that s
 
 <p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/a01fc8af67dad2ee9731dd7c228aef70e35c53dd34a08e77c70eb217f91c6721/docs/assets/gate.svg" width="640" alt="Forkwing asks the agent to test all changes together. The tests pass and the agent finishes."></p>
 
-Claude Code includes the [reminder](docs/install.md#ask-once-for-the-last-check). Install with `--no-gate` to disable it. Elsewhere, install with `--gate` to enable it.
+Claude Code includes the [reminder](docs/install.md#ask-once-for-the-last-check). Install with `--no-gate` to disable it. In Codex, OpenCode 2 and Pi, install with `--gate` to enable it.
 
 One passing command can silence reminders for failed tasks. Have your agent run `check.py --all` and verify each task number and result.
 
@@ -60,19 +60,21 @@ One passing command can silence reminders for failed tasks. Have your agent run 
 
 Start a model that can use tools. Run `npx forkwing --local pi` or [replace `pi`](docs/install.md#run-with-a-local-model) with `opencode`, `claude` or `codex`.
 
-The relay shares file names and test commands, requests a thinking limit and retries a looping reply once. It can flag missing edits or tests.
+The relay shares file names, excerpts from files you name and a test command. It requests a thinking limit and retries a looping reply once. It can flag missing edits or tests.
 
 The relay stays local and leaves settings alone. Servers, plugins and commands can go online.
 
-**Experimental. We have not shown that it helps.** We ran [known development tasks](docs/tests/local-relay.md) in five agents, each with and without the relay.
+**Experimental. We have not shown that it helps.** We ran [known development tasks](docs/tests/local-relay.md) in five agents, with and without the relay. Each run is one task in one agent.
 
 | | With the relay | Agent alone |
 |---|---|---|
-| Ornith, tasks solved | 19 of 40 | 17 of 40 |
-| Ornith, sessions that broke working code | **4** | 0 |
-| Qwen4, tasks solved | 15 of 15 | 15 of 15 |
+| Ornith, runs solved | 19 of 40 | 17 of 40 |
+| Ornith, runs that broke working code | **4** | 0 |
+| Qwen4, runs solved | 15 of 15 | 15 of 15 |
 
-On tasks solved both ways, Ornith’s median time was 23% lower with the relay, but Claude Code took 12% longer. Qwen4 took the same time. The two extra solves could be luck. Commit your work before you try it.
+On the 16 pairs that Ornith solved both ways, the relay cut the median pair’s time by 23%. In Claude Code it took 12% longer on two pairs. The two extra solves could be luck. Both ways left passing files in 19 sessions, but two of the agents alone ran out of time.
+
+Qwen4 tried three easy tasks with an earlier version of the relay. Overall the time hardly changed, and Claude Code took longer. Commit your work before you try it.
 
 ## When you will not notice a difference
 

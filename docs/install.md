@@ -58,8 +58,8 @@ it helps, and four of 40 Ornith sessions broke working code. Commit your work fi
 Start a model that can call tools. Give it at least 16,384 tokens of context.
 Run one command in your project with Python 3.9+ and your agent on `PATH`.
 You need no provider account. This starts a chat without installing the skill
-or saving provider settings. The relay passes a short file list and any test
-command it finds to the model. It can retry a looping reply and remind the
+or saving provider settings. The relay passes a short file list, excerpts
+from files you name and any test command it finds to the model. It can retry a looping reply and remind the
 agent once about a missing edit or test.
 
 | Agent | Command |
@@ -94,7 +94,7 @@ on [OpenCode 2](compatibility.md#one-more-turn).
 ### Ask once for the last check
 
 Claude Code includes a Stop hook. To leave it out, install with
-`npx forkwing --agent claude-code --no-gate`. For other hosts add `--gate` to opt in.
+`npx forkwing --agent claude-code --no-gate`. For Codex, OpenCode 2 and Pi add `--gate` to opt in.
 Review the file and `scripts/check.py` before trusting them. A reminder can cost
 one model turn. Another session in the same checkout can get the reminder. [Gate limits](how-it-works.md#the-three-tools)
 
