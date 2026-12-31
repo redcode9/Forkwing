@@ -53,6 +53,20 @@ In Codex every list runs once each way, 24 sessions with GPT-6.3 Astra at medium
 
 **Change before the first Claude session.** A reviewer found that the instructions of `679724b` were 215 bytes too long together with the reminder for Claude Code, and that two sentences contradicted each other for agents that work alone. We repaired both in `943d7b9`. All Claude sessions use that version. The Codex sessions had already started, so they show `679724b`.
 
+## Result in Claude Code
+
+48 sessions with Sonnet 5.6 on 1 January 2027, each list twice each way. Forkwing used the instructions of `943d7b9`. [All sessions](small-lists-2.jsonl) · [All lists](../../bench/fixtures/small-lists-2)
+
+| Way | Right | Price | Agents started | Seconds |
+|---|---:|---:|---:|---:|
+| Claude Code alone | 16 of 16 | $2.30 | 0 | 588 |
+| Forkwing 1.12.1 | 16 of 16 | $4.52 | 24 | 769 |
+| Forkwing, second correction | 16 of 16 | **$2.63** | **0** | 635 |
+
+**The second correction passed rules 2 to 4.** It cost 1.14 times as much as Claude Code alone (we had allowed 1.25) and 0.58 times as much as 1.12.1 (we had allowed 0.75).
+
+For lists this small Claude Code alone is still the cheapest, and every way got every list right. So Forkwing brought nothing here that we could measure. It only costs much less than before.
+
 ## Result in Codex, first round
 
 24 sessions with GPT-6.3 Astra at medium effort on 31 December 2026, each list once. [All sessions](small-lists-codex.jsonl)
