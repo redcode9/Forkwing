@@ -148,7 +148,9 @@ def servers(model, width, cards):
             stack.callback(proc.kill)
             engines.append((port, proc, log, gpu, before))
         for port, proc, log, gpu, before in engines:
-            for _ in range(240):
+            then = time.monotonic()
+            # Loading all 25 GB of Qwen4 took more than four minutes.
+            while time.monotonic() - then < 900:
                 if proc.poll() is not None:
                     log.seek(max(0, log.tell() - 1500))
                     raise RuntimeError(log.read().decode(errors='replace'))
@@ -159,7 +161,10 @@ def servers(model, width, cards):
                     pass
                 time.sleep(1)
             else:
+                log.seek(max(0, log.seek(0, 2) - 3000))
+                print(log.read().decode(errors='replace'), flush=True)
                 raise TimeoutError('server startup')
+            print(f'Server ready after {time.monotonic() - then:.0f} s', flush=True)
             used = gpu_memory(gpu) - before
             print(f'GPU {gpu} added {used} MiB for {size} model bytes', flush=True)
             if used * 2**20 * 5 < size * 4:
