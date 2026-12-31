@@ -50,3 +50,6 @@ We also run the eight lists once in Codex 0.180 with GPT-6.3 Astra. Its log leav
 The eight lists were finished before the first session of this round. A second agent read all 55 tickets and 63 hidden tests and found eight tests in five lists too strict, for example because they refused a tuple, a `Decimal` or a dictionary without a prototype. We repaired those tests and changed no ticket. Checksum of all files, made as `find case-* -type f | sort | xargs shasum -a 256 | shasum -a 256`: `4c3afe724f7df851193b42443039f3e0ab722fdeb56ef93e211b4a6a3631ccda`.
 
 In Codex every list runs once each way, 24 sessions with GPT-6.3 Astra at medium effort. A session that shows a path of the hidden files in its log is reported as a leak and does not count as right.
+
+**Change before the first Claude session.** A reviewer found that the instructions of `679724b` were 215 bytes too long together with the reminder for Claude Code, and that two sentences contradicted each other for agents that work alone. We repaired both in `943d7b9`. All Claude sessions use that version. The Codex sessions had already started, so they show `679724b`.
+
