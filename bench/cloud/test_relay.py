@@ -275,12 +275,12 @@ class Relay(unittest.TestCase):
         for sides in (0, 1, 2):
             def health(port, path, timeout):
                 self.assertEqual(path, '/health')
-                self.assertLessEqual(timeout, 3)
+                self.assertIn(timeout, (2, 5, 30))
                 if port == 18 and run.call_count == sides:
                     raise HTTPError('', 503, 'loading', {}, None)
                 return {'status': 'ok'}
             save = Mock()
-            with patch.object(kernel, 'parallel') as run, patch('builtins.print'), \
+            with patch.object(kernel, 'parallel', return_value=False) as run, patch('builtins.print'), \
                     patch.object(machine, 'request', health), patch.object(time, 'sleep') as sleep:
                 self.assertTrue(kernel.dispatch(waves, engines, 1, False, save, time.monotonic() + 60, {}))
             self.assertEqual(run.call_count, sides)
@@ -291,12 +291,50 @@ class Relay(unittest.TestCase):
         wave = kernel.schedule(DEV, [], RATE, 'kaggle/a')[0]
         replies = [TimeoutError(), {'status': 'loading'}, {'status': 'ok'}, {'status': 'ok'}]
         save = Mock()
-        with patch.object(machine, 'request', side_effect=replies), patch.object(time, 'sleep'), \
-                patch.object(kernel, 'parallel') as run:
+        with patch.object(machine, 'request', side_effect=replies) as probe, patch.object(time, 'sleep'), \
+                patch.object(kernel, 'parallel', return_value=False) as run:
             engines = [(17, Mock(poll=lambda: None))]
             self.assertFalse(kernel.dispatch([wave], engines, 1, False, save, time.monotonic() + 60, {}))
         save.assert_called_once_with(start=wave, reserved=len(wave))
         self.assertEqual(run.call_count, 2)
+        self.assertEqual([c.kwargs['timeout'] for c in probe.call_args_list], [2, 5, 30, 2])
+
+    def test_slow_health(self):
+        def slow(port, path, timeout):
+            if timeout < 2.2:
+                raise TimeoutError()
+            return {'status': 'ok'}
+        with patch.object(machine, 'request', slow), patch.object(time, 'sleep'):
+            self.assertTrue(machine.healthy(17, Mock(poll=lambda: None)))
+
+    def test_server_fails_despite_health(self):
+        rate = dict(RATE, width=2)
+        waves = kernel.schedule(FINAL, [], rate, 'kaggle/a')[:2]
+        engines = [(port, Mock(poll=lambda: None)) for port in (17, 18)]
+        def save(**fields):
+            events.append(dict(plan=FINAL, machine='kaggle/a', seq=len(events), **fields))
+        def failing(port, slot):
+            return port == 18 and slot < count and (len(events) - 2) // 4 == side
+        def request(port, path, body=None, timeout=None):
+            if path != '/health' and erase and failing(port, int(path[7])):
+                raise HTTPError('', 503, 'loading', {}, None)
+            return {'status': 'ok'}
+        def proxy(port, slot, host, seed, usage, errors):
+            usage.append(dict(read=1, written=1))
+            return nullcontext((10, [503 if failing(port, slot) else 200]))
+        with patch.object(machine, 'proxy', proxy), patch.object(machine, 'request', request), \
+                patch.object(hosts, 'relay_trial', new=lambda *_: dict(exit=0, errors=[], solved=True)), \
+                patch('builtins.print'):
+            for side, erase, count in [(0, False, 2), (1, True, 2), (0, False, 1), (1, True, 1)]:
+                events = []
+                save(clock=rate)
+                stopped = kernel.dispatch(waves, engines, 1, False, save, time.monotonic() + 60, {'case00': {}, 'case01': {}})
+                self.assertEqual(bool(stopped), count == 2)
+                rows = restore(FINAL, events)
+                self.assertEqual(len(rows), 8 if stopped else 16)
+                self.assertFalse(any(r['exit'] == 'interrupted' for r in rows))
+                self.assertEqual(len(comparisons(FINAL, rows)[1]), count * 2)
+                cli.resume(FINAL, events, rows, 'kaggle/a')
 
     def test_one_slot_fails_to_start(self):
         group = kernel.schedule(DEV, [], RATE, 'kaggle/a')[0][:6:2]

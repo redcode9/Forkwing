@@ -91,11 +91,17 @@ def execute(job, engines, barrier, output):
             proxy = machine.proxy(port, job['slot'], job['host'], job.get('seed'), usage, server_errors)
             url, calls = stack.enter_context(proxy)
             if paired or job['way'] in every_agent.WAYS:
-                machine.request(port, f"/slots/{job['slot']}?action=erase", {})
+                try:
+                    machine.request(port, f"/slots/{job['slot']}?action=erase", {})
+                except Exception:
+                    if paired:
+                        job['clear_failed'] = True
+                    raise
         finally:
             # A setup failure on one slot must still release its peers.
             barrier.wait(timeout=20)
         if paired:
+            job['http'] = calls
             result = hosts.relay_trial(job, url, output[job['task']])
         else:
             result = hosts.trial(job, url, proc, output)
@@ -117,6 +123,7 @@ def execute(job, engines, barrier, output):
 def parallel(group, engines, save, output):
     ready = threading.Barrier(len(group))
     stop = False
+    failures = {}
     if 'seed' in group[0]:
         # Keep diagnostics on launch failure without changing the saved reservation.
         group = [dict(job, server_errors=[]) for job in group]
@@ -133,8 +140,13 @@ def parallel(group, engines, save, output):
                            seconds=None, tokens=None, failed=None, broken=None, checked=None,
                            loaded=None, usd=None)
             save(finish=row)
-            stop |= failed_host(row)
-    return stop
+            if 'seed' in job:
+                calls = row.get('http', [])
+                failed = row.get('clear_failed') or (calls and 500 <= calls[-1] < 600)
+                failures.setdefault(job['gpu'], []).append(failed)
+            else:
+                stop |= failed_host(row)
+    return stop or any(len(side) > 1 and all(side) for side in failures.values())
 
 
 def dispatch(waves, engines, seconds, weak, save, deadline, output):
@@ -144,13 +156,17 @@ def dispatch(waves, engines, seconds, weak, save, deadline, output):
         if time.monotonic() + budget >= deadline:
             return True
         if paired:
+            stop = False
             for side in (0, 1):
                 if not all(machine.healthy(port, proc) for port, proc in engines):
                     print('Stopped because a server was unhealthy', flush=True)
                     return True
                 if side == 0:
                     save(start=wave, reserved=wave[-1]['index'] + 1)
-                parallel(wave[side::2], engines, save, output)
+                stop |= parallel(wave[side::2], engines, save, output)
+            if stop:
+                print('Stopped after a server failed on every slot', flush=True)
+                return True
             continue
         save(start=wave)
         stop = parallel(wave, engines, save, output)

@@ -100,13 +100,13 @@ def request(port, path, body=None, timeout=180):
         return json.load(response)
 
 def healthy(port, proc):
-    for attempt in range(3):
+    for attempt, timeout in enumerate((2, 5, 30)):
         if attempt:
             time.sleep(1)
         if proc.poll() is not None:
             return False
         try:
-            reply = request(port, '/health', timeout=2)
+            reply = request(port, '/health', timeout=timeout)
             if isinstance(reply, dict) and reply.get('status') == 'ok':
                 return True
         except (OSError, ValueError, http.client.HTTPException):
