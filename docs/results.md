@@ -27,6 +27,19 @@ AI testers compared the programs without knowing who had made them.
 | [Five programs, first round](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/showcase.md) | Forkwing was the fastest and cheapest, but the favourite only once. Claude Code alone was the favourite three times |
 | [The same five again](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/five-again.md) | Forkwing was the fastest and cheapest again, with 2 of 10 votes. Claude Code alone got 6 |
 
+## Two tasks in the same file
+
+A reader of our [Reddit post](https://www.reddit.com/r/ClaudeCode/comments/1yy5mu6/20_real_tickets_solved_for_208_instead_of_552/) suggested this test. Two tasks change different functions of one file. Git merges them without a conflict. Does the program still work? We tried eight small lists, once each. [Full test](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/same-file.md)
+
+| | Right | Price |
+|---|---:|---:|
+| One agent per task, then a merge by Git | 3 of 8 | $2.55 |
+| **Forkwing** | 8 of 8 | $2.49 |
+| Claude Code alone | 8 of 8 | $1.12 |
+| Ultracode | 8 of 8 | $2.89 |
+
+Forkwing gives such tasks to the same agent. For lists as small as these, one agent alone is just as good and costs less than half.
+
 ## Finding broken changes
 
 In [our own examples](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/check-patches.md) the checker caught 20 of 30 broken changes and raised no false alarm on 30 good ones.

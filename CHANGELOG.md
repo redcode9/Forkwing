@@ -2,6 +2,8 @@
 
 ## v1.12.2 · 2026-12-31
 
+**Two tasks in the same file.** A reader asked whether a clean merge can still break the program. It can. With one agent per task and a merge by Git, only 3 of 8 small lists ended right. Forkwing got all 8 right, and so did Claude Code alone for less than half the price. [Results](docs/results.md#two-tasks-in-the-same-file)
+
 **A small repository.** It now holds only what you install, its tests and three guides. All results are on [one page](docs/results.md). The test programs, raw data and older documents moved to the [`lab` branch](https://github.com/redcode9/Forkwing/tree/lab). The instructions and programs that you install work as before. Two links in the guide for local models point to the new place.
 
 ## v1.12.1 · 2026-12-31
