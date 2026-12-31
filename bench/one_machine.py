@@ -30,11 +30,11 @@ MAC = sys.platform == 'darwin'
 GIB = 2**30
 
 
-def schedule():
+def schedule(turn=1):
     for i, task in enumerate(relay.tasks(PLAN)):
         for j, host in enumerate(('pi', 'opencode')):
             start = (2 * i + j) % 3
-            yield [dict(host=host, task=task, way=way, seed=relay.seed(host, task),
+            yield [dict(host=host, task=task, way=way, seed=relay.seed(host, task) + turn - 1,
                         model='small', gpu=0, slot=0, rate=dict(seconds=420), standin=False, without='')
                    for way in WAYS[start:] + WAYS[:start]]
 
@@ -236,8 +236,9 @@ def main(argv=None):
     parser.add_argument('--model', type=Path, default=LOCAL / 'models' / MODEL)
     if not MAC:
         parser.add_argument('--tools', type=Path, default=Path('/content/tools'))
+    parser.add_argument('--round', type=int, default=1, help='another round uses other seeds')
     args = parser.parse_args(argv)
-    groups = list(schedule())
+    groups = list(schedule(args.round))
     if args.action == 'plan':
         for group in groups:
             for job in group:

@@ -16,3 +16,8 @@ We know these tasks, so the result only decides whether we keep working on the s
 Before these rules, six sessions of the task "spelling" checked that the program works: alone 1 of 2, old relay 0 of 2, new relay 1 of 2. They used other relay versions and do not count.
 
 Run it with [bench/one_machine.py](../../bench/one_machine.py).
+
+## Second round on another computer
+
+Added on 31 December 2026, when three sessions on the Mac were finished and before the first session of this round. A free Colab T4 repeats all 48 sessions with other seeds (`--round 2`). The two rules above then count both rounds together. We show both rounds on their own too. The program is [bench/colab_round.py](../../bench/colab_round.py).
+
