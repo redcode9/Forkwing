@@ -44,6 +44,9 @@ lower the effort or turn thinking off. Check stderr for a warning.
 `--think none` leaves the budget to the host and server.
 
 Use `--without` to skip one or more steps, for example `--without loop,finish`.
+Even with all steps off, the relay turns Claude Code's tool references into
+text. It replaces each image with a short note only when the server reports
+`vision: false` in `/props`.
 
 | Step | What it does |
 |---|---|
