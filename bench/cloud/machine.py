@@ -99,6 +99,20 @@ def request(port, path, body=None, timeout=180):
     with urllib.request.urlopen(req, timeout=timeout) as response:
         return json.load(response)
 
+def healthy(port, proc):
+    for attempt in range(3):
+        if attempt:
+            time.sleep(1)
+        if proc.poll() is not None:
+            return False
+        try:
+            reply = request(port, '/health', timeout=2)
+            if isinstance(reply, dict) and reply.get('status') == 'ok':
+                return True
+        except (OSError, ValueError, http.client.HTTPException):
+            pass
+    return False
+
 def gpu_memory(cards):
     try:
         return sum(int(subprocess.check_output(
@@ -256,20 +270,22 @@ def stop_stream(port, slot, result, link, count):
 
 
 def error_message(data):
-    """Keep only the diagnostic before any quoted input or template excerpt."""
+    """Return a fixed diagnostic. The server may echo unquoted request text."""
     try:
         reply = json.loads(data)
     except (ValueError, RecursionError):
-        return ''
-    if not isinstance(reply, dict):
-        return ''
-    error = reply.get('error', reply)
+        return 'unrecognized'
+    error = reply.get('error', reply) if isinstance(reply, dict) else None
     message = error.get('message') if isinstance(error, dict) else error
-    if not isinstance(message, str):
-        return ''
-    # Template errors name their cause after an excerpt of the template.
-    message = message.rpartition('Jinja Exception: ')[2].strip()
-    return re.split(r"""["'`“‘{\r\n]""", message[:200], 1)[0].rstrip()
+    if isinstance(message, str):
+        message = message.rpartition('Jinja Exception: ')[2].strip()
+        for prefix in ('Unexpected item type', 'image input is not supported', 'Cannot determine type',
+                       'Loading model', 'Failed to parse', 'parse error', 'No user query'):
+            if message.startswith(prefix):
+                return prefix
+        if re.match(r'request \([0-9]+ tokens\) exceeds', message):
+            return 'request (N tokens) exceeds'
+    return 'unrecognized'
 
 
 @contextmanager
@@ -321,7 +337,7 @@ def proxy(port, slot, host, seed=None, usage=None, server_errors=None):
                 self.send_header('Content-Type', result.getheader('Content-Type', 'application/json'))
                 self.send_header('Connection', 'close')
                 if result.status != 200:
-                    error = dict(status=result.status, message='')
+                    error = dict(status=result.status, message='unrecognized')
                     if server_errors is not None:
                         server_errors.append(error)
                     if count is not None and 400 <= result.status < 500:

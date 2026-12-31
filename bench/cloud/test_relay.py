@@ -7,6 +7,7 @@ import tempfile
 import time
 import unittest
 from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 
 from bench.cloud import __main__ as cli
 from bench.cloud import comparisons, hosts, kernel, machine, relay, restore
@@ -65,7 +66,7 @@ class Relay(unittest.TestCase):
             samples = machine.measure([(14, None)], 2, lambda ready: ready.wait(2), 12288)
         self.assertEqual([(r['slot'], r['prompt_n']) for r in samples], [(0, 12290), (1, 12290)])
 
-    def check_recovery(self, count, error):
+    def check_recovery(self, count, error, stage='measure'):
         done = records()[:count]
         events = []
         if done:
@@ -80,7 +81,8 @@ class Relay(unittest.TestCase):
             system.check_output.return_value = 'T4\nT4'
             kernel.hosts.egress.return_value = 'offline'
             cloud.servers.return_value = nullcontext([(11, None), (12, None)])
-            cloud.measure.side_effect = error
+            cloud.measure.return_value = [dict(read=400, write=24, elapsed=36)] * 4
+            getattr(cloud, stage).side_effect = error
             with self.assertRaises(type(error)):
                 kernel.run(FINAL, events, 'kaggle', 'b')
             log = cli.events(Path(tmp))
@@ -95,6 +97,11 @@ class Relay(unittest.TestCase):
 
     def test_warm_failure_after_four_sessions(self):
         self.check_recovery(4, TimeoutError('probe'))
+
+    def test_setup_failure_keeps_reservations(self):
+        for stage in ('install', 'servers', 'check_wire'):
+            with self.subTest(stage=stage):
+                self.check_recovery(4, RuntimeError('setup'), stage)
 
     def test_selected_sources(self):
         # Exercise the archive check before these files have a commit.
@@ -176,7 +183,8 @@ class Relay(unittest.TestCase):
 
     def test_pull_old_runs(self):
         for commit, model in [('2a70aad', 'ornith'), ('30d6aa6', 'ornith'),
-                              ('d720eea', 'ornith'), ('d720eea', 'qwen')]:
+                              ('d720eea', 'ornith'), ('d720eea', 'qwen'),
+                              ('fb279cb', 'ornith'), ('fb279cb', 'qwen')]:
             plan = dict(DEV, commit=commit, model=model, standin=False)
             options = ['--without', 'loop'] if commit == '2a70aad' else []
             if not options:
@@ -190,10 +198,12 @@ class Relay(unittest.TestCase):
                 for job in wave:
                     job.pop('think')
             log = [dict(clock=RATE), dict(start=wave)]
-            if commit == 'd720eea':
+            if commit in ('d720eea', 'fb279cb'):
                 log[-1]['reserved'] = 2
                 log.insert(0, dict(warmup=1, ready=True, samples=[]))
             log.extend(dict(finish=dict(job, exit='timeout', solved=False)) for job in wave)
+            if commit == 'fb279cb':
+                log[-1]['finish'].update(server_errors=[dict(status=400, message='old diagnostic')])
             log.append(dict(reserved=2))
             lines = [cli.pack(dict(event, seq=i, plan=plan, machine='kaggle/' + slug)) for i, event in enumerate(log)]
             with tempfile.TemporaryDirectory() as tmp, patch.object(cli, 'STORE', Path(tmp)), \
@@ -253,10 +263,40 @@ class Relay(unittest.TestCase):
         proc = Mock()
         proc.poll.side_effect = [None, 1]
         save = Mock()
-        with patch.object(kernel, 'parallel') as run, patch('builtins.print'):
+        with patch.object(kernel, 'parallel') as run, patch('builtins.print'), \
+                patch.object(machine, 'request', return_value={'status': 'ok'}):
             self.assertTrue(kernel.dispatch(waves, [(17, proc)], 1, False, save, time.monotonic() + 60, {}))
         self.assertEqual(run.call_count, 1)
         save.assert_called_once_with(start=waves[0], reserved=len(waves[0]))
+
+    def test_live_server_stops_before_either_side(self):
+        waves = kernel.schedule(FINAL, [], RATE, 'kaggle/a')
+        engines = [(port, Mock(poll=lambda: None)) for port in (17, 18)]
+        for sides in (0, 1, 2):
+            def health(port, path, timeout):
+                self.assertEqual(path, '/health')
+                self.assertLessEqual(timeout, 3)
+                if port == 18 and run.call_count == sides:
+                    raise HTTPError('', 503, 'loading', {}, None)
+                return {'status': 'ok'}
+            save = Mock()
+            with patch.object(kernel, 'parallel') as run, patch('builtins.print'), \
+                    patch.object(machine, 'request', health), patch.object(time, 'sleep') as sleep:
+                self.assertTrue(kernel.dispatch(waves, engines, 1, False, save, time.monotonic() + 60, {}))
+            self.assertEqual(run.call_count, sides)
+            self.assertEqual(save.call_count, int(sides > 0))
+            self.assertEqual(sleep.call_count, 2)
+
+    def test_server_recovers_before_reservation(self):
+        wave = kernel.schedule(DEV, [], RATE, 'kaggle/a')[0]
+        replies = [TimeoutError(), {'status': 'loading'}, {'status': 'ok'}, {'status': 'ok'}]
+        save = Mock()
+        with patch.object(machine, 'request', side_effect=replies), patch.object(time, 'sleep'), \
+                patch.object(kernel, 'parallel') as run:
+            engines = [(17, Mock(poll=lambda: None))]
+            self.assertFalse(kernel.dispatch([wave], engines, 1, False, save, time.monotonic() + 60, {}))
+        save.assert_called_once_with(start=wave, reserved=len(wave))
+        self.assertEqual(run.call_count, 2)
 
     def test_one_slot_fails_to_start(self):
         group = kernel.schedule(DEV, [], RATE, 'kaggle/a')[0][:6:2]
@@ -513,20 +553,26 @@ class Relay(unittest.TestCase):
             self.assertEqual(sent[3], {'Content-Type': 'application/json'})
 
     def test_server_message(self):
-        for quote in ('"', "'", '`', '“', '\n', '{'):
-            data = json.dumps(dict(error=dict(message='parse error: ' + quote + 'request text')))
-            self.assertEqual(machine.error_message(data), 'parse error:')
-        self.assertEqual(machine.error_message(json.dumps(dict(message='a' * 201))), 'a' * 200)
+        for prefix in ('Unexpected item type', 'image input is not supported', 'Cannot determine type',
+                       'Loading model', 'Failed to parse', 'parse error', 'No user query'):
+            for quote in ('', '"', "'", '`', '“', '\n', '{'):
+                data = json.dumps(dict(error=dict(message=prefix + ': ' + quote + 'request text')))
+                self.assertEqual(machine.error_message(data), prefix)
+        long = json.dumps(dict(message='request (40000 tokens) exceeds context: private'))
+        self.assertEqual(machine.error_message(long), 'request (N tokens) exceeds')
         template = '\n---\nWhile executing at line 33 in source:\n...e %}\nError: Jinja Exception: Unexpected item type.'
-        self.assertEqual(machine.error_message(json.dumps(dict(error=dict(message=template)))), 'Unexpected item type.')
-        for data in (b'raw text', b'{"content":"model reply"}', b'{"error":{"message":["file text"]}}'):
-            self.assertEqual(machine.error_message(data), '')
+        self.assertEqual(machine.error_message(json.dumps(dict(error=dict(message=template)))), 'Unexpected item type')
+        for data in (b'raw text', b'{"content":"model reply"}', b'{"error":{"message":["file text"]}}',
+                     b'{"message":"private request text"}', b'{"error":"unknown: parse error"}'):
+            self.assertEqual(machine.error_message(data), 'unrecognized')
 
     def test_rejected_calls_both_ways(self):
         def trial(*_):
             handler = server.call_args.args[1]
             reply = connect.return_value.getresponse.return_value
-            reply.status = 200
+            reply.status = 503
+            reply.read.return_value = b'{"message":"Loading model: private"}'
+            handler.do_GET(Mock(path='/props', wfile=io.BytesIO()))
             reply.read1.side_effect = [b'{"timings":{"prompt_n":20,"predicted_n":3}}', b'']
             for status in (200, 400, last):
                 reply.status = status
@@ -545,7 +591,8 @@ class Relay(unittest.TestCase):
                     row = kernel.execute(job, [(17, Mock(poll=lambda: None)), (18, Mock(poll=lambda: None))],
                                          Mock(), {'spelling': {}})
                     self.assertEqual(row['http'], [200, 400, last])
-                    self.assertEqual(row['server_errors'], [dict(status=c, message='bad input:') for c in (400, last)])
+                    self.assertEqual(row['server_errors'], [dict(status=503, message='Loading model'),
+                                     dict(status=400, message='unrecognized'), dict(status=last, message='unrecognized')])
                     self.assertEqual(row['turns'], 3)
                     self.assertEqual(row['interruption'], last == 500)
                     if last == 422:

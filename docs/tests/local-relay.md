@@ -85,7 +85,7 @@ slot reads at least 150 tokens/s, writes at least eight tokens/s and
 finishes within 100 seconds. Stop after five rounds if this fails.
 Record each round, slot, prompt length, rates and elapsed time. The last
 round supplies the clock rates. No probe counts towards a session.
-Clear slots before each side. If warm-up fails, save the number of
+Clear slots before each side. If setup fails, save the number of
 sessions already reserved so `--resume` can pick up where it stopped.
 
 Since `3122c1d` the [server command](../../bench/cloud/machine.py) sets
@@ -160,15 +160,17 @@ until it goes idle. Only then can a retry use the slot. A missing count
 stays unknown. Turns count generation requests to the server.
 
 In new runs a generation request rejected with 4xx counts as one call
-with zero tokens. Judge the session as it ended. A 5xx response interrupts the
-pair. Both ways record each non-200 status in `server_errors` with up
-to 200 characters of the server message. Stop before quoted input or
-a new line. Leave the message empty without a readable diagnostic.
+with zero tokens. Judge the session as it ended. A 5xx on a generation
+request interrupts the pair. A failed `/props` probe only goes in the log.
+Both ways record each non-200 status in `server_errors` with a fixed
+diagnostic or `unrecognized`. The server can echo request text, so we
+discard the original message.
 
 Finish all other pairs before retrying interrupted pairs, including
 after a restart. If the retry also stops, show both attempts and mark
-the pair missing. Neither side enters the score. A dead model server
-still stops the machine.
+the pair missing. Neither side enters the score. Check each server's
+`/health` before reserving a wave and again before the second side.
+Stop if a server dies or fails three checks in a row.
 
 The first table reports solves and faults on all scored sessions. “Both” counts
 shared solves. Time, read, written and turns are totals on those pairs.
@@ -268,15 +270,20 @@ In round 5 they read 434.3 to 708.5 tokens/s and wrote 8.8 to 23.5.
 
 1. **Claude Code caller, first attempt.** Plain solved it. The relay
    side got ten HTTP 200 replies and then eleven HTTP 500 replies in
-   a row. It exited 1 without changing a file. Most likely ToolSearch
-   returned a `tool_reference` that the chat template could not handle
-   on later calls. The log lacks the error text. This can happen on
-   either side.
+   a row. It exited 1 without changing a file. On a Mac with the same
+   server version and model, a `tool_reference` block caused HTTP 500
+   on every later request. ToolSearch likely returned such a block in
+   this session. The log lacks the request and error text, so we cannot
+   confirm the cause. This can happen on either side.
 2. **Claude Code caller, second attempt.** The relay solved it. Plain
    exited 0 without changing a file. Only this second pair counts.
 3. **Codex resume.** Plain timed out with the starting files. The relay
-   sent a reminder in the wrong form. The log shows 14 HTTP 200 replies
-   and one HTTP 400. Codex exited 0 with five checks still failing.
+   sent a reminder. The log shows 14 HTTP 200 replies and one HTTP 400.
+   On the Mac we sent the relay's exact old reminder format to the same
+   server version with the same model. The old format gave
+   `Cannot determine type of 'item'`. The new format got HTTP 200.
+   The log does not tell us why the server returned 400.
+   Codex exited 0 with five checks still failing.
    Missing token counts for the rejection made the runner stop again.
    It left this pair awaiting a retry and 17 pairs unstarted.
 

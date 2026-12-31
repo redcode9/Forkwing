@@ -107,7 +107,6 @@ def execute(job, engines, barrier, output):
         normal = result['exit'] == 0 and not result['errors']
         result.update(turns=len(usage), uncounted=unknown, server_errors=server_errors,
                       interruption=proc.poll() is not None or any(c >= 500 for c in calls)
-                      or any(e['status'] >= 500 for e in server_errors)
                       or normal and bool(unknown or not usage))
         for key in ('read', 'written'):
             result[key] = sum(count[key] for count in usage) if usage and not unknown else None
@@ -139,23 +138,19 @@ def parallel(group, engines, save, output):
 
 
 def dispatch(waves, engines, seconds, weak, save, deadline, output):
-    def dead():
-        return any(proc.poll() is not None for _, proc in engines)
-
     for wave in waves:
         paired = 'seed' in wave[0]
         budget = 2 * (seconds + 10) if paired else seconds + (240 if weak else 25)
         if time.monotonic() + budget >= deadline:
             return True
         if paired:
-            if dead():
-                return True
-            save(start=wave, reserved=wave[-1]['index'] + 1)
-            for side in (wave[::2], wave[1::2]):
-                parallel(side, engines, save, output)
-                if dead():
-                    print('Stopped after a server died', flush=True)
+            for side in (0, 1):
+                if not all(machine.healthy(port, proc) for port, proc in engines):
+                    print('Stopped because a server was unhealthy', flush=True)
                     return True
+                if side == 0:
+                    save(start=wave, reserved=wave[-1]['index'] + 1)
+                parallel(wave[side::2], engines, save, output)
             continue
         save(start=wave)
         stop = parallel(wave, engines, save, output)
@@ -207,11 +202,13 @@ def run(plan, prior, target, slug, cases=None):
         prior.append(record)
         print('FW1 ' + line, flush=True)
 
-    cards = subprocess.check_output(['nvidia-smi', '--query-gpu=name', '--format=csv,noheader'],
-                                    text=True).splitlines()
-    if len(cards) != (1 if target == 'colab' else 2) or not all('T4' in c for c in cards):
-        raise RuntimeError('unexpected T4 allocation')
-    with ExitStack() as stack:
+    with ExitStack() as stack, ExitStack() as setup:
+        if paired:
+            setup.callback(save, reserved=len(rows))
+        cards = subprocess.check_output(['nvidia-smi', '--query-gpu=name', '--format=csv,noheader'],
+                                        text=True).splitlines()
+        if len(cards) != (1 if target == 'colab' else 2) or not all('T4' in c for c in cards):
+            raise RuntimeError('unexpected T4 allocation')
         tools = Path(stack.enter_context(tempfile.TemporaryDirectory()))
         machine.install(tools, weak, paired)
         hosts.configure(tools, weak)
@@ -234,11 +231,7 @@ def run(plan, prior, target, slug, cases=None):
         samples = {}
         for n in loads:
             if paired:
-                try:
-                    samples[n] = warm_slots(engines, n, save)
-                except Exception:
-                    save(reserved=len(rows))
-                    raise
+                samples[n] = warm_slots(engines, n, save)
             elif n <= capacity:
                 samples[n] = machine.measure(engines, n, fixture)
                 save(load=n, samples=samples[n])
@@ -263,6 +256,7 @@ def run(plan, prior, target, slug, cases=None):
                 raise TimeoutError('no smoke time left')
         save(clock=clock)
         suite.SECONDS = clock['seconds']
+        setup.pop_all()  # From here each wave saves its own reservation.
         stopped = dispatch(waves, engines, suite.SECONDS, weak, save, deadline, output)
         rows = restore(plan, prior)
         scored, retries = comparisons(plan, rows)
