@@ -46,3 +46,7 @@ The lead now does small tasks itself, however many there are, and shares out onl
 We test it with eight other new lists of three to twelve small tickets, written and checked in the same way. Rules 2, 3, 4 and 6 stay as they are. Rule 5 changes, because low cost is now the normal way: one round of the twenty larger tickets **without** the sentence about low cost must be shared out among small-model agents, solve at least 18 and cost at most $2.72.
 
 We also run the eight lists once in Codex 0.180 with GPT-6.3 Astra. Its log leaves out the tokens of agents that it starts. So we only ask whether every list is right and whether the new instructions start no agent there. This run decides nothing about the price.
+
+The eight lists were finished before the first session of this round. A second agent read all 55 tickets and 63 hidden tests and found eight tests in five lists too strict, for example because they refused a tuple, a `Decimal` or a dictionary without a prototype. We repaired those tests and changed no ticket. Checksum of all files, made as `find case-* -type f | sort | xargs shasum -a 256 | shasum -a 256`: `4c3afe724f7df851193b42443039f3e0ab722fdeb56ef93e211b4a6a3631ccda`.
+
+In Codex every list runs once each way, 24 sessions with GPT-6.3 Astra at medium effort. A session that shows a path of the hidden files in its log is reported as a leak and does not count as right.
