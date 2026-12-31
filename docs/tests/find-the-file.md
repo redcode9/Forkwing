@@ -21,3 +21,19 @@ Run it with [bench/one_machine.py](../../bench/one_machine.py).
 
 Added on 31 December 2026, when three sessions on the Mac were finished and before the first session of this round. A free Colab T4 repeats all 48 sessions with other seeds (`--round 2`). The two rules above then count both rounds together. We show both rounds on their own too. The program is [bench/colab_round.py](../../bench/colab_round.py).
 
+## Result
+
+Both rounds are complete, 96 sessions without an interruption. [All sessions](find-the-file.jsonl)
+
+| | Solved, Mac | Solved, Colab | Solved, both | Projects broken | Changed nothing |
+|---|---:|---:|---:|---:|---:|
+| Agent alone | 1 of 16 | 0 of 16 | 1 of 32 | 5 of 32 | 17 of 32 |
+| Relay of 1.12.1 | 2 of 16 | 1 of 16 | 3 of 32 | 11 of 32 | 8 of 32 |
+| Relay with the search | 3 of 16 | 1 of 16 | 4 of 32 | 11 of 32 | 3 of 32 |
+
+The search passes both rules: 4 solved instead of 3, one more in a task that names no file (the queue), and as many broken projects as without it. One task more is weak evidence, so we claim nothing from it.
+
+**The important result is a bad one.** With either relay Qwen3 4B broke 11 of 32 projects, and only 5 when it worked alone. Alone it often changed nothing, so it had less chance to break something. In 20 of the 22 broken sessions with a relay it had run a test command. In 19 of the 22 the relay had reminded it once to repair what fails. It tried, failed again and ended anyway. The relay reminds only once, and that is what we change next.
+
+This model solved almost none of these tasks in any way. It is too small for them.
+
