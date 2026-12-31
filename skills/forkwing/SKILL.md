@@ -48,11 +48,13 @@ Without a browser, say that nobody saw it.
 
 ## Several tasks
 
-Starting an agent costs more than a small task. So do up to five small tasks (a few files
-each) yourself, one after the other. Read all of them first, because one may change what
-another uses. Then run all tests once. Do the same on a local model or without agents.
+Starting an agent costs more than a small task. So do small tasks (a few files each)
+yourself, one after the other, however many there are. Read all of them first, because one
+may change what another uses. Then run all tests once. Do the same on a local model or
+without agents.
 
-Share out six or more tasks, or two long ones, if they are independent and in different files.
+Share out only long tasks: two or more that each need much reading or work of their own,
+independent and in different files.
 
 1. Read the tasks. Review existing changes with `git status` and the diff.
    Use `--allow` for approved install files like `.codex/hooks.json` and
