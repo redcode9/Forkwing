@@ -1,4 +1,4 @@
-"""One local Qwen3 server. Repeat run with the same arguments to resume.
+"""One local model server, Qwen3 4B or with --use ornith Ornith 9B. Repeat run with the same arguments to resume.
 
 On a disposable root Colab T4, supply --server, --model and a --tools
 directory containing the cloud pi, opencode, node and rg executables.
@@ -25,17 +25,18 @@ from bench.cloud import failed_host, hosts, kernel, machine, relay
 PLAN = dict(suite='relay-dev', model='small')
 WAYS = (*relay.WAYS, 'relay-new')
 LOCAL = agent_host.CACHE / 'local'
-MODEL, SHA = machine.MODELS['small'][1][0]
+MODEL = machine.MODELS['small'][1][0][0]
+SECONDS = dict(small=420, ornith=900)  # the limits of the earlier tests
 MAC = sys.platform == 'darwin'
 GIB = 2**30
 
 
-def schedule(turn=1):
+def schedule(turn=1, model='small'):
     for i, task in enumerate(relay.tasks(PLAN)):
         for j, host in enumerate(('pi', 'opencode')):
             start = (2 * i + j) % 3
             yield [dict(host=host, task=task, way=way, seed=relay.seed(host, task) + turn - 1,
-                        model='small', gpu=0, slot=0, rate=dict(seconds=420), standin=False, without='')
+                        model=model, gpu=0, slot=0, rate=dict(seconds=SECONDS[model]), standin=False, without='')
                    for way in WAYS[start:] + WAYS[:start]]
 
 
@@ -84,8 +85,8 @@ def check_tools(args):
             if not actual.strip() or actual.split()[-1].removeprefix('v') != version:
                 raise SystemExit(f'Expected {name} {version}, found {actual.strip()}')
     with args.model.open('rb') as f:
-        if hashlib.file_digest(f, 'sha256').hexdigest() != SHA:
-            raise SystemExit(f'Wrong small model digest for {args.model}')
+        if hashlib.file_digest(f, 'sha256').hexdigest() != machine.MODELS[args.use][1][0][1]:
+            raise SystemExit(f'Wrong model digest for {args.model}')
     if not MAC:
         os.environ['PATH'] = str(tools) + ':' + os.environ['PATH']
         hosts.configure(tools, False)  # Disposable root Colab kernel with preinstalled tools.
@@ -163,7 +164,7 @@ def server(args):
                     signal.SIGUSR1, signal.SIGUSR2, signal.SIGXCPU, signal.SIGXFSZ,
                     signal.SIGVTALRM, signal.SIGPROF):
             stack.callback(signal.signal, sig, signal.signal(sig, stop))
-        with machine.servers('small', 1, 1, binary=args.server, weights=args.model, metal=MAC) as engines:
+        with machine.servers(args.use, 1, 1, binary=args.server, weights=args.model, metal=MAC) as engines:
             yield engines
 
 
@@ -236,9 +237,10 @@ def main(argv=None):
     parser.add_argument('--model', type=Path, default=LOCAL / 'models' / MODEL)
     if not MAC:
         parser.add_argument('--tools', type=Path, default=Path('/content/tools'))
+    parser.add_argument('--use', choices=tuple(SECONDS), default='small')
     parser.add_argument('--round', type=int, default=1, help='another round uses other seeds')
     args = parser.parse_args(argv)
-    groups = list(schedule(args.round))
+    groups = list(schedule(args.round, args.use))
     if args.action == 'plan':
         for group in groups:
             for job in group:

@@ -37,3 +37,11 @@ The search passes both rules: 4 solved instead of 3, one more in a task that nam
 
 This model solved almost none of these tasks in any way. It is too small for them.
 
+## The same question with a stronger model
+
+Rules fixed on 1 January 2027, before the first session. Qwen3 4B is too weak to show much here. Ornith 9B (Q4_K_M) solved about half of these tasks in an [earlier test](local-relay.md#ornith-at-900-seconds), so it can show more.
+
+- A free Colab T4 runs the same 48 sessions with `--use ornith --round 5`. A session may take 900 seconds, as in the earlier test.
+- The search stays if the relay with it (`3204c06`) solves at least as many tasks as the relay of 1.12.1 (`679724b`) and breaks at most one project more. Otherwise we take it back, also for smaller models.
+- Colab can end a free session early. Then only complete groups of three count, and we say how many there were. With fewer than twelve groups we decide nothing.
+- We know these tasks, so the result says nothing about new ones.

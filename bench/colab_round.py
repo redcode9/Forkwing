@@ -1,10 +1,10 @@
-"""One round of bench/one_machine.py on a fresh Colab T4: colab run --gpu T4 --timeout 0 bench/colab_round.py LAB_COMMIT OLD NEW ROUND"""
+"""One round of bench/one_machine.py on a fresh Colab T4: colab run --gpu T4 --timeout 0 bench/colab_round.py LAB_COMMIT OLD NEW ROUND [small|ornith]"""
 import os
 from pathlib import Path
 import subprocess
 import sys
 
-lab, old, new, turn = sys.argv[1:5]
+lab, old, new, turn, use = (*sys.argv[1:], 'small')[:5]
 work = Path('/content/forkwing-lab')
 
 
@@ -23,11 +23,11 @@ from bench.cloud import machine  # noqa: E402
 tools = Path('/content/tools')
 tools.mkdir()
 machine.install(tools, False)
-repository, [(name, checksum)] = machine.MODELS['small']
+repository, [(name, checksum)] = machine.MODELS[use]
 machine.fetch(Path('/content') / name, f'https://huggingface.co/{repository}/resolve/main/{name}', checksum)
 print('ready', flush=True)
 code = subprocess.call([sys.executable, '-u', '-m', 'bench.one_machine', 'run', '--relay-old', '/content/old', '--relay-new', '/content/new',
-                        '--round', turn, '--server', str(tools / 'llama-server'), '--tools', str(tools), '--model', f'/content/{name}',
+                        '--round', turn, '--use', use, '--server', str(tools / 'llama-server'), '--tools', str(tools), '--model', f'/content/{name}',
                         '--out', '/content/runs.jsonl'])
 for line in Path('/content/runs.jsonl').read_text().splitlines():
     print('ROW', line, flush=True)
