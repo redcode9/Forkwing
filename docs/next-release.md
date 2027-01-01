@@ -11,9 +11,9 @@ No test can promise the best result for every project. "Better" here means bette
 | 3. No loss of quality | Over all price tests together, at least 100 large tickets each way, Forkwing solves no more than 1 in 100 fewer. No new broken projects | 57 of 60 against 59 of 60. Not met |
 | 4. Small lists | At most 1.25 times the price of the agent alone, every list as good | [Passed](tests/small-lists.md), 1.14 times |
 | 5. Local models | New tasks, two models, two agents. With Forkwing more solved in total for each model, and no more broken projects than without it | Half done. With [step by step](tests/step-by-step.md) Qwen3 4B solves 25 of 55, and 2 alone, and breaks less. The second model and the second agent are missing |
-| 6. Ultracode | The [twenty tickets](tests/ultracode.md), both ways of asking. Forkwing solves at least as many on average for a lower price | Half done |
+| 6. Ultracode | The [twenty tickets](tests/ultracode.md), both ways of asking. Forkwing solves at least as many on average for a lower price | **Passed**, with one round of Ultracode: 19 and 19 solved, $2.35 against $7.16 and $15.22 |
 | 7. Simpler ways | One plain sentence instead of Forkwing, Haiku alone, and asking the agent for low cost. We say what Forkwing adds to each | Not run |
-| 8. Questions from readers | [Two tickets in one file](tests/same-file.md), [three runs instead of one](tests/repeat.md), a comparison with Ultracode | Two of three done |
+| 8. Questions from readers | [Two tickets in one file](tests/same-file.md), [three runs instead of one](tests/repeat.md), a comparison with Ultracode | **Done** |
 | 9. Every agent, nothing to choose | Claude Code, Codex, OpenCode and Pi, each with a hosted and a local model where it can use one. The user installs Forkwing and types a normal request. It starts by itself and picks the right way: alone, shared out, or step by step for a local model | Starts by itself in Claude Code only. A local model still needs its own command |
 
 ## How we spend the limits
