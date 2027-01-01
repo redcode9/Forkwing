@@ -10,7 +10,7 @@ project rules. Keep local changes.
 
 ## Clear work: just do it
 
-If it fits one session, even when named. No plan or agents unless asked.
+One task that fits one session, even when named. No plan or agents unless asked.
 For a whole new program read `references/new-program.md`, else no other guide.
 
 1. Read the code and callers.
@@ -20,7 +20,7 @@ For a whole new program read `references/new-program.md`, else no other guide.
 
 ## Plain commands
 
-A host refuses a command that it cannot read, and its text is lost. So:
+A host refuses a command that it cannot read. So:
 
 - No `$` names, loops or `$( )`: `cat tickets/*`, not `for f in tickets/*`.
 - No `NAME=value` before a command. For `check.py`:
@@ -48,12 +48,14 @@ Without a browser, say that nobody saw it.
 
 ## Several tasks
 
-Read all tasks first. Do small ones yourself in order, however many. On a local model or
+Read all tasks. Do small ones yourself in order, however many. On a local model or
 without agents, do them all so. If one changes what another uses, add and run one test
-that checks both changes together. At the end run every test command once:
+of both together. At the end run every test command once:
 `python3 [skill folder]/scripts/check.py "[command]" "[command]"`.
 
-Share out only long tasks: two or more independent ones that each need much work.
+Share out only long tasks: over ten lines of text each, or over an hour of human work.
+Do so with two or more independent ones, even if you could do them: a small model is
+cheaper.
 
 1. Review existing changes with `git status` and the diff. Use `--allow` for approved
    install files like `.codex/hooks.json` and `AGENTS.md` or ask the user to commit them
@@ -74,8 +76,7 @@ Share out only long tasks: two or more independent ones that each need much work
 
    `python3 [skill folder]/scripts/check.py --all --allow [path] --allow [path]`
 
-   It repeats saved commands and tests callers. Even if tests pass, review all changed
-   logic once (`git diff -U1 HEAD` plus new files). Trace suspect calls to real APIs and
+   Even if tests pass, review all changed logic once (`git diff -U1 HEAD` plus new files). Trace suspect calls to real APIs and
    callers. Match every task number and command to the reports. If any are missing, save
    all again with `--task [number] "[command]"` and repeat `--all`. Outside Git, give all
    commands together without `--all` or `--allow`.
@@ -98,7 +99,7 @@ details are yours: take the usual one, report it.
 To continue, read any handoff note, then check `git status`, the diff and the tests, and
 trust them over it. If someone calls it done, check every requirement against the
 code first. For work that outlasts the session keep a short note outside the commit: goal,
-done and how checked, open, decisions with reasons, what failed. Replace old lines.
+done and how checked, open, decisions with reasons, what failed.
 
 ## Other cases
 

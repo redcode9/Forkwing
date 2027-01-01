@@ -58,7 +58,7 @@ class Pages(unittest.TestCase):
     def test_the_pictures_show_what_the_skill_says(self):
         skill = " ".join(" ".join((ROOT / "skills/forkwing" / name).read_text(encoding="utf-8") for name in ("SKILL.md", "references/new-program.md")).split())
         for quote in ("Start one per group in one message", "Put tasks together if they share a file",
-                      "add and run one test that checks both changes together.", "It repeats saved commands and tests callers.",
+                      "add and run one test of both together.", "It repeats saved commands and tests callers.",
                       "Read the Related lines even on exit 0.", "For UNKNOWN or NOT RUN, read the reason.",
                       "Leaves something half done, goes elsewhere and comes back.", "It uses computer and phone size", "Repair the worst in one go, look again",
                       "Use the host's small model, if you can choose it, for every worker unless told otherwise.", "The lead fixes new failures and review findings, then retests together."):

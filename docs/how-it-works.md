@@ -99,8 +99,9 @@ skill files stay out. Review the diff again after tests.
 
 ## Which model does the work?
 
-Your session's model does small tasks itself, however many there are. When long tasks are
-shared out, the host's small model starts each one, unless you ask for another. A worker
+Your session's model does small tasks itself, however many there are. A task is long if its
+text has more than ten lines or a person would need over an hour. Two or more independent long
+tasks are shared out. The host's small model starts each one, unless you ask for another. A worker
 hands its task back after two failed repairs in a row. The lead checks all changes together,
 reads the changed logic and repairs what is wrong.
 
