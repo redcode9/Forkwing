@@ -30,3 +30,5 @@ Forkwing started by itself and gave the twenty tickets to ten agents with Haiku.
 ## New start with the version for the release
 
 *Written after the first round, before any session of the new version.* The release will also have the repaired waiting rule and the parts for local models. So the three rounds start again with that version. Claude Code alone does not depend on our version, so its first round stays. The rules stay the same, with one more: Forkwing may not run into the limit of three hours. For a session that goes on after its report we calculate the rest of the price as above.
+
+The version for these rounds is `0eddff5`.

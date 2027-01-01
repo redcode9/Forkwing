@@ -14,7 +14,7 @@ No test can promise the best result for every project. "Better" here means bette
 | 6. Ultracode | The [twenty tickets](tests/ultracode.md), both ways of asking. Forkwing solves at least as many on average for a lower price | **Passed**, with one round of Ultracode: 19 and 19 solved, $2.35 against $7.16 and $15.22 |
 | 7. Simpler ways | One plain sentence instead of Forkwing, Haiku alone, and asking the agent for low cost. We say what Forkwing adds to each | Not run |
 | 8. Questions from readers | [Two tickets in one file](tests/same-file.md), [three runs instead of one](tests/repeat.md), a comparison with Ultracode | **Done** |
-| 9. Every agent, nothing to choose | Claude Code, Codex, OpenCode and Pi, each with a hosted and a local model where it can use one. The user installs Forkwing and types a normal request. It starts by itself and picks the right way: alone, shared out, or step by step for a local model | Starts by itself in Claude Code only. A local model still needs its own command |
+| 9. Every agent, nothing to choose | Claude Code, Codex, OpenCode and Pi, each with a hosted and a local model where it can use one. The user installs Forkwing and types a normal request. It starts by itself and picks the right way: alone, shared out, or step by step for a local model | Starts by itself in Claude Code, and with a local model in Pi and OpenCode, where it is [in test](tests/step-by-step.md). Codex is not tested |
 
 ## How we spend the limits
 
