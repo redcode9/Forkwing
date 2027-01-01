@@ -8,11 +8,17 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 TEST = re.compile(r'(^|/)(tests?|__tests__|spec)/|(^|/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$')
+NAME = re.compile(r'^[ \t]*(?:(?:export|default|public|pub|static|async)[ \t]+)*(?:def|class|function|func|fn|interface|struct)[ \t]+'
+                  r'(?:\([^)]*\)[ \t]*)?(\w+)|^export[ \t]+(?:const|let|var)[ \t]+(\w+)', re.M)
 ONE = ('Do only this task and change only what it needs. Read the code first, then edit the files. '
        'Keep what already works.\n\n{}')
 AGAIN = 'No file has changed yet. Edit the files now.\n\n' + ONE
 REPAIR = ('An agent has started this task and its changes are in the files. Since then old behaviour is broken or a '
           'test fails:\n\n{}\n\nRepair the code. Leave old tests as they are, unless the task asks for a change.\n\n' + ONE)
+CHECK = ('An agent says that this task is done. It often forgets a part. Read the task one sentence at a time and compare '
+         'the code with it. For every sentence run one small example with exact values, also for zero, empty, equal and '
+         'missing ones if the task speaks of them. Work out each expected value from the task, not from the code. Repair '
+         'the code where it differs, and a new test that expects something else than the task. Change nothing else.\n\n{}')
 HEADLESS = dict(pi=['--print'], claude=['--permission-mode', 'acceptEdits', '-p'],
                 codex=['exec', '--sandbox', 'workspace-write'], opencode=['run'])
 
@@ -86,6 +92,20 @@ class Project:
                              env=env, capture_output=True, text=True, errors='replace')
         return '' if run.returncode == 0 else (run.stdout + run.stderr).strip()[-2500:]
 
+    def names(self, commit, paths):
+        found = set()
+        for path in paths:
+            if not TEST.search(path):
+                found.update(a or b for a, b in NAME.findall(self.git('show', f'{commit}:{path}')))
+        return found
+
+    def lost(self, old, text):
+        """Functions and classes that were there before and are nowhere now, unless the task speaks of them."""
+        new = self.save()
+        gone = self.names(old, self.changed(old, new, 'DMT'))
+        gone = {n for n in gone - self.names(new, self.changed(old, new, 'AMT')) if not re.search(rf'\b{n}\b', text)}
+        return gone and 'These names are gone from the code, and the task does not ask for that. Put them back:\n' + ', '.join(sorted(gone))
+
     def fault(self, old):
         """New failures, also with the old tests as they were."""
         found = self.broken(old)
@@ -113,10 +133,15 @@ def work(project, todo, ask, say=print):
         if not project.changed(old, project.save()):
             result[name] = 'not done, no file changed'
             continue
-        found = project.fault(old)
+        found = project.lost(old, text) or project.fault(old)
         if found:
             ask(REPAIR.format(found, text))
-            found = project.fault(old)
+            found = project.lost(old, text) or project.fault(old)
+        if not found:
+            good = project.save()
+            ask(CHECK.format(text))
+            if project.changed(good, project.save()) and (project.lost(old, text) or project.fault(old)):
+                project.back(good)
         result[name] = 'done'
         if found:
             new = project.save()
@@ -125,7 +150,7 @@ def work(project, todo, ask, say=print):
             tests = [p for p in project.changed(old, new) if TEST.search(p)]
             if tests:
                 project.back(old, tests)
-            if tests and project.changed(old, project.save()) and not project.broken(old):
+            if tests and project.changed(old, project.save()) and not (project.lost(old, text) or project.broken(old)):
                 result[name] = 'done, but its own tests failed and are taken out'
             else:
                 project.back(old)

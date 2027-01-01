@@ -48,8 +48,11 @@ Without a browser, say that nobody saw it.
 
 ## Several tasks
 
-Read all tasks. Do small ones yourself in order, however many. On a local model or
-without agents, do them all so. If one changes what another uses, add and run one test
+If your model runs on this computer, do not start yet. Run this once and report what it prints:
+`python3 [skill folder]/scripts/local.py run [pi, opencode, claude or codex] --tasks [their files or folder]`.
+
+Else read all tasks. Do small ones yourself in order, however many. Without agents, do
+them all so. If one changes what another uses, add and run one test
 of both together. At the end run every test command once:
 `python3 [skill folder]/scripts/check.py "[command]" "[command]"`.
 
@@ -71,8 +74,8 @@ cheaper.
    > Test command: [command].
 
    After two failed repairs in a row, take over that task.
-3. Wait for all reports. Then give this ten minutes. One passing command can clear all
-   reminders.
+3. Wait for all reports. Then run this in the foreground with a timeout of ten minutes. If a
+   command still goes to the background, wait for its notice, never with `sleep`.
 
    `python3 [skill folder]/scripts/check.py --all --allow [path] --allow [path]`
 

@@ -37,12 +37,12 @@ class Steps(unittest.TestCase):
         return (self.root / name).read_text()
 
     def work(self, *sessions, todo=(('1', 'Add free.'),)):
-        """Every session of the agent writes these files. None means it changes nothing."""
+        """Every session of the agent writes these files. None means it changes nothing, like all later ones."""
         self.prompts, left = [], list(sessions)
 
         def ask(prompt):
             self.prompts.append(prompt)
-            for name, text in (left.pop(0) or {}).items():
+            for name, text in (left and left.pop(0) or {}).items():
                 self.write(name, text)
         result = steps.work(self.project, todo, ask, say=lambda *a, **k: None)
         self.assertEqual(left, [])
@@ -75,6 +75,25 @@ class Steps(unittest.TestCase):
         self.assertEqual((self.read('notes.txt'), self.read('shop.py')), ('mine', NEW))
         self.assertFalse((self.root / 'extra.py').exists())
         self.assertIn('return 0', (self.project.folder / 'task-a-b.patch').read_text())
+
+    def test_a_lost_function_comes_back(self):
+        both = NEW + '\n\ndef gift(n):\n    return n\n'
+        self.write('shop.py', both)
+        self.assertEqual(self.work({'shop.py': NEW}, {'shop.py': both + '# more\n'}), {'1': 'done'})
+        self.assertIn('gone from the code', self.prompts[1])
+        self.assertIn('gift', self.prompts[1])
+        self.assertIn('taken back', self.work({'shop.py': NEW}, None)['1'])
+        self.assertEqual(self.read('shop.py'), both + '# more\n')
+        self.assertEqual(self.work({'shop.py': NEW}, todo=(('1', 'Remove gift.'),)), {'1': 'done'})
+
+    def test_a_check_may_repair_but_not_break(self):
+        better = NEW.replace('n - 1', 'n - 2')
+        self.assertEqual(self.work({'shop.py': NEW}, {'shop.py': better}), {'1': 'done'})
+        self.assertIn('one sentence at a time', self.prompts[1])
+        self.assertEqual(self.read('shop.py'), better)
+        self.write('shop.py', CODE)
+        self.assertEqual(self.work({'shop.py': NEW}, {'shop.py': NEW.replace('* 2', '* 3')}), {'1': 'done'})
+        self.assertEqual(self.read('shop.py'), NEW)
 
     def test_wrong_new_tests_go_and_good_code_stays(self):
         wrong = TEST.replace('price', 'free').replace('Old', 'New').replace(', 4)', ', 9)')
