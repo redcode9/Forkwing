@@ -99,9 +99,11 @@ def main():
     parser.add_argument('--ways', nargs='+', choices=WAYS, default=['alone', 'steps'])
     parser.add_argument('--use', choices=tuple(SECONDS), default='small')
     parser.add_argument('--round', type=int, default=1)
+    parser.add_argument('--window', type=int, default=32768, help='context that Pi may use, the server has 32768')
     parser.add_argument('--server', type=Path, default=one_machine.LOCAL / 'bin/engine/llama-b13747/llama-server')
     parser.add_argument('--model', type=Path, default=one_machine.LOCAL / 'models' / one_machine.MODEL)
     args = parser.parse_args()
+    agent_host.WINDOW = args.window
     args.out.parent.mkdir(parents=True, exist_ok=True)
     rows = [json.loads(line) for line in args.out.read_text().splitlines()] if args.out.exists() else []
     done = {(r['case'], r['way'], r['round']) for r in rows}
@@ -113,7 +115,7 @@ def main():
                     continue
                 if engines[0][1].poll() is not None or one_machine.MAC and one_machine.level() < 2:
                     sys.exit('the model stopped or less than 2% of memory is free')
-                row = dict(case=case.name, way=way, round=args.round, model=args.use,
+                row = dict(case=case.name, way=way, round=args.round, model=args.use, window=args.window,
                            **trial(case, way, engines[0][0], args.scripts.resolve(), 20270101 + 100 * args.round + number, SECONDS[args.use]))
                 rows.append(row)
                 with args.out.open('a') as stream:

@@ -124,6 +124,15 @@ So the rules for agents (`b98ffbb`) now say: if the project has something simila
 
 **Rules, fixed before the first session with `b98ffbb`.** Two rounds of all thirty large tickets, without a request for low cost. The change stays if Forkwing solves at least 59 of 60 and costs at most $3.50 for each round on average (the round with `5c03bd0` cost $3.37 and solved 29 of 30). We know these tickets, and we took the change from them. So this only shows whether it helps here. New tickets follow.
 
+**Result: failed, we took the sentence out again.** [Five sessions](fourth.jsonl)
+
+| | Solved | Clean | Price |
+|---|---:|---:|---:|
+| Round 1, thirty tickets | 29 | 30 | $3.57 |
+| Round 2, first twenty tickets | 19 | 20 | $2.79 |
+
+We stopped there, because 59 of 60 was no longer possible. Both misses are `cd9c4eb5a6b2bfaf`. The new code does what the ticket says, but it gives a helper a second argument, and the replaced helper in the hidden test takes only one. We count it as missed. The tickets `c1f2df47538b884a` and `a1569ea4ca6af548` were solved each time they ran.
+
 ## Result in Codex, first round
 
 24 sessions with GPT-6.3 Astra at medium effort on 31 December 2026, each list once. [All sessions](small-lists-codex.jsonl)

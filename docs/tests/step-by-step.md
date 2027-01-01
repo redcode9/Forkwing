@@ -27,6 +27,23 @@ An earlier try of one list solved 3 of 3. It was slow because of a fault in our 
 
 Run it with [bench/local_lists.py](../../bench/local_lists.py).
 
+## Result of the first round
+
+[All 16 sessions](step-by-step-1.jsonl)
+
+| Qwen3 4B, 55 tickets | Solved | Lists with old behaviour broken | Lists whose own tests fail | Minutes |
+|---|---:|---:|---:|---:|
+| Pi alone | 18 | 2 of 8 | 7 of 8 | 44 |
+| Step by step | **25** | 2 of 8 | **0 of 8** | 163 |
+
+It passes our three conditions. **But this round was not fair to Pi alone, so we do not use it as proof.** Our setup told Pi that the model has a context of 16,384 tokens. The server had 32,768. In six of eight lists the one long session filled that context and ended early (`"stopReason":"length"`). Forkwing uses 16,384 too, but it starts with an empty context for each ticket and also repairs how Pi frees space in such a small one. So this hurt Pi alone more. We saw this only after the round.
+
+It also took almost four times as long, and in list 7 Pi alone was far better (9 of 10 against 4).
+
+## Second round, rules fixed before its first session
+
+The same lists, program (`6d8e1a9`), model and three conditions, with `--round 2 --window 32768`. Pi alone now gets all 32,768 tokens. Forkwing keeps its own 16,384, because the program stays the same. This round decides, whatever it shows.
+
 ## Ornith 9B on Colab
 
-Started on 1 January 2027 before the Mac had finished, because the free computer was idle. The same eight lists and the same program, `--use ornith --round 2`, 900 seconds for each ticket, the same three conditions. Colab can end a session early, so the lists run in parts of four. A list counts if both ways finished it.
+Started on 1 January 2027 before the Mac had finished, because the free computer was idle. The same eight lists and the same program, `--use ornith --round 2`, 900 seconds for each ticket, the same three conditions, and the same contexts as in the second round. No session had started when we changed the context, because Colab had no free card. Colab can end a session early, so the lists run in parts of four. A list counts if both ways finished it.

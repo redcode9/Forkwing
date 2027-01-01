@@ -118,6 +118,7 @@ def binary(host, top):
 FILES = ('{":minimal"="read",":tmpdir"="write",":workspace_roots"={ "."="write",'
          '".agents"="read",".git"="read",".codex"="read"},"/opt/homebrew"="read",'
          '"/System/Library"="read"}')
+WINDOW = 16384  # the context that Pi believes a local model has
 PROFILE = ['-c', 'default_permissions="matrix"', '-c', 'permissions.matrix.filesystem=' + FILES,
            '-c', 'permissions.matrix.network.enabled=false']
 
@@ -178,7 +179,7 @@ def command(host, model, prompt, top, env, url=None):
         agent = home / '.pi/agent'
         env.update(PI_OFFLINE='1')
         provider = dict(baseUrl=url, api='openai-completions', apiKey='none',
-                        models=[dict(id=model, contextWindow=16384, maxTokens=4096)])
+                        models=[dict(id=model, contextWindow=WINDOW, maxTokens=4096)])
         (agent / 'models.json').write_text(json.dumps(dict(providers=dict(fixture=provider))))
         model = 'fixture/' + model
         return [*exe, '--print', '--mode', 'json', '--offline', '--no-session', '--agent-dir', str(agent),
