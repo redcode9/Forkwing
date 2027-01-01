@@ -7,9 +7,11 @@ flowchart TD
     A["You ask"] --> B{"How big is it?"}
     B -->|"One change"| C["The lead just does it"]
     B -->|"A whole program"| D["It thinks about the person who will use it, builds it and tries it like a clumsy user"]
-    B -->|"Several tasks"| E["One agent for each group of tasks, all at the same time"]
+    B -->|"Small tasks"| C2["The lead does them one after the other"]
+    B -->|"Long tasks"| E["One agent with a small model for each group of tasks, all at the same time"]
+    C2 --> F
     E --> F["One check of all changes together, with old tests that use the changed files"]
-    F -->|"Something broke"| G["The lead repairs it at low cost. Otherwise the worker tries again"]
+    F -->|"Something broke"| G["The lead repairs it"]
     G --> F
     C --> H["Report: what changed, what was tested, what is open"]
     D --> H
@@ -28,7 +30,7 @@ They are plain Python files without other packages. You can read them in `skills
 
 Claude Code calls the gate from the skill. OpenCode 2.7 and Pi 1.11 use an [optional project file](install.md#ask-once-for-the-last-check). It can run even when you did not name Forkwing. OpenCode ran it without asking in our command line test.
 
-The Codex gate is opt-in. Each user must trust the hook in `/hooks`. In our [test](compatibility.md#one-more-turn), Codex 0.180.0 stopped once for an unfinished list. The reminder gives the script path from the agent's working folder.
+The Codex gate is opt-in. Each user must trust the hook in `/hooks`. In our [test](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md#one-more-turn), Codex 0.180.0 stopped once for an unfinished list. The reminder gives the script path from the agent's working folder.
 
 The gate looks for reports from the last twelve hours in this Git checkout.
 **One passing command can clear every task reminder.** We saved two tasks,
@@ -39,7 +41,7 @@ run `--all` and match every task number to its command and result.
 **Another session in the same checkout can get your reminder.** Use separate
 checkouts for unrelated work. Without Git or Python the gate stays quiet.
 It runs no tests. After one reminder the lead can finish. Pi needs an extension
-to share tasks. [What we tested](compatibility.md#one-more-turn)
+to share tasks. [What we tested](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md#one-more-turn)
 
 ## Read the test report
 
@@ -97,16 +99,19 @@ skill files stay out. Review the diff again after tests.
 
 ## Which model does the work?
 
-Your session's model starts unless you ask for low cost. Then the host's small model
-starts each task. A worker hands its task back after two failed repairs in a row.
-The lead checks all changes together and reads the diff. At low cost the lead
-repairs new failures from this check. Otherwise workers get one more try.
+Your session's model does small tasks itself, however many there are. A task is long if its
+text has more than ten lines or a person would need over an hour. Two or more independent long
+tasks are shared out. The host's small model starts each one, unless you ask for another. A worker
+hands its task back after two failed repairs in a row. The lead checks all changes together,
+reads the changed logic and repairs what is wrong.
 
-The optional [model comparison](tests/model-choice.md) is still available.
+With a model on your own computer no agents share the list. `steps.py` starts a fresh session for each task, runs the tests, lets the model repair once what fails and compares the result with each sentence of the task. What still fails the tests is taken back and saved as a patch in `.git/forkwing`. [Set it up](install.md#run-with-a-local-model)
+
+The optional [model comparison](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/model-choice.md) is still available.
 The guide does not use it to assign work.
 
 ## What it does not do
 
-The skill gives your agent no new permissions. The [local relay](install.md#run-with-a-local-model) requires a running model server.
+The skill gives your agent no new permissions. The [local programs](install.md#run-with-a-local-model) require a running model server.
 
-[Install](install.md) · [Supported agents](compatibility.md) · [All tests](README.md)
+[Install](install.md) · [Supported agents](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md) · [Test results](results.md)

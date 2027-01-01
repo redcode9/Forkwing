@@ -1,1 +1,0 @@
-Add workspaces, so that several teams can share one installation without seeing each other's notes. Follow docs/workspaces.md.

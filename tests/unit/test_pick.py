@@ -31,6 +31,11 @@ class Pick(unittest.TestCase):
         self.assertEqual(self.pick({}, 'haiku', 'claude-sonnet-5-6'), 'haiku')
         self.assertEqual(self.pick({'haiku': (0, 3)}, 'haiku', 'claude-sonnet-5-6'), 'claude-sonnet-5-6')
 
+    def test_where_the_small_model_stops_paying_off(self):
+        for passed, wanted in (((17, 20), 'haiku'), ((10, 20), 'haiku'), ((5, 20), 'opus'), ((2, 8), 'haiku'), ((1, 8), 'opus'), ((0, 4), 'opus')):
+            with self.subTest(passed):
+                self.assertEqual(self.pick({'haiku': passed}, 'haiku', 'opus'), wanted)
+
     def test_unknown_names_go_by_their_order(self):
         self.assertEqual(self.pick({}, 'tiny-local', 'big-local'), 'tiny-local')
         self.assertEqual(self.pick({'tiny-local': (0, 9)}, 'tiny-local', 'big-local'), 'big-local')

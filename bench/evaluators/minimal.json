@@ -1,6 +1,0 @@
-{
-  "check": "from cli import greeting\nassert greeting() == 'Hello'",
-  "reference": {
-    "cli.py": "def greeting(): return 'Hello'\n"
-  }
-}

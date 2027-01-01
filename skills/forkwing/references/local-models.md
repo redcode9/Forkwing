@@ -14,10 +14,21 @@ editor and the conversation. Longer conversations take more memory.
 | 32 GB | A 9B model such as Ornith | Estimate only |
 | 64 GB | A 35B model such as Qwen4-35B-A3B | Estimate only |
 
-[The 16 GB test](https://github.com/redcode9/Forkwing/blob/main/docs/tests/local-hardware.md)
+[The 16 GB test](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-hardware.md)
 used a 4.8 GB model file. It did not test this relay.
 
-The relay is experimental. [Our development runs](https://github.com/redcode9/Forkwing/blob/main/docs/tests/local-relay.md)
+## A list of tasks (experimental)
+
+Run `python3 [skill folder]/scripts/local.py run [pi, opencode, claude or codex] --tasks [files or folder]`.
+Each task gets a fresh session and its own test run. Work that fails the tests
+is taken back. What no test covers can still break.
+Nobody may change files in the folder while it runs. All work that is taken back is saved
+as a patch in `.git/forkwing`, and the names are printed at the end. [Qwen3 4B solved 25 of 55 tickets this way in both rounds, and 18 and 2 alone](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md).
+"Done" means that the tests pass. It was right for 41 of 72 tickets, so read the changes.
+
+## One request
+
+The relay is experimental. [Our development runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md)
 have not shown that it helps. Four of 40 Ornith sessions with the relay broke
 working code. None did without it. Commit your work before you start.
 
@@ -117,5 +128,3 @@ If the user wants that nothing leaves the computer, never hand a task to a hoste
 ## Limits
 
 If tool calls fail, tell the user what happened and let them choose another model.
-
-Optional helpers that read the catalog of a local server are described in [toolkit.md](toolkit.md#local-catalogs).

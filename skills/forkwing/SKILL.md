@@ -10,7 +10,7 @@ project rules. Keep local changes.
 
 ## Clear work: just do it
 
-If it fits one session, even when named. No plan or agents unless asked.
+One task that fits one session, even when named. No plan or agents unless asked.
 For a whole new program read `references/new-program.md`, else no other guide.
 
 1. Read the code and callers.
@@ -20,7 +20,7 @@ For a whole new program read `references/new-program.md`, else no other guide.
 
 ## Plain commands
 
-A host refuses a command that it cannot read, and its text is lost. So:
+A host refuses a command that it cannot read. So:
 
 - No `$` names, loops or `$( )`: `cat tickets/*`, not `for f in tickets/*`.
 - No `NAME=value` before a command. For `check.py`:
@@ -46,58 +46,62 @@ Look at it like a picky user. What is hard to read, covered, empty or clumsy?
 Does every button show what it did? Repair the worst in one go, look again, stop.
 Without a browser, say that nobody saw it.
 
-## Several tasks: share them out
+## Several tasks
 
-For three or more tasks, or two long ones, independent and in different files. On a local
-model, or without agents, do them yourself in turn.
+If your model runs on this computer, only run this and report what it prints:
+`python3 [skill folder]/scripts/local.py run [pi, opencode, claude or codex] --tasks [their files or folder]`.
 
-1. Read the tasks. Review existing changes with `git status` and the diff.
-   Use `--allow` for approved install files like `.codex/hooks.json` and
-   `AGENTS.md` or ask the user to commit them first. Find a test with
-   `python3 [skill folder]/scripts/check.py "cd [folder] && [one small test]"`.
+Else read all tasks. Do small ones yourself in order, however many. Without agents, do
+them all so. If one changes what another uses, add and run one test
+of both together. At the end run every test command once:
+`python3 [skill folder]/scripts/check.py "[command]" "[command]"`.
+
+Share out only long tasks: over ten lines of text each, or over an hour of human work.
+Do so with two or more independent ones, even if you could do them: a small model is
+cheaper.
+
+1. Review existing changes with `git status` and the diff. Use `--allow` for approved
+   install files like `.codex/hooks.json` and `AGENTS.md` or ask the user to commit them
+   first. Find a test with `check.py "cd [folder] && [one small test]"`.
    Put tasks together if they share a file, database or port, or if one changes a function
    that another uses.
-2. For low cost use the host's small model for all workers. Otherwise use this
-   session's model. In one message start one agent per group, longest first, up to
-   ten. Use the foreground (`run_in_background: false` in Claude Code). Send:
+2. Use the host's small model, if you can choose it, for every worker unless told
+   otherwise. Start one per group in one message, longest first, up to ten or the host's
+   limit, foreground (`run_in_background: false` in Claude Code). Send:
 
    > First read [skill folder]/references/worker.md and follow it.
    > Task [number]: [path of the task, or its exact words]. Change only [paths].
    > Test command: [command].
 
-   Each worker repairs its own task before reporting. After two failed repairs
-   in a row, take over that task.
-3. Without agents, use `--task [number]` per task in Git. Wait for all reports.
-   Run this next. Give it ten minutes. One passing command can clear all reminders.
+   After two failed repairs in a row, take over that task.
+3. Wait for all reports. Then run this in the foreground with a timeout of ten minutes. If a
+   command still goes to the background, wait for its notice, never with `sleep`.
 
    `python3 [skill folder]/scripts/check.py --all --allow [path] --allow [path]`
 
-   It repeats saved commands and tests callers. Read the diffs. In Git, finish
-   with `--all`. Match every task number and command to the reports. If any are
-   missing, save all tasks again with `--task [number] "[command]"` and repeat
-   `--all`. Outside Git, give all commands together without `--all` or `--allow`.
+   Even if tests pass, review all changed logic once (`git diff -U1 HEAD` plus new files). Trace suspect calls to real APIs and
+   callers. Match every task number and command to the reports. If any are missing, save
+   all again with `--task [number] "[command]"` and repeat `--all`. Outside Git, give all
+   commands together without `--all` or `--allow`.
 4. Report old failures. Read the Related lines even on exit 0.
    For UNKNOWN or NOT RUN, read the reason. Run missing tests if safe
-   or report the gap. If everything passed, stop. At low cost
-   the lead repairs all new failures. Otherwise send them with output to their agents
-   once. Check repairs together. A successful `--all` clears the commands.
-   Save them again before retesting. Fix small leftovers and report the rest.
+   or report the gap. The lead fixes new failures and review findings, then retests together.
+   A passing `--all` clears commands. Save them again before retesting.
 
 ## Unclear request
 
-Code and documents show what is true today, not what the user wants. Look there first. A
-decision is open if the task leaves it out or contradicts itself, and the answer changes
-access, data, cost or behavior. Do not choose for the user or build that part, even with
-a note. Do everything else, then ask all open questions in one message: the task, the
-choices and the one you suggest. Look for them before you share tasks out. Harmless
-details are yours: take the usual one, report it.
+Check code and docs first. Before sharing tasks, find gaps or conflicts that affect
+access, data, cost or behavior. Do not decide or build those parts until the user
+answers. Do everything else. Ask once about all open decisions. Give the
+task, options and your recommendation for each. For harmless details, take the
+usual choice and report it.
 
 ## Interrupted or long work
 
 To continue, read any handoff note, then check `git status`, the diff and the tests, and
 trust them over it. If someone calls it done, check every requirement against the
 code first. For work that outlasts the session keep a short note outside the commit: goal,
-done and how checked, open, decisions with reasons, what failed. Replace old lines.
+done and how checked, open, decisions with reasons, what failed.
 
 ## Other cases
 
@@ -107,8 +111,6 @@ done and how checked, open, decisions with reasons, what failed. Replace old lin
 | Hard to undo, or unspecified security or money | verification.md |
 | A local model | local-models.md |
 | Agents do not start, unclear host setting | hosts/ |
-| Moving from Superpowers or similar | migration.md |
-| Optional helpers, if installed | toolkit.md |
 
 ## Always
 
