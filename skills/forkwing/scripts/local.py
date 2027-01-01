@@ -853,14 +853,14 @@ class Handler(BaseHTTPRequestHandler):
     do_POST = do_GET
 
 
-def run(server, command, env):
-    threading.Thread(target=server.serve_forever, args=(.1,), daemon=True).start()
+def run(server, command, env, seconds=None):
     child = None
     try:
         child = subprocess.Popen(command, env=env)
-        return child.wait()
+        return child.wait(seconds)
+    except subprocess.TimeoutExpired:
+        return 'timeout'
     finally:
-        server.shutdown()
         if child and child.poll() is None:
             child.terminate()
             try:
@@ -868,6 +868,22 @@ def run(server, command, env):
             except subprocess.TimeoutExpired:
                 child.kill()
                 child.wait()
+
+
+def start(args, server, hosts, model, extra):
+    if not args.tasks:
+        return run(server, *hosts.launch(args.host, server.url, model, extra))
+    import steps
+    todo = steps.tasks(args.tasks)
+    if not todo:
+        raise ValueError('No task found in ' + ' '.join(map(str, args.tasks)))
+    project = steps.Project(args.project)
+    project.test = args.test or test_command(project.root, snapshot(project.root))
+
+    def ask(prompt):
+        command = [*steps.HEADLESS[args.host], *extra, prompt]
+        run(server, *hosts.launch(args.host, server.url, model, command), 60 * args.minutes)
+    return steps.report(project, steps.work(project, todo, ask))
 
 
 def main(argv):
@@ -878,6 +894,9 @@ def main(argv):
         add = modes.add_parser(mode).add_argument
         if mode == 'run':
             add('host', choices=['pi', 'opencode', 'claude', 'codex'])
+            add('--tasks', type=Path, nargs='+', metavar='PATH', help='files, a folder or one list: one session for each task')
+            add('--test', default='', help='test command of the project, used with --tasks')
+            add('--minutes', type=float, default=15, help='time limit of a session, used with --tasks')
         add('--upstream', required=mode == 'serve')
         add('--port', type=int, default=0)
         add('--model')
@@ -905,7 +924,11 @@ def main(argv):
             url, model = local_hosts.discover(url, model)
         with Relay(address(url), args.port, model, args.project, without, args.timeout, args.think) as server:
             if args.mode == 'run':
-                return run(server, *local_hosts.launch(args.host, server.url, model, argv[split+1:]))
+                threading.Thread(target=server.serve_forever, args=(.1,), daemon=True).start()
+                try:
+                    return start(args, server, local_hosts, model, argv[split+1:])
+                finally:
+                    server.shutdown()
             print(json.dumps(dict(url=server.url, pid=os.getpid())), flush=True)
             server.timeout = .25
             try:

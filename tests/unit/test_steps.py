@@ -1,0 +1,101 @@
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'skills/forkwing/scripts'))
+import steps  # noqa: E402
+
+CODE = 'def price(n):\n    return n * 2\n'
+TEST = ('import unittest\nfrom shop import price\n\n\nclass Old(unittest.TestCase):\n'
+        '    def test_price(self):\n        self.assertEqual(price(2), 4)\n')
+NEW = CODE + '\n\ndef free(n):\n    return max(n - 1, 0)\n'
+
+
+class Steps(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        (self.root / 'tests').mkdir()
+        self.write('tests/__init__.py', '')
+        self.write('tests/test_shop.py', TEST)
+        self.write('shop.py', CODE)
+        self.git('init', '-q')
+        self.git('add', '-A')
+        self.git('-c', 'user.name=x', '-c', 'user.email=x@example.org', 'commit', '-q', '-m', 'Start')
+        self.project = steps.Project(self.root, 'python3 -m unittest')
+
+    def git(self, *args):
+        return subprocess.run(['git', *args], cwd=self.root, check=True, capture_output=True, text=True).stdout
+
+    def write(self, name, text):
+        (self.root / name).write_text(text)
+
+    def read(self, name):
+        return (self.root / name).read_text()
+
+    def work(self, *sessions, todo=(('1', 'Add free.'),)):
+        """Every session of the agent writes these files. None means it changes nothing."""
+        self.prompts, left = [], list(sessions)
+
+        def ask(prompt):
+            self.prompts.append(prompt)
+            for name, text in (left.pop(0) or {}).items():
+                self.write(name, text)
+        result = steps.work(self.project, todo, ask, say=lambda *a, **k: None)
+        self.assertEqual(left, [])
+        return result
+
+    def test_good_work_stays_and_nothing_else_is_touched(self):
+        self.write('notes.txt', 'mine')
+        self.write('shop.py', '# mine\n' + CODE)
+        self.git('add', 'shop.py')
+        before = self.git('diff', '--cached'), self.git('log', '--all', '--oneline'), self.git('stash', 'list')
+        self.assertEqual(self.work({'shop.py': '# mine\n' + NEW}), {'1': 'done'})
+        self.assertEqual(before, (self.git('diff', '--cached'), self.git('log', '--all', '--oneline'), self.git('stash', 'list')))
+        self.assertEqual((self.read('notes.txt'), self.read('shop.py')), ('mine', '# mine\n' + NEW))
+
+    def test_one_more_try_if_nothing_changed(self):
+        self.assertEqual(self.work(None, {'shop.py': NEW}), {'1': 'done'})
+        self.assertIn('No file has changed', self.prompts[1])
+        self.write('shop.py', CODE)
+        self.assertIn('no file changed', self.work(None, None)['1'])
+
+    def test_a_repair_gets_the_failure(self):
+        self.assertEqual(self.work({'shop.py': NEW.replace('* 2', '* 3')}, {'shop.py': NEW}), {'1': 'done'})
+        self.assertIn('test_price', self.prompts[1])
+
+    def test_broken_work_is_taken_back_and_saved(self):
+        self.write('notes.txt', 'mine')
+        bad = {'shop.py': 'def price(n):\n    return 0\n', 'extra.py': 'x = 1\n'}
+        result = self.work(bad, {'notes.txt': 'theirs'}, {'shop.py': NEW}, todo=(('a b', 'Break.'), ('2', 'Add free.')))
+        self.assertEqual(result, {'a b': 'taken back, because it broke something', '2': 'done'})
+        self.assertEqual((self.read('notes.txt'), self.read('shop.py')), ('mine', NEW))
+        self.assertFalse((self.root / 'extra.py').exists())
+        self.assertIn('return 0', (self.project.folder / 'task-a-b.patch').read_text())
+
+    def test_wrong_new_tests_go_and_good_code_stays(self):
+        wrong = TEST.replace('price', 'free').replace('Old', 'New').replace(', 4)', ', 9)')
+        self.assertIn('taken out', self.work({'shop.py': NEW, 'tests/test_free.py': wrong}, None)['1'])
+        self.assertEqual(self.read('shop.py'), NEW)
+        self.assertFalse((self.root / 'tests/test_free.py').exists())
+
+    def test_changing_an_old_test_does_not_hide_a_fault(self):
+        cheat = {'shop.py': NEW.replace('* 2', '* 3'), 'tests/test_shop.py': TEST.replace(', 4)', ', 6)')}
+        self.assertIn('taken back', self.work(cheat, None)['1'])
+        self.assertIn('You changed old tests', self.prompts[1])
+        self.assertEqual((self.read('shop.py'), self.read('tests/test_shop.py')), (CODE, TEST))
+
+    def test_lists(self):
+        self.write('list.md', 'In shop.py:\n- Add free\n- Add a name\n  with capitals\n')
+        self.assertEqual(steps.tasks([self.root / 'list.md']),
+                         [('1', 'In shop.py:\nAdd free'), ('2', 'In shop.py:\nAdd a name\n  with capitals')])
+        self.write('one.md', 'Add free.\nReturn a number.')
+        self.assertEqual(steps.tasks([self.root / 'one.md']), [('one', 'Add free.\nReturn a number.')])
+        self.assertEqual([n for n, _ in steps.tasks([self.root / 'one.md', self.root / 'list.md'])], ['one', 'list'])
+
+
+if __name__ == '__main__':
+    unittest.main()
