@@ -51,7 +51,7 @@ def trial(case, way, port, scripts, seed, seconds):
         if way != 'alone':
             shutil.copytree(scripts, top / 'scripts', ignore=shutil.ignore_patterns('__pycache__'))
             pi = top / 'bin/pi'
-            pi.write_text(f'#!/bin/sh\nexec {' '.join(exe)} "$@"\n')
+            pi.write_text('#!/bin/sh\nexec ' + ' '.join(exe) + ' "$@"\n')
             pi.chmod(0o755)
             cmd = ['python3', str(top / 'scripts/local.py'), 'run', 'pi', '--upstream', f'http://127.0.0.1:{url}', '--model', 'local',
                    '--project', str(work)]
