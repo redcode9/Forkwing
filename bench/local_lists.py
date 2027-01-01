@@ -29,7 +29,7 @@ WAYS = ('alone', 'relay', 'steps')
 SECONDS = dict(small=420, ornith=900)  # for each ticket of a list, the same for every way
 
 
-def trial(case, way, port, scripts, seed, seconds):
+def trial(case, way, port, scripts, seed, seconds, keep=None):
     count = len(list((case / 'tickets').glob('*.md')))
     tests = 'node --test' if node(case) else 'python3 -m unittest discover -s tests'
     prompt = REQUEST.format(count=count, tests=tests)
@@ -73,6 +73,9 @@ def trial(case, way, port, scripts, seed, seconds):
         took = time.monotonic() - began
         if not one_machine.MAC:
             hosts.leftovers()
+        if keep:
+            shutil.copytree(work, keep / f'{case.name}-{way}-{seed}', dirs_exist_ok=True)
+            (keep / f'{case.name}-{way}-{seed}.txt').write_bytes(text)
         result = hidden(work, case)
         own = subprocess.run([*agent_host.guard(top, offline=True), *tests.split()], cwd=work, env=env, capture_output=True).returncode == 0
         known = all(usage) and bool(usage)
@@ -99,6 +102,7 @@ def main():
     parser.add_argument('--ways', nargs='+', choices=WAYS, default=['alone', 'steps'])
     parser.add_argument('--use', choices=tuple(SECONDS), default='small')
     parser.add_argument('--round', type=int, default=1)
+    parser.add_argument('--keep', type=Path, help='folder for the projects and the words of the agent')
     parser.add_argument('--window', type=int, default=32768, help='context that Pi may use, the server has 32768')
     parser.add_argument('--server', type=Path, default=one_machine.LOCAL / 'bin/engine/llama-b13747/llama-server')
     parser.add_argument('--model', type=Path, default=one_machine.LOCAL / 'models' / one_machine.MODEL)
@@ -116,7 +120,7 @@ def main():
                 if engines[0][1].poll() is not None or one_machine.MAC and one_machine.level() < 2:
                     sys.exit('the model stopped or less than 2% of memory is free')
                 row = dict(case=case.name, way=way, round=args.round, model=args.use, window=args.window,
-                           **trial(case, way, engines[0][0], args.scripts.resolve(), 20270101 + 100 * args.round + number, SECONDS[args.use]))
+                           **trial(case, way, engines[0][0], args.scripts.resolve(), 20270101 + 100 * args.round + number, SECONDS[args.use], args.keep))
                 rows.append(row)
                 with args.out.open('a') as stream:
                     print(json.dumps(row), file=stream)

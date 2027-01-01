@@ -44,6 +44,17 @@ It also took almost four times as long, and in list 7 Pi alone was far better (9
 
 The same lists, program (`6d8e1a9`), model and three conditions, with `--round 2 --window 32768`. Pi alone now gets all 32,768 tokens. Forkwing keeps its own 16,384, because the program stays the same. This round decides, whatever it shows.
 
+**Passed.** [All 16 sessions](step-by-step-2.jsonl)
+
+| Qwen3 4B, 55 tickets | Solved | Lists with old behaviour broken | Lists whose own tests fail | Minutes |
+|---|---:|---:|---:|---:|
+| Pi alone | 2 | 3 of 8 | 7 of 8 | 75 |
+| Step by step | **25** | **1 of 8** | **0 of 8** | 154 |
+
+No session ended because its context was full. Pi alone solved 18 in the first round and 2 in this one. That looked like a fault in our test, so we [repeated two lists](step-by-step-look.jsonl) of Pi alone and kept the code. They solved 0 of 10 and 1 of 12. In list 7 the model looked for `src/cards.mjs`, did not find it, and wrote new files in a new folder `src/`. The real files stayed as they were. So the result is real, and these two sessions do not count.
+
+What we can say: on these lists this small model solved 25 of 55 with Forkwing in both rounds, and 18 and 2 alone. What we cannot say: that it is good enough to leave alone. It missed more than half of the tickets and needed twice the time. It is one model, one agent and small projects that we wrote.
+
 ## Ornith 9B on Colab
 
 Started on 1 January 2027 before the Mac had finished, because the free computer was idle. The same eight lists and the same program, `--use ornith --round 2`, 900 seconds for each ticket, the same three conditions, and the same contexts as in the second round. No session had started when we changed the context, because Colab had no free card. Colab can end a session early, so the lists run in parts of four. A list counts if both ways finished it.
