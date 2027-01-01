@@ -42,7 +42,8 @@ class Pages(unittest.TestCase):
     def test_the_pages_give_the_same_numbers(self):
         rows = {name: (solved, price) for name, solved, price in
                 re.findall(r"^\| ([^|]+?) \| (\d+) \| (\$[\d.]+) \|$", RESULTS.replace("**", ""), re.M)}
-        self.assertEqual(len(rows), 5)
+        self.assertEqual(rows, {"Forkwing, asked to save money": ("20", "$2.08"), "Superpowers": ("20", "$4.94"),
+                                "Claude Code alone": ("19", "$5.52"), "Forkwing": ("19", "$6.04"), "mattpocock/skills": ("20", "$9.08")})
         alt = re.search(r'/public\.svg" width="\d+" alt="([^"]+)"', README)[1]
         for solved, price in rows.values():
             self.assertRegex(alt, rf"\{price} with {solved}\b")
@@ -56,11 +57,11 @@ class Pages(unittest.TestCase):
 
     def test_the_pictures_show_what_the_skill_says(self):
         skill = " ".join(" ".join((ROOT / "skills/forkwing" / name).read_text(encoding="utf-8") for name in ("SKILL.md", "references/new-program.md")).split())
-        for quote in ("In one message start one agent per group", "Put tasks together if they share a file",
-                      "Otherwise send them with output to their agents once.", "It repeats saved commands and tests callers.",
+        for quote in ("Start one per group in one message", "Put tasks together if they share a file",
+                      "add and run one test of both together.",
                       "Read the Related lines even on exit 0.", "For UNKNOWN or NOT RUN, read the reason.",
                       "Leaves something half done, goes elsewhere and comes back.", "It uses computer and phone size", "Repair the worst in one go, look again",
-                      "For low cost use the host's small model for all workers.", "At low cost the lead repairs all new failures."):
+                      "Use the host's small model, if you can choose it, for every worker unless told otherwise.", "The lead fixes new failures and review findings, then retests together."):
             with self.subTest(quote):
                 self.assertIn(quote, skill)
 
