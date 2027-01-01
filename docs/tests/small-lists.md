@@ -89,6 +89,20 @@ We found this sign in the same tickets that we use in test A. So test A can only
 
 If one test fails, 1.12.2 goes out without the new instructions or waits for a better change. We publish all of it.
 
+### Result of A and B
+
+**A passed.** [Both sessions](third-a.jsonl) Nobody asked for low cost, and both lists were shared out among ten small-model agents each.
+
+| Twenty larger tickets | Solved | Clean | Price |
+|---|---:|---:|---:|
+| List 1 | 10 | 10 | $0.87 |
+| List 2 | 10 | 10 | $1.72 |
+| Both | **20** | **20** | **$2.60** |
+
+Claude Code alone cost $5.29 on average over three runs and solved 19.7. This is one run of Forkwing, on the tickets from which we took the rule.
+
+**B passed.** [All eight sessions](third-b.jsonl) 8 of 8 lists right, no agent started, $1.20 in total. We had allowed $1.63.
+
 ## Result in Codex, first round
 
 24 sessions with GPT-6.3 Astra at medium effort on 31 December 2026, each list once. [All sessions](small-lists-codex.jsonl)
