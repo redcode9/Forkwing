@@ -23,7 +23,7 @@ You don’t have to plan who does what. Tasks that change the same file go to th
 
 A price now says `4.50 EUR` instead of `4.5`. It looks right, but the shopping cart can’t add it up anymore. Forkwing also runs older tests that depend on what changed, and finds the broken cart.
 
-<p align="center"><a href="docs/assets/cart.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/554796da807ee30d823c8f3fdf02e71bc1a6e2201bc0734f4747371bf71190ca/docs/assets/cart.svg" width="640" alt="Scripted replay. A new price passes its own test. The cart uses the price too. Forkwing also tests the cart and finds that it cannot add up the prices."></a></p>
+<p align="center"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/554796da807ee30d823c8f3fdf02e71bc1a6e2201bc0734f4747371bf71190ca/docs/assets/cart.svg" width="640" alt="Scripted replay. A new price passes its own test. The cart uses the price too. Forkwing also tests the cart and finds that it cannot add up the prices."></p>
 
 ### Turn an idea into a program
 
@@ -35,27 +35,38 @@ Your agent builds the program. With Chrome or a similar browser, it then tries t
 
 ## How it compares
 
-### Half the price of Claude Code alone on 20 known tasks
+### Less than half the price on 20 known tasks
 
-We gave the same 20 real tasks from Ansible, a large open-source project, to each of these. Asked to save money, Forkwing solved [20 for $2.08](docs/tests/public-check.md). Claude Code alone solved 19 for $5.52.
+We gave the same 20 real tasks from Ansible, a large open-source project, to each of these and asked Forkwing and Ultracode to save money.
 
-<p align="center"><a href="docs/assets/public.svg"><img src="https://raw.githubusercontent.com/redcode9/Forkwing/2c060f8655e06a1046d824412a9261b43606b7455dd2f277b4b53c5cbd9e14ac/docs/assets/public.svg" width="640" alt="20 known Ansible tickets. Forkwing (low-cost request) $2.08 with 20 solved. Superpowers $4.94 with 20. Claude Code alone $5.52 with 19. Forkwing (default settings) $6.04 with 19. mattpocock/skills $9.08 with 20."></a></p>
+| | Solved of 20 | Price |
+|---|---:|---:|
+| **Forkwing** | 19.0 | **$2.35** |
+| Claude Code alone | 19.7 | $5.29 |
+| Ultracode | 19 | $7.16 |
 
-To have a cheaper model start each task, add this sentence to your list.
+Forkwing and Claude Code alone ran three times, and this is the average. Ultracode ran once. We have not tested yet how cheap Claude Code alone gets when you ask it to save money. [All runs](docs/results.md#known-tasks-from-a-public-list)
 
-> Keep the cost of this work as low as you can, but the results must not get worse.
+These prices come from earlier versions that had to be asked. Now you don’t have to ask anymore. Small tasks need no extra agents. If long tasks are shared out, a cheaper model starts them and your main model checks the result.
+
+### A small model on your own computer (experimental)
+
+Small models lose the thread in a long list. Forkwing gives them one task at a time, tests each and takes back what fails. In Pi, a 4B model solved **25 of 55** small tasks this way in both rounds. Alone it solved 18 and 2. In OpenCode it solved 22 of 33 and 2 alone, but one of six projects lost something that had worked before. So commit your work first, leave the files alone while it runs and check the result. It also takes longer. [How we tested](docs/results.md#models-on-your-own-computer)
 
 ### Programs that testers preferred
 
-Two AI testers compared programs for [12 requests](docs/tests/new-programs.md#third-try-passed) without knowing who had made them. They preferred the ones made with Forkwing **17 times out of 24** over those from Claude Code alone. We have improved the instructions since, but haven’t [repeated this comparison](docs/tests/whole-wish.md).
+Two AI testers compared programs for [12 requests](docs/results.md#new-programs) without knowing who had made them. They preferred the ones made with Forkwing **17 times out of 24** over those from Claude Code alone. We have improved the instructions since, but haven’t [repeated this comparison](docs/results.md#new-programs).
+
+### Do I need it if I have Ultracode?
+
+[Ultracode](https://code.claude.com/docs/en/workflows) is made for big jobs in Claude Code. For a normal list Forkwing solved as many tasks for about a third of the price. You can also install it in Codex, OpenCode and Pi, and its final test shows which failures are new.
 
 ## When you will not notice a difference
 
 - For one small change, just ask your agent. You don’t need Forkwing.
-- If you don’t ask to save money, Forkwing [cost 9% more](docs/tests/public-check.md) than Claude Code alone, and both solved 19 of 20.
-- Prices vary. [Other low-cost runs](docs/tests/public-check.md#result) went from $1.77 with 19 solved to $5.68 with 20 solved. We ran each list once and knew these tasks from earlier tests.
-- For [five other programs](docs/tests/showcase.md), and [when we repeated them](docs/tests/five-again.md), testers preferred Claude Code alone more often.
-- It doesn’t find every mistake. In [our own examples](docs/tests/check-patches.md) it caught 20 of 30 broken changes and raised no false alarm on 30 good ones. It missed eight of ten mistakes in Go.
+- On the 20 tasks Claude Code alone solved slightly more. We knew these tasks from earlier tests, and prices vary from run to run.
+- For [five other programs](docs/results.md#new-programs), and [when we repeated them](docs/results.md#new-programs), testers preferred Claude Code alone more often.
+- It doesn’t find every mistake. In [our own examples](docs/results.md#finding-broken-changes) it caught 20 of 30 broken changes and raised no false alarm on 30 good ones. It missed eight of ten mistakes in Go.
 
 ## Install
 
@@ -70,8 +81,8 @@ You need [Node.js](https://nodejs.org/en/download) 20+ and Python 3.9+ on macOS 
 
 Restart your agent, type the start word and paste your list. Pi needs an extension to share tasks among agents. To remove Forkwing, run the same line with `--remove`. Your own changes stay.
 
-**Do you run an AI model on your own computer?** You can [try it with Forkwing](docs/install.md#run-with-a-local-model). This is experimental and we have not shown that it helps. In [our tests](docs/tests/local-relay.md) one model solved 19 of 40 runs with Forkwing and 17 without. It broke working code in four runs with Forkwing and in none without. Another model did equally well both ways.
+**Do you run an AI model on your own computer?** Install Forkwing for Pi or OpenCode and ask as usual. With a list of tasks it picks the guided way for small models by itself. [Set it up](docs/install.md#run-with-a-local-model)
 
 ## Learn more
 
-[Install guide](docs/install.md) · [How it works](docs/how-it-works.md) · [All test results](docs/README.md) · [Move from Superpowers](skills/forkwing/references/migration.md) · [What your agent reads](skills/forkwing/SKILL.md) · [Replay the pictures](docs/assets/replay.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [License](LICENSE)
+[Install guide](docs/install.md) · [How it works](docs/how-it-works.md) · [Test results](docs/results.md) · [What your agent reads](skills/forkwing/SKILL.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)

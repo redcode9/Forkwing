@@ -1,6 +1,6 @@
 {
   "name": "forkwing",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "description": "Split a list of tasks among coding agents and test their changes together.",
   "author": "redcode9",
   "license": "Apache-2.0",
@@ -17,12 +17,11 @@
   "files": [
     "bin/forkwing.mjs",
     "skills/forkwing/**/*.md",
-    "skills/forkwing/**/*.json",
-    "skills/forkwing/**/*.py",
+    "skills/forkwing/scripts/*.py",
     "NOTICE",
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test tests/npm/installer.test.mjs tests/npm/local_plugin.test.mjs"
+    "test": "node --test tests/npm/installer.test.mjs"
   }
 }

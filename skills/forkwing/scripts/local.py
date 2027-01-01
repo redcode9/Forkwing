@@ -16,6 +16,8 @@ import sys
 import threading
 import time
 
+sys.dont_write_bytecode = True  # an extra folder in the skill would block the next update
+
 CHAT = '/v1/chat/completions'
 MESSAGES = '/v1/messages'
 RESPONSES = '/v1/responses'
@@ -425,13 +427,13 @@ def snapshot(root):
     return files
 
 
-def read(root, name, size):
+def read(root, name, size, errors='ignore'):
     try:
         path = root / name
         if path.resolve() == path and path.is_file() and path.stat().st_nlink == 1:
             with path.open('rb') as f:
-                return f.read(size).decode('utf-8', 'ignore')
-    except (OSError, RuntimeError):
+                return f.read(size).decode('utf-8', errors)
+    except (OSError, RuntimeError, UnicodeDecodeError):
         pass
     return ''
 
@@ -466,17 +468,53 @@ def test_command(root, files):
     return ''
 
 
+SOURCE = re.compile(r'\.(py|[cm]?[jt]sx?|go|rs|md|java|swift|css|html|c|h|cpp)$')
+
+
+def matches(root, names, task):
+    quoted = [s for _, s in re.findall(r"""(?<!\w)(["'`])(.{2,80}?)\1""", task)]
+    common = 'please change update replace remove should function return class const import value heading'.split()
+    words = [w for w in re.findall(r'\b[^\W\d]\w{2,79}\b', task)
+             if (len(w) >= 5 or not w.isalpha()) and w.lower() not in common]
+    if not quoted and not words:
+        return ''
+    sources = [n for n in names if SOURCE.search(n)]
+    texts = {n: read(root, n, 16384, 'strict') for n in sources[:1000]}
+    found = {}
+    for word in list(dict.fromkeys(quoted + words))[:12]:
+        pattern = re.compile(re.escape(word) if word in quoted else rf'\b{word}\b')
+        hits = [(n, m.start()) for n, s in texts.items()
+                if word in s and '\0' not in s and (m := pattern.search(s))]
+        # Count each word once per file. Prefer literal quotes and rarer matches.
+        if len(hits) <= 4:
+            weight = (10 if word in quoted else 5) - len(hits)
+            for name, pos in hits:
+                found.setdefault(name, []).append((weight, pos))
+    scores = {n: sum(w for w, _ in hits) for n, hits in found.items()}
+    top = max(scores.values(), default=0)
+    best = sorted(n for n in scores if scores[n] == top)
+    if len(best) != 1 or len(sources) > 1000:  # Unread files may match too, so only name these.
+        return 'Matches: ' + ', '.join(best[:3]) if best else ''
+    name = best[0]
+    pos = max(found[name])[1]
+    before = '\n'.join(texts[name][:pos].split('\n')[-2:])[-240:]
+    after = '\n'.join(texts[name][pos:].split('\n')[:2])[:400]
+    return f'File {name}:\n{before}{after}'
+
+
 def facts(root, files, task):
     names = sorted(n for n in files if re.fullmatch(r'[\w./-]+', n))
-    mentions = set(re.findall(r'[\w./-]+\.\w+', task))
+    mentions = {s.removeprefix('./').rstrip('.') for s in re.findall(r'[\w./-]+', task)}
     named = [n for n in names if n in mentions or os.path.basename(n) in mentions]
     cmd = test_command(root, files)
     info = f'Test command: {cmd}\n' if cmd else ''
     listing = ', '.join(named + sorted(set(names) - set(named)))
     if listing:
         info += 'Project files: ' + (listing if len(listing) <= 460 else listing[:456].rsplit(', ', 1)[0] + '...') + '\n'
+    if not named:
+        info += matches(root, names, task)
     for name in named:
-        if len(info) > 1050 or not re.search(r'\.(py|[cm]?[jt]sx?|go|rs|md|java|swift|css|html|c|h|cpp)$', name):
+        if len(info) > 1050 or not SOURCE.search(name):
             continue
         code = read(root, name, 1200)
         if code:
@@ -817,14 +855,14 @@ class Handler(BaseHTTPRequestHandler):
     do_POST = do_GET
 
 
-def run(server, command, env):
-    threading.Thread(target=server.serve_forever, args=(.1,), daemon=True).start()
+def run(server, command, env, seconds=None):
     child = None
     try:
         child = subprocess.Popen(command, env=env)
-        return child.wait()
+        return child.wait(seconds)
+    except subprocess.TimeoutExpired:
+        return 'timeout'
     finally:
-        server.shutdown()
         if child and child.poll() is None:
             child.terminate()
             try:
@@ -834,7 +872,31 @@ def run(server, command, env):
                 child.wait()
 
 
+def start(args, server, hosts, model, extra):
+    if not args.tasks:
+        return run(server, *hosts.launch(args.host, server.url, model, extra))
+    import steps
+    todo = steps.tasks(args.tasks)
+    if not todo:
+        raise ValueError('No task found in ' + ' '.join(map(str, args.tasks)))
+    project = steps.Project(args.project)
+    project.test = args.test or test_command(project.root, snapshot(project.root))
+    os.environ['FORKWING_STEPS'] = '1'  # the sessions below must not start this again
+
+    print('Do not change files in this folder while it runs.', flush=True)
+
+    def ask(prompt):
+        command = [*steps.HEADLESS[args.host], *extra, prompt]
+        run(server, *hosts.launch(args.host, server.url, model, command), 60 * args.minutes)
+    return steps.report(project, steps.work(project, todo, ask))
+
+
 def main(argv):
+    if argv == ['note']:  # an adapter asks whether a request needs the way for local models
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import steps
+        print(steps.note(**json.load(sys.stdin)), end='')
+        return 0
     parent = os.getppid()
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest='mode', required=True)
@@ -842,6 +904,9 @@ def main(argv):
         add = modes.add_parser(mode).add_argument
         if mode == 'run':
             add('host', choices=['pi', 'opencode', 'claude', 'codex'])
+            add('--tasks', type=Path, nargs='+', metavar='PATH', help='files, a folder or one list: one session for each task')
+            add('--test', default='', help='test command of the project, used with --tasks')
+            add('--minutes', type=float, default=15, help='time limit of a session, used with --tasks')
         add('--upstream', required=mode == 'serve')
         add('--port', type=int, default=0)
         add('--model')
@@ -869,7 +934,11 @@ def main(argv):
             url, model = local_hosts.discover(url, model)
         with Relay(address(url), args.port, model, args.project, without, args.timeout, args.think) as server:
             if args.mode == 'run':
-                return run(server, *local_hosts.launch(args.host, server.url, model, argv[split+1:]))
+                threading.Thread(target=server.serve_forever, args=(.1,), daemon=True).start()
+                try:
+                    return start(args, server, local_hosts, model, argv[split+1:])
+                finally:
+                    server.shutdown()
             print(json.dumps(dict(url=server.url, pid=os.getpid())), flush=True)
             server.timeout = .25
             try:

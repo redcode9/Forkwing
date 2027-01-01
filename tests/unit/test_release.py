@@ -1,10 +1,14 @@
 import json
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
-from bench.package_skill import build, release_version
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github"))
+from package_skill import SKILL, build, release_version  # noqa: E402
 
 
 class ReleaseVersionTests(unittest.TestCase):
@@ -26,6 +30,29 @@ class ReleaseVersionTests(unittest.TestCase):
     def test_rejects_mismatched_tag(self):
         with self.assertRaises(ValueError):
             release_version(self.package("1.0.0"), "tag", "v1.0.1")
+
+    def test_install(self):
+        body = (SKILL / "SKILL.md").read_bytes()
+        self.assertLessEqual(len(body), 6144)
+        self.assertLessEqual(len(body.splitlines()), 150)
+        self.assertTrue(body.startswith(b"---\nname: forkwing\ndescription:"))
+
+    def test_project_with_a_copied_skill(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            skill = shutil.copytree(SKILL, Path(tmp) / ".agents/skills/forkwing")
+            cli = Path(tmp) / "cli.py"
+            cli.write_text("print('Helo')")
+
+            def output():
+                return subprocess.check_output([sys.executable, cli], text=True).strip()
+
+            self.assertEqual(output(), "Helo")
+            cli.write_text(cli.read_text().replace("Helo", "Hello"))
+            self.assertEqual(output(), "Hello")
+            shutil.rmtree(skill)
+            self.assertFalse(skill.exists())
+            self.assertEqual(output(), "Hello")
 
     def test_archive_uses_package_version(self):
         target = build()

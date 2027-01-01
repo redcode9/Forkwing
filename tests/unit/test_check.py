@@ -74,12 +74,13 @@ class Check(unittest.TestCase):
         self.assertRegex(out, r'new: test_new')
         self.assertNotRegex(out, r'new: test_old')
 
-    def test_low_cost_before_dispatch(self):
+    def test_small_tasks_and_small_model_come_before_dispatch(self):
         guide = (SCRIPT.parents[1] / 'SKILL.md').read_text().split('## Several tasks')[1].split('## Unclear')[0]
-        self.assertLess(guide.index('low cost'), guide.index('start one agent'))
+        self.assertLess(guide.index('Do small ones yourself'), guide.index('Share out only long tasks'))
+        self.assertLess(guide.index('small model'), guide.index('Start one per group'))
         self.assertNotIn('In the background', guide)
-        self.assertIn('worker repairs', guide)
-        self.assertIn('lead repairs', guide)
+        self.assertIn('two failed repairs in a row, hand the task back', (SCRIPT.parents[1] / 'references/worker.md').read_text())
+        self.assertIn('lead fixes', guide)
 
     def test_quick_look_shows_the_failure_and_runs_no_base(self):
         self.commit(test_add=ADD.format('True'))
@@ -758,23 +759,22 @@ FAILED (errors=1)
         self.assertNotIn('test_c', out)  # it does not use the changed file
         self.assertIn('Result: 1 NEW FAIL', out)
 
-    def test_saved_broken_file_names(self):
-        """Check reporting only. The published file has no patches or runner logs."""
-        records = SCRIPT.parents[3] / 'docs/tests/broken-results.jsonl'
-        for row in map(json.loads, records.read_text().splitlines()):
-            if not row.get('broken'):
-                continue
-            names = row['broken']
-            lines = ['=== short test summary info ===']
-            for name in names:
-                file = next(f for f in row['files'] if name.startswith(f[:-3].replace('/', '.')))
-                lines.append('FAILED ' + file + name[len(file) - 3:].replace('.', '::'))
-            lines.append(f'{len(names)} failed in 1.0s')
-            report = dict(CHECK.read('\n'.join(lines), 'pytest'), status=1, links=[], missing=set())
+    def test_every_newly_broken_file_is_named(self):
+        """The way pytest printed them in recorded sessions."""
+        for names in (['test/units/galaxy/test_token.py::test_client_id'],
+                      ['test/units/galaxy/test_collection.py::test_timeout_server_config[30-20-10-30]',
+                       'test/units/galaxy/test_collection.py::test_timeout_server_config[None-None-10-10]',
+                       'test/units/galaxy/test_token.py::test_token_from_file[file]', 'test/units/galaxy/test_token.py::test_token_none[file]'],
+                      ['test/units/plugins/lookup/test_password.py::TestFormatContent::test_encrypt',
+                       'test/units/plugins/lookup/test_password.py::TestRandomPassword::test_default'],
+                      ['test/units/galaxy/test_token.py::test_token_none[file]',
+                       *(f'test/units/plugins/lookup/test_password.py::TestFormatContent::test_{n:02}' for n in range(17))]):
+            text = '\n'.join(['=== short test summary info ===', *('FAILED ' + name for name in names), f'{len(names)} failed in 1.0s'])
+            report = dict(CHECK.read(text, 'pytest'), status=1, links=[], missing=set())
             base = dict(CHECK.read('1 passed in 1.0s', 'pytest'), status=0, missing=set())
             verdict, details = CHECK.judge(report, base, lambda name: False)
             self.assertEqual(verdict, 'NEW FAIL')
-            for path in row['check']['named']:
+            for path in {name.split('::')[0] for name in names}:
                 self.assertIn('new: ' + path, '\n'.join(details))
 
     def test_related_tests_that_pass_or_failed_before_take_one_line(self):

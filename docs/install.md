@@ -9,22 +9,22 @@ to your model provider. [Local files and private reports](../SECURITY.md)
 ## Pin a release and install offline
 
 Download
-[forkwing-1.12.1.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.12.1/forkwing-1.12.1.tgz).
+[forkwing-1.13.0.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.13.0/forkwing-1.13.0.tgz).
 In its folder check the SHA-256.
 On Linux you can use `sha256sum -c -` in place of `shasum -a 256 -c -`.
 Stop if the check fails.
 
 ```sh
-echo "414a3acea7c8c0596b164f117385adc34be55954c37fb49e5f27b3ca5832616a  forkwing-1.12.1.tgz" | shasum -a 256 -c -
+echo "b96cab7bd2f3c33550747cff13af7de6b222d6be246206d267d032c588391fbc  forkwing-1.13.0.tgz" | shasum -a 256 -c -
 ```
 
 Take that file to the offline machine. From the project root run
 
 ```sh
-npx --offline --yes --ignore-scripts --package=/path/to/forkwing-1.12.1.tgz -- forkwing install
+npx --offline --yes --ignore-scripts --package=/path/to/forkwing-1.13.0.tgz -- forkwing install
 ```
 
-This installs Forkwing 1.12.1 for Codex. For another host, add the same
+This installs Forkwing 1.13.0 for Codex. For another host, add the same
 `--agent` option as below after `install`. To remove it offline, replace
 `install` with `--remove` and keep the agent option.
 
@@ -42,16 +42,38 @@ the host lists Forkwing. Pi needs project trust. Existing skills and hooks stay 
 
 | Command | What it needs |
 |---|---|
-| Install, `--remove`, `add-helpers` | Node.js 20+. For npx use npm too. |
+| Install, `--remove` | Node.js 20+. For npx use npm too. |
 | `check.py` | Python 3.9+ on macOS or Linux and your test tools. Git for comparisons, related tests, `--task`, `--all` and `--allow`. |
 | `check.py --gate` | Python 3.9+ and Git. Without either the reminder stays quiet. |
 | `look.py` | Python 3.9+ on macOS or Linux and Chrome, Chromium, Brave or Edge. On Linux print pictures need `pdftoppm`. |
-| Run optional helpers | Python 3.11+. |
 
 ### Run with a local model
 
-**This is experimental.** [Our development runs](tests/local-relay.md) have not shown that
-it helps, and four of 40 Ornith sessions broke working code. Commit your work first.
+**With a list of tasks** you need no special command. This is experimental. Install Forkwing for Pi or OpenCode 2
+as above and ask as usual. If the model runs on this computer and you hand over two or more tasks,
+a small project file tells the model to start the guided way. It does one task at a time,
+runs your tests after each and takes back what breaks them. It can still break what no test covers. Commit your work first.
+**Do not change files in the folder while it runs.** Forkwing cannot tell your changes from those of the model.
+Everything it takes back is saved as a patch in `.git/forkwing`, and it prints the names at the end.
+[Started with the command below, a 4B model solved 25 of 55 tickets in both rounds, and 18 and 2 alone](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md).
+
+It starts for a folder or file whose name contains a word like ticket, task, issue, bug or todo, with `.md` or `.txt` files,
+or for a list in your request. For a single file with a list, say "do", "all" or "complete".
+A request that ends with a question mark never starts it. The project needs Git and one commit.
+
+The file is `.pi/extensions/forkwing.js` or `.opencode/plugins/forkwing.js`. Pi asks you to
+trust the project first. OpenCode 1 reports that it cannot load the file and works on without it.
+Forkwing takes every address on this computer for a local model, also a gateway that passes requests to a hosted one.
+To switch this off, delete the file. If you have your own file with this name, Forkwing leaves it alone.
+In Claude Code and Codex the model has to follow the written guide, and we have not tested that.
+You can also start the guided way yourself:
+
+```sh
+python3 .agents/skills/forkwing/scripts/local.py run pi --tasks tickets
+```
+
+**For one request** there is a relay, and it is experimental. [Our development runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md) have not shown that
+it helps, and four of 40 Ornith sessions broke working code.
 
 Start a model that can call tools. Give it at least 16,384 tokens of context.
 Run one command in your project with Python 3.9+ and your agent on `PATH`.
@@ -85,7 +107,7 @@ The server must accept requests without a key. Pi and OpenCode use Chat Completi
 Claude Code uses Messages and Codex uses Responses. Check that your server supports
 the route your agent needs. A local address alone cannot keep a server, plugin or
 shell command from sending data elsewhere. Review project plugins first, especially
-on [OpenCode 2](compatibility.md#one-more-turn).
+on [OpenCode 2](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md#one-more-turn).
 
 [What fits in memory and which settings change](../skills/forkwing/references/local-models.md)
 
@@ -98,7 +120,7 @@ one model turn. Another session in the same checkout can get the reminder. [Gate
 
 | Host | What runs and how to enable it |
 |---|---|
-| Codex 0.180.0 | The gate is opt-in. Review the project first. Each user must review and trust the Stop command from `.codex/hooks.json` in `/hooks`. Review changes there too. [Four gate checks passed](compatibility.md#one-more-turn) |
+| Codex 0.180.0 | The gate is opt-in. Review the project first. Each user must review and trust the Stop command from `.codex/hooks.json` in `/hooks`. Review changes there too. [Four gate checks passed](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md#one-more-turn) |
 | OpenCode 2.7 | Read `.opencode/plugins/forkwing.js` before starting OpenCode. In our test `opencode run --standalone` ran it without asking. Leave out `--gate` on 1.x. |
 | Pi 1.11 | Trust the project to load `.pi/extensions/forkwing.js`. Pi and Codex share the skill directory. Choose the host that should run the gate. |
 | Claude Code | Review the Stop hook at the top of `.claude/skills/forkwing/SKILL.md` when asked. |
@@ -112,7 +134,7 @@ To disable the gate, move only the file the installer added outside the project.
 ### Claude Code with many other skills
 
 Type `/forkwing` if Claude Code hides the description. With 293 other skills and no
-description Forkwing loaded in [1 of 48 paid sessions](tests/activation-rate.md#result-only-with-its-description).
+description Forkwing loaded in [1 of 48 paid sessions](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/activation-rate.md#result-only-with-its-description).
 After one explicit use we saw its description again.
 
 ### Codex shows only names
@@ -123,15 +145,6 @@ Typing `$forkwing` included the whole skill. To give Codex a hint, install with
 It adds one line to the project rules. We have no activation rate for it.
 
 > Use $forkwing for lists of independent tasks that need a joint check.
-
-### Optional helpers
-
-Run `npx forkwing add-helpers` with the same version and `--agent` as the install.
-The ZIP and Skills CLI already include the helpers.
-
-## Move from another workflow
-
-Already using Superpowers or Oh My OpenAgent? The [migration guide](../skills/forkwing/references/migration.md) records your open tasks, permissions and test commands without editing your files. You can preview it and undo it.
 
 ## Skills CLI
 
@@ -145,15 +158,19 @@ Omit `-a codex` to choose agents interactively. To use a checkout instead of fet
 
 ## Upgrade or remove
 
-Run `npx forkwing --remove` with the same agent option, for example
-`npx forkwing --remove --agent pi`. The installer uses `installed.json` in
-the skill directory to remove unchanged files, including helpers and the gate.
+Run `npx forkwing@latest --remove` with the same agent option, for example
+`npx forkwing@latest --remove --agent pi`. The installer checks `installed.json`
+and removes only known files that still match the record, including the gate.
 It restores an unchanged `AGENTS.md` to its previous state. If you edited the file,
 it keeps it and tells you. Remove the hint yourself in that case.
 
 [Logs, reports and pictures](../SECURITY.md) stay on disk. Check them before
-deleting anything. Restart the host. For an upgrade, move remaining edits outside
-the skill directory, reinstall and compare your edits with the new files.
+deleting anything.
+
+To upgrade from 1.12.1 or later, run the removal step above. If the skill folder
+remains, move it outside the skills directory to save your edits. Reinstall with
+`npx forkwing@latest` and your original options. Compare your edits with the new
+files and restart the host.
 
 Older installs have no record. Move their skill directory outside the skills folder
 and [disable any separate gate](#ask-once-for-the-last-check). For the Skills CLI,
@@ -163,9 +180,9 @@ use its own removal command.
 
 Finished work collects on `develop` until it is worth a release. An urgent fix gets a release of its own.
 
-The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` in package.json, update the changelog and examples, and run `npm test` and `python3.11 -m unittest discover -s tests -v`. The ZIP builder and tag CI reject noncanonical versions and mismatched tags. A passing tag build uploads the ZIP, checksum and npm tarball as workflow artifacts. Publish only the verified tag artifacts after main and tag CI pass. Check both public channels with the [distribution verifier](older/experiments.md#fw-01--public-release-check).
+The only release tag format is `vX.Y.Z`. Set the corresponding numeric `X.Y.Z` in package.json, update the changelog and examples, and run `npm test` and `python3.11 -m unittest discover -s tests -v`. The ZIP builder and tag CI reject noncanonical versions and mismatched tags. A passing tag build uploads the ZIP, checksum and npm tarball as workflow artifacts. Publish only the verified tag artifacts after main and tag CI pass. Then download the package from GitHub and from npm and compare the SHA-256 of both with the tag build.
 
 ```sh
-python3.11 bench/package_skill.py
+python3.11 .github/package_skill.py
 npm pack --ignore-scripts --pack-destination out
 ```

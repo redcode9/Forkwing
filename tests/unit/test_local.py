@@ -4,6 +4,7 @@ from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
+import os
 from pathlib import Path
 import socket
 import tempfile
@@ -186,6 +187,80 @@ class Fake(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+
+class Facts(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+
+    def facts(self, task):
+        return local.facts(self.root, local.snapshot(self.root), task)
+
+    def test_match_shows_nearby_lines(self):
+        (self.root / 'page.html').write_text('unrelated\n' * 200 + '<header>\n<h1>Ordres</h1>\n</header>\n')
+        (self.root / 'style.css').write_text('.heading { color: red }')
+        info = self.facts('fix the word Ordres in the heading')
+        self.assertIn('File page.html:', info)
+        self.assertIn('<header>\n<h1>Ordres</h1>\n</header>', info)
+        self.assertNotIn('color: red', info)
+        self.assertLess(info.count('unrelated'), 4)
+
+    def test_quoted_text_and_identifier_pick_best_file(self):
+        (self.root / 'a.py').write_text('cart_id = "Go up"')
+        (self.root / 'b.py').write_text('cart_id = 1\n' * 20)
+        self.assertIn('File a.py:\ncart_id = "Go up"', self.facts('change "Go up" for cart_id'))
+
+    def test_excerpt_centers_on_the_rare_word(self):
+        (self.root / 'a.py').write_text('checkout = 1\n' * 20 + 'cart_id = 2')
+        (self.root / 'b.py').write_text('checkout = 3')
+        self.assertIn('cart_id = 2', self.facts('fix checkout for cart_id'))
+
+    def test_short_identifier(self):
+        (self.root / 'a.py').write_text('x_id = 3')
+        self.assertIn('File a.py:\nx_id = 3', self.facts('fix x_id'))
+
+    def test_tie_lists_at_most_three_without_code(self):
+        for letter in 'dcba':
+            (self.root / (letter + '.js')).write_text('const orderTotal = 42')
+        hint = self.facts('fix orderTotal').splitlines()[1:]
+        self.assertEqual(hint, ['Matches: a.js, b.js, c.js'])
+
+    def test_no_match_or_common_word(self):
+        for i in range(12):
+            (self.root / f'f{i}.py').write_text('def validation(): return preOrdres')
+        for task in ('fix Ordres', 'fix the validation', 'change the return value'):
+            self.assertEqual(self.facts(task), self.facts(''))
+
+    def test_named_file_wins(self):
+        (self.root / 'view.py').write_text('title = 1')
+        (self.root / 'other.py').write_text('title = "Ordres"')
+        (self.root / 'Makefile').write_text('all:')
+        for name in ('view.py', './view.py', 'Makefile'):
+            self.assertEqual(self.facts('fix Ordres in ' + name), self.facts(name))
+
+    def test_search_and_hint_are_bounded(self):
+        (self.root / 'a.py').write_text('x' * 1500 + '\nOrdres\n' + 'y' * 1000000 + '\nOutOfReach')
+        info = self.facts('fix Ordres')
+        self.assertIn('Ordres', info)
+        self.assertLessEqual(len(info), 1196)
+        self.assertEqual(self.facts('fix OutOfReach'), self.facts(''))
+
+    def test_skipped_files_and_links(self):
+        hidden = self.root / '.hidden.py'
+        hidden.write_text('Ordres')
+        (self.root / 'link.py').symlink_to(hidden)
+        os.link(hidden, self.root / 'hard.py')
+        (self.root / 'vendor').mkdir()
+        (self.root / 'vendor/view.py').write_text('Ordres')
+        self.assertEqual(self.facts('fix Ordres'), self.facts(''))
+
+    def test_bad_encoding_does_not_create_a_match(self):
+        (self.root / 'bad.py').write_bytes(b'Ord\xffres')
+        (self.root / 'binary.py').write_bytes(b'\xff\xfe Ordres')
+        (self.root / 'good.py').write_text('Ordres')
+        self.assertIn('File good.py:\nOrdres', self.facts('fix Ordres'))
 
 
 class Local(unittest.TestCase):
