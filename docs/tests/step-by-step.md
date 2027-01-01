@@ -80,3 +80,14 @@ On the development lists 19 of 40 tickets became 23, and 63 minutes became 103. 
 - We show the time, but other tests run on the Mac too, so it decides nothing.
 
 `python3.11 -m bench.local_lists --scripts FORKWING/skills/forkwing/scripts --cases bench/fixtures/small-lists-2 --round 5 --ways alone installed --host pi`
+
+### OpenCode, six of eight lists
+
+*State when we released 1.13.0 on 1 January 2027.* [Twelve sessions](step-by-step-opencode.jsonl)
+
+| Qwen3 4B, 33 tickets | Solved | Lists with old behaviour broken | Lists whose own tests fail | Minutes |
+|---|---:|---:|---:|---:|
+| OpenCode alone | 2 | 0 of 6 | 4 of 6 | 27 |
+| With Forkwing | **22** | **1 of 6** | **0 of 6** | 133 |
+
+It started by itself in all six. It broke old behaviour in list 5, where OpenCode alone changed nothing that our tests noticed. So the rule "in no more lists" is not met. Pi has not run with this version. The round has to be finished before we call it passed or failed.

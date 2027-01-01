@@ -2,6 +2,8 @@
 
 Written on 1 January 2027, before these results exist. The next version waits until every line is met. A failed line leads to a better Forkwing and a new test, never to an easier rule. We publish failures too.
 
+**1.13.0 came out on 1 January 2027 before all lines were true.** The maintainer decided this that evening. The open lines are named in the changelog and on the results page. They stay as they are, for the version after it.
+
 No test can promise the best result for every project. "Better" here means better in the tests below, and we name what we did not test.
 
 | | Must be true | Today |
