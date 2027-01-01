@@ -1,23 +1,20 @@
 # Changelog
 
-## v1.13.0 · Unreleased
-
-**Small models on your own computer get more done.** Hand over a list in Pi or OpenCode and ask as usual. Forkwing gives the model one task at a time, tests each and takes back what breaks the program. Qwen3 4B [solved 25 of 55 tickets](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md) in both rounds when we started this with its command, and 18 and 2 alone. It took twice as long. [Set it up](docs/install.md#run-with-a-local-model)
-
-**Repeated tests, and Ultracode.** Readers asked for both. On 20 known tasks Forkwing, asked to save money, cost $2.35 on average of three rounds and solved 19.0. Claude Code alone cost $5.29 and solved 19.7. Ultracode, asked to save money too, solved 19 for $7.16 in one round. [Results](docs/results.md#known-tasks-from-a-public-list)
-
-**Less waiting.** The lead runs the last check in the foreground. In one test it had slept ten minutes between checks.
-
-**A smaller package.** The optional helpers are gone. It includes the guides, `check.py`, `look.py` and the programs for local models.
-[Upgrading from 1.12.1](docs/install.md#upgrade-or-remove) keeps your edits.
-
-## v1.12.2 · 2026-12-31
+## v1.13.0 · 2027-01-01
 
 **Fewer agents, lower cost.** Your agent now does small tasks itself, one after the other, however many there are. Only long tasks are shared out, and a cheaper model starts them without being asked. If one change affects another, a test has to check both together. The lead still reads all changed logic, because that is where it found the mistakes that the tests had missed.
 
+**Small models on your own computer get more done (experimental).** Hand over a list in Pi or OpenCode and ask as usual. Forkwing gives the model one task at a time, tests each and takes back what fails the tests. In Pi, Qwen3 4B [solved 25 of 55 tickets](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md) in both rounds when we started this with its command, and 18 and 2 alone. In OpenCode, where it started by itself, it solved 22 of 33 and 2 alone, but one of six projects lost something that had worked before. It takes longer. Commit your work first. [Set it up](docs/install.md#run-with-a-local-model)
+
+**Repeated tests, and Ultracode.** Readers asked for both. On 20 known tasks Forkwing, asked to save money, cost $2.35 on average of three rounds and solved 19.0. Claude Code alone cost $5.29 and solved 19.7. Ultracode, asked to save money too, solved 19 for $7.16 in one round. [Results](docs/results.md#known-tasks-from-a-public-list)
+
 **Two tasks in the same file.** A reader asked whether a clean merge can still break the program. It can. With one agent per task and a merge by Git, only 3 of 8 small lists ended right. Forkwing got all 8 right, and so did Claude Code alone for less than half the price. [Results](docs/results.md#two-tasks-in-the-same-file)
 
-**A small repository.** It now holds only what you install, its tests and three guides. All results are on [one page](docs/results.md). The test programs, raw data and older documents moved to the [`lab` branch](https://github.com/redcode9/Forkwing/tree/lab). The programs that you install work as before.
+**Less waiting.** The lead runs the last check in the foreground. In one test it had slept ten minutes between checks.
+
+**A small package and a small repository.** The optional helpers are gone. The repository holds only what you install, its tests and three guides. All results are on [one page](docs/results.md). The test programs, raw data and older documents moved to the [`lab` branch](https://github.com/redcode9/Forkwing/tree/lab). [Upgrading from 1.12.1](docs/install.md#upgrade-or-remove) keeps your edits.
+
+**Not tested:** this version in Codex, and a second small model with the new way.
 
 ## v1.12.1 · 2026-12-31
 

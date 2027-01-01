@@ -49,9 +49,9 @@ Forkwing and Claude Code alone ran three times, and this is the average. Ultraco
 
 You don’t have to ask for this anymore. Small tasks need no extra agents. If long tasks are shared out, a cheaper model starts them and your main model checks the result.
 
-### A small model on your own computer
+### A small model on your own computer (experimental)
 
-Small models lose the thread in a long list. Forkwing gives them one task at a time, tests each and takes back what breaks the program. In Pi, a 4B model solved **25 of 55** small tasks this way in both rounds. Alone it solved 18 and 2. It takes longer, and you still have to check the result. [How we tested](docs/results.md#models-on-your-own-computer)
+Small models lose the thread in a long list. Forkwing gives them one task at a time, tests each and takes back what fails. In Pi, a 4B model solved **25 of 55** small tasks this way in both rounds. Alone it solved 18 and 2. In OpenCode it solved 22 of 33 and 2 alone, but one of six projects lost something that had worked before. So commit your work first and check the result. It also takes longer. [How we tested](docs/results.md#models-on-your-own-computer)
 
 ### Programs that testers preferred
 
@@ -59,7 +59,7 @@ Two AI testers compared programs for [12 requests](docs/results.md#new-programs)
 
 ### Do I need it if I have Ultracode?
 
-[Ultracode](https://code.claude.com/docs/en/workflows) is made for big jobs in Claude Code. For a normal list Forkwing solved as many tasks for about a third of the price. It also works in Codex, OpenCode and Pi, and its final test shows which failures are new.
+[Ultracode](https://code.claude.com/docs/en/workflows) is made for big jobs in Claude Code. For a normal list Forkwing solved as many tasks for about a third of the price. You can also install it in Codex, OpenCode and Pi, and its final test shows which failures are new.
 
 ## When you will not notice a difference
 

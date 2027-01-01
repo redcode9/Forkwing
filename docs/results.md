@@ -59,7 +59,7 @@ In Claude Code, Forkwing [loaded in 48 of 48 sessions](https://github.com/redcod
 
 ## Models on your own computer
 
-**A small model gets much more done with a list.** Forkwing gives it one task at a time, runs the tests after each and takes back what breaks the program. We gave Qwen3 4B 55 small tickets in Pi on a Mac:
+**A small model gets much more done with a list.** Forkwing gives it one task at a time, runs the tests after each and takes back what fails them. This is experimental. We gave Qwen3 4B 55 small tickets in Pi on a Mac:
 
 | | Solved | Lists with old code broken | Minutes |
 |---|---:|---:|---:|
@@ -68,8 +68,17 @@ In Claude Code, Forkwing [loaded in 48 of 48 sessions](https://github.com/redcod
 
 It takes twice as long, and more than half of the tickets were still not solved. We started the guided way with its command and with an earlier version of it. In the first round Pi alone solved 18 and Forkwing 25, but we had told Pi a context that was too small. So the results of Pi alone vary a lot. Read what the model changed: in both rounds together Forkwing called 72 tickets done, and 41 of them were right. [Both rounds](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md)
 
+In OpenCode we installed Forkwing and asked as usual, without its name. It started by itself. After six of eight lists we published this version, so these are the lists that were finished:
+
+| | Solved | Lists with old code broken | Minutes |
+|---|---:|---:|---:|
+| OpenCode alone | 2 of 33 | 0 of 6 | 27 |
+| With Forkwing | **22 of 33** | 1 of 6 | 133 |
+
+**It can still break your program.** In one list something stopped working that no test in the project covered. Our rule for this test was that Forkwing may not break more than the agent alone, so it does not pass so far. Commit your work first. We have not tested a second model this way.
+
 **One request at a time: not shown.** For a single request Forkwing has only a relay between the agent and the model. One model [solved 19 of 40 runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md) with it and 17 without. Four runs with it broke working code, and none did without it. Another model solved 15 of 15 both ways with an earlier version.
 
 ## Other agents
 
-Nearly all paid tests ran in Claude Code. We have [tried Codex, OpenCode and Pi](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md), but we can't promise the same numbers there.
+Nearly all paid tests ran in Claude Code. We have [tried Codex, OpenCode and Pi](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md), but we can't promise the same numbers there. We have not tested the current version in Codex.

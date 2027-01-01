@@ -17,11 +17,11 @@ editor and the conversation. Longer conversations take more memory.
 [The 16 GB test](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-hardware.md)
 used a 4.8 GB model file. It did not test this relay.
 
-## A list of tasks
+## A list of tasks (experimental)
 
 Run `python3 [skill folder]/scripts/local.py run [pi, opencode, claude or codex] --tasks [files or folder]`.
-Each task gets a fresh session and its own test run. Work that breaks the program
-is taken back. [Qwen3 4B solved 25 of 55 tickets this way in both rounds, and 18 and 2 alone](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md).
+Each task gets a fresh session and its own test run. Work that fails the tests
+is taken back. What no test covers can still break. [Qwen3 4B solved 25 of 55 tickets this way in both rounds, and 18 and 2 alone](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md).
 "Done" means that the tests pass. It was right for 41 of 72 tickets, so read the changes.
 
 ## One request
