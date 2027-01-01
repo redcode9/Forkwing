@@ -19,11 +19,11 @@ We know these tickets from the development of Forkwing.
 | | Solved | Clean | Price | Minutes |
 |---|---:|---:|---:|---:|
 | Claude Code alone | 19 | 19 | $7.40 | 31 |
-| Forkwing | **20** | **20** | about $4, at most $4.25 | 180, stopped at the limit |
+| Forkwing | **20** | **20** | about $4.10 | 180, stopped at the limit |
 
 Forkwing started by itself and gave the twenty tickets to ten agents with Haiku. The missed ticket of Claude Code alone is `cd9c4eb5a6b2bfaf`, where the hidden test accepts only one way to call a helper. It also left four broken tests in the project of `f8ef34672b961a95`.
 
-**The price in the data is too low.** The session reported $2.95 after one hour and then went on with more checks until the limit of three hours. It never reported again. We calculated the rest from its tokens: $0.81 for reading and keeping the context, and at most $0.49 for written words, if it wrote at the same rate as before. So we count $4.25, 0.57 times the price of Claude Code alone.
+**The price in the data is too low.** The session reported $2.95 after one hour and then went on with more checks until the limit of three hours. It never reported again. We calculated the rest from its tokens: $0.81 for reading and keeping the context, and about $0.33 for written words, if each turn wrote as much as before. So we count $4.10, 0.55 times the price of Claude Code alone.
 
 **The time is bad.** All work was done after about one hour. Then the lead started each check in the background and slept ten minutes each time. Other programs kept the computer busy too, so each check took long. The round counts as passed, because time decides nothing here. But nobody wants to wait three hours, so the instructions now say: run the check in the foreground and never wait with `sleep`.
 
