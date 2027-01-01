@@ -58,7 +58,8 @@ Everything it takes back is saved as a patch in `.git/forkwing`, and it prints t
 [Started with the command below, a 4B model solved 25 of 55 tickets in both rounds, and 18 and 2 alone](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md).
 
 It starts for a folder or file whose name contains a word like ticket, task, issue, bug or todo, with `.md` or `.txt` files,
-or for a list in your request. The project needs Git and one commit.
+or for a list in your request. For a single file with a list, say "do", "all" or "complete".
+A request that ends with a question mark never starts it. The project needs Git and one commit.
 
 The file is `.pi/extensions/forkwing.js` or `.opencode/plugins/forkwing.js`. Pi asks you to
 trust the project first. OpenCode 1 reports that it cannot load the file and works on without it.

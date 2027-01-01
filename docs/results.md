@@ -19,7 +19,7 @@ With more than one round you see the average. [Every round](https://github.com/r
 
 We have not tested yet how cheap Claude Code alone gets when you ask it to save money.
 
-Forkwing ran with the instructions of 1.12.0 and 1.12.1, when saving money had to be asked for. The current version starts the cheap model by itself. It solved [20 of 20 for $2.60](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/small-lists.md) in one round, and three more rounds are not finished.
+Forkwing ran with the instructions of 1.12.0 and 1.12.1, when saving money had to be asked for. An earlier candidate of the current version started the cheap model by itself. It solved [20 of 20 for $2.60](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/small-lists.md) in two lists of ten. With [all twenty at once](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/twenty-at-once.md) it also solved 20, for about $4.10, but it ran into our limit of three hours. Three rounds with the final version are not finished.
 
 ## New programs
 
