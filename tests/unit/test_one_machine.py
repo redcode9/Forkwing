@@ -110,7 +110,7 @@ class OneMachine(unittest.TestCase):
             for way in one.WAYS[1:]:
                 (root / way).mkdir()
                 (root / way / 'local.py').write_text(f'open("version","w").write("{way}")\n' + source)
-            args = one.argparse.Namespace(server=exe, model=exe, out=root/'runs', rg=None,
+            args = one.argparse.Namespace(use='small', server=exe, model=exe, out=root/'runs', rg=None,
                                           relay_old=root/'relay', relay_new=root/'relay-new')
             rows = []
             with args.out.open('a') as log:
