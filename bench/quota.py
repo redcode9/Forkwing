@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import time
 
-FIVE_HOURS, WEEK = .7, .4
+FIVE_HOURS, WEEK, LAST_DAY = .7, .4, .8  # what is left of a week is lost at its end, so its last 36 hours allow more
 
 
 def used(folder):
@@ -23,10 +23,20 @@ def used(folder):
     return {k: (v.get('utilization') or 0, v['resetsAt']) for k, v in newest[1].items() if v['resetsAt'] > now}
 
 
+def most(name, until):
+    if name != 'seven_day':
+        return FIVE_HOURS
+    return LAST_DAY if until - time.time() < 36 * 3600 else WEEK
+
+
 def wait(folder):
+    told = None
     while True:
-        full = [until for name, (share, until) in used(folder).items() if share >= (WEEK if name == 'seven_day' else FIVE_HOURS)]
+        full = [until if name != 'seven_day' or most(name, until) == LAST_DAY else until - 36 * 3600
+                for name, (share, until) in used(folder).items() if share >= most(name, until)]
         if not full:
             return
-        print('leaves the rest of the limit to the user until', time.strftime('%d %b %H:%M', time.localtime(max(full))), flush=True)
-        time.sleep(max(60, max(full) + 120 - time.time()))
+        if told != max(full):
+            print('leaves the rest of the limit to the user until', time.strftime('%d %b %H:%M', time.localtime(max(full))), flush=True)
+        told = max(full)
+        time.sleep(max(60, told + 120 - time.time()))
