@@ -158,6 +158,7 @@ def main():
     parser.add_argument('action', choices=('verify', 'run'))
     parser.add_argument('--host', choices=('claude', 'codex'), default='claude')
     parser.add_argument('--rounds', type=int, default=2)
+    parser.add_argument('--ways', nargs='+', choices=tuple(WAYS), default=list(WAYS))
     parser.add_argument('--model', default=CODEX_MODEL, help='Codex model (default: %(default)s)')
     for name in ('cases', 'old', 'new', 'folder', 'output'):
         parser.add_argument(f'--{name}', type=Path)
@@ -200,7 +201,7 @@ def main():
         print(row['run'], 'right' if row['right'] else [k for k, v in row['hidden'].items() if not v], cost,
               f"{row['seconds']:.0f} s", 'agents', row['workers'], flush=True)
     with ThreadPoolExecutor(2) as pool:
-        list(pool.map(one, [(c, w, r) for r in range(1, args.rounds + 1) for c in cases for w in WAYS]))
+        list(pool.map(one, [(c, w, r) for r in range(1, args.rounds + 1) for c in cases for w in args.ways]))
     if len(rows) == len(cases) * len(WAYS) * args.rounds:
         report(rows, args.host)
     if args.output:

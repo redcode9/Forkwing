@@ -67,6 +67,28 @@ In Codex every list runs once each way, 24 sessions with GPT-6.3 Astra at medium
 
 For lists this small Claude Code alone is still the cheapest, and every way got every list right. So Forkwing brought nothing here that we could measure. It only costs much less than before.
 
+**It failed rule 5.** One round of the twenty larger tickets without the sentence about low cost, also with `943d7b9`. [Both sessions](large-without-request.jsonl)
+
+| | Needed | Measured |
+|---|---:|---:|
+| Solved | at least 18 | 20 (all 20 clean) |
+| Shared out among small-model agents | yes | **no, 0 agents** |
+| Price | at most $2.72 | **$5.44** |
+
+The lead did all twenty itself. It wrote "each is small enough, and that keeps the cost down". The quality was as good as it can be, but the price was that of Claude Code alone ($5.29 on average). Our instructions did not say when a task is long.
+
+## Third correction, rules fixed before its first session
+
+The texts of our small tickets have two to five lines. Those of the larger ones have 19 to 176. So the instructions (`5c03bd0`) now say: a task is long if its text has more than ten lines or a person would need over an hour. Two or more independent long tasks are shared out, even if the lead could do them itself, because the small model is cheaper.
+
+We found this sign in the same tickets that we use in test A. So test A can only show that the lead follows it. Tests B and C use other lists. Each test starts only if the one before it passed. All sessions use Sonnet 5.6 and nobody asks for low cost.
+
+- **A. The twenty larger tickets, one round.** As in rule 5: both lists are shared out among small-model agents, at least 18 solved, at most $2.72.
+- **B. The eight lists of our first round, one round.** There the first correction still started agents. At most one of the eight sessions may start an agent, at most one list may end wrong, and the total may be at most 1.25 times half of what Claude Code alone cost for two rounds there ($2.61 / 2 × 1.25 = $1.63).
+- **C. Ten other large Ansible tickets, one round, Claude Code alone and Forkwing.** A fixed seed drew them from the twelve that are not among the twenty ([list](../../bench/manifests/ten-others.json)). Earlier tests of Forkwing used some of them, but not this study. Forkwing may solve at most one fewer and cost at most 0.75 times as much.
+
+If one test fails, 1.12.2 goes out without the new instructions or waits for a better change. We publish all of it.
+
 ## Result in Codex, first round
 
 24 sessions with GPT-6.3 Astra at medium effort on 31 December 2026, each list once. [All sessions](small-lists-codex.jsonl)
