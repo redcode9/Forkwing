@@ -21,7 +21,7 @@ class Pages(unittest.TestCase):
         self.assertEqual(len(images), README.count("<img "))
         # A full commit id, so that npm and old releases keep showing the same picture.
         self.assertEqual([re.fullmatch(SOURCE + r"([^/]+)", source)[1] for source, _ in images],
-                         ["hero.svg", "cart.svg", "wishes.webp", "public.svg"])
+                         ["hero.svg", "cart.svg", "wishes.webp"])
         for _, alt in images:
             self.assertGreater(len(alt), 80)
         self.assertRegex(README, rf'<source media="\(prefers-reduced-motion: reduce\)" srcset="{SOURCE}wishes-still\.webp">')
@@ -40,18 +40,18 @@ class Pages(unittest.TestCase):
                         self.assertIn(anchor, anchors(file.read_text(encoding="utf-8")))
 
     def test_the_pages_give_the_same_numbers(self):
-        rows = {name: (solved, price) for name, solved, price in
-                re.findall(r"^\| ([^|]+?) \| (\d+) \| (\$[\d.]+) \|$", RESULTS.replace("**", ""), re.M)}
-        self.assertEqual(rows, {"Forkwing, asked to save money": ("20", "$2.08"), "Superpowers": ("20", "$4.94"),
-                                "Claude Code alone": ("19", "$5.52"), "Forkwing": ("19", "$6.04"), "mattpocock/skills": ("20", "$9.08")})
-        alt = re.search(r'/public\.svg" width="\d+" alt="([^"]+)"', README)[1]
-        for solved, price in rows.values():
-            self.assertRegex(alt, rf"\{price} with {solved}\b")
-        cheap, alone, normal = rows["Forkwing, asked to save money"], rows["Claude Code alone"], rows["Forkwing"]
-        self.assertIn("{} for {}".format(*cheap), README)
-        self.assertIn("{} for {}".format(*alone), README)
-        self.assertIn(f"cost {float(normal[1][1:]) / float(alone[1][1:]) - 1:.0%} more", README)
-        for text in ("$1.77 with 19 solved to $5.68 with 20 solved", "17 of 24|17 times out of 24", "20 of 30", "19 of 40"):
+        def table(page):
+            found = re.findall(r"^\| ([^|]+?) \|(?: \d \|)? ([\d.]+) \| (\$[\d.]+) \|$",
+                               re.sub(r"\*\*|\[|\]\([^)]+\)", "", page), re.M)
+            return {name: tuple(numbers) for name, *numbers in found}
+
+        rows = table(RESULTS)
+        self.assertEqual(rows, {"Forkwing, asked to save money": ("19.0", "$2.35"), "Claude Code alone": ("19.7", "$5.29"),
+                                "Ultracode, asked to save money": ("19", "$7.16"), "Ultracode": ("19", "$15.22"),
+                                "Superpowers": ("20", "$4.94"), "mattpocock/skills": ("20", "$9.08")})
+        self.assertEqual(table(README), {"Forkwing": rows["Forkwing, asked to save money"], "Claude Code alone": rows["Claude Code alone"],
+                                         "Ultracode": rows["Ultracode, asked to save money"]})
+        for text in ("17 of 24|17 times out of 24", "20 of 30", "25 of 55", "solved 18 and 2|alone solved 18"):
             for page in (README, RESULTS):
                 self.assertTrue(any(part in page for part in text.split("|")), text)
 

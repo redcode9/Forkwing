@@ -4,17 +4,20 @@ We ran all of these tests ourselves, and nobody else has repeated them yet. The 
 
 ## Known tasks from a public list
 
-20 Ansible tasks from [SWE-bench Pro](https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro). We ran each list of ten once and had seen the tasks during development. Every task had its own copy of the project. [Full test](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/public-check.md)
+20 Ansible tasks from [SWE-bench Pro](https://huggingface.co/datasets/ScaleAI/SWE-bench_Pro). We had seen the tasks during development. Every task had its own copy of the project, and the main model was Sonnet.
 
-| | Solved | Price |
-|---|---:|---:|
-| **Forkwing, asked to save money** | 20 | **$2.08** |
-| Superpowers | 20 | $4.94 |
-| Claude Code alone | 19 | $5.52 |
-| Forkwing | 19 | $6.04 |
-| mattpocock/skills | 20 | $9.08 |
+| | Rounds | Solved of 20 | Price |
+|---|---:|---:|---:|
+| **Forkwing, asked to save money** | 3 | 19.0 | **$2.35** |
+| Claude Code alone | 3 | 19.7 | $5.29 |
+| [Ultracode, asked to save money](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/ultracode.md) | 1 | 19 | $7.16 |
+| [Ultracode](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/ultracode.md) | 1 | 19 | $15.22 |
+| [Superpowers](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/public-check.md) | 1 | 20 | $4.94 |
+| [mattpocock/skills](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/public-check.md) | 1 | 20 | $9.08 |
 
-These runs used Forkwing 1.12.0, when a cheap model had to be asked for. The cheapest run used Haiku for the tasks and Sonnet for checks and repairs. The others used Sonnet. Other low-cost runs went from $1.77 with 19 solved to $5.68 with 20 solved. The first comparison missed its goals for speed and price.
+With more than one round you see the average. [Every round](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/repeat.md) of Forkwing cost less than the cheapest one of Claude Code alone, but in two of three Claude Code alone solved more. Forkwing used Haiku for the tasks and Sonnet for checks and repairs. It also took longer. Our sandbox refused more commands of Ultracode than of the others, so its real price may be lower. If each refused command had cost $0.05, it would still be higher than that of Forkwing.
+
+We have not tested yet how cheap Claude Code alone gets when you ask it to save money.
 
 ## New programs
 

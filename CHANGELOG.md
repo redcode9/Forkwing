@@ -4,6 +4,8 @@
 
 **Small models on your own computer get more done.** Hand over a list in Pi or OpenCode and ask as usual. Forkwing gives the model one task at a time, tests each and takes back what breaks the program. Qwen3 4B [solved 25 of 55 tickets](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md) in both rounds when we started this with its command, and 18 and 2 alone. It took twice as long. [Set it up](docs/install.md#run-with-a-local-model)
 
+**Repeated tests, and Ultracode.** Readers asked for both. On 20 known tasks Forkwing, asked to save money, cost $2.35 on average of three rounds and solved 19.0. Claude Code alone cost $5.29 and solved 19.7. Ultracode, asked to save money too, solved 19 for $7.16 in one round. [Results](docs/results.md#known-tasks-from-a-public-list)
+
 **Less waiting.** The lead runs the last check in the foreground. In one test it had slept ten minutes between checks.
 
 **A smaller package.** The optional helpers are gone. It includes the guides, `check.py`, `look.py` and the programs for local models.
