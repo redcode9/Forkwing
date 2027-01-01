@@ -105,11 +105,13 @@ tasks are shared out. The host's small model starts each one, unless you ask for
 hands its task back after two failed repairs in a row. The lead checks all changes together,
 reads the changed logic and repairs what is wrong.
 
+With a model on your own computer no agents share the list. `steps.py` starts a fresh session for each task, runs the tests, lets the model repair once what fails and compares the result with each sentence of the task. What still breaks the program is taken back and saved in `.git/forkwing`. [Set it up](install.md#run-with-a-local-model)
+
 The optional [model comparison](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/model-choice.md) is still available.
 The guide does not use it to assign work.
 
 ## What it does not do
 
-The skill gives your agent no new permissions. The [local relay](install.md#run-with-a-local-model) requires a running model server.
+The skill gives your agent no new permissions. The [local programs](install.md#run-with-a-local-model) requires a running model server.
 
 [Install](install.md) · [Supported agents](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md) · [Test results](results.md)

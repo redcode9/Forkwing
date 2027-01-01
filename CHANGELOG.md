@@ -2,7 +2,11 @@
 
 ## v1.13.0 · Unreleased
 
-The package is smaller. It includes the guides, `check.py`, `look.py` and the local relay.
+**Small models on your own computer get more done.** Hand over a list in Pi or OpenCode and ask as usual. Forkwing gives the model one task at a time, tests each and takes back what breaks the program. Qwen3 4B [solved 25 of 55 tickets](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md) in both rounds when we started this with its command, and 18 and 2 alone. It took twice as long. [Set it up](docs/install.md#run-with-a-local-model)
+
+**Less waiting.** The lead runs the last check in the foreground. In one test it had slept ten minutes between checks.
+
+**A smaller package.** The optional helpers are gone. It includes the guides, `check.py`, `look.py` and the programs for local models.
 [Upgrading from 1.12.1](docs/install.md#upgrade-or-remove) keeps your edits.
 
 ## v1.12.2 · 2026-12-31

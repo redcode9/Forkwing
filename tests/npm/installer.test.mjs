@@ -83,7 +83,12 @@ test('packed npm binary installs all targets offline and protects edits', t => {
     // Only Claude Code reads a hook from the skill itself.
     const guide = readFileSync(join(dest, 'SKILL.md'));
     assert.ok(guide.length <= 6144 && guide.toString().split('\n').length <= 150);
-    if (gates[agent]) assert.ok(!existsSync(join(consumer, gates[agent])));
+    if (agent === 'codex') assert.ok(!existsSync(join(consumer, gates[agent])));
+    if (agent === 'opencode') { // the note for local models, without the reminder
+      const added = readFileSync(join(consumer, gates[agent]), 'utf8');
+      assert.match(added, /local\.py/);
+      assert.doesNotMatch(added, /--gate/);
+    }
     const [, head, body] = readFileSync(join(dest, 'SKILL.md'), 'utf8').split(/^---$/m);
     const [, plainHead, plainBody] = readFileSync(join(source, 'SKILL.md'), 'utf8').split(/^---$/m);
     assert.equal(body, plainBody);

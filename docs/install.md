@@ -49,8 +49,23 @@ the host lists Forkwing. Pi needs project trust. Existing skills and hooks stay 
 
 ### Run with a local model
 
-**This is experimental.** [Our development runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md) have not shown that
-it helps, and four of 40 Ornith sessions broke working code. Commit your work first.
+**With a list of tasks** you need no special command. Install Forkwing for Pi or OpenCode 2
+as above and ask as usual. If the model runs on this computer and you hand over two or more tasks,
+a small project file tells the model to start the guided way. It does one task at a time,
+runs your tests after each and takes back what breaks them. Commit your work first.
+[Started with the command below, a 4B model solved 25 of 55 tickets in both rounds, and 18 and 2 alone](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md).
+
+The file is `.pi/extensions/forkwing.js` or `.opencode/plugins/forkwing.js`. Pi asks you to
+trust the project first. If you have your own file with this name, Forkwing leaves it alone.
+In Claude Code and Codex the model has to follow the written guide, and we have not tested that.
+You can also start the guided way yourself:
+
+```sh
+python3 .agents/skills/forkwing/scripts/local.py run pi --tasks tickets
+```
+
+**For one request** there is a relay, and it is experimental. [Our development runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md) have not shown that
+it helps, and four of 40 Ornith sessions broke working code.
 
 Start a model that can call tools. Give it at least 16,384 tokens of context.
 Run one command in your project with Python 3.9+ and your agent on `PATH`.

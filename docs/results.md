@@ -56,7 +56,16 @@ In Claude Code, Forkwing [loaded in 48 of 48 sessions](https://github.com/redcod
 
 ## Models on your own computer
 
-**We have not shown that Forkwing helps here.** We tested only its relay, the part between the agent and the model, on tasks we knew. One model [solved 19 of 40 runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md) with it and 17 without. Four runs with it broke working code, and none did without it. Another model solved 15 of 15 both ways with an earlier version.
+**A small model gets much more done with a list.** Forkwing gives it one task at a time, runs the tests after each and takes back what breaks the program. We gave Qwen3 4B 55 small tickets in Pi on a Mac:
+
+| | Solved | Lists with old code broken | Minutes |
+|---|---:|---:|---:|
+| Pi alone | 2 of 55 | 3 of 8 | 75 |
+| With Forkwing | **25 of 55** | 1 of 8 | 154 |
+
+It takes twice as long, and more than half of the tickets were still not solved. We started the guided way with its command and with an earlier version of it. In the first round Pi alone solved 18 and Forkwing 25, but we had told Pi a context that was too small. So the results of Pi alone vary a lot. Read what the model changed: in both rounds together Forkwing called 72 tickets done, and 41 of them were right. [Both rounds](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md)
+
+**One request at a time: not shown.** For a single request Forkwing has only a relay between the agent and the model. One model [solved 19 of 40 runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md) with it and 17 without. Four runs with it broke working code, and none did without it. Another model solved 15 of 15 both ways with an earlier version.
 
 ## Other agents
 
