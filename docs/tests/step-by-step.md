@@ -58,3 +58,25 @@ What we can say: on these lists this small model solved 25 of 55 with Forkwing i
 ## Ornith 9B on Colab
 
 Started on 1 January 2027 before the Mac had finished, because the free computer was idle. The same eight lists and the same program, `--use ornith --round 2`, 900 seconds for each ticket, the same three conditions, and the same contexts as in the second round. No session had started when we changed the context, because Colab had no free card. Colab can end a session early, so the lists run in parts of four. A list counts if both ways finished it.
+
+## Why "done" was often wrong, and what we changed
+
+In the two rounds above the program said "done" for 72 tickets, and 41 of them were solved. So we ran the first eight lists (40 tickets, only for development) and kept the code. Three mistakes came back: the model removed a function that no test used, it skipped one sentence of the ticket, or it made the same mistake in the code and in its test.
+
+Version `3fc4c29` changes this:
+
+- The program compares the names of functions and classes before and after. If one is gone and the ticket does not speak of it, the agent has to put it back.
+- When the tests pass, a fresh session reads the ticket one sentence at a time and tries each with an example. If that breaks something, the files go back to the state before this check.
+- Numbered tickets run in their order.
+- It starts by itself. Forkwing adds one small project file for Pi and for OpenCode. If the model runs on this computer and the request has several tasks, the file adds the command to the request. With only a sentence in the instructions, Qwen3 4B ignored it and solved 0 of 3.
+
+On the development lists 19 of 40 tickets became 23, and 63 minutes became 103. [Sessions](step-by-step-development-2.jsonl)
+
+## Third round: normal request, two agents. Rules fixed before its first session
+
+- The eight lists of the second set, Qwen3 4B on the Mac, 32,768 tokens of context, 420 seconds for each ticket.
+- Pi 1.11.0 and OpenCode 2.7.0, each alone and with `3fc4c29` installed by our installer. Both ways get the same normal request. It does not name Forkwing.
+- For each agent, Forkwing has to solve at least six tickets more, break old behaviour in no more lists and leave failing tests in no more lists. If it does not start by itself, that counts against it.
+- We show the time, but other tests run on the Mac too, so it decides nothing.
+
+`python3.11 -m bench.local_lists --scripts FORKWING/skills/forkwing/scripts --cases bench/fixtures/small-lists-2 --round 5 --ways alone installed --host pi`
