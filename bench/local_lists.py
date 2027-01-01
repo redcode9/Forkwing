@@ -51,7 +51,7 @@ def trial(case, way, port, scripts, seed, seconds, keep=None, host='pi'):
         git(work, 'commit', '-q', '-m', 'Tickets')
         cmd = agent_host.command(host, 'local', prompt, top, env, f'http://127.0.0.1:{url}/v1')
         exe = cmd[:cmd.index('--print' if host == 'pi' else 'run')]
-        if way != 'alone':
+        if way != 'alone' and host == 'pi':  # OpenCode is already there
             program = top / 'bin' / host
             program.write_text('#!/bin/sh\nexec ' + ' '.join(exe) + ' "$@"\n')
             program.chmod(0o755)
