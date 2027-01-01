@@ -300,7 +300,7 @@ def error_message(data):
 
 
 @contextmanager
-def proxy(port, slot, host, seed=None, usage=None, server_errors=None):
+def proxy(port, slot, host, seed=None, usage=None, server_errors=None, listen=0):
     """One local URL per session. Never forward a key, header or arbitrary path."""
     wire = wire_for(host)
     calls = []
@@ -388,7 +388,7 @@ def proxy(port, slot, host, seed=None, usage=None, server_errors=None):
             finally:
                 link.close()
 
-    with ThreadingHTTPServer(('127.0.0.1', 0), Relay) as server:
+    with ThreadingHTTPServer(('127.0.0.1', listen), Relay) as server:
         threading.Thread(target=server.serve_forever, args=(.05,), daemon=True).start()
         try:
             yield server.server_port, calls

@@ -119,6 +119,7 @@ FILES = ('{":minimal"="read",":tmpdir"="write",":workspace_roots"={ "."="write",
          '".agents"="read",".git"="read",".codex"="read"},"/opt/homebrew"="read",'
          '"/System/Library"="read"}')
 WINDOW = 16384  # the context that Pi believes a local model has
+OPENCODE_LIMIT = {}  # the same for OpenCode, which otherwise expects 200,000 tokens
 PROFILE = ['-c', 'default_permissions="matrix"', '-c', 'permissions.matrix.filesystem=' + FILES,
            '-c', 'permissions.matrix.network.enabled=false']
 
@@ -189,7 +190,7 @@ def command(host, model, prompt, top, env, url=None):
     config = home / '.config/opencode'
     config.mkdir(parents=True)
     provider = dict(name='Fixture', env=['FIXTURE_KEY'], settings=dict(baseURL=url),
-                    models={model: dict(name=model)})
+                    models={model: dict(name=model, **OPENCODE_LIMIT)})
     (config / 'opencode.json').write_text(json.dumps(dict(providers=dict(fixture=provider))))
     model = 'fixture/' + model
     return [*exe, 'run', '--standalone', '--format', 'json', '--title', 'Task', '--model', model, prompt]
