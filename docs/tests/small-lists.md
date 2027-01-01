@@ -89,7 +89,7 @@ We found this sign in the same tickets that we use in test A. So test A can only
 
 If one test fails, 1.12.2 goes out without the new instructions or waits for a better change. We publish all of it.
 
-### Result of A and B
+### Results
 
 **A passed.** [Both sessions](third-a.jsonl) Nobody asked for low cost, and both lists were shared out among ten small-model agents each.
 
@@ -102,6 +102,27 @@ If one test fails, 1.12.2 goes out without the new instructions or waits for a b
 Claude Code alone cost $5.29 on average over three runs and solved 19.7. This is one run of Forkwing, on the tickets from which we took the rule.
 
 **B passed.** [All eight sessions](third-b.jsonl) 8 of 8 lists right, no agent started, $1.20 in total. We had allowed $1.63.
+
+**C passed.** [Both sessions](third-c.jsonl)
+
+| Ten other large tickets | Solved | Clean | Price | Minutes |
+|---|---:|---:|---:|---:|
+| Claude Code alone | 10 | 10 | $1.84 | 11.0 |
+| Forkwing | 9 | 10 | **$0.77** | 10.7 |
+
+Forkwing cost 0.42 times as much. We had allowed 0.75, and one ticket fewer. All three tests passed, so the third correction stays.
+
+## What the missed tickets have in common
+
+We ran the hidden tests of three missed kinds of tickets again and read the errors. Each time the agent had done more than the ticket asked:
+
+- `c1f2df47538b884a` (test C): after creating a route it checked once more that the route exists, and failed if not. Of 118 files with such a function next to it, 107 have no such check.
+- `a1569ea4ca6af548` ([repeated runs](repeat.md)): one command more than the test allows.
+- `cd9c4eb5a6b2bfaf` (repeated runs, twice): an optional argument that the test did not expect.
+
+So the rules for agents (`b98ffbb`) now say: if the project has something similar, do it the same way, and add no check, call, argument or option that nobody asked for.
+
+**Rules, fixed before the first session with `b98ffbb`.** Two rounds of all thirty large tickets, without a request for low cost. The change stays if Forkwing solves at least 59 of 60 and costs at most $3.50 for each round on average (the round with `5c03bd0` cost $3.37 and solved 29 of 30). We know these tickets, and we took the change from them. So this only shows whether it helps here. New tickets follow.
 
 ## Result in Codex, first round
 
