@@ -45,3 +45,13 @@ Rules fixed on 1 January 2027, before the first session. Qwen3 4B is too weak to
 - The search stays if the relay with it (`3204c06`) solves at least as many tasks as the relay of 1.12.1 (`679724b`) and breaks at most one project more. Otherwise we take it back, also for smaller models.
 - Colab can end a free session early. Then only complete groups of three count, and we say how many there were. With fewer than twelve groups we decide nothing.
 - We know these tasks, so the result says nothing about new ones.
+
+**Result: not enough sessions to decide.** Colab ended the session after 35 of 48, so 11 groups are complete and we had asked for twelve. [Sessions](find-the-file-ornith.jsonl)
+
+| Ornith 9B, 11 complete groups | Solved | Projects broken | Minutes |
+|---|---:|---:|---:|
+| Agent alone | 7 | 1 | 39 |
+| Relay of 1.12.1 | 7 | 1 | 37 |
+| Relay with the search | 8 | 1 | 24 |
+
+It points the same way as with Qwen3 4B, one task more, but that is still a weak sign.
