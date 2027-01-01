@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -44,25 +45,30 @@ test('packed npm binary installs all targets offline and protects edits', t => {
     '--pack-destination', cwd], {cwd:root, env, encoding:'utf8'});
   const [artifact] = JSON.parse(pack);
   for (const {path} of artifact.files) {
-    assert.match(path, /^(?:NOTICE|LICENSE|README\.md|package\.json|bin\/forkwing\.mjs|skills\/forkwing\/.+\.(?:json|py|md))$/);
+    assert.match(path, /^(?:NOTICE|LICENSE|README\.md|package\.json|bin\/forkwing\.mjs|skills\/forkwing\/.+\.(?:py|md))$/);
   }
   const source = join(root, 'skills', 'forkwing');
   const files = readdirSync(source, {recursive:true, withFileTypes:true})
-    .filter(entry => entry.isFile() && /\.(md|json|py)$/.test(entry.name))
+    .filter(entry => entry.isFile() && /\.(md|py)$/.test(entry.name))
     .map(entry => join(entry.parentPath, entry.name).slice(source.length + 1));
-  assert.ok(files.includes(join('scripts', 'core', 'local.py')));
+  assert.deepEqual(files.filter(path => path.endsWith('.py')).sort(),
+    ['scripts/check.py', 'scripts/local.py', 'scripts/local_hosts.py', 'scripts/look.py', 'scripts/steps.py']);
+  assert.deepEqual(artifact.files.map(f => f.path).filter(path => path.startsWith('skills/')).sort(),
+    files.map(path => 'skills/forkwing/' + path).sort());
   const consumer = join(cwd, 'target project');
   mkdirSync(consumer);
   const npx = join(npm, '..', 'npx-cli.js');
   const args = [npx, '--offline', '--yes', '--package=' + join(cwd, artifact.filename), '--', 'forkwing'];
   const options = {cwd:consumer, env, encoding:'utf8'};
+  const relay = execFileSync(process.execPath, [...args, '--local', 'pi', '--help'], options);
+  assert.match(relay, /--upstream/);
+  assert.deepEqual(readdirSync(consumer), []);
   for (const [agent, folder] of [['codex','.agents'], ['claude-code','.claude'], ['opencode','.opencode']]) {
     const install = agent === 'codex' ? args : [...args, 'install', '--agent', agent];
     const said = execFileSync(process.execPath, install, options);
     assert.equal(said.includes('Start with /forkwing'), agent === 'claude-code');
     assert.equal(said.includes('Start with $forkwing'), agent === 'codex');
     const dest = join(consumer, folder, 'skills', 'forkwing');
-    // The base installation holds the instructions and two scripts.
     const installed = () => readdirSync(dest, {recursive:true, withFileTypes:true})
       .filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name).slice(dest.length + 1)).sort();
     const same = path => assert.deepEqual(readFileSync(join(dest,path)), readFileSync(join(source,path)));
@@ -70,7 +76,7 @@ test('packed npm binary installs all targets offline and protects edits', t => {
     const selected = files.filter(path => !path.startsWith('references/hosts/') ||
       ['generic', agent].some(host => path.endsWith('/' + host + '.md')));
     const guides = selected.filter(path => path.endsWith('.md'));
-    const scripts = ['check.py', 'look.py'].map(name => join('scripts', name));
+    const scripts = ['check.py', 'local.py', 'local_hosts.py', 'look.py', 'steps.py'].map(name => join('scripts', name));
     assert.deepEqual(installed(), ['installed.json', ...guides, ...scripts, ...notices].sort());
     assert.ok(installed().length <= 17);
     [...guides, ...scripts].filter(path => path !== 'SKILL.md').forEach(same);
@@ -89,11 +95,6 @@ test('packed npm binary installs all targets offline and protects edits', t => {
       assert.equal(stop({CLAUDE_PROJECT_DIR: cwd}), 0); // a deleted skill must not keep anybody at work
     }
     assert.equal(head.length > plainHead.length, agent === 'claude-code');
-    const helpers = [...args, 'add-helpers', '--agent', agent];
-    execFileSync(process.execPath, helpers, options);
-    assert.deepEqual(installed(), ['installed.json', ...selected, ...notices].sort());
-    selected.filter(path => path !== 'SKILL.md').forEach(same);
-    assert.equal(spawnSync(process.execPath, helpers, options).status, 1);
     assert.deepEqual(readFileSync(join(dest, 'NOTICE')), readFileSync(join(root, 'NOTICE')));
     const skill = join(dest,'SKILL.md');
     writeFileSync(skill, 'my changes');
@@ -102,36 +103,6 @@ test('packed npm binary installs all targets offline and protects edits', t => {
   }
   assert.ok(!existsSync(join(consumer,'package.json')));
   assert.ok(!existsSync(join(consumer,'node_modules')));
-});
-
-test('helpers never replace files and recover from an interruption', t => {
-  const cwd = project(t);
-  const run = (...args) => spawnSync(process.execPath, [cli, ...args], {cwd, encoding:'utf8'});
-  const dest = join(cwd, '.agents', 'skills', 'forkwing');
-  assert.equal(run('add-helpers').status, 1);
-  assert.ok(!existsSync(join(cwd, '.agents')));
-  assert.equal(run().status, 0);
-  writeFileSync(join(dest, 'SKILL.md'), 'my changes');
-  writeFileSync(join(dest, 'scripts', 'check.py'), 'my check');
-  writeFileSync(join(dest, 'scripts', 'look.py'), 'my look');
-  // An interrupted run or the user left one of the folders behind.
-  mkdirSync(join(dest, 'profiles'));
-  writeFileSync(join(dest, 'profiles', 'mine.json'), '{}');
-  const added = run('add-helpers');
-  assert.equal(added.status, 0);
-  assert.match(added.stdout, /Kept your existing profiles/);
-  assert.equal(readFileSync(join(dest, 'SKILL.md'), 'utf8'), 'my changes');
-  assert.deepEqual(readdirSync(join(dest, 'profiles')), ['mine.json']);
-  assert.ok(existsSync(join(dest, 'scripts', 'migrate.py')));
-  assert.equal(readFileSync(join(dest, 'scripts', 'check.py'), 'utf8'), 'my check');
-  assert.equal(readFileSync(join(dest, 'scripts', 'look.py'), 'utf8'), 'my look');
-  assert.ok(existsSync(join(dest, 'schemas', 'plan.schema.json')));
-  assert.deepEqual(readdirSync(join(cwd, '.agents', 'skills')), ['forkwing']);
-  rmSync(dest, {recursive: true});
-  symlinkSync(project(t), dest, 'junction');
-  const linked = run('add-helpers');
-  assert.equal(linked.status, 1);
-  assert.match(linked.stderr, /real directory/);
 });
 
 test('an interrupted installation leaves no second skill to discover', t => {
@@ -204,6 +175,37 @@ test('project gates are optional, named, and never replace files or follow links
     assert.ok(readFileSync(target, 'utf8').includes('--gate'));
     rmSync(target);
     assert.ok(existsSync(join(skill, 'scripts/check.py')));
+  }
+});
+
+test('a local model gets a note with its tasks in Pi and OpenCode, with and without the gate', async t => {
+  for (const agent of ['pi', 'opencode']) for (const gate of [[], ['--gate']]) {
+    const cwd = realpathSync(project(t));
+    mkdirSync(join(cwd, 'tickets'));
+    for (const n of [1, 2]) writeFileSync(join(cwd, `tickets/${n}.md`), 'Add ' + n);
+    runCLI(cwd, '--agent', agent, ...gate);
+    writeFileSync(join(cwd, 'package.json'), '{"type":"module"}');
+    const adapter = (await import(join(cwd, gates[agent]))).default;
+    const ask = async (baseUrl, text) => {
+      const hooks = {};
+      if (agent === 'pi') {
+        adapter({on: (name, run) => { hooks[name] = run; }});
+        return (await hooks.input({text, source: 'interactive'}, {cwd, model: {id: 'qwen', baseUrl}}))?.text ?? text;
+      }
+      await adapter.setup({
+        session: {hook: async (name, run) => { hooks[name] = run; }, get: async () => ({location: {directory: cwd}})},
+        provider: {get: async () => ({data: {settings: {baseURL: baseUrl}}})},
+      });
+      for (let step = 0; step < 2; step++) {
+        const messages = [{id: 'm', role: 'user', content: [{type: 'text', text}]}, {role: 'assistant', content: []}];
+        await hooks.context({sessionID: 's', model: {id: 'qwen', providerID: 'p'}, messages});
+        if (step) return messages[0].content[0].text;
+      }
+    };
+    const said = await ask('http://localhost:8080/v1', 'Do tickets/');
+    assert.match(said, new RegExp(`^Do tickets/\\n[^]*local.py run ${agent} --upstream http://localhost:8080 --model qwen`));
+    assert.equal(await ask('https://api.example.com/v1', 'Do tickets/'), 'Do tickets/');
+    assert.equal(await ask('http://localhost:8080/v1', 'Explain this.'), 'Explain this.');
   }
 });
 
@@ -392,14 +394,13 @@ test('Codex hint is opt-in and reversible, even without a final newline', t => {
   assert.ok(!existsSync(join(cwd, '.agents/skills/forkwing')));
 });
 
-test('remove only installed files, including optional gates and helpers', t => {
+test('remove only installed files, including optional gates', t => {
   for (const agent of Object.keys(starts)) {
     const cwd = project(t);
     execFileSync('git', ['init', '-q'], {cwd});
     const args = ['--agent', agent, '--gate'];
     const dest = join(cwd, agent === 'opencode' ? '.opencode' : agent === 'claude-code' ? '.claude' : '.agents', 'skills/forkwing');
     runCLI(cwd, ...args);
-    runCLI(cwd, 'add-helpers', '--agent', agent);
     writeFileSync(join(dest, 'mine'), 'keep');
     writeFileSync(join(dest, 'SKILL.md'), 'edited');
     const out = runCLI(cwd, '--remove', ...args);
@@ -408,6 +409,59 @@ test('remove only installed files, including optional gates and helpers', t => {
     assert.equal(readFileSync(join(dest, 'SKILL.md'), 'utf8'), 'edited');
     if (gates[agent]) assert.ok(!existsSync(join(cwd, gates[agent])));
   }
+});
+
+// 1.12.1 recorded the files actually installed, including any later additions.
+function oldInstall(cwd, extra = []) {
+  const skill = '.agents/skills/forkwing';
+  const dest = join(cwd, skill);
+  const digest = data => createHash('sha256').update(data).digest('hex');
+  const record = {agent:'codex', version:'1.12.1', dirs:['.agents', '.agents/skills'], files:{}};
+  for (const name of ['SKILL.md', 'references/toolkit.md', 'scripts/check.py', 'scripts/look.py', ...extra]) {
+    const path = join(skill, name);
+    mkdirSync(join(cwd, path, '..'), {recursive:true});
+    writeFileSync(join(cwd, path), 'old ' + name);
+    record.files[path] = digest('old ' + name);
+  }
+  const checksum = digest(JSON.stringify(record));
+  writeFileSync(join(dest, 'installed.json'), JSON.stringify({...record, checksum}) + '\n');
+  return dest;
+}
+
+test('upgrade from 1.12.1 by removing and reinstalling', t => {
+  const cwd = project(t);
+  const dest = oldInstall(cwd);
+  runCLI(cwd, '--remove');
+  assert.ok(!existsSync(dest));
+  runCLI(cwd);
+  assert.equal(JSON.parse(readFileSync(join(dest, 'installed.json'))).version, pkg.version);
+  for (const path of ['SKILL.md', 'scripts/check.py', 'scripts/look.py']) {
+    assert.deepEqual(readFileSync(join(dest, path)), readFileSync(join(root, 'skills/forkwing', path)));
+  }
+});
+
+test('remove and upgrade keep edits and unknown files even if listed in a valid record', t => {
+  const cwd = project(t);
+  const extra = ['profiles/aliases.json', 'schemas/plan.schema.json', 'scripts/core/models.py',
+    'scripts/recovery/journal.py', 'scripts/local.py', 'scripts/local_hosts.py', 'scripts/migrate.py'];
+  const dest = oldInstall(cwd, [...extra, 'scripts/core/mine.py', 'references/mine.md']);
+  writeFileSync(join(dest, 'scripts/core/models.py'), 'edited');
+  writeFileSync(join(dest, 'scripts/check.py'), 'my check');
+  writeFileSync(join(dest, 'scripts/look.py'), 'my look');
+  writeFileSync(join(dest, 'mine'), 'keep');
+  runCLI(cwd, '--remove');
+  const kept = ['mine', 'references/mine.md', 'scripts/check.py', 'scripts/core/mine.py', 'scripts/core/models.py', 'scripts/look.py'];
+  const remaining = readdirSync(dest, {recursive:true, withFileTypes:true})
+    .filter(e => e.isFile()).map(e => join(e.parentPath, e.name).slice(dest.length + 1));
+  assert.deepEqual(remaining.sort(), kept);
+  assert.equal(spawnSync(process.execPath, [cli], {cwd}).status, 1);
+  const backup = join(cwd, 'backup');
+  renameSync(dest, backup);
+  runCLI(cwd);
+  assert.deepEqual(kept.map(path => readFileSync(join(backup, path), 'utf8')),
+    ['keep', 'old references/mine.md', 'my check', 'old scripts/core/mine.py', 'edited', 'my look']);
+  for (const path of extra) assert.equal(existsSync(join(dest, path)), /local/.test(path), path);
+  execFileSync('python3', [join(dest, 'scripts/check.py'), 'true'], {cwd});
 });
 
 test('keep an edited gate and never follow a replaced scripts folder', t => {

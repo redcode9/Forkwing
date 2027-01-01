@@ -117,5 +117,3 @@ If the user wants that nothing leaves the computer, never hand a task to a hoste
 ## Limits
 
 If tool calls fail, tell the user what happened and let them choose another model.
-
-Optional helpers that read the catalog of a local server are described in [toolkit.md](toolkit.md#local-catalogs).

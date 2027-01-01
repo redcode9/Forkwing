@@ -39,7 +39,7 @@ def build():
         for path in sorted(SKILL.rglob("*")):
             if path.is_symlink():
                 raise ValueError("unexpected link")
-            if path.is_file() and path.suffix in {".md", ".py", ".json"}:
+            if path.is_file() and path.suffix in {".md", ".py"}:
                 archive.writestr(ZipInfo(path.relative_to(SKILL.parent).as_posix()), path.read_bytes())
     checksum = sha256(target.read_bytes()).hexdigest()
     target.with_suffix(".zip.sha256").write_text(f"{checksum}  {target.name}\n", encoding="ascii")

@@ -9,22 +9,22 @@ to your model provider. [Local files and private reports](../SECURITY.md)
 ## Pin a release and install offline
 
 Download
-[forkwing-1.12.2.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.12.2/forkwing-1.12.2.tgz).
+[forkwing-1.13.0.tgz](https://github.com/redcode9/Forkwing/releases/download/v1.13.0/forkwing-1.13.0.tgz).
 In its folder check the SHA-256.
 On Linux you can use `sha256sum -c -` in place of `shasum -a 256 -c -`.
 Stop if the check fails.
 
 ```sh
-echo "39616cb1d8cd615967ad0d347ec399e8f661982605a22a97c47f086f9b7666b7  forkwing-1.12.2.tgz" | shasum -a 256 -c -
+echo "19078660ea639930cfd1571572ec8b11b89e7d6523590d90c500968038db47fb  forkwing-1.13.0.tgz" | shasum -a 256 -c -
 ```
 
 Take that file to the offline machine. From the project root run
 
 ```sh
-npx --offline --yes --ignore-scripts --package=/path/to/forkwing-1.12.2.tgz -- forkwing install
+npx --offline --yes --ignore-scripts --package=/path/to/forkwing-1.13.0.tgz -- forkwing install
 ```
 
-This installs Forkwing 1.12.2 for Codex. For another host, add the same
+This installs Forkwing 1.13.0 for Codex. For another host, add the same
 `--agent` option as below after `install`. To remove it offline, replace
 `install` with `--remove` and keep the agent option.
 
@@ -42,11 +42,10 @@ the host lists Forkwing. Pi needs project trust. Existing skills and hooks stay 
 
 | Command | What it needs |
 |---|---|
-| Install, `--remove`, `add-helpers` | Node.js 20+. For npx use npm too. |
+| Install, `--remove` | Node.js 20+. For npx use npm too. |
 | `check.py` | Python 3.9+ on macOS or Linux and your test tools. Git for comparisons, related tests, `--task`, `--all` and `--allow`. |
 | `check.py --gate` | Python 3.9+ and Git. Without either the reminder stays quiet. |
 | `look.py` | Python 3.9+ on macOS or Linux and Chrome, Chromium, Brave or Edge. On Linux print pictures need `pdftoppm`. |
-| Run optional helpers | Python 3.11+. |
 
 ### Run with a local model
 
@@ -124,15 +123,6 @@ It adds one line to the project rules. We have no activation rate for it.
 
 > Use $forkwing for lists of independent tasks that need a joint check.
 
-### Optional helpers
-
-Run `npx forkwing add-helpers` with the same version and `--agent` as the install.
-The ZIP and Skills CLI already include the helpers.
-
-## Move from another workflow
-
-Already using Superpowers or Oh My OpenAgent? The [migration guide](../skills/forkwing/references/migration.md) records your open tasks, permissions and test commands without editing your files. You can preview it and undo it.
-
 ## Skills CLI
 
 Use Node.js 24 and Git. The [Skills CLI](https://github.com/vercel-labs/skills) reads the skill directly from the repository.
@@ -145,15 +135,19 @@ Omit `-a codex` to choose agents interactively. To use a checkout instead of fet
 
 ## Upgrade or remove
 
-Run `npx forkwing --remove` with the same agent option, for example
-`npx forkwing --remove --agent pi`. The installer uses `installed.json` in
-the skill directory to remove unchanged files, including helpers and the gate.
+Run `npx forkwing@latest --remove` with the same agent option, for example
+`npx forkwing@latest --remove --agent pi`. The installer checks `installed.json`
+and removes only known files that still match the record, including the gate.
 It restores an unchanged `AGENTS.md` to its previous state. If you edited the file,
 it keeps it and tells you. Remove the hint yourself in that case.
 
 [Logs, reports and pictures](../SECURITY.md) stay on disk. Check them before
-deleting anything. Restart the host. For an upgrade, move remaining edits outside
-the skill directory, reinstall and compare your edits with the new files.
+deleting anything.
+
+To upgrade from 1.12.1 or later, run the removal step above. If the skill folder
+remains, move it outside the skills directory to save your edits. Reinstall with
+`npx forkwing@latest` and your original options. Compare your edits with the new
+files and restart the host.
 
 Older installs have no record. Move their skill directory outside the skills folder
 and [disable any separate gate](#ask-once-for-the-last-check). For the Skills CLI,

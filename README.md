@@ -76,4 +76,4 @@ Restart your agent, type the start word and paste your list. Pi needs an extensi
 
 ## Learn more
 
-[Install guide](docs/install.md) · [How it works](docs/how-it-works.md) · [Test results](docs/results.md) · [Move from Superpowers](skills/forkwing/references/migration.md) · [What your agent reads](skills/forkwing/SKILL.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Install guide](docs/install.md) · [How it works](docs/how-it-works.md) · [Test results](docs/results.md) · [What your agent reads](skills/forkwing/SKILL.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)

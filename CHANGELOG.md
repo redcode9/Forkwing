@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.13.0 · Unreleased
+
+The package is smaller. It includes the guides, `check.py`, `look.py` and the local relay.
+[Upgrading from 1.12.1](docs/install.md#upgrade-or-remove) keeps your edits.
+
 ## v1.12.2 · 2026-12-31
 
 **Fewer agents, lower cost.** Your agent now does small tasks itself, one after the other, however many there are. Only long tasks are shared out, and a cheaper model starts them without being asked. If one change affects another, a test has to check both together. The lead still reads all changed logic, because that is where it found the mistakes that the tests had missed.
@@ -190,14 +195,9 @@ Back up the installed skill before upgrading and restore the backup to roll back
 
 ## v1.7.0 · 2026-12-23
 
-**Changed default.** The npm installer now adds 14 files instead of 41: `SKILL.md`, the guides and the notices. If you use the Python helpers, run `npx forkwing@latest add-helpers` after installing. The ZIP archive and the Skills CLI still include everything.
+**Changed default.** The npm installer now adds 14 files instead of 41: `SKILL.md`, the guides and the notices.
 
 - Get clear work done without a planning phase. The rewritten skill asks a question only when the answer changes the result, and reads the coordination guides only for work that needs them.
-- Move a project from Superpowers or Oh My OpenAgent with migrate.py. It lists open tasks, permission settings and test commands without copying their text or editing your files. Undo removes the index and keeps your later edits.
-- Hand work to a fresh session with the session.export and session.import commands. They carry decisions, file hashes and open checks for one commit, and refuse a changed checkout.
-- With the helpers, read large files in windows tied to one revision, and find direct Python, JavaScript and TypeScript dependencies.
-- Ask the review command to reject Python that does not parse and missing entry points.
-- Get the command list from the Python helper with --help. It used to wait for input.
 - Use Forkwing in [Pi](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md#pi-activation-check) with the default installation. Pi has no built-in agents.
 - See [what we checked on each host](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md). OpenCode can leave worker processes running after you stop it.
 
@@ -205,70 +205,31 @@ We [measured the skill with paid models](https://github.com/redcode9/Forkwing/bl
 
 Back up the installed skill before upgrading and restore the backup to roll back. No data migration is needed.
 
-## v1.6.0 · 2026-12-22
-
-- Distinguish loaded and unloaded llama.cpp router entries when the server reports an explicit state. Keep missing or transitional state unknown.
-- Ask recommend-local for optional advice using independently verified permissions, model pins, memory, context and task measurements. Remove the override to restore automatic advice.
-- Replay real server checks and a synthetic comparison with fixed and cheapest choices. No model ranking or automatic switching.
-
-The helper cannot enforce future spend or isolate a host. Existing workflows require no migration. Restore a backed-up skill directory to roll back. Earlier versions treat router load state as unknown.
-
-## v1.5.0 · 2026-12-22
-
-- Prepare and resume a reviewed Git commit with the optional integrate.py helper. Inspect a detached checkout without writing over the original files.
-- Block on local edits or incomplete checkout creation. Keep the proposed diff available for manual recovery.
-- Reproduce reservation races, supervisor death and deadline checks in a cooperating local fixture. Live host cancellation requires separate evidence.
-
-No migration is required. Back up the installed skill before upgrading and restore it to roll back. Keep private journals with the version that created them. Review pending copies before removal.
-
-## v1.4.0 · 2026-12-22
-
-- Turn an issue summary into an editable plan. Block missing grants and keep one-file low-risk edits local.
-- Require a failing base and passing regression for bug evidence. Separate pre-existing failures and reject changed protected tests.
-- Produce a local review packet with a pinned diff, checks, risks and rollback. Stale approvals, self-approval and out-of-scope edits block completion.
-
-The three new Python commands are optional. Existing installations need no data migration. Back up the skill before upgrading and restore the backup to roll back. The lead verifies identities and evidence. No command publishes a PR.
-
 ## v1.3.0 · 2026-12-22
 
-- Replay a private run with the Python helper's explain command. Inspect retries, timeouts and pending checks without printing file paths or prompts.
-- Reject duplicate receipts and show unknown usage when evidence is incomplete.
 - Reproduce the CSV authorization and typo checks from the same starting file.
 - Verify Codex child cancellation with a controlled loopback provider. Only local response bytes are budgeted. Live billing and comparative performance remain unverified.
 
-Existing workflows need no migration. Back up the installed directory before upgrading. Restore it to roll back. Ledger v1 is optional and stores no records automatically.
+Existing workflows need no migration. Back up the installed directory before upgrading. Restore it to roll back.
 
 ## v1.2.0 · 2026-12-22
 
-- Discover local model IDs from Ollama, LM Studio and llama.cpp on request. Adapt initial excerpts to the observed instance.
-- Recognize Claude Opus 5.6 and Sonnet 5.6 on the Claude Platform.
 - Show a CSV permissions example and public release replay in the README.
 
 ## v1.1.0 · 2026-12-22
 
 - Check five competitive objectives with simultaneous bounds across repositories.
-- Add optional conflict-aware batch selection and conservative model routing.
-- Reject inconsistent usage counters and flag failed attempts as partial.
-- Measure incremental context across pinned Flask and Click releases.
-- Optionally prioritize estimated remaining task duration. Compare against depth on 500 synthetic graphs.
 - Rehearse all five workflow slots with a sandboxed offline Python adapter on macOS.
 - Check five-arm efficiency margins separately against both competitors. Keep legacy replay results descriptive.
-- Set `import_root` to resolve Python imports under directories such as `src/` from the repository root.
-- Suggest direct local Python imports for focused reads.
-- Block retries when a newly installed file survives a staging cleanup failure.
 - Accept full Git SHA-256 revisions in comparisons and check calibration sensitivity.
 - Verify OpenCode 1.19.6 project skill discovery in an isolated installation.
 
 ## v1.0.0
 
 - Added a project-local npx installer for Codex, Claude Code and OpenCode.
-- Added four instruction styles, explicit result keys, structured recovery and scoped calibration.
-- Added bounded repository tools, JSONL counters, role configuration adapters and a local Codex discovery check.
 - Added an eight-project lab, five-arm comparison planner and matched-record validation.
 - Verified native workers on a temporary project. See [compatibility](https://github.com/redcode9/Forkwing/blob/lab/docs/compatibility.md) for limits.
 
 ### Reliability and benchmarks
 
 - Added paired comparison metrics, scoped guidance calibration and local host checks.
-- Added incremental context with selective hashes and linked worktree inspection.
-- Staged text patches before integration and blocked partially applied work for review.

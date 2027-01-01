@@ -48,7 +48,7 @@ Without a browser, say that nobody saw it.
 
 ## Several tasks
 
-If your model runs on this computer, do not start yet. Run this once and report what it prints:
+If your model runs on this computer, only run this and report what it prints:
 `python3 [skill folder]/scripts/local.py run [pi, opencode, claude or codex] --tasks [their files or folder]`.
 
 Else read all tasks. Do small ones yourself in order, however many. Without agents, do
@@ -90,12 +90,11 @@ cheaper.
 
 ## Unclear request
 
-Code and documents show what is true today, not what the user wants. Look there first. A
-decision is open if the task leaves it out or contradicts itself, and the answer changes
-access, data, cost or behavior. Do not choose for the user or build that part, even with
-a note. Do everything else, then ask all open questions in one message: the task, the
-choices and the one you suggest. Look for them before you share tasks out. Harmless
-details are yours: take the usual one, report it.
+Check code and docs first. Before sharing tasks, find gaps or conflicts that affect
+access, data, cost or behavior. Do not decide or build those parts until the user
+answers. Do everything else. Ask once about all open decisions. Give the
+task, options and your recommendation for each. For harmless details, take the
+usual choice and report it.
 
 ## Interrupted or long work
 
@@ -112,8 +111,6 @@ done and how checked, open, decisions with reasons, what failed.
 | Hard to undo, or unspecified security or money | verification.md |
 | A local model | local-models.md |
 | Agents do not start, unclear host setting | hosts/ |
-| Moving from Superpowers or similar | migration.md |
-| Optional helpers, if installed | toolkit.md |
 
 ## Always
 

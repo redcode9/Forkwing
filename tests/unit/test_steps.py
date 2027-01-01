@@ -3,6 +3,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'skills/forkwing/scripts'))
 import steps  # noqa: E402
@@ -119,6 +120,24 @@ class Steps(unittest.TestCase):
         for name in ('10', '2', '1', 'last', 'x²'):
             (folder / f'{name}.md').write_text('Add free.')
         self.assertEqual([n for n, _ in steps.tasks([folder])], ['1', '2', '10', 'last', 'x²'])
+
+    def test_only_a_local_model_with_several_tasks_gets_a_note(self):
+        def note(text, url='http://127.0.0.1:1234/v1'):
+            return steps.note('pi', url, 'qwen', text, self.root)
+        (self.root / 'tickets').mkdir()
+        self.write('tickets/1.md', 'Add free.')
+        self.assertEqual(note('Do the folder tickets/.'), '')
+        self.write('tickets/2.md', 'Add a name.')
+        for text in ('Do the folder tickets/.', 'Complete all tickets in ./tickets'):
+            self.assertIn(f"--upstream http://127.0.0.1:1234 --model qwen --project {self.root} --tasks {self.root / 'tickets'}", note(text))
+        self.assertIn('these are 2 tasks', note('In shop.py:\n- Add free\n- Add a name'))
+        self.assertIn('request.md', note('1. Add free\n2. Add a name'))
+        for text in ('Fix price.', 'Explain shop.py and tests/', 'Do ../tickets'):
+            self.assertEqual(note(text), '', text)
+        for url in ('https://api.example.com/v1', 'http://127.0.0.1.example.com/v1', None):
+            self.assertEqual(note('Do tickets/', url), '')
+        with unittest.mock.patch.dict('os.environ', FORKWING_STEPS='1'):
+            self.assertEqual(note('Do tickets/'), '')
 
 
 if __name__ == '__main__':
