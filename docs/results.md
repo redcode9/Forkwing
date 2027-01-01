@@ -19,6 +19,8 @@ With more than one round you see the average. [Every round](https://github.com/r
 
 We have not tested yet how cheap Claude Code alone gets when you ask it to save money.
 
+Forkwing ran with the instructions of 1.12.0 and 1.12.1, when saving money had to be asked for. The current version starts the cheap model by itself. It solved [20 of 20 for $2.60](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/small-lists.md) in one round, and three more rounds are not finished.
+
 ## New programs
 
 AI testers compared the programs without knowing who had made them.
@@ -75,7 +77,7 @@ In OpenCode we installed Forkwing and asked as usual, without its name. It start
 | OpenCode alone | 2 of 33 | 0 of 6 | 27 |
 | With Forkwing | **22 of 33** | 1 of 6 | 133 |
 
-**It can still break your program.** In one list something stopped working that no test in the project covered. Our rule for this test was that Forkwing may not break more than the agent alone, so it does not pass so far. Commit your work first. We have not tested a second model this way.
+**It can still break your program.** In one list something stopped working that no test in the project covered. Our rule for this test was that Forkwing may not break more than the agent alone, so it does not pass so far. Commit your work first. We have not tested a second model this way. After these tests we changed when it starts and how it saves what it takes back.
 
 **One request at a time: not shown.** For a single request Forkwing has only a relay between the agent and the model. One model [solved 19 of 40 runs](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/local-relay.md) with it and 17 without. Four runs with it broke working code, and none did without it. Another model solved 15 of 15 both ways with an earlier version.
 

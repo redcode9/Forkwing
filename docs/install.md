@@ -53,10 +53,17 @@ the host lists Forkwing. Pi needs project trust. Existing skills and hooks stay 
 as above and ask as usual. If the model runs on this computer and you hand over two or more tasks,
 a small project file tells the model to start the guided way. It does one task at a time,
 runs your tests after each and takes back what breaks them. It can still break what no test covers. Commit your work first.
+**Do not change files in the folder while it runs.** Forkwing cannot tell your changes from those of the model.
+Everything it takes back is saved as a patch in `.git/forkwing`, and it prints the names at the end.
 [Started with the command below, a 4B model solved 25 of 55 tickets in both rounds, and 18 and 2 alone](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md).
 
+It starts for a folder or file whose name contains a word like ticket, task, issue, bug or todo, with `.md` or `.txt` files,
+or for a list in your request. The project needs Git and one commit.
+
 The file is `.pi/extensions/forkwing.js` or `.opencode/plugins/forkwing.js`. Pi asks you to
-trust the project first. If you have your own file with this name, Forkwing leaves it alone.
+trust the project first. OpenCode 1 reports that it cannot load the file and works on without it.
+Forkwing takes every address on this computer for a local model, also a gateway that passes requests to a hosted one.
+To switch this off, delete the file. If you have your own file with this name, Forkwing leaves it alone.
 In Claude Code and Codex the model has to follow the written guide, and we have not tested that.
 You can also start the guided way yourself:
 

@@ -25,6 +25,9 @@ server can still make its own network requests.
   can share commands. Check the task list before using `--all`. A successful
   `--all` clears the commands it ran. Git holds reports in
   `.git/forkwing` and optional counts in `.git/forkwing-models.json`.
+- `local.py run --tasks` runs the tests of your project and takes back changes that fail them,
+  also changes that you make meanwhile. It saves them as patches in `.git/forkwing`.
+  A list in a request to a local model is kept there as `request.md`.
 - `look.py` clicks and types in a fresh browser profile. A local page can still
   contact real services. Use disposable data. Alerts get OK. Other dialogs get
   Cancel unless you specify `--test-data`. Pictures stay in `.look/`.
@@ -37,7 +40,7 @@ server can still make its own network requests.
 
 ## Automatic checks
 
-Claude Code includes a Stop hook unless you install with `--no-gate`. With [`--gate`](docs/install.md#ask-once-for-the-last-check), other hosts get one project file. These files can run code with your rights. Review the project, the file and the Python script it calls. A change to the script can change what runs even when the hook text stays the same.
+Claude Code includes a Stop hook unless you install with `--no-gate`. Pi and OpenCode get one project file with every installation. It runs `local.py note` for each request if the provider has a base URL. With [`--gate`](docs/install.md#ask-once-for-the-last-check) the file also runs the gate, and Codex gets one too. These files can run code with your rights. Review the project, the file and the Python script it calls. A change to the script can change what runs even when the hook text stays the same.
 
 - **OpenCode 2.7.0 ran project code without asking.** In a fresh home, `opencode run --standalone` loaded the plugin on its first run. Review project plugins before starting OpenCode.
 - Pi requires project trust. For the optional Codex gate, each user must trust the project and separately review and trust the hook in `/hooks`. The installer grants neither. The Codex probe uses a temporary home. Trust there does not carry over to your project. The probe records whether Codex saved project trust and a hook hash.

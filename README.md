@@ -47,11 +47,11 @@ We gave the same 20 real tasks from Ansible, a large open-source project, to eac
 
 Forkwing and Claude Code alone ran three times, and this is the average. Ultracode ran once. We have not tested yet how cheap Claude Code alone gets when you ask it to save money. [All runs](docs/results.md#known-tasks-from-a-public-list)
 
-You don’t have to ask for this anymore. Small tasks need no extra agents. If long tasks are shared out, a cheaper model starts them and your main model checks the result.
+These prices come from earlier versions that had to be asked. Now you don’t have to ask anymore. Small tasks need no extra agents. If long tasks are shared out, a cheaper model starts them and your main model checks the result.
 
 ### A small model on your own computer (experimental)
 
-Small models lose the thread in a long list. Forkwing gives them one task at a time, tests each and takes back what fails. In Pi, a 4B model solved **25 of 55** small tasks this way in both rounds. Alone it solved 18 and 2. In OpenCode it solved 22 of 33 and 2 alone, but one of six projects lost something that had worked before. So commit your work first and check the result. It also takes longer. [How we tested](docs/results.md#models-on-your-own-computer)
+Small models lose the thread in a long list. Forkwing gives them one task at a time, tests each and takes back what fails. In Pi, a 4B model solved **25 of 55** small tasks this way in both rounds. Alone it solved 18 and 2. In OpenCode it solved 22 of 33 and 2 alone, but one of six projects lost something that had worked before. So commit your work first, leave the files alone while it runs and check the result. It also takes longer. [How we tested](docs/results.md#models-on-your-own-computer)
 
 ### Programs that testers preferred
 

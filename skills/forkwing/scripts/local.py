@@ -16,6 +16,8 @@ import sys
 import threading
 import time
 
+sys.dont_write_bytecode = True  # an extra folder in the skill would block the next update
+
 CHAT = '/v1/chat/completions'
 MESSAGES = '/v1/messages'
 RESPONSES = '/v1/responses'
@@ -880,6 +882,8 @@ def start(args, server, hosts, model, extra):
     project = steps.Project(args.project)
     project.test = args.test or test_command(project.root, snapshot(project.root))
     os.environ['FORKWING_STEPS'] = '1'  # the sessions below must not start this again
+
+    print('Do not change files in this folder while it runs.', flush=True)
 
     def ask(prompt):
         command = [*steps.HEADLESS[args.host], *extra, prompt]

@@ -93,8 +93,65 @@ class Steps(unittest.TestCase):
         self.assertIn('one sentence at a time', self.prompts[1])
         self.assertEqual(self.read('shop.py'), better)
         self.write('shop.py', CODE)
-        self.assertEqual(self.work({'shop.py': NEW}, {'shop.py': NEW.replace('* 2', '* 3')}), {'1': 'done'})
+        self.assertIn('is taken out', self.work({'shop.py': NEW}, {'shop.py': NEW.replace('* 2', '* 3'), 'mine.txt': 'my note'})['1'])
         self.assertEqual(self.read('shop.py'), NEW)
+        self.assertFalse((self.root / 'mine.txt').exists())
+        self.git('apply', str(self.project.saved[-1]))  # nothing is lost, whoever wrote it
+        self.assertEqual(self.read('mine.txt'), 'my note')
+
+    def test_everything_taken_back_can_be_restored(self):
+        self.git('config', 'core.autocrlf', 'false')
+        (self.root / 'shop.py').write_bytes(CODE.replace('\n', '\r\n').encode())
+        bad = CODE.replace('* 2', '* 3').replace('\n', '\r\n').encode()
+        said = []
+
+        def ask(prompt):
+            (self.root / 'shop.py').write_bytes(bad)
+            (self.root / 'photo').write_bytes(b'\0\1\xff')
+        for _ in range(2):  # the second run keeps what the first one saved
+            result = steps.work(self.project, [('1', 'Break.')], ask, say=lambda *a, **k: None)
+            self.assertIn('taken back', result['1'])
+            self.assertFalse((self.root / 'photo').exists())
+        self.assertEqual([p.name for p in self.project.saved], ['task-1.patch', 'task-1-2.patch'])
+        self.assertEqual(steps.report(self.project, result, said.append), 1)
+        self.assertIn(str(self.project.saved[0]), said[-1])
+        self.git('apply', str(self.project.saved[0]))
+        self.assertEqual((self.root / 'shop.py').read_bytes(), bad)
+        self.assertEqual((self.root / 'photo').read_bytes(), b'\0\1\xff')
+
+    def test_files_saved_while_old_tests_run_stay(self):
+        real = self.project.broken
+
+        def broken(old):
+            self.write('mine.txt', 'my note')
+            self.write('notes.py', '# mine\n')
+            return real(old)
+        self.project.broken = broken
+        self.assertEqual(self.work({'shop.py': NEW, 'tests/test_shop.py': TEST + '# more\n'}), {'1': 'done'})
+        self.assertEqual((self.read('mine.txt'), self.read('notes.py')), ('my note', '# mine\n'))
+        self.assertEqual(self.read('tests/test_shop.py'), TEST + '# more\n')
+
+    def test_it_takes_back_a_tracked_file_that_is_ignored(self):
+        self.write('.gitignore', 'rate.py\n')
+        self.write('rate.py', 'K = 2\n')
+        self.write('shop.py', CODE.replace('* 2', '* K').replace('def', 'from rate import K\n\n\ndef', 1))
+        self.git('add', '-A', '-f')
+        self.git('-c', 'user.name=x', '-c', 'user.email=x@example.org', 'commit', '-q', '-m', 'Rate')
+        self.project = steps.Project(self.root, 'python3 -m unittest')
+        self.assertIn('taken back', self.work({'rate.py': 'K = 99\n'}, None)['1'])
+        self.assertEqual(self.read('rate.py'), 'K = 2\n')
+
+    def test_a_stop_and_a_commit_are_reported(self):
+        said = []
+
+        def ask(prompt):
+            self.write('shop.py', NEW)
+            self.git('-c', 'user.name=x', '-c', 'user.email=x@example.org', 'commit', '-qam', 'Theirs')
+            raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            steps.work(self.project, [('1', 'Add free.')], ask, say=lambda text, **k: said.append(text))
+        self.assertIn('Stopped during task 1', said[1])
+        self.assertIn('made commits', said[-1])
 
     def test_wrong_new_tests_go_and_good_code_stays(self):
         wrong = TEST.replace('price', 'free').replace('Old', 'New').replace(', 4)', ', 9)')
@@ -132,12 +189,25 @@ class Steps(unittest.TestCase):
             self.assertIn(f"--upstream http://127.0.0.1:1234 --model qwen --project {self.root} --tasks {self.root / 'tickets'}", note(text))
         self.assertIn('these are 2 tasks', note('In shop.py:\n- Add free\n- Add a name'))
         self.assertIn('request.md', note('1. Add free\n2. Add a name'))
-        for text in ('Fix price.', 'Explain shop.py and tests/', 'Do ../tickets'):
+        self.assertIn('2 tasks', note('In shop.py:\n\n- Add free\n- Add a name\n  with capitals\n\n  and a date\n'))
+        self.write('TODO.md', '- Add free\n- Add a name\n')
+        self.assertIn('TODO.md', note('Do everything in TODO.md'))
+        (self.root / 'todos').mkdir()
+        for name in 'ab':
+            self.write(f'todos/{name}.py', 'x = 1\n')
+        (self.project.folder / 'request.md').unlink()
+        for text in ('Fix price.', 'Explain shop.py and tests/', 'Do ../tickets', 'Fix the filter in todos/', 'Do tickets/ look right?',
+                     'Add one line about tests to TODO.md', 'This is what I know:\n- it crashes\n- it is slow\nFind the cause.',
+                     'This is what I know:\n- it crashes\n- it is slow\n\nFind the cause.'):
             self.assertEqual(note(text), '', text)
         for url in ('https://api.example.com/v1', 'http://127.0.0.1.example.com/v1', None):
             self.assertEqual(note('Do tickets/', url), '')
         with unittest.mock.patch.dict('os.environ', FORKWING_STEPS='1'):
             self.assertEqual(note('Do tickets/'), '')
+        self.assertFalse((self.project.folder / 'request.md').exists())  # a request without tasks is not kept
+        self.git('update-ref', '-d', 'HEAD')  # no commit, so nothing could be taken back
+        self.assertEqual(note('Do tickets/'), '')
+        self.assertEqual(steps.note('pi', 'http://127.0.0.1:1/v1', 'qwen', 'Do tickets/', '/'), '')
 
 
 if __name__ == '__main__':

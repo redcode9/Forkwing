@@ -21,7 +21,9 @@ used a 4.8 GB model file. It did not test this relay.
 
 Run `python3 [skill folder]/scripts/local.py run [pi, opencode, claude or codex] --tasks [files or folder]`.
 Each task gets a fresh session and its own test run. Work that fails the tests
-is taken back. What no test covers can still break. [Qwen3 4B solved 25 of 55 tickets this way in both rounds, and 18 and 2 alone](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md).
+is taken back. What no test covers can still break.
+Nobody may change files in the folder while it runs. All work that is taken back is saved
+as a patch in `.git/forkwing`, and the names are printed at the end. [Qwen3 4B solved 25 of 55 tickets this way in both rounds, and 18 and 2 alone](https://github.com/redcode9/Forkwing/blob/lab/docs/tests/step-by-step.md).
 "Done" means that the tests pass. It was right for 41 of 72 tickets, so read the changes.
 
 ## One request
