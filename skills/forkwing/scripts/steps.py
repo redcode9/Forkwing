@@ -19,8 +19,10 @@ HEADLESS = dict(pi=['--print'], claude=['--permission-mode', 'acceptEdits', '-p'
 
 def tasks(paths):
     """Every file is a task. One single file can also hold a list."""
-    files = [f for p in paths for f in (sorted(f for f in p.iterdir() if f.is_file() and not f.name.startswith('.'))
-                                        if p.is_dir() else [p])]
+    def order(file):  # 2 comes before 10
+        return [int(w) if i % 2 else w for i, w in enumerate(re.split(r'([0-9]+)', file.name))]
+    files = [f for p in paths for f in (sorted((f for f in p.iterdir() if f.is_file() and not f.name.startswith('.')),
+                                               key=order) if p.is_dir() else [p])]
     found = [(f.stem, f.read_text(encoding='utf-8').strip()) for f in files]
     if len(files) == 1 and not paths[0].is_dir():
         parts = re.split(r'^(?:[-*]|\d+[.)])[ \t]+', found[0][1], flags=re.M)

@@ -95,6 +95,11 @@ class Steps(unittest.TestCase):
         self.write('one.md', 'Add free.\nReturn a number.')
         self.assertEqual(steps.tasks([self.root / 'one.md']), [('one', 'Add free.\nReturn a number.')])
         self.assertEqual([n for n, _ in steps.tasks([self.root / 'one.md', self.root / 'list.md'])], ['one', 'list'])
+        folder = self.root / 'tickets'
+        folder.mkdir()
+        for name in ('10', '2', '1', 'last', 'x²'):
+            (folder / f'{name}.md').write_text('Add free.')
+        self.assertEqual([n for n, _ in steps.tasks([folder])], ['1', '2', '10', 'last', 'x²'])
 
 
 if __name__ == '__main__':
