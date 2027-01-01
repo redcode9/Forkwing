@@ -33,6 +33,8 @@ def trial(case, way, port, scripts, seed, seconds):
         work = top / 'project'
         env = agent_host.environment(top)
         (top / 'home/.pi/agent').mkdir(parents=True)
+        if one_machine.MAC:  # /usr/bin/git is a launcher that needs seconds for each call in the sandbox.
+            (top / 'bin/git').symlink_to(subprocess.check_output(['/usr/bin/xcrun', '--find', 'git'], text=True).strip())
         start(work, case)
         shutil.copytree(case / 'tickets', work / 'tickets')
         git(work, 'add', '-A', '-f')
