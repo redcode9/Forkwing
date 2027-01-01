@@ -207,6 +207,9 @@ test('a local model gets a note with its tasks in Pi and OpenCode, with and with
         if (step) return messages[0].content[0].text;
       }
     };
+    assert.equal(await ask('http://localhost:8080/v1', 'Do tickets/'), 'Do tickets/'); // no commit to go back to
+    execFileSync('git', ['init', '-q'], {cwd});
+    execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@example.org', 'commit', '-q', '--allow-empty', '-m', 'Start'], {cwd});
     const said = await ask('http://localhost:8080/v1', 'Do tickets/');
     assert.match(said, new RegExp(`^Do tickets/\\n[^]*local.py run ${agent} --upstream http://localhost:8080 --model qwen`));
     assert.equal(await ask('https://api.example.com/v1', 'Do tickets/'), 'Do tickets/');
