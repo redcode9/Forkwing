@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import time
 
-FIVE_HOURS, WEEK, LAST_DAY = .7, .4, .8  # what is left of a week is lost at its end, so its last 36 hours allow more
+FIVE_HOURS, WEEK, LAST_DAY = .8, .9, .9  # what is left of a week is lost at its end, so its last 36 hours allow more
 
 
 def used(folder):

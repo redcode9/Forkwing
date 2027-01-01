@@ -156,8 +156,8 @@ def trial(ids, mode, tasks, clones, venvs, private, name, model, source, hide=()
     with tempfile.TemporaryDirectory(prefix='fw-backlog-') as folder:
         work = Path(folder).resolve() / 'work'
         prepare(work, ids, tasks, clones)
-        if mode in ('installed', 'named', 'previous'):
-            add_skill(work, source if mode == 'previous' else None)
+        if mode in ('installed', 'named', 'previous', 'unasked'):  # unasked: an installed version that the request does not name
+            add_skill(work, source if mode in ('previous', 'unasked') else None)
         commit(work)
         start = real_bugs.git(work, 'rev-parse', 'HEAD').decode().strip()
         arm = arms.ARMS.get(mode, {})

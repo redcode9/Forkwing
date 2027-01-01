@@ -6,11 +6,11 @@ No test can promise the best result for every project. "Better" here means bette
 
 | | Must be true | Today |
 |---|---|---|
-| 1. Large lists, strong model | One session gets twenty large tickets. Forkwing solves at least as many as the same agent without it, in each of three rounds, and more in total or for at most 0.6 times the price | Not run with twenty at once. With ten at once: 19.0 against 19.7 solved of 20, for 0.44 times the price |
-| 2. Nobody asks for low cost | The same words as without Forkwing. Long tasks go to agents with the small model by themselves | Failed once, [third correction](tests/small-lists.md) in test |
+| 1. Large lists, strong model | One session gets twenty large tickets. Forkwing solves at least as many as the same agent without it, in each of three rounds, and more in total or for at most 0.6 times the price | [In test](tests/twenty-at-once.md). With ten at once: 19.0 against 19.7 solved of 20, for 0.44 times the price |
+| 2. Nobody asks for low cost | The same words as without Forkwing. Long tasks go to agents with the small model by themselves | The [third correction](tests/small-lists.md) passed: 20 of 20 for $2.60, and 9 of 10 for $0.77. But those requests started with `/forkwing`. A request that does not name it is [in test](tests/twenty-at-once.md) |
 | 3. No loss of quality | Over all price tests together, at least 100 large tickets each way, Forkwing solves no more than 1 in 100 fewer. No new broken projects | 57 of 60 against 59 of 60. Not met |
 | 4. Small lists | At most 1.25 times the price of the agent alone, every list as good | [Passed](tests/small-lists.md), 1.14 times |
-| 5. Local models | New tasks, two models, two agents. With Forkwing more solved in total for each model, and no more broken projects than without it | Not met. Qwen3 4B solves a little more and breaks more than twice as many |
+| 5. Local models | New tasks, two models, two agents. With Forkwing more solved in total for each model, and no more broken projects than without it | Half done. With [step by step](tests/step-by-step.md) Qwen3 4B solves 25 of 55, and 2 alone, and breaks less. The second model and the second agent are missing |
 | 6. Ultracode | The [twenty tickets](tests/ultracode.md), both ways of asking. Forkwing solves at least as many on average for a lower price | Half done |
 | 7. Simpler ways | One plain sentence instead of Forkwing, Haiku alone, and asking the agent for low cost. We say what Forkwing adds to each | Not run |
 | 8. Questions from readers | [Two tickets in one file](tests/same-file.md), [three runs instead of one](tests/repeat.md), a comparison with Ultracode | Two of three done |
@@ -20,5 +20,5 @@ No test can promise the best result for every project. "Better" here means bette
 
 - Local models run on Kaggle, Colab and one Mac. They cost nothing of the Claude limit, so lines 5 and most of 9 go there first.
 - Claude tests start with the cheapest one that can fail. The next one starts only if it passed.
-- Our tests stop at 70% of a five-hour window and 40% of a week. In the last 36 hours before the week ends they may use up to 80%, because what is left is lost at the reset.
+- Our tests stop at 80% of a five-hour window and 90% of a week. The owner raised this from 40% on 1 January 2027.
 - Codex waits until its owner has credits again.
