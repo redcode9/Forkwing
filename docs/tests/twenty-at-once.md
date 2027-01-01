@@ -11,3 +11,22 @@ Line 1 of [what the next version must show](../next-release.md). Before, we gave
 5. Every run counts. Only a session that ends at the limit of the account or by a fault of our program runs again. Both ways run side by side, so we show the time but it decides nothing.
 
 We know these tickets from the development of Forkwing.
+
+## First round with `5c03bd0`
+
+[Both sessions](twenty-at-once.jsonl)
+
+| | Solved | Clean | Price | Minutes |
+|---|---:|---:|---:|---:|
+| Claude Code alone | 19 | 19 | $7.40 | 31 |
+| Forkwing | **20** | **20** | about $4, at most $4.25 | 180, stopped at the limit |
+
+Forkwing started by itself and gave the twenty tickets to ten agents with Haiku. The missed ticket of Claude Code alone is `cd9c4eb5a6b2bfaf`, where the hidden test accepts only one way to call a helper. It also left four broken tests in the project of `f8ef34672b961a95`.
+
+**The price in the data is too low.** The session reported $2.95 after one hour and then went on with more checks until the limit of three hours. It never reported again. We calculated the rest from its tokens: $0.81 for reading and keeping the context, and at most $0.49 for written words, if it wrote at the same rate as before. So we count $4.25, 0.57 times the price of Claude Code alone.
+
+**The time is bad.** All work was done after about one hour. Then the lead started each check in the background and slept ten minutes each time. Other programs kept the computer busy too, so each check took long. The round counts as passed, because time decides nothing here. But nobody wants to wait three hours, so the instructions now say: run the check in the foreground and never wait with `sleep`.
+
+## New start with the version for the release
+
+*Written after the first round, before any session of the new version.* The release will also have the repaired waiting rule and the parts for local models. So the three rounds start again with that version. Claude Code alone does not depend on our version, so its first round stays. The rules stay the same, with one more: Forkwing may not run into the limit of three hours. For a session that goes on after its report we calculate the rest of the price as above.
