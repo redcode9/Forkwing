@@ -32,3 +32,14 @@ Forkwing started by itself and gave the twenty tickets to ten agents with Haiku.
 *Written after the first round, before any session of the new version.* The release will also have the repaired waiting rule and the parts for local models. So the three rounds start again with that version. Claude Code alone does not depend on our version, so its first round stays. The rules stay the same, with one more: Forkwing may not run into the limit of three hours. For a session that goes on after its report we calculate the rest of the price as above.
 
 The version for these rounds is `0eddff5`.
+
+### First round with the version for the release
+
+[Both sessions](twenty-at-once-2.jsonl) · `SKILL.md` and `check.py` are the same in 1.13.0.
+
+| | Solved | Clean | Price | Minutes |
+|---|---:|---:|---:|---:|
+| Claude Code alone | 19 | 19 | $7.40 | 31 |
+| Forkwing | **20** | **20** | **$3.14** | 69 |
+
+**Passed.** Forkwing started by itself, used ten agents with Haiku and cost 0.42 times the price of Claude Code alone. The session ended by itself, so its price is complete. It took more than twice as long. Other programs kept the computer busy, so the times are rough. Rounds two and three are not run yet, and one round can be luck.
