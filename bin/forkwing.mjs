@@ -28,7 +28,7 @@ For Codex, OpenCode 2.7 or Pi 1.11 it adds one project file. Review it before tr
 Existing skills and gates are never overwritten.`;
 const skill = join(root, 'skills', 'forkwing');
 const helpers = ['profiles', 'schemas', 'scripts'];
-const scripts = ['check.py', 'look.py']; // the scripts of the default installation
+const scripts = ['check.py', 'look.py', 'local.py', 'local_hosts.py', 'steps.py']; // the scripts of the default installation
 // Claude Code reads its Stop hook from the skill itself.
 const gate = `hooks:
   Stop:
@@ -74,9 +74,30 @@ function gate(cwd) {
 `;
 }
 
+// A local model gets several tasks one at a time. local.py decides, this only passes the request on.
+const started = `function start(pi) {
+  pi.on('input', (event, ctx) => new Promise(resolve => {
+    if (event.source === 'extension' || !ctx.model?.baseUrl) return resolve();
+    const local = fileURLToPath(new URL('../../.agents/skills/forkwing/scripts/local.py', import.meta.url));
+    const child = execFile('python3', ['-B', local, 'note'], { cwd: ctx.cwd, timeout: 10000 }, (error, note) =>
+      resolve(!error && note ? { action: 'transform', text: event.text + note } : undefined));
+    child.stdin.on('error', () => {});
+    child.stdin.end(JSON.stringify({ host: 'pi', url: ctx.model.baseUrl, model: ctx.model.id, text: event.text, root: ctx.cwd }));
+  }));
+}
+
+`;
+const starts = {
+  pi: ['.pi/extensions/forkwing.js', `import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+` + started + 'export default start;\n'],
+};
+
 const gates = {
   codex: ['.codex/hooks.json', JSON.stringify({ hooks: { Stop: [{ hooks: [codex] }] } }, null, 2) + '\n'],
-  pi: ['.pi/extensions/forkwing.js', runner('.agents') + `export default function (pi) {
+  pi: ['.pi/extensions/forkwing.js', runner('.agents') + started + `export default function (pi) {
+  start(pi);
   let continued = false;
   pi.on('agent_settled', () => { continued = false; });
   pi.on('agent_before_settle', async (event, ctx) => {
@@ -283,9 +304,14 @@ function install(agent, withGate, addHint) {
     throw new Error(`Already exists: ${dest}. Back it up outside the skills directory before upgrading.`);
   }
 
-  const [file, content] = (withGate && gates[agent]) || [];
+  let [file, content] = (withGate ? gates : starts)[agent] || [];
+  if (file && !withGate && entry(file)) {
+    console.log(`Kept your ${file}. So a local model does not get several tasks one at a time by itself.`);
+    file = undefined;
+  }
   if (file) {
-    console.log(`Adding ${file} to run check.py --gate. This can add a model turn. Remove this file to disable it.`);
+    console.log(withGate ? `Adding ${file} to run check.py --gate. This can add a model turn. Remove this file to disable it.`
+      : `Adding ${file}, so that a local model gets several tasks one at a time. Remove this file to disable it.`);
     if (agent === 'opencode') console.log('Review the plugin before starting OpenCode. It may run without asking.');
     folder(agent, true, file.split('/').slice(0, -1), dirs);
     if (lstatSync(file, { throwIfNoEntry: false })) throw new Error(`Already exists: ${file}. Install without --gate to keep it.`);

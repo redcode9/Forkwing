@@ -879,6 +879,7 @@ def start(args, server, hosts, model, extra):
         raise ValueError('No task found in ' + ' '.join(map(str, args.tasks)))
     project = steps.Project(args.project)
     project.test = args.test or test_command(project.root, snapshot(project.root))
+    os.environ['FORKWING_STEPS'] = '1'  # the sessions below must not start this again
 
     def ask(prompt):
         command = [*steps.HEADLESS[args.host], *extra, prompt]
@@ -887,6 +888,11 @@ def start(args, server, hosts, model, extra):
 
 
 def main(argv):
+    if argv == ['note']:  # an adapter asks whether a request needs the way for local models
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import steps
+        print(steps.note(**json.load(sys.stdin)), end='')
+        return 0
     parent = os.getppid()
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest='mode', required=True)

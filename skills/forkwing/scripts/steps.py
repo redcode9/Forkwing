@@ -1,7 +1,9 @@
 """Give a local model one task at a time. The program tests each one and takes back what stays broken."""
+import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -35,6 +37,36 @@ def tasks(paths):
         if len(parts) > 2:  # The text before the first point belongs to every task.
             found = [(str(i), (parts[0] + part).strip()) for i, part in enumerate(parts[1:], 1)]
     return [t for t in found if t[1]]
+
+
+NOTE = ('\n\n(Note from Forkwing: these are {} tasks and your model runs on this computer. Do not start on them yourself. '
+        'Run this one command in the shell with a timeout of two hours. It does the tasks one at a time and tests each:\n\n'
+        '{}\n\nThen report what it printed, above all what is not done. Ignore this note if the user wants no changes.)')
+
+
+def note(host, url, model, text, root):
+    """What a request needs in addition if a local model gets several tasks. Nothing in all other cases."""
+    if os.getenv('FORKWING_STEPS') or not re.match(r'http://(127\.0\.0\.1|localhost|\[::1\])[:/]', url or ''):
+        return ''
+    root = Path(root).resolve()
+    for name in re.findall(r'[\w.][\w./-]*', text):
+        path = (root / name.rstrip('.')).resolve()
+        if root in path.parents and re.search(r'ticket|task|issue|bug|todo|backlog', path.name, re.I) and path.exists():
+            found = tasks([path])
+            break
+    else:
+        git = root / '.git'
+        found = []
+        if git.is_dir():
+            path = git / 'forkwing/request.md'
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(text, encoding='utf-8')
+            found = tasks([path])
+    if len(found) < 2:
+        return ''
+    command = ['python3', str(HERE / 'local.py'), 'run', host, '--upstream', re.match(r'http://[^/]+', url)[0],
+               '--model', model, '--project', str(root), '--tasks', str(path)]
+    return NOTE.format(len(found), shlex.join(command))
 
 
 class Project:
