@@ -26,3 +26,7 @@ An earlier try of one list solved 3 of 3. It was slow because of a fault in our 
 - If it passes, a stronger model (Ornith 9B) repeats it on a free Colab, and then other tickets and other agents follow. We publish it whatever comes out.
 
 Run it with [bench/local_lists.py](../../bench/local_lists.py).
+
+## Ornith 9B on Colab
+
+Started on 1 January 2027 before the Mac had finished, because the free computer was idle. The same eight lists and the same program, `--use ornith --round 2`, 900 seconds for each ticket, the same three conditions. Colab can end a session early, so the lists run in parts of four. A list counts if both ways finished it.
