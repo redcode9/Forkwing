@@ -5,6 +5,7 @@ Rules: docs/tests/step-by-step.md. Run it again with the same arguments to resum
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,9 +15,15 @@ import time
 
 from bench import agent_host, one_machine
 from bench.activation_sandbox import run_host
-from bench.cloud import machine
-from bench.same_file import git, start
-from bench.small_lists import REQUEST, hidden, node
+from bench.cloud import hosts, machine
+
+if not one_machine.MAC:  # A disposable root Colab. This changes the guards that the next imports take.
+    TOOLS = Path('/content/tools')
+    os.environ['PATH'] = f"{TOOLS}:{os.environ['PATH']}"
+    hosts.configure(TOOLS, False)
+
+from bench.same_file import git, start  # noqa: E402
+from bench.small_lists import REQUEST, hidden, node  # noqa: E402
 
 WAYS = ('alone', 'relay', 'steps')
 SECONDS = dict(small=420, ornith=900)  # for each ticket of a list, the same for every way
@@ -40,17 +47,23 @@ def trial(case, way, port, scripts, seed, seconds):
         git(work, 'add', '-A', '-f')
         git(work, 'commit', '-q', '-m', 'Tickets')
         cmd = agent_host.command('pi', 'local', prompt, top, env, f'http://127.0.0.1:{url}/v1')
-        modules = next(p for p in Path(cmd[1]).parents if p.name == 'node_modules')
+        exe = cmd[:cmd.index('--print')]
         if way != 'alone':
             shutil.copytree(scripts, top / 'scripts', ignore=shutil.ignore_patterns('__pycache__'))
             pi = top / 'bin/pi'
-            pi.write_text(f'#!/bin/sh\nexec {cmd[0]} {cmd[1]} "$@"\n')
+            pi.write_text(f'#!/bin/sh\nexec {' '.join(exe)} "$@"\n')
             pi.chmod(0o755)
             cmd = ['python3', str(top / 'scripts/local.py'), 'run', 'pi', '--upstream', f'http://127.0.0.1:{url}', '--model', 'local',
                    '--project', str(work)]
             cmd += (['--tasks', str(work / 'tickets'), '--test', tests, '--minutes', str(seconds / 120), '--'] if way == 'steps' else
                     ['--', '--print', prompt])
-        outer = agent_host.guard(top, port=url, binary=modules, server=True)
+        if one_machine.MAC:
+            modules = next(p for p in Path(exe[1]).parents if p.name == 'node_modules')
+            outer = agent_host.guard(top, port=url, binary=modules, server=True)
+        else:
+            hosts.SESSION.uid = hosts.FIRST + seed % 900
+            env.update(USER='runner', LOGNAME='runner', LANG='C.UTF-8')
+            outer = hosts.prefix(top)
         began = time.monotonic()
         try:
             run = run_host(None, work, env, outer + cmd, count * seconds, capture=True)
@@ -58,6 +71,8 @@ def trial(case, way, port, scripts, seed, seconds):
         except subprocess.TimeoutExpired as problem:
             code, text = 'timeout', problem.stdout or b''
         took = time.monotonic() - began
+        if not one_machine.MAC:
+            hosts.leftovers()
         result = hidden(work, case)
         own = subprocess.run([*agent_host.guard(top, offline=True), *tests.split()], cwd=work, env=env, capture_output=True).returncode == 0
         known = all(usage) and bool(usage)
